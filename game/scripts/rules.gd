@@ -52,7 +52,7 @@ const CHARMS := [
 	{"id": "nightlight", "n": "Night Light", "d": "Less Glow, more mult. Up to +6.", "c": 6},
 	{"id": "glass", "n": "Hand Mirror", "d": "Dice read the same backwards? x3 mult.", "c": 6},
 	{"id": "stub", "n": "Candle Stub", "d": "First hand of the round: x2 mult.", "c": 6},
-	{"id": "frame", "n": "Empty Frame", "d": "+2 mult per empty charm slot.", "c": 5},
+	{"id": "frame", "n": "Empty Frame", "d": "+1 mult per empty charm slot.", "c": 5},
 	{"id": "button", "n": "Loose Button", "d": "Exactly four dice score? +40 points.", "c": 4},
 	{"id": "tag", "n": "Name Tag", "d": "A die that shows its own place: +2 mult.", "c": 5},
 	{"id": "still", "n": "Still Here", "d": "Does nothing. Keep it close.", "c": 1},
@@ -278,7 +278,7 @@ static func calc(faces: Array, vals: Array, charms: Array, rolls: int, momentum:
 	if charms.has("stub") and int(context.get("played", 1)) == 0:
 		mx *= 2.0
 	if charms.has("frame"):
-		mult += 2 * maxi(0, 5 - charms.size())
+		mult += maxi(0, 5 - charms.size())
 	if charms.has("button") and idx.size() == 4:
 		points += 40
 	if charms.has("tag"):

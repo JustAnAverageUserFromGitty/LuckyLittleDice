@@ -216,6 +216,7 @@ func drip(n:Node3D,at:Vector3,full:=.7)->Node3D:
 	box(q,Vector3(.115,1.80,0),Vector3(.12,.22,.035),glass("cfe0dc",.34),.015)
 	box(q,Vector3(.115,1.72+.05*full,0),Vector3(.105,.12*full,.028),glass("c9b26a",.5),.012)
 	rod(q,[Vector3(.115,1.69,0),Vector3(.113,1.60,.0),Vector3(.09,1.25,.05),Vector3(.03,1.0,.07),Vector3(.10,.80,.09)],.0025,glass("dfe9e6",.5),5)
+	solid(q,Vector3.ZERO,Vector3(.24,1,.24))
 	return q
 
 func trolley(n:Node3D,at:Vector3,turn:float,laid:=true)->Node3D:

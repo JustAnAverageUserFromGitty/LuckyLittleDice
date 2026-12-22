@@ -17,6 +17,7 @@ const SHEETS:=[[-5.1,-18.90,0.],[4.3,-18.90,0.],[8.72,-7.4,-PI*.5],[-8.72,-10.6,
 var view:Node
 var mat:ShaderMaterial
 var sheets:=[]
+const STOOLS:=[[-4.75,-4.9,0],[-4.7,-10.7,1],[3.35,-8.2,0],[4.72,-11.9,0],[-3.55,-6.3,1],[4.68,-3.5,0]]
 var parts:={}                                # id -> {node.., on, k}
 var glance:=0.
 var rng:=RandomNumberGenerator.new()
@@ -272,7 +273,7 @@ func _lost(to:Node3D,blocks:Array):
 	# stools, some of them over
 	var red:=Forms.stuff("5a1f22",.5)
 	var iron:=Forms.stuff("8b8a88",.3,.8)
-	for q in [[-4.75,-4.9,0],[-4.7,-10.7,1],[3.35,-8.2,0],[4.72,-11.9,0],[-3.55,-6.3,1],[4.68,-3.5,0]]:
+	for q in STOOLS:
 		var n:=Node3D.new()
 		to.add_child(n)
 		n.position=Vector3(q[0],0 if q[2]==0 else .17,q[1])

@@ -154,7 +154,12 @@ Godot 4.8 per README. Paths below are relative to game/. project.godot launches 
 - **Scopophobia:** `rooms/scopo.gd` (stages, doors, `_hunt`), `scopo_town.gd` (map, residents), `scopo_folk.gd` (what one resident does), `scopo_things.gd`, `scopo_kit.gd` (houses, trees). Tests `scopo_play`, `scopo_town`.
 - **Marco's arcade:** `rooms/arcade.gd` (cabinets, `_prizes`, `_sheet`, `machine`, `stare`), `arcade_cabinet.gdshader`, `arcade_floor.gdshader`. `marco.gd` keeps the sight-line boxes hidden. Small repeated things go through `add`/`_pour`.
 - **New moments of 21 December:** `f002._gather`, `f051._ahead`/`_opens`, `f065._pictures`, `f071._next_aisle`, `f094._follow`, `f095._prints`, `hall._eyeshine`, `out_of_reach._above`, `scopo_town.behind`.
-- **Trypanophobia:** `rooms/trypano.gd` (stages, `_needles`, `_focus`, `_s_lamp`), `trypano_staff.gd` (people at work), `trypano_kit.gd` (furniture, `needle`). Test `trypano_play`. `room_speed` measures either room.
+- **Random frights (F9 rooms only):** `rooms/fright.gd`. A room answers `_frights()` with the kinds it allows and when. Set `Fright.off=true` in a test that counts hits. Test `fright_test -- ROOM shots x`. What follows him to the table: `scripts/follows.gd`.
+- **Sounds of a place:** a room answers `_life()` (`room.gd`), files in `audio/place`, made by `tools/place_sound.py`. People in the street: `rooms/scopo_voices.gd`.
+- **Doors and eyelids:** `rooms/doors.gd` (which way a door may swing), `rooms/eyelids.gd` (lids over the finished picture).
+- **Checks for every 3D room:** `escape_test -- ROOM shots x` (walks everywhere: holes, walls, head in things), `layers_test` (two surfaces in one place), `doors_test`, `eyes_test`, `parse_all` (every script loads). Run them after moving furniture. A room has to call `kit.solid` for what stands in it.
+- **Charms that unsettle Pip:** rules in `rules.gd`, lines in `scripts/uneasy.gd`.
+- **Trypanophobia:** the ward behind the hospital is `rooms/trypano_deep.gd`. `rooms/trypano.gd` (stages, `_needles`, `_focus`, `_s_lamp`), `trypano_staff.gd` (people at work), `trypano_kit.gd` (furniture, `needle`). Test `trypano_play`. `room_speed` measures either room.
 - **People:** `rooms/people.gd`: clips, `watch`, `face`, `sit`, `walk_to`, hand and foot targets. Models from `tools/build_people.py`.
 - **Save files:** `save_file.gd` reads, writes, backs up and erases every slot and Pip's memory. Never open those files directly. `main.save_path` is empty until `start_file`. `main.rolled` counts rolls made this hand. Test `save_safety_test`.
 - **Desktop Pip windows:** `pixel_cut.gd` cuts `desk_pip.gd` and `outside.gd` windows to the visible pixels. Test `edge_shape_test`.

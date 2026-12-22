@@ -7,6 +7,7 @@ const LOOSE:=["curtain","needle"]
 var m
 var r
 var parts:=[]                                 # {mesh: TriangleMesh, box: AABB, inv: Transform3D, name}
+var cells:={}                                 # which of them reach into which three metres
 func _init():
 	preload("res://scripts/rooms/fright.gd").off=true          # here only what is in the script may happen
 	if not OS.get_user_data_dir().replace("\\","/").contains("/.wipe-check/core/"):
@@ -17,7 +18,13 @@ func _init():
 func ray(a:Vector3,b:Vector3):
 	var box:=AABB(a,Vector3.ZERO).expand(b).grow(.001)
 	var best=null
-	for q in parts:
+	# Only what stands in the same three metres: a street has thousands of things in it.
+	var near:={}
+	for x in range(floori(box.position.x/3.),floori(box.end.x/3.)+1):
+		for z in range(floori(box.position.z/3.),floori(box.end.z/3.)+1):
+			for i in cells.get(Vector2i(x,z),[]):near[i]=true
+	for i_ in near:
+		var q:Dictionary=parts[i_]
 		if not q.box.intersects(box):continue
 		var h:Dictionary=q.mesh.intersect_segment(q.inv*a,q.inv*b)
 		if not h.is_empty():
@@ -56,7 +63,10 @@ func run():
 		if people.any(func(s):return s.is_ancestor_of(q)):continue
 		if leaves.any(func(s):return s==q or s.is_ancestor_of(q)):continue
 		if q.has_meta("moves") or q.get_parent().has_meta("moves"):continue
-		if q.has_meta("loose"):continue
+		if q.has_meta("loose") or q.get_parent().has_meta("loose"):continue
+		var part_of:Node=q.get_parent()
+		while part_of!=r.view and not part_of.has_meta("moves"):part_of=part_of.get_parent()
+		if part_of.has_meta("moves"):continue
 		var a:Material=q.get_active_material(0) if q.mesh.get_surface_count()>0 else null
 		if a is BaseMaterial3D and a.transparency==BaseMaterial3D.TRANSPARENCY_ALPHA and a.albedo_color.a<.25:continue
 		var t:TriangleMesh=q.mesh.generate_triangle_mesh()
@@ -65,6 +75,12 @@ func run():
 		var name_:String=str(q.name)
 		while n.get_parent()!=null and n.get_parent()!=r.view:n=n.get_parent()
 		parts.append({"mesh":t,"box":q.global_transform*q.mesh.get_aabb(),"inv":q.global_transform.affine_inverse(),"name":("%s %s"%[q.global_transform.origin.snappedf(.1),(q.global_transform*q.mesh.get_aabb()).size.snappedf(.01)])+(" "+a.albedo_color.to_html(false) if a is BaseMaterial3D else "")})
+	for i in parts.size():
+		var b:AABB=parts[i].box
+		for x in range(maxi(floori(b.position.x/3.),-80),mini(floori(b.end.x/3.),80)+1):
+			for z in range(maxi(floori(b.position.z/3.),-80),mini(floori(b.end.z/3.),80)+1):
+				if not cells.has(Vector2i(x,z)):cells[Vector2i(x,z)]=[]
+				cells[Vector2i(x,z)].append(i)
 	r.set_process(false)
 	if "doors" in r:
 		for d in r.doors:
@@ -88,12 +104,16 @@ func run():
 		if not seen.has(c):
 			seen[c]=Vector2(s.x,s.z)
 			todo.append(c)
+	var close:=[]
+	if id=="SCOPO":
+		close=r.town.kit.solids.duplicate()
+		for d in r.doors:close.append(d.rect.grow(1.2))
 	var bad:={}
 	var began:=Time.get_ticks_msec()
 	while not todo.is_empty() and Time.get_ticks_msec()-began<70000:
 		var c:Vector2i=todo.pop_back()
 		var at:Vector2=seen[c]
-		var y:float=eye
+		var y:float=eye+(r.floor_at(at.y) if r.has_method("floor_at") else 0.)
 		var p:=Vector3(at.x,y,at.y)
 		var f=ray(p-Vector3(0,.25,0),p-Vector3(0,3.2,0))
 		if f==null:f=ray(p+Vector3(.03,-.25,.02),p+Vector3(.03,-3.2,.02))          # exactly on the seam of two floors
@@ -101,27 +121,36 @@ func run():
 		for k in 8:
 			var a:=TAU*k/8.
 			var h=ray(p,p+Vector3(cos(a),0,sin(a))*.085)
+			if h!=null and args.has("list"):print("HEAD ",h[1]," at ",at.snappedf(.01)," hit ",h[0].snappedf(.01))
 			if h!=null:bad[["head in "+h[1],Vector2i(at.round())]]=at
 		for k in 8:
 			var a:=TAU*k/8.
 			var want:=at+Vector2(cos(a),sin(a))*STEP
 			var now:=at
 			var trail:=[at]
+			if not close.is_empty() and not close.any(func(q):return q.intersects(Rect2(at,Vector2.ZERO).expand(want).grow(.6))):
+				# Nothing solid anywhere near: only the edge of the map can stop him.
+				now=want.clamp(r.bounds.position,r.bounds.end)
+				trail.append(now)
 			# in the small steps he really takes
-			for i in ceili(STEP/.055)+1:
+			for i in (ceili(STEP/.055)+1 if trail.size()==1 else 0):
 				r.cam.position=Vector3(now.x,y,now.y)
 				var goal:Vector2=(now+(want-now).limit_length(.055)).clamp(r.bounds.position,r.bounds.end)
 				var got:Vector2=r._collide(Vector3(now.x,y,now.y),goal)
 				now=got
 				trail.append(now)
 			if now.distance_to(at)<.16:continue
+			var y2:float=eye+(r.floor_at(now.y) if r.has_method("floor_at") else 0.)
 			for up in [-.05,-.75]:
-				var h=ray(Vector3(at.x,y+up,at.y),Vector3(now.x,y+up,now.y))
-				if h!=null:
+				var h=ray(Vector3(at.x,y+up,at.y),Vector3(now.x,y2+up,now.y))
+				if h!=null and y2==y:
 					# The straight line may cut a corner he went round. What counts is the way he really took.
 					h=null
 					for i in trail.size()-1:
 						if trail[i].distance_to(trail[i+1])>.001 and h==null:h=ray(Vector3(trail[i].x,y+up,trail[i].y),Vector3(trail[i+1].x,y+up,trail[i+1].y))
+				if h!=null and args.has("list"):
+					var solids:Array=r.kit.solids if "kit" in r and "solids" in r.kit else (r.town.kit.solids if "town" in r else [])
+					print("WHERE ",h[0].snappedf(.01)," ",h[1]," from ",at.snappedf(.01)," to ",now.snappedf(.01)," solids ",solids.filter(func(q):return q.grow(.45).has_point(at)).map(func(q):return [q.position.snappedf(.01),q.end.snappedf(.01)]))
 				if h!=null:bad[["through "+h[1]+(" (low)" if up<-.5 else ""),Vector2i((h[0].x as float),(h[0].z as float))]]=Vector2(h[0].x,h[0].z)
 			if now.y<band.x or now.y>band.y:continue
 			var q:=Vector2i(roundi(now.x/STEP),roundi(now.y/STEP))

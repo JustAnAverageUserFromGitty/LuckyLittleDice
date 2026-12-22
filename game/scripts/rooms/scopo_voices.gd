@@ -57,8 +57,14 @@ func frame(dt:float):
 		var turn:int=int(floorf(f.u/4.6))%2 if q.clock else int(floorf((r.t+q.shift)/3.9))%q.of
 		var speaks:bool=turn==q.part and not f.noticed and not quiet and far<45.
 		q.k=move_toward(q.k,1. if speaks else 0.,dt*(14. if f.noticed else 5.))
+		if q.k<=0.:
+			if q.p.volume_db>-79.:q.p.volume_db=-80.
+			continue
 		q.p.position=f.p.head()
-		var db:float=-7.-9.*r.behind_wall(q.p.position)
+		if r.t>=q.get("ask",-99.):              # is there a wall between? Four times a second will do
+			q.ask=r.t+.25
+			q.wall=r.behind_wall(q.p.position)
+		var db:float=-7.-9.*float(q.wall)
 		q.p.volume_db=db+linear_to_db(maxf(.0001,q.k*r.game.sfx.sfx_vol*(1.-r.black)))
 		if q.k>.5:spoke+=1
 	for f in town.folk:

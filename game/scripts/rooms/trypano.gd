@@ -187,6 +187,7 @@ func _waiting():
 	kit.box(n,Vector3(4.45,.50,-4.0),Vector3(.44,.06,.44),kit.black,.025)
 	kit.box(n,Vector3(4.65,.82,-4.0),Vector3(.05,.46,.40),kit.black,.02,Vector3(0,0,-.10))
 	kit.rod(n,[Vector3(4.45,.08,-4.),Vector3(4.45,.48,-4.)],.022,kit.chrome)
+	kit.solid(n,Vector3(4.55,0,-4.),Vector3(.62,1,.5))
 	kit.bake(n)
 	for q in [Vector3(-2.6,2.7,-2.3),Vector3(2.0,2.7,-2.3),Vector3(-2.6,2.7,-5.8),Vector3(2.0,2.7,-5.8)]:kit.panel(q,0.,.85)
 
@@ -326,6 +327,7 @@ func _mover(q:Array):
 	var rest:=Vector3(-.35 if q[3]=="aim" else -.12,0,-s).normalized()
 	var d:=_pin(base,rest,.165+long)
 	d.merge({"kind":q[3],"how":q[4],"ball":ball,"slide":slide,"full":.165+long,"out":-.30,"rest":rest,"s":s,"done":false,"near":false,"way":0.,"order":movers.size()})
+	ball.set_meta("moves",true)               # it gives way to his eye: judged by how near it really comes, in trypano_play
 	movers.append(d)
 
 ## A ring set into walls and ceiling: thirty-four long needles, every one of them pointing at the place where his head will be.

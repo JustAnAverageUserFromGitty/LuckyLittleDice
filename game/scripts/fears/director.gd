@@ -166,6 +166,7 @@ func campaign_entry(id:String,entry:String)->bool:
 
 ## Rooms implement start(main) and emit done(result) once after restoring
 ## the mouse, audio and main.process_mode.
+var follows: Node
 func open_room(id: String, preview := false) -> bool:
 	# Workshop and dive have their own launchers. Generic previews never award credit.
 	var study:bool=m.campaign.live() and m.campaign.launching==id and id in ["MARCO","F095","F014"] and allows(id)
@@ -189,6 +190,11 @@ func open_room(id: String, preview := false) -> bool:
 	room.done.connect(func(result):
 		m.meta.hall = null
 		room_result(id, result, preview)
+		if preview:
+			if not is_instance_valid(follows):
+				follows = preload("res://scripts/follows.gd").new()
+				m.add_child(follows)
+			follows.come(m, id)
 		if preview and Registry.STUDIES.has(id) and str(result)=="completed" and m.phase=="play":
 			_study_return(id)
 		if not preview:

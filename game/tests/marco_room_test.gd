@@ -172,7 +172,8 @@ func _init() -> void:
 		await process_frame
 	await frames(3)
 	assert(m.hz.answers.marco=="caught" and m.score==score and m.hands==hands and m.phase=="play")
-	assert(m.bubble_lbl.text==words and AudioServer.bus_count==buses-1 and m.process_mode!=Node.PROCESS_MODE_DISABLED)
+	# the room and his footsteps each have a bus of their own, and take it along
+	assert(m.bubble_lbl.text==words and AudioServer.bus_count==buses-2 and m.process_mode!=Node.PROCESS_MODE_DISABLED)
 	assert(m.mic.word.get_connections().size()==1)  # only the settings page is still listening
 	# Leaving always works.
 	m.hz.answers.erase("marco")

@@ -215,9 +215,11 @@ var fright = null
 func _frights() -> Dictionary:
 	return {}
 
+var _living_next := 0.0
 func _living() -> void:
-	if t<1.0 or exiting>=0 or scare>=0 or hushed():
+	if t<1.0 or exiting>=0 or scare>=0 or t<_living_next or hushed():
 		return
+	_living_next = t+.1                        # ten times a second is plenty, and the list is not free
 	var all := _life()
 	for i in all.size():
 		var q: Dictionary = all[i]

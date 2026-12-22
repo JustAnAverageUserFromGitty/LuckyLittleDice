@@ -94,6 +94,8 @@ func frame(dt:float,eye:Vector3,seen:=true):
 	var far:=Vector2(eye.x-p.global_position.x,eye.z-p.global_position.z).length()
 	p.visible=far<78.
 	every=1 if far<16. and seen else (2 if far<32. and seen else (3 if seen else 6))
+	# Somebody who only stands and breathes needs thirty pictures a second, not every one. Not while they turn to look.
+	if every==1 and far>4.5 and p.velocity<.05 and kind=="stand" and (not noticed or since>4.):every=2
 	owed+=dt
 	turn+=1
 	if turn%every!=0:return

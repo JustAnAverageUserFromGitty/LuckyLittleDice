@@ -162,8 +162,17 @@ func _machine(item: Dictionary) -> void:
 
 func _collide(prev: Vector3, to: Vector2) -> Vector2:
 	for p in [to,Vector2(to.x,prev.z),Vector2(prev.x,to.y)]:
-		if not BLOCKS.any(func(r): return r.grow(.3).has_point(p)):
-			return p
+		if BLOCKS.any(func(r): return r.grow(.3).has_point(p)):continue
+		# The three machines, and whoever stands under a sheet.
+		if tasks.list.any(func(i): return absf(p.x-signf(i.at.x)*8.55)<.62 and absf(p.y-i.at.z)<.84):continue
+		var was:=Vector2(prev.x,prev.z)
+		if arcade.sheets.any(func(s):
+				var o:=Vector2(s.n.global_position.x,s.n.global_position.z)
+				return p.distance_to(o)<.58 and p.distance_to(o)<was.distance_to(o)):continue
+		if Arcade.STOOLS.any(func(s):
+				var o:=Vector2(s[0],s[1])
+				return p.distance_to(o)<.40 and p.distance_to(o)<was.distance_to(o)):continue
+		return p
 	return Vector2(prev.x,prev.z)
 
 func _acoustics(bus: int) -> void:

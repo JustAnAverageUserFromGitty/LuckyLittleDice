@@ -29,7 +29,7 @@ Cut out of the picture of the player's own table, so the first frame is what was
 | **Sciophobia (F002)** | Nobody raises a hand. The shadows walk in and stand. More than two seconds of nothing. Then one is off the wall and in his face, in a quarter of a second | Light fades, soft note |
 | **Apeirophobia (F051)** | First time down, the lamps go out from far below up to him, and one comes back on with somebody under it. Second, somebody runs up behind him and is not there. Third, the man ahead is gone, and stands behind him when he turns. Then twelve of him on the stairs, lights out, and they are there. The one behind the door comes for him | Lamps only, nobody close, no hits |
 | **Phobophobia (F094)** | Whole rows slam. In the dark, three, nearer each time. At the end all six behind him, faster and faster. "Nothing happened." Then the seat beside him, and somebody in front of the light. It never came at the bell | The quiet version, as before |
-| **Claustrophobia (F071)** | One hit, at the very end: the shelves standing in the doorway | None |
+| **Claustrophobia (F071)** | Four hits (22 December): the shelves come down on the aisle, something takes his foot in the crawl under them, somebody looks back through the gap, and at the end the shelves stand in the doorway. Words are pencilled on the shelves: small, dim, easy to miss | None |
 
 F071 and F094 had been built without a single hit, as false security. That changed at the user's request, and the waiting before it is still there.
 

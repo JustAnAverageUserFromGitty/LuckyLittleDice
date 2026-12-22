@@ -564,3 +564,11 @@ func _life()->Array:
 		{"s":["res://audio/place/gust.wav"],"at":[Vector3(0,16,0)],"every":[20.0, 44.0],"db":-12.0,"pace":0.06}]
 
 func _frights()->Dictionary:return {"kinds":["face","face","slam","ear"],"who":"man_still","may":func():return caught<=0. and not man.visible}
+
+## The box on the wall of every landing stands out as far as his shoulder.
+func _collide(prev:Vector3,to:Vector2)->Vector2:
+	var along:=fposmod(-to.y,RUN)
+	if absf(along-3.98)<.20 and to.x<-.86:
+		if prev.x>=-.86:to.x=-.86
+		else:to.y=prev.z
+	return to

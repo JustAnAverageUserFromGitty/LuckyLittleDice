@@ -253,6 +253,7 @@ func run():
 	await wait(1.4)
 	await go(Vector3(-14.7,0,3.4),.4)
 	await look(r.WINDOW,.9)
+	if r.offered!="Look outside":print("HOME ",r.stage," shut ",r.home_shut," him ",r.town.stranger.global_position," front ",r.doors.filter(func(q):return q.name=="mine front").map(func(q):return [q.open,q.to])," scare ",r.scare," hunt ",r.hunt)
 	await offered("Look outside",r.WINDOW)
 	key(KEY_E)
 	await wait(1.7)
@@ -305,7 +306,7 @@ func _process(_dt:float)->bool:
 				nearest_door=minf(nearest_door,g)
 				if g<.16:door_bad=str(d.name," ",snappedf(g,.01)," at ",r.stage)
 		# The chase can be heard: the room isn't muted and its music plays.
-		if r.stage=="chase" and r.scare<0. and r.t-r.at_>2.6 and r.exiting<0.:
+		if r.stage=="chase" and not r.room_paused and r.scare<0. and r.t-r.at_>2.6 and r.exiting<0.:
 			var bus:=AudioServer.get_bus_index(r.sound_bus)
 			chase_frames+=1
 			if AudioServer.get_bus_volume_db(bus)<-3. or not r.loops.chase.p.playing or r.loops.chase.p.volume_db<-26.:silent_frames+=1

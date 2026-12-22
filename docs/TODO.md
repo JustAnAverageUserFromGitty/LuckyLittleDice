@@ -6,6 +6,8 @@ Current tasks and problems. The suggested owner is a proposal until the user agr
 
 - **Tested · Save safety** Branch `fix/save-safety`: review and merge the pull request. Then find out why `slot_motion_test` line 52 (idle lift and bounce) fails, which it did before this too.
 
+- **Tested prototypes · Second round on the phobias, 22 December** Play them from F9 with headphones. Decide: the hospital ward and its lines, needles in faces, the random frights, the five [new charms](core/Claude-humanizing-research.md) and their lines, the window titles afterwards.
+
 - **Tested prototypes · [Scopophobia and Trypanophobia](core/Claude-needles-and-neighbours.md)** Play both from F9, then decide the five open points. Check desktop Pip on the real screen. Record what you like from the [voice list](voice-recording-list.md).
 
 - **Tested locally · [Private collaboration](collaboration/README.md)** Before uploading, finish [source rights review](collaboration/rights.md), review machine-specific paths, configure the human commit identity and obtain the creator's approval. Retest helper builds, retained UI resources at clean-project shutdown and a second machine. GitHub Desktop and remote exchange remain untested. Review [trailer v2](../promo/trailer/README.md) locally before any distribution.

@@ -111,7 +111,7 @@ func t_items():
 	m.dares.clear()
 	check(e.call([2,5,1,5,2], ["glass"]).mx == 3. and e.call([2,5,1,5,3], ["glass"]).mx == 1., "hand mirror")
 	check(e.call([6,6,5,4,2], ["stub"], {"played": 0}).mx == 2. and e.call([6,6,5,4,2], ["stub"], {"played": 1}).mx == 1., "candle stub")
-	check(e.call([6,6,5,4,2], ["frame"]).mult == 10 and e.call([6,6,5,4,2], ["frame","a","b","c","d"]).mult == 2, "empty frame")
+	check(e.call([6,6,5,4,2], ["frame"]).mult == 6 and e.call([6,6,5,4,2], ["frame","a","b","c","d"]).mult == 2, "empty frame")
 	check(e.call([6,6,5,5,2], ["button"]).points-e.call([6,6,5,5,2], []).points == 40 and e.call([6,6,5,4,2], ["button"]).points == e.call([6,6,5,4,2], []).points, "loose button")
 	check(e.call([1,2,5,5,6], ["tag"]).mult == e.call([1,2,5,5,6], []).mult+4, "name tag")
 	m.phase = "shop"

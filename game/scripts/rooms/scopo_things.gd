@@ -45,6 +45,7 @@ func swings(at:Vector3,turn:float,count:=3)->Dictionary:
 		kit.box(p,Vector3(0,-1.86,0),Vector3(.52,.028,.17),kit.plain("1b1c1e",.8),.012)
 		seats.append({"pivot":p,"long":1.84,"a":0.,"v":0.})
 	kit.solid(n,Vector3(0,0,0),Vector3(wide+.5,1,.4))
+	for s in [-1,1]:kit.solid(n,Vector3(s*(wide*.5+.11),0,0),Vector3(.34,1,2.2))
 	return {"node":n,"seats":seats}
 
 func seesaw(at:Vector3,turn:float)->Dictionary:

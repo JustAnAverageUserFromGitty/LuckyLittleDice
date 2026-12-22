@@ -84,9 +84,11 @@ func turned(parent:Node,profile:Array,m:Material,at:=Vector3.ZERO,turn:=Vector3.
 
 ## Something solid, given in the space of `n` (turned by quarter turns only).
 func solid(n:Node3D,at:Vector3,size:Vector3)->Rect2:
-	var a:Vector3=n.global_transform*(at-size*.5)
-	var b:Vector3=n.global_transform*(at+size*.5)
-	var r:=Rect2(minf(a.x,b.x),minf(a.z,b.z),absf(a.x-b.x),absf(a.z-b.z))
+	# All four corners: with two, a thing that stands at an angle was as good as not there.
+	var r:=Rect2()
+	for i in 4:
+		var c:Vector3=n.global_transform*(at+Vector3(size.x*(.5 if i%2 else -.5),0,size.z*(.5 if i>1 else -.5)))
+		r=Rect2(c.x,c.z,0,0) if i==0 else r.expand(Vector2(c.x,c.z))
 	solids.append(r)
 	return r
 
@@ -315,7 +317,8 @@ func tree(at:Vector3,k:=0,size:=1.,autumn:=0.)->Node3D:
 		q.size=Vector2(1.,1.)
 		_mats["card"]=q
 	many(n,_mats["card"],_mats[id],kind.leaves,kind.ids)
-	solids.append(Rect2(at.x-.22,at.z-.22,.44,.44))
+	# the roots and what the trunk leans
+	solids.append(Rect2(at.x-.42*size,at.z-.42*size,.84*size,.84*size))
 	return n
 
 func hedge(a:Vector3,b:Vector3,tall:=1.1,wide:=.7)->void:
@@ -495,7 +498,7 @@ func door(n:Node3D,along:String,at:Vector3,wide:float,tone:String,name_:String,w
 		turned(leaf,[Vector2(.0,.0),Vector2(.020,.004),Vector2(.029,.016),Vector2(.026,.030),Vector2(.0,.038)],brass,Vector3(side*.050,1.0,wide-.075),Vector3(0,0,-side*PI*.5))
 		turned(leaf,[Vector2(.0,.006),Vector2(.028,.005),Vector2(.030,.0)],brass,Vector3(side*.021,1.0,wide-.075),Vector3(0,0,-side*PI*.5))
 	var trim:=mat("paint","eeece4","808080",{"dirt":.1})
-	for s in [-1,1]:box(hinge,Vector3(0,1.04,wide*.5+s*(wide*.5+.035)),Vector3(.20,2.12,.07),trim,.006)
+	for s in [-1,1]:box(hinge,Vector3(0,1.04,wide*.5+s*(wide*.5+.031)),Vector3(.20,2.12,.07),trim,.006)
 	box(hinge,Vector3(0,2.10,wide*.5),Vector3(.20,.08,wide+.14),trim,.006)
 	var r:=solid(n,at,Vector3(.10,1,wide) if along=="z" else Vector3(wide,1,.10))
 	solids.erase(r)
@@ -559,9 +562,9 @@ func big_house(at:Vector3,turn:float,how:={})->Node3D:
 	roof(n,-8.,0.,-4.,4.,5.7,2.3,tiles,skin)
 	# the garage
 	var gz:=6.4
-	wall(n,"z",-.6,4.08,8.8,.05,2.75,[[6.45,3.0,.05,2.25]],skin,inner)
+	wall(n,"z",-.6,4.05,8.8,.05,2.75,[[6.45,3.0,.05,2.25]],skin,inner)
 	wall(n,"x",8.8,-7.,-.6,.05,2.75,[],skin,inner)
-	wall(n,"z",-7.,4.08,8.8,.05,2.75,[],skin,inner,.16,-1.)
+	wall(n,"z",-7.,4.05,8.8,.05,2.75,[],skin,inner,.16,-1.)
 	roof(n,-7.,-.6,4.0,8.8,2.75,1.3,tiles,skin,"x")
 	var gate:=mat("paint",how.get("garage","e4e2da"),"808080",{"dirt":.4})
 	for k in 4:

@@ -131,7 +131,11 @@ func _loops(dt:float):
 		l.k=move_toward(l.k,l.to,dt*l.get("rate",.6))
 		var gain:float=l.k*(.32 if indoors and n in ["birds","wind","cars"] else 1.)
 		var on:=smoothstep(-.4,1.6,t)*(1.-smoothstep(0.,1.,exiting) if exiting>=0. else 1.)*(1.-black)
-		if l.at!=Vector3.INF and behind_wall(l.p.position)>.5:gain*=.35
+		if l.at!=Vector3.INF:
+			if t>=float(l.get("ask",-99.)):       # four times a second
+				l.ask=t+.25
+				l.wall=behind_wall(l.p.position)
+			if l.wall>.5:gain*=.35
 		l.p.volume_db=l.db+linear_to_db(maxf(.0001,gain*on*game.sfx.sfx_vol))
 	if loops.has("wheel"):loops.wheel.p.position=town.bike.node.position+Vector3(0,.4,0)
 	if loops.has("mower"):loops.mower.p.position=_folk("mow").p.position+Vector3(0,.3,.9)
@@ -414,6 +418,7 @@ func _s_chase(dt:float):
 	if hunt.mode=="search" and once("lost"):_later(1.,func():say("Quiet. Stay quiet."))
 	var front:Dictionary=doors.filter(func(q):return q.name=="mine front")[0]
 	# Only when the door is really shut and he can see nothing of the street do they come.
+	if home_shut and _inside(town.stranger.global_position)=="mine":home_shut=false
 	if home_shut and front.open<=0. and _inside(cam.position)=="mine":
 		to("home")
 		town.stranger.velocity=0.
@@ -594,6 +599,7 @@ func _press(key:int):
 	if d.is_empty() or stage in ["window","end","wake"]:return
 	var open:bool=d.to<.5
 	if stage=="chase":
+		if not open and _in_the_door(d):return
 		# No time for manners: a shoulder, or both hands behind it.
 		_move_door(d,open,2.4)
 		if not open and d.name=="mine front" and _inside(cam.position)=="mine":
@@ -604,6 +610,29 @@ func _press(key:int):
 		say("No.")
 		return
 	_use_knob(d,open)
+
+## Nobody shuts a door through a man. Is he only half in, the door throws him back out. Is he in already, it is too late for doors.
+func _in_the_door(d:Dictionary)->bool:
+	var s=town.stranger
+	var c:Vector2=d.rect.get_center()
+	var at:=Vector2(s.global_position.x,s.global_position.z)
+	if at.distance_to(c)>1.25:return _inside(s.global_position)!="" and _inside(s.global_position)==_inside(cam.position)
+	var across:=Vector2(0,1) if d.rect.size.x>d.rect.size.y else Vector2(1,0)
+	var his:=(at-c).dot(across)
+	var mine:=(Vector2(cam.position.x,cam.position.z)-c).dot(across)
+	if signf(his)==signf(mine) and absf(his)>.40:return true
+	var out_:=c-across*signf(mine)*1.15
+	var from_:Vector3=s.global_position
+	hunt.path=[]
+	hunt.wait=1.5
+	s.walk_to(from_,1.)
+	s.velocity=0.
+	_move(.30,func(k):
+		s.global_position=from_.lerp(Vector3(out_.x,0,out_.y),smoothstep(0.,1.,k))
+		s.lean.x=-.30*sin(PI*k))
+	_later(.12,func():_at(load("res://audio/night/thud2.wav"),d.at,3.,.85))
+	hunt.stunned=t+1.3
+	return false
 
 func _use_knob(d:Dictionary,open:bool):
 	# The handle stands .075 from the free edge, on his side of the leaf.
@@ -655,26 +684,34 @@ func _free(q:Vector2,r:float)->bool:
 const CELL:=.4
 ## People who walk go round each other, round those who stand, and round him. Nobody goes through anybody.
 func _make_way(dt:float):
-	for f in town.folk:
+	# Where everybody is, asked once: with fifty people every question counts two thousand times.
+	var where:=PackedVector3Array()
+	for f in town.folk:where.append(Vector3(f.p.global_position.x,0,f.p.global_position.z))
+	for i in town.folk.size():
+		var f=town.folk[i]
 		if not f.kind in ["jog","walk","bag"] or f.p.pose!="stand":continue
-		for o in town.folk:
-			if o==f:continue
-			var d:Vector3=f.p.global_position-o.p.global_position
-			d.y=0.
+		for j in where.size():
+			if j==i or where[i].distance_squared_to(where[j])>.7225:continue
+			var o=town.folk[j]
+			var d:Vector3=where[i]-where[j]
 			var near:=.62 if o.kind!="pram" else .85
 			if d.length()<near:
 				var to_:Vector3=f.p.global_position+(d.normalized() if d.length()>.01 else f.p.global_basis.x)*(near-d.length())*minf(1.,dt*9.)
-				if _free(Vector2(to_.x,to_.z),.2):f.p.global_position=to_
+				if _free(Vector2(to_.x,to_.z),.2):
+					f.p.global_position=to_
+					where[i]=Vector3(to_.x,0,to_.z)
 	var me:=Vector3(cam.position.x,0,cam.position.z)
-	for f in town.folk:
-		var p=f.p
+	where.append(me)
+	for i in town.folk.size():
+		var p=town.folk[i].p
 		if not p.visible or p.velocity<.3 or p.pose!="stand":continue
-		var at:=Vector3(p.global_position.x,0,p.global_position.z)
+		var at:Vector3=where[i]
 		var ahead:Vector3=p.global_basis.z
 		var left:Vector3=p.global_basis.x
 		var push:=0.
-		for q in town.folk.map(func(o):return Vector3(o.p.global_position.x,0,o.p.global_position.z) if o!=f else Vector3.INF)+[me]:
-			if q==Vector3.INF:continue
+		for j in where.size():
+			var q:=where[j]
+			if j==i or at.distance_squared_to(q)>16.:continue
 			var d:Vector3=q-at
 			var on:=d.dot(ahead)
 			var by:=d.dot(left)
@@ -762,6 +799,7 @@ func _hunt(dt:float):
 		hunt.lost+=dt
 		if going>2.3:_heard_him(9.)
 	s.watch=me if hunt.sees else null
+	if t<hunt.get("stunned",-9.):return             # the door has just hit him
 	hunt.wait-=dt
 	match hunt.mode:
 		"run":
@@ -822,7 +860,8 @@ func _hunt(dt:float):
 			steps.land(self,ground_at(s.global_position),s.global_position,1.2+hard)
 			_at(load("res://audio/boots/concrete%d.wav"%(randi()%5)),s.global_position,-11.+11.*hard,1.06)
 	if far<8. and hunt.sees and fposmod(t,1.1)<dt:sound("pant%d"%(randi()%2),s.head(),-4.)
-	if far<(1.05 if not mild else 2.2) and hunt.sees and scare<0.:
+	var with_him:bool=_inside(me)!="" and _inside(me)==_inside(s.global_position) and far<1.5
+	if (far<(1.05 if not mild else 2.2) and hunt.sees or with_him) and scare<0. and t>hunt.get("stunned",-9.):
 		if mild:
 			s.walk_to(s.global_position,1.)
 			s.velocity=0.

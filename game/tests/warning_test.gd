@@ -61,5 +61,5 @@ func _init() -> void:
 	print("pip: ", main.bubble_lbl.text)
 	if DisplayServer.get_name() != "headless": root.get_viewport().get_texture().get_image().save_png("user://shot_toast_pip.png")
 	await create_timer(5.5).timeout
-	print("toast gone: ", not main.meta.toast.visible)
+	print("toast gone: ", main.meta.toast == null or not main.meta.toast.visible)
 	quit()

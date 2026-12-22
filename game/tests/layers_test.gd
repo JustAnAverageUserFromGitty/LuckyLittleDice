@@ -78,6 +78,12 @@ func run():
 						area+=(poly[e] as Vector2).cross(poly[(e+1)%poly.size()])*.5
 						at=poly[0]
 				if absf(area)<BIG:continue
+				# What nobody can ever see: the underside of what lies on the floor, a face with something lying on it, and the
+				# outer corners of a house he never leaves.
+				var where:Vector3=ax*at.x+ay*at.y+nn*all[i][0]
+				if nn.y<-.9 and where.y<.06:continue
+				if nn.y>.9 and planes.has(-key) and planes[-key].any(func(q):return absf(-q[0]-all[i][0])<.012 and q.size()>5 and Rect2(q[5]).size.length()>.1 and (q[1][0] as Vector3).distance_to(where)<.6):continue
+				if id in ["F065","F095"] and not r.bounds.grow(.2).has_point(Vector2(where.x,where.z)):continue
 				var id_:="%s | %s | n %s"%[_name(all[i]),_name(all[j]),nn.snapped(Vector3.ONE*.01)]
 				if not seen.has(id_):seen[id_]=[0.,(ax*at.x+ay*at.y+nn*all[i][0]).snapped(Vector3.ONE*.01),0]
 				seen[id_][0]+=absf(area)

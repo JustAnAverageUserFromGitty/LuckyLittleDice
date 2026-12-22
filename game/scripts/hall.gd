@@ -172,6 +172,7 @@ func _hall() -> void:
 	cup = _model("water",view,Vector3(-.08,.883,-20.67))
 	cup.scale = Vector3.ONE*1.18
 	chair = _model("chair",view)
+	chair.set_meta("moves",true)
 	_side_light(-1,-3.92)
 	var moon := SpotLight3D.new()
 	view.add_child(moon)
@@ -263,6 +264,7 @@ func _setup_listener() -> void:
 		var fold := _model("blackout_cloth",view,Vector3(side*.01,2.312,-15.928))
 		Workshop.dress(fold)
 		fold.scale.x = side
+		fold.set_meta("loose",true)               # cloth: he goes through it, it gives way
 		scraps.append(fold)
 
 func _fabric(dt: float) -> void:
@@ -776,13 +778,23 @@ func _collide(prev: Vector3, to: Vector2) -> Vector2:
 			else:
 				z = prev.z
 	for gate in [-6.,-16.2]:
-		if absf(z-gate)<.33 and absf(x)>.48:
-			if absf(prev.z-gate)>=.33:
+		var deep_ := .33 if absf(x)<1.2 else .52
+		if absf(z-gate)<deep_ and absf(x)>.48:
+			if absf(prev.z-gate)>=deep_ or absf(prev.x)>=.60:
 				z = prev.z
 			else:
 				x = clampf(x,-.48,.48)
-		if z < gate and z > gate-1.52:
-			x = maxf(x,-.45)
+		if z < gate and z > gate-1.98:
+			x = maxf(x,-.31)
+	# the chair, once he has got up from it
+	if chair!=null and chair.position.x<-1. and Vector2(x-chair.position.x,z-chair.position.z).length()<.46:
+		if Vector2(x-chair.position.x,z-chair.position.z).length()<Vector2(prev.x-chair.position.x,prev.z-chair.position.z).length():
+			x = prev.x
+			z = prev.z
+	# the pipe that comes down behind the first gate
+	if Vector2(x+3.41,z+7.64).length()<.30 and Vector2(x+3.41,z+7.64).length()<Vector2(prev.x+3.41,prev.z+7.64).length():
+		if Vector2(prev.x+3.41,z+7.64).length()>=.30:x = prev.x
+		else:z = prev.z
 	for pillar in [-3.48,3.48]:
 		if absf(z+10.6)<.46 and absf(x-pillar)<.47:
 			if absf(prev.z+10.6)>=.46:
@@ -883,3 +895,10 @@ func _loose_things() -> void:
 
 func _frights() -> Dictionary:
 	return {"kinds": ["slam","ear"], "may": func(): return warning<0 and blackout<0 and not completed and peek<0}
+
+## A workshop at the edge of a village at night. All of it outside or in the pipes: what moves inside is never one of these.
+func _life() -> Array:
+	return [{"s":["res://audio/place/dog0.wav","res://audio/place/dog1.wav"],"at":[Vector3(-26,1,-30),Vector3(24,1,6)],"every":[24.0,60.0],"db":-14.0,"pace":0.06},
+		{"s":["res://audio/place/car_pass.wav"],"at":[Vector3(12,.6,-4),Vector3(12,.6,-18)],"every":[26.0,64.0],"db":-14.0,"pace":0.07},
+		{"s":["res://audio/place/gust.wav"],"at":[Vector3(0,6,-8),Vector3(-4,6,-16)],"every":[13.0,30.0],"db":-10.0,"pace":0.08},
+		{"s":["res://audio/place/pipe0.wav","res://audio/place/pipe1.wav","res://audio/place/pipe2.wav"],"at":[Vector3(-3.4,2.6,-7.6),Vector3(3.5,2.8,-13.)],"every":[15.0,36.0],"db":-16.0,"pace":0.06}]
