@@ -2,6 +2,14 @@
 
 Newest first. Add an entry after every session.
 
+## 2026-12-22 · Claude · The hand in the archive, and the man at the door (branch feature/phobias-round-2)
+
+Changed: in F071 he looks back at what has his foot, a hand with very long thin fingers, and a second one that climbs his leg. In Scopophobia the man screams while he runs, hammers on the hiding place, tears boards out of the door, reaches in and tries to break it in half. SHIFT holds it shut. Lines that said the obvious are gone. Notes on how fingers move.
+Files: rooms/{long_hand,held,siege}.gd (new), rooms/{f071,scopo,scopo_town,hands}.gd, tools/{long_hand,rage_sound}.py (new), assets/night/long_hand.glb, audio/scopo, tests/{held_sheet (new),scopo_play}.gd, docs/core/Claude-hand-notes.md (new)
+Tests: [list and results](core/Claude-eaten-and-hospital.md#third-pass-same-day)
+Failed or untested: no human playtest, no headphones, one graphics card. All sounds are synthesised.
+Needs a decision: whether the result is approved. The new words are Proposed.
+
 ## 2026-12-22 · Claude · Real eyes, readable hiding, looser hands (branch feature/phobias-round-2)
 
 Changed: no leaning black edge and about an eighth of the blur in all 3D rooms. Realistic eyes on the way into Scopophobia. Hiding shows where, when to hold the breath and when to come out, and the man always comes once the door is shut. Fingers and wrists move one after another. Arms swing when he runs. Longer notes on how body cameras behave.

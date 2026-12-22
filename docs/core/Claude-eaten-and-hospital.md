@@ -22,11 +22,13 @@ The jaw turns about a hinge in front of the ears, and the skin of the cheeks is 
 - More houses, two of them open, lanes behind both rows, seven sheds. Neighbours stand across the road, so running straight ahead no longer works.
 - **Hiding, changed after the user's test ("I would have never figured that out"):**
   1. As soon as the man runs, one hiding place is marked: "Hide  17 m", corner by corner, and its door bangs in the wind. It is the nearest one whose way does not lead past him. The line at the top says what to do.
-  2. E shuts the door. Only then he comes, always to this one, seen or not. He tries the door once, it holds, and he listens for five seconds.
-  3. "Hold your breath", the Shift key and the air left are shown while he is near. Breathing for 1.9 seconds beside him is the only way to be found.
-  4. "He's leaving. Wait." Coming out is refused until it is safe. Then the door comes ajar, light falls in, and "He's gone. Come out."
-  5. The way home is marked the same way. For six seconds his back is turned.
-  New words, **Proposed**: the lines above, "He's coming. When he's at the door, don't breathe.", "Not now. He'd see me.", "Not yet."
+  2. E shuts the door. Only then he comes, always to this one, running and screaming.
+  3. **The door (`rooms/siege.gd`), about 15 seconds.** He throws himself at it, hammers, shakes it, tears out three boards, screams through the hole, reaches in to the shoulder, and bends the door in half. SHIFT holds it shut, a bar shows his strength. Holding all the way through is enough. Letting go for 1.9 seconds in all while he is at it, and he is in.
+  4. Then he stops, from one moment to the next, stands there with his head to one side, and walks off. All sound is gone for two seconds.
+  5. "Not yet." until it is safe, then "Now. Get out." and the way home is marked. For six seconds his back is turned.
+  A second time in the same place there are no boards left, so it is shorter. In a wardrobe he tears out the slats. Gentle version: he tries the door once and listens, as before.
+- **He screams (`tools/rage_sound.py`):** three screeches, two screams, three shouts, every three to five seconds while he runs. At a shut front door he throws himself against it too.
+- New words, **Proposed**: "Hide.", "Hold the door", "Hold it!", "Don't make a sound.", "Not yet.", "Now. Get out.", "No. No, no, no!", "Please. Please don't.", "What are you doing? MOVE!", "...Is he gone?" They replace the lines that said what one can see.
 - He stands still while the mouth opens (now four seconds), then runs, before the first hiding no faster than the player, and slows down when he loses sight of the player.
 - His own front door is locked. The key takes time.
 
@@ -51,6 +53,10 @@ Every pip opens as a human eye: lids, lashes, veins, an iris of fibres, a window
 ## Hands (`cinema/arm_motion.gd`, all rooms on `worker.gd` and the boat)
 
 Measured, all fingers used to close within a twentieth of a second. Now the little finger goes first and the thumb last, knuckle before fingertip, over a quarter of a second. The wrist swings a little past and settles, fingers lag behind a moving hand, a holding hand shifts its grip every few seconds, and the elbow never stands still. Running in the street, his own arms swing into view.
+
+## Among the shelves: what has his foot (F071, `rooms/held.gd`, `rooms/long_hand.gd`)
+
+He is pulled back, looks over his shoulder, and sees it. A hand with fingers 20 to 26 cm long is closed round his ankle. It takes a better hold, one finger after the other. A second hand comes up his leg on its fingertips, stops at his knee, and lifts one finger towards him. Then it pulls again, he kicks three times, and the fingers come off one by one. Only hands and arms are shown, the rest stays dark. The model is his own hand with the same bones, drawn out (`tools/long_hand.py`). [How fingers move](Claude-hand-notes.md). Afterwards he says "Don't turn round. Don't turn round." (**Proposed**). In the gentle version his foot is only caught, as before.
 
 ## Tests
 
@@ -94,3 +100,21 @@ Found on the way: at the edge of facing a door the prompt could show while E did
 ## Not done
 
 No human playtest, no headphones, one graphics card.
+
+### Third pass, same day
+
+| Test | Result |
+|---|---|
+| `held_sheet` F071 | Passed. No finger in his leg, none that holds him further than 1.5 cm from it |
+| `hall_safe_play` F071, normal | Passed after the last change to the hand |
+| `hall_safe_play` F071 gentle | Passed. No look back |
+| `scopo_play` chase odd, chase robe | Passed. Holding on throughout leaves about 30% strength |
+| `scopo_play` chase heard (new: a sound in the microphone after he stops) | Passed. First run failed: the scene that followed was silent. Fixed |
+| `scopo_play` chase caught breathes, chase gentle | Passed, before two last sound fixes for being caught |
+| `escape_test` SCOPO | 37,356 places, no gap |
+| `doors_test` SCOPO | 590 tries, none bad |
+| `layers_test` SCOPO | **Fails** on the known 0.04 m2 on a far roof. Nothing new |
+| `hand_life_test`, `shaft_play` grips, `parse_all` | Passed |
+| Speed at 1080p on one PC | Street 94 to 139 frames a second, the look back 465 |
+
+Not tested: by a person, with headphones, on another graphics card.

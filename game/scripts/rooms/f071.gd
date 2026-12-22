@@ -4,6 +4,7 @@ extends "res://scripts/rooms/worker.gd"
 ## What scares here is the space itself. Then it comes down in front of him, and the only way is under it. docs/core/Claude-false-security.md
 const Shock:=preload("res://scripts/rooms/shock.gd")
 const Forms:=preload("res://scripts/rooms/forms.gd")
+const Held:=preload("res://scripts/rooms/held.gd")
 const LONG:=6.4                             # the aisle runs from z 0 to -LONG
 const DEEP:=.74                             # one set of shelves, along x
 const HIGH:=2.34
@@ -59,6 +60,8 @@ var low:=0.                                 # 1 on hands and knees
 var crept:=0.                               # how far he has crawled
 var tugged:=-1.                             # something has his foot, seconds
 var tug_from:=0.
+var tug_x:=0.
+var held                                    # held.gd: what he sees when he looks back
 var fell:=-1.
 var hole:=[]                                # the boxes in front of his face: [multimesh, index, where]
 var other                                   # who pulled them out
@@ -105,6 +108,10 @@ func _build():
 	_wreckage()
 	_traces()
 	make_arms()
+	if not soft:
+		held=preload("res://scripts/rooms/held.gd").new()
+		view.add_child(held)
+		held.build(self)
 	shock=Shock.new(self)
 	_set_gap()
 	cam.position=Vector3(.62,eye,1.45)
@@ -692,24 +699,21 @@ func _back(u:float,dt:float):
 	if p>.66 and tugged<0. and once("foot",0.):
 		tugged=0.
 		tug_from=z
+		tug_x=cam.position.x
 		if soft:say("My foot's caught.",2.)
 		else:shock.strike("grab")
 	if tugged>=0.:
 		tugged+=dt
 		# By the ankle. Back the way he came, once hard, and once more.
-		var back:=(.46*smoothstep(0.,.17,tugged)+.22*smoothstep(1.15,1.36,tugged)) if not soft else 0.
+		var back:=(.46*smoothstep(0.,.17,tugged)+.20*smoothstep(Held.PULLS,Held.PULLS+.18,tugged)) if not soft else 0.
+		cam.position.x=tug_x
 		cam.position.z=tug_from-back
-		if not soft:
-			pitch=lerpf(pitch,-.22,1.-exp(-dt*9.))
-
-			if tugged>.75 and once("let",0.):
-				shock.release()
-				say("Let go! LET GO!",1.7)
-			if tugged>1.15 and once("again2",0.):
-				_at(load("res://audio/shock/drag.wav"),cam.position+Vector3(0,-.2,-1.2),2.)
-				bearing.startle(.6)
-		if tugged>(2.5 if not soft else 1.6):
+		if not soft:_look_back(tugged,dt)
+		if tugged>(Held.OVER if not soft else 1.6):
 			tugged=-1.
+			if held:held.hide()
+			torch.position=Vector3(.15,-.13,-.12)
+			torch.spot_range=5.
 			done_.free=true
 			done_.z=cam.position.z
 			breath("in2",-6.,1.25)
@@ -718,10 +722,52 @@ func _back(u:float,dt:float):
 		eye=1.62
 		speed=1.35
 		_paws(0.)
-		if not soft:_later(.2,say.bind("Something had my foot.",2.))
+		if not soft:_later(.2,say.bind("Don't turn round. Don't turn round.",2.4))
 		to("again")
 		for n in [2,1,0]:_later(1.0+(2-n)*.30,light.bind(n,false))
 	elif u>30. and once("late",30.):say("I have to go under it.",3.)
+
+## He looks for what has him: over his right shoulder, down along his own leg.
+func _look_back(u:float,dt:float):
+	pitch=lerpf(pitch,-.16,1.-exp(-dt*9.))
+	held.position=Vector3(cam.position.x,0,cam.position.z)
+	held.at(u,dt)
+	var k:float=held.turned(u)
+	holds.clear()
+	if u<Held.LOOKS or u>Held.AWAY+.55:_paws(1.)
+	# First the ankle, and then whatever is nearer.
+	var to_:Vector3=held.to_global(held.ankle.lerp(held.knee,.18+.42*smoothstep(Held.COMES+.9,Held.STOPS,u)*(1.-smoothstep(Held.PULLS,Held.PULLS+.25,u))))
+	cam.position+=Vector3(-.31,.055+.012*sin(t*2.3),-.41)*k
+	var d:=to_-cam.position
+	var there:=Vector2(atan2(d.y,Vector2(d.x,d.z).length()),atan2(-d.x,-d.z))
+	# Round by the right, the short way for a neck, and not in one go: it catches, and then it sees.
+	var round_:=angle_difference(yaw,there.y)
+	if round_>0.:round_-=TAU
+	var fear_:float=_walk_motion()*k
+	cam.rotation=Vector3(lerpf(pitch,there.x,k)+.007*sin(t*9.1)*fear_,yaw+round_*k+.006*sin(t*7.3)*fear_,.17*sin(PI*k*.62)*k)+seen.shiver(t,.5*k)
+	torch.position=Vector3(.15,-.13,-.12).lerp(Vector3(.05,.075,-.10),k)
+	torch.rotation*=1.-k
+	torch.spot_angle=lerpf(48.,35.,k)
+	torch.spot_range=lerpf(5.,1.72,k)
+	torch.light_energy=lerpf(1.,2.3,k)*(1. if not (u>Held.PULLS and u<Held.PULLS+.6) else .35+.65*absf(sin(u*41.)))
+	if u>.72 and once("dread",0.):
+		shock.release()
+		shock.build(7.)
+		breath("in2",-9.,1.1)
+	if u>2.1 and once("no_",0.):say("No...",1.4)
+	if u>Held.PULLS and once("again2",0.):
+		_at(load("res://audio/shock/drag.wav"),to_,2.)
+		_at(load("res://audio/shock/nails.wav"),to_,0.,.8)
+		bearing.startle(.7)
+	if u>Held.PULLS+.28 and once("let",0.):say("Let go! LET GO!",1.7)
+	for i in 3:
+		if u>Held.KICKS[i] and once("kick%d"%i,0.):
+			_at(load("res://audio/boots/wood%d.wav"%i),to_,2.,.8)
+			_at(load("res://audio/shock/knuckle%d.wav"%i),to_,1.,.9)
+			bearing.startle(.45)
+	if u>Held.FREE and once("lost",0.):
+		_at(load("res://audio/shaft/screech1.wav"),to_,-5.,.75)
+		_at(load("res://audio/shock/nails.wav"),to_+Vector3(0,0,-.6),1.,1.2)
 
 ## His hands on the floor in front of him. One stays where it is while the other goes on ahead.
 func _paws(k:float):

@@ -8,6 +8,7 @@ const SKIN := preload("res://scripts/rooms/skin.gdshader")
 const WOOL := preload("res://scripts/rooms/wool.gdshader")
 const FINGERS := ["index","middle","ring","little"]
 
+var scene := ARM           # the same bones with another skin on them: long_hand.gd
 var side := 1              # -1 left, 1 right
 var model: Node3D
 var bones: Skeleton3D
@@ -16,7 +17,7 @@ var upper := 0.0
 
 func make(which: int) -> Node3D:
 	side = which
-	model = ARM.instantiate()
+	model = scene.instantiate()
 	add_child(model)
 	if side>0:
 		model.scale = Vector3(-1,1,1)   # the model is a left arm

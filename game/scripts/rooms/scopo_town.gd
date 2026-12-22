@@ -239,25 +239,57 @@ func _shed(at:Vector3,turn:float,tone:String):
 	for k in 3:kit.rod(n,[Vector3(-.90+k*.16,.05,1.12),Vector3(-.93+k*.16,1.5,1.19)],.014,kit.mat("boards","8a6a48"))
 	var leaf:Node3D=kit.node(n,Vector3(D+.01,0,-.48),0.)
 	leaf.set_meta("moves",true)
-	_slats(leaf,.96,1.88,m,dark)
+	var wreck_:=_slats(leaf,.96,1.88,m,dark)
+	wreck_.out=n.global_basis.x.normalized()
+	wreck_.stuff=dark
 	leaf.rotation.y=1.9
 	kit.bake(n)
-	hides.append({"kind":"shed","at":n.to_global(Vector3(.10,0,.0)),"door":n.to_global(Vector3(D+.75,0,.10)),"eye":n.to_global(Vector3(-.10,1.46,.16)),"yaw":turn-PI*.5,"leaves":[[leaf,1.9,0.]],"rect":Rect2()})
+	hides.append({"kind":"shed","at":n.to_global(Vector3(.10,0,.0)),"door":n.to_global(Vector3(D+.75,0,.10)),"eye":n.to_global(Vector3(-.10,1.46,.16)),"yaw":turn-PI*.5,"leaves":[[leaf,1.9,0.]],"rect":Rect2(),"wreck":wreck_})
 
 ## A door of boards that have shrunk. One can look out between them. It hangs at z 0 and goes to +z.
-func _slats(leaf:Node3D,wide:float,high:float,out_:Material,in_:Material):
+## It is there twice: whole, and in the halves and boards that siege.gd takes out of it.
+func _slats(leaf:Node3D,wide:float,high:float,out_:Material,in_:Material)->Dictionary:
+	const CUT:=1.02
 	var n:=6
 	var each:=wide/n
+	var whole:Node3D=kit.node(leaf,Vector3.ZERO)
+	var low:Node3D=kit.node(leaf,Vector3.ZERO)
+	var top:Node3D=kit.node(leaf,Vector3(0,CUT,0))
+	var boards:=[]
+	for k in 3:boards.append(kit.node(top,Vector3.ZERO))
+	var piece:=func(to_:Node3D,at:Vector3,size:Vector3):
+		if size.y<=.001:return
+		kit.box(to_,at+Vector3(.012,0,0),Vector3(.018,size.y,size.z),out_,.003)
+		kit.box(to_,at-Vector3(.006,0,0),Vector3(.014,size.y,size.z),in_,.002)
 	for k in n:
 		var w:=each-(.022 if k in [1,2,4] else .008)
 		# One of them has split at the height of his eyes, and a piece is gone: there he sees who it is.
 		for q in ([[0.,1.28,w],[1.28,1.68,w-.100],[1.68,high,w]] if k==3 else [[0.,high,w]]):
-			var y:float=.06+(q[0]+q[1])*.5
 			var z:float=each*(k+.5)-(w-q[2])*.5
-			kit.box(leaf,Vector3(.012,y,z),Vector3(.018,q[1]-q[0],q[2]),out_,.003)
-			kit.box(leaf,Vector3(-.006,y,z),Vector3(.014,q[1]-q[0],q[2]),in_,.002)
-	for y in [.30,1.80]:kit.box(leaf,Vector3(-.026,y,wide*.5),Vector3(.022,.10,wide*.96),in_,.004)
-	kit.box(leaf,Vector3(.034,1.02,wide-.09),Vector3(.02,.16,.03),kit.plain("2a2a2c",.5,.6),.004)
+			var a:float=.06+q[0]
+			var b:float=.06+q[1]
+			piece.call(whole,Vector3(0,(a+b)*.5,z),Vector3(0,b-a,q[2]))
+			# Every board has broken at its own height.
+			var cut:float=CUT+[.05,-.06,.03,-.03,.07,-.04][k]
+			piece.call(low,Vector3(0,(a+minf(b,cut))*.5,z),Vector3(0,minf(b,cut)-a,q[2]))
+			a=maxf(a,cut)
+			# A board that is torn out turns about its own lower end.
+			piece.call(boards[[3,4,2].find(k)] if k in [2,3,4] else top,Vector3(0,(a+b)*.5-CUT,z if not k in [2,3,4] else z-each*(k+.5)),Vector3(0,b-a,q[2]))
+	for i in 3:boards[i].position.z=each*([3,4,2][i]+.5)
+	var iron:Material=kit.plain("2a2a2c",.5,.6)
+	for y in [.30,1.80]:
+		for to_ in [whole,low if y<1. else top]:kit.box(to_,Vector3(-.026,y-(CUT if to_==top else 0.),wide*.5),Vector3(.022,.10,wide*.96),in_,.004)
+	# The bar he holds it shut by.
+	for to_ in [whole,low]:
+		kit.rod(to_,[Vector3(-.013,.95,.16),Vector3(-.062,.95,.16),Vector3(-.062,.95,wide-.14),Vector3(-.013,.95,wide-.14)],.0125,iron)
+		kit.box(to_,Vector3(.034,.90,wide-.09),Vector3(.02,.16,.03),iron,.004)
+	for q in [whole,low]+boards+[top]:
+		kit.bake(q)
+		q.set_meta("moves",true)
+	for q in boards:q.set_meta("moves",true)
+	low.hide()
+	top.hide()
+	return {"whole":whole,"low":low,"top":top,"boards":boards,"at":[each*3.5,each*4.5,each*2.5],"mid":each*3.5,"edge":each*2.-.006,"far":each*5.+.006,"cut":CUT,"front":1.,"hand":1.}
 
 ## The wardrobe in the bedroom of each open house: two louvred doors, and room for one between the coats.
 func _robe(q:Array):
@@ -266,6 +298,7 @@ func _robe(q:Array):
 	n.rotation.y=q[2]
 	var oak:Material=kit.mat("boards","7a5638","4e3422",{"rough":.38,"still":true,"scale":.9})
 	var leaves:=[]
+	var panes:=[]
 	for s in [-1,1]:
 		var leaf:Node3D=kit.node(n,Vector3(-.322,0,s*.665))
 		leaf.set_meta("moves",true)
@@ -275,7 +308,13 @@ func _robe(q:Array):
 		for k in 34:
 			var y:=.165+k*.0245*2.
 			if absf(y-1.02)<.05 or y>1.90:continue
-			kit.box(leaf,Vector3(0,y,-s*w*.5),Vector3(.034,.007,w-.11),oak,0.,Vector3(0,0,.55))
+			var to_:Node3D=leaf
+			if s<0 and y>1.12:                      # what he will put his hand through
+				var g:=clampi(int((y-1.12)/.27),0,2)
+				while panes.size()<=g:
+					panes.append(kit.node(leaf,Vector3(0,1.02,.33)))
+				to_=panes[g]
+			kit.box(to_,Vector3(0,y,-s*w*.5)-(to_.position if to_!=leaf else Vector3.ZERO),Vector3(.034,.007,w-.11),oak,0.,Vector3(0,0,.55))
 		kit.rod(leaf,[Vector3(-.026,.95,-s*(w-.035)),Vector3(-.026,1.10,-s*(w-.035))],.007,kit.plain("a9a9a4",.3,.8))
 		leaves.append([leaf,s*1.75,0.])
 	# coats on a rail
@@ -286,7 +325,7 @@ func _robe(q:Array):
 		kit.box(n,Vector3(.08,1.28,z),Vector3(.40,1.02,.07),kit.mat("cloth",["4a4a58","6a4a3a","3a4a42","7a6a58","2f3440","5a3f4a","8a8478"][k],"808080",{"still":true}),.03,Vector3(.03*(k%3-1),.05*(k%2),0))
 		kit.rod(n,[Vector3(.05,1.79,z),Vector3(.02,1.84,z),Vector3(.02,1.875,z)],.004,kit.plain("a9a9a4",.3,.8))
 	kit.bake(n)
-	hides.append({"kind":"robe","home":q[0],"at":n.to_global(Vector3(-.86,0,0)),"door":n.to_global(Vector3(-.95,0,.02)),"eye":n.to_global(Vector3(-.10,1.50,-.09)),"yaw":float(q[2])+PI*.5,"leaves":leaves,"rect":Rect2()})
+	hides.append({"kind":"robe","home":q[0],"at":n.to_global(Vector3(-.86,0,0)),"door":n.to_global(Vector3(-.95,0,.02)),"eye":n.to_global(Vector3(-.10,1.50,-.09)),"yaw":float(q[2])+PI*.5,"leaves":leaves,"rect":Rect2(),"wreck":{"boards":[panes[1],panes[2],panes[0]],"at":[.33,.33,.33],"mid":.40,"edge":.062,"far":.593,"cut":1.02,"front":-1.,"hand":-1.,"out":-n.global_basis.x.normalized(),"stuff":oak}})
 
 func _bin(at:Vector3,way:float,tone:String):
 	var n:Node3D=kit.node(view,at,0. if way>0. else PI)

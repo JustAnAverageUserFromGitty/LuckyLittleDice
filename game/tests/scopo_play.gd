@@ -1,7 +1,8 @@
 extends SceneTree
 ## Plays Scopophobia from the bed to the cut, with the real keys and prompts.
 ##   chase: starts at the man who turns. walk: ends there. robe: hides in the wardrobe. breathes: is heard in there
-##   scopo_play -- [shots] [film] [gentle] [caught] [odd]     caught: lets himself be reached once. odd: pauses in the middle of things
+##   heard: the microphone gives him away after the man has stopped
+##   scopo_play -- [shots] [film] [gentle] [caught] [odd] [heard]     caught: lets himself be reached once. odd: pauses in the middle of things
 var m
 var r
 var args:=OS.get_cmdline_user_args()
@@ -273,6 +274,22 @@ func run():
 		check(not r.hid.has("out") and r.offered!="Come out","not yet")
 	print("HIDES ",r.hunt.mode," far ",snappedf(r.town.stranger.global_position.distance_to(r.cam.position),.1)," hits ",r.hits)
 	await shot("hidden")
+	if args.has("heard"):                       # one sound in the silence
+		while alive() and r.hunt.mode=="sweep" and not r.siege.quiet:
+			hold(KEY_SHIFT,r.hunt.has("at_stop"))
+			await process_frame
+		check(r.siege.quiet,"he stopped")
+		await wait(.6)
+		r.hid.risk+=9.
+		while alive() and r.stage!="caught":await process_frame
+		await wait(1.88)
+		hold(KEY_SHIFT,false)
+		check(r.stage=="caught" and r.shock.bus_to==0. and r.shock.bus_now>-3.,"and one hears what comes: %s %s"%[r.shock.bus_to,r.shock.bus_now])
+		while r.stage=="caught":await process_frame
+		check(r.hid.is_empty() and r.siege.flying.is_empty() and r.siege.h.wreck.boards.all(func(q):return q.visible),"and the door is whole again")
+		print("PASS heard")
+		quit()
+		return
 	if args.has("breathes"):                    # he does not hold his breath
 		var was:int=r.hits
 		while alive() and r.stage!="caught" and r.hunt.mode!="away":
@@ -294,22 +311,23 @@ func run():
 		var s=r.town.stranger
 		var near_:bool=r.hunt.has("stops") and not r.hunt.stops.is_empty() and r.hunt.stops[0]==r.hid.h and (r.hunt.has("at_stop") or s.global_position.distance_to(h.door)<3.)
 		hold(KEY_SHIFT,near_)
-		turn(s.head(),.08)
-		if near_ and r.hunt.has("at_stop") and pics<3 and r.t-r.hunt.at_stop>1.+pics*1.8:
+		turn(s.head()-Vector3(0,.28 if pics in [12,13] else .1,0),.08)
+		if near_ and r.hunt.has("at_stop") and pics<SIEGE.size() and r.siege.time(r.t-r.hunt.at_stop)>SIEGE[pics]:
 			pics+=1
 			print("LISTENS at ",s.global_position.snappedf(.01)," door ",h.door.snappedf(.01)," eye ",h.eye.snappedf(.01)," yaw ",snappedf(r.yaw,.01)," of ",snappedf(h.yaw,.01))
-			await shot("listens%d"%pics)
+			await shot("siege%.1f"%SIEGE[pics-1])
 		await process_frame
 		if r.hunt.has("at_stop") and r.hunt.mode=="sweep" and r.t-r.hunt.at_stop<.03:print("AT THE DOOR after ",snappedf(r.t-r.hid.at,.1))
 		if not r.hid.is_empty() and r.hunt.mode=="sweep":check(r.offered!="Come out","not while he is there")
 		check(not r.hid.is_empty(),"he stays in there, stage %s mode %s"%[r.stage,r.hunt.mode])
 	hold(KEY_SHIFT,false)
 	print("SWEPT after ",snappedf(r.t-from,.1)," risk ",snappedf(r.hid.risk,.01)," air ",snappedf(r.hid.air,.01)," mode ",r.hunt.mode)
-	check(r.hunt.mode in ["away","rest"] and pics>0,"he came, listened, and went")
+	check(r.hunt.mode in ["away","rest"] and pics>0,"he came, tried everything, and went")
+	if not gentle:check(r.siege.quiet,"and stopped by himself")
 	await shot("leaving")
 	var left_:float=r.t
 	while alive() and r.offered!="Come out" and r.t<left_+12.:await process_frame
-	check(r.offered=="Come out" and r.task().words.contains("Come out"),"may come out")
+	check(r.offered=="Come out" and r.task().words.contains("Get out"),"may come out")
 	print("CLEAR after ",snappedf(r.t-left_,.1)," he is ",snappedf(r.town.stranger.global_position.distance_to(r.cam.position),.1))
 	await wait(1.2)
 	await shot("goes")
@@ -377,6 +395,7 @@ func run():
 	if film:await create_timer(3.).timeout
 	await preload("res://tests/finish_audio.gd").drain(m)
 	quit()
+const SIEGE:=[.12,1.0,1.6,3.6,4.5,4.8,5.9,6.25,6.7,7.7,8.2,8.8,9.8,10.4,11.0,12.2,12.9,13.25,13.9,14.8]
 const Doors:=preload("res://scripts/rooms/doors.gd")
 var nearest_door:=9.
 var door_bad:=""

@@ -1,5 +1,13 @@
 # Approved features and creative decisions
 
+## The hand in the archive and the man at the door · Asked for 2026-12-22
+
+- Claustrophobia: he looks back at the thing that holds him. It has very long thin fingers, and they move and grip as real fingers do.
+- Scopophobia: the man screeches and screams in the chase. At the shed he bangs on the door and tries to rip it in half, desperate to get at him.
+- Lines must not state the obvious.
+
+The result still needs the user's approval.
+
 ## Camera, eyes and hiding · Asked for 2026-12-22
 
 - No black at the edge of the picture in the 3D rooms, nothing that leans when he turns, and little motion blur.
