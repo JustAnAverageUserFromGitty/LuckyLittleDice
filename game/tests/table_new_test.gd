@@ -141,7 +141,8 @@ func t_items():
 
 func hand(v: Array, used := 2) -> void:
 	dice(v)
-	m.rolls = m.hand_rolls-used
+	m.rolls = m.round_rolls-used
+	m.rolled = used
 	m.refresh()
 	m.do_score()
 	await secs(.1)

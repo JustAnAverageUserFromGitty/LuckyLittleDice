@@ -18,7 +18,8 @@ const Horror := preload("res://scripts/horror.gd")
 const MetaScript := preload("res://scripts/meta.gd")
 const U := preload("res://scripts/uncanny_art.gd")
 const PIP_PINK := Color("f7a8c4")
-var save_path := "user://slot1.json"
+const SaveFile := preload("res://scripts/save_file.gd")
+var save_path := ""  # nothing is saved until a file has been opened (start_file)
 var skip_menu := false  # tests start straight in the game
 var text_speed := 45.0  # letters per second (Settings)
 var menus
@@ -53,7 +54,7 @@ var sidebar  # sidebar.gd: the side panel is alive (and later, real)
 var staring := false  # flashes.gd: everyone has stopped and is looking at you
 var treat := {"hands": 0, "rolls": 0, "goal": 1.0}  # treats bought for the next round
 var round_rolls := 3
-var hand_rolls := 3
+var rolled := 0  # rolls made this hand. Powers can add rolls, so what is left doesn't tell you.
 var sel_charm := ""  # the charm you clicked (to sell it)
 var last_rolled: Array = []
 
@@ -1385,7 +1386,7 @@ func new_hand() -> void:
 	if flashes:
 		flashes.rested_hand = false
 	rolls = round_rolls+builds.extra
-	hand_rolls = rolls
+	rolled = 0
 	builds.extra=0
 	rr = [0, 0, 0, 0, 0]
 	if sixth_die:
@@ -1504,6 +1505,7 @@ func do_roll(by_pip := false) -> void:
 	busy = true
 	notebook.refresh()
 	rolls -= 1
+	rolled += 1
 	preview_lbl.text = "Rolling..."
 	roll_btn.text = "ROLL (%d)" % rolls
 	if not first:
@@ -1874,7 +1876,7 @@ func do_score() -> void:
 	last_text = "%s for %d" % [R.HANDS[r["t"]][0], total]
 	if friendship.enabled:friendship.observe(self,r,score>=target)
 	var can_talk := seat_bonus == 0 and tut < 0 and (seen_shop or score < target)
-	var dared: bool = dares.scored(r, total, hand_rolls-rolls, _cur_faces().map(func(f): return int(f["v"])), score >= target)
+	var dared: bool = dares.scored(r, total, rolled, _cur_faces().map(func(f): return int(f["v"])), score >= target)
 	can_talk = can_talk and not dared
 	arc.on_scored(r, total, can_talk)
 	can_talk = can_talk and not arc.spoke_now
@@ -2809,21 +2811,14 @@ func played_runs() -> int:
 func _save() -> void:
 	if save_path.is_empty():
 		return
-	var f := FileAccess.open(save_path, FileAccess.WRITE)
-	if f:
-		hz.last_unix = int(Time.get_unix_time_from_system())
-		f.store_string(JSON.stringify({"runs": played_runs(), "timeline": runs, "best": best, "tut": tut, "seen_shop": seen_shop, "left_midrun": left_midrun, "horror": hz.to_dict(),
-			"in_run": phase == "play" or phase == "shop", "ctx": {"round": round_n, "score": score, "target": target, "hands": hands, "phase": phase, "last": last_text}}))
+	hz.last_unix = int(Time.get_unix_time_from_system())
+	SaveFile.write(save_path, {"runs": played_runs(), "timeline": runs, "best": best, "tut": tut, "seen_shop": seen_shop, "left_midrun": left_midrun, "horror": hz.to_dict(),
+		"in_run": phase == "play" or phase == "shop", "ctx": {"round": round_n, "score": score, "target": target, "hands": hands, "phase": phase, "last": last_text}})
 
 
 func _load() -> void:
-	if not FileAccess.file_exists(save_path):
-		return
-	var f := FileAccess.open(save_path, FileAccess.READ)
-	if not f:
-		return
-	var d = JSON.parse_string(f.get_as_text())
-	if d is Dictionary:
+	var d := SaveFile.read(save_path)
+	if not d.is_empty():
 		runs = int(d.get("timeline", d.get("runs", 0)))
 		best = int(d.get("best", 0))
 		tut = int(d.get("tut", 0))

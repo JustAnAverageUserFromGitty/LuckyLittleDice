@@ -154,6 +154,7 @@ Godot 4.8 per README. Paths below are relative to game/. project.godot launches 
 - **Scopophobia:** `rooms/scopo.gd` (stages, doors, `_hunt`), `scopo_town.gd` (map, residents), `scopo_folk.gd` (what one resident does), `scopo_things.gd`, `scopo_kit.gd` (houses, trees). Tests `scopo_play`, `scopo_town`.
 - **Trypanophobia:** `rooms/trypano.gd` (stages, `_needles`, `_focus`, `_s_lamp`), `trypano_staff.gd` (people at work), `trypano_kit.gd` (furniture, `needle`). Test `trypano_play`. `room_speed` measures either room.
 - **People:** `rooms/people.gd`: clips, `watch`, `face`, `sit`, `walk_to`, hand and foot targets. Models from `tools/build_people.py`.
+- **Save files:** `save_file.gd` reads, writes, backs up and erases every slot and Pip's memory. Never open those files directly. `main.save_path` is empty until `start_file`. `main.rolled` counts rolls made this hand. Test `save_safety_test`.
 - **Desktop Pip windows:** `pixel_cut.gd` cuts `desk_pip.gd` and `outside.gd` windows to the visible pixels. Test `edge_shape_test`.
 
 ## Presentation

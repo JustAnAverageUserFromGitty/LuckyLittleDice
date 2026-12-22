@@ -283,17 +283,15 @@ func _build_title() -> void:
 	bottom.add_child(qb)
 
 
+const SaveFile := preload("res://scripts/save_file.gd")
+
+
 static func file_path(k: int) -> String:
 	return "user://slot%d.json" % k
 
 
 func _read_file(k: int) -> Dictionary:
-	var p := file_path(k)
-	if not FileAccess.file_exists(p):
-		return {}
-	var f := FileAccess.open(p, FileAccess.READ)
-	var d = JSON.parse_string(f.get_as_text()) if f else null
-	return d if d is Dictionary else {}
+	return SaveFile.read(file_path(k))
 
 
 const LEGACY_DONE := "user://legacy-import.done"
@@ -325,10 +323,12 @@ func show_title() -> void:
 	_import_once()
 	for k in 3:
 		var d := _read_file(k + 1)
+		var damaged := SaveFile.damaged(file_path(k + 1))
+		file_btns[k].set_meta("damaged", damaged)
 		if d.is_empty():
-			file_btns[k].text = "File %d       New File" % (k + 1)
+			file_btns[k].text = "File %d    %s" % [k + 1, "Can't be read" if damaged else "   New File"]
 			_dim_file(k, false)
-			erase_btns[k].visible = false
+			erase_btns[k].visible = damaged
 		else:
 			var ended := str((d.get("horror", {}) as Dictionary).get("answers", {}).get("ended", "")) if d.get("horror") is Dictionary else ""
 			var pn := str((d["horror"] as Dictionary).get("pname", "")) if d.get("horror") is Dictionary else ""
@@ -431,6 +431,9 @@ func _dim_file(k: int, dim: bool) -> void:
 
 
 func _pick_file(k: int) -> void:
+	if (file_btns[k - 1] as Button).get_meta("damaged", false):
+		m.sfx.play("hold")  # opening it would start over on top of it. Erase does that on purpose.
+		return
 	if (file_btns[k - 1] as Button).get_meta("erased", false):
 		m.sfx.play("hold", -14.0)  # nothing. like June's.
 		title_pip.texture = m.pip_tex["normal"]
@@ -467,7 +470,7 @@ func _erase_file(k: int) -> void:
 		m.sfx.play("hold")
 		return
 	var attempts := int(_read_file(k).get("runs", 0))
-	if (k == 1 and not _import_once()) or DirAccess.remove_absolute(ProjectSettings.globalize_path(file_path(k))) != OK:
+	if (k == 1 and not _import_once()) or SaveFile.erase(file_path(k)) != OK:
 		b.text = "Retry"
 		return
 	if m.save_path == file_path(k):
@@ -1281,7 +1284,7 @@ func _erase_progress() -> void:
 	m.morph.cancel_wipe()
 	m.save_path = ""
 	for item in RESET_FILES:
-		if dir.file_exists(item) and dir.remove(item) != OK:
+		if (SaveFile.erase("user://" + item) if item.ends_with(".json") else dir.remove(item) if dir.file_exists(item) else OK) != OK:
 			wipe_status.text = "Could not erase " + item + ". Close any editor using the file and retry. Some files may already be gone."
 			return
 	# Allow the button's click signal to finish before draining the mixer.
@@ -1833,9 +1836,7 @@ func maybe_scare() -> bool:
 		if h is Dictionary and int(h.get("scare", 0)) == 1:
 			h["scare"] = 2
 			d["horror"] = h
-			var f := FileAccess.open(file_path(k + 1), FileAccess.WRITE)
-			if f:
-				f.store_string(JSON.stringify(d))
+			SaveFile.write(file_path(k + 1), d)
 			play_scare()
 			return true
 	return false

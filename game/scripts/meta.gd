@@ -1203,22 +1203,17 @@ func _mem_path() -> String:
 
 func load_mem() -> void:
 	G = {"total_runs": 0, "erased": 0, "names": [], "deaths": [], "quits": 0}
-	if FileAccess.file_exists(_mem_path()):
-		var f := FileAccess.open(_mem_path(), FileAccess.READ)
-		var d = JSON.parse_string(f.get_as_text()) if f else null
-		if d is Dictionary:
-			for k in d:
-				G[k] = d[k]
+	var d: Dictionary = m.SaveFile.read(_mem_path())
+	for k in d:
+		G[k] = d[k]
 
 
 func save_mem() -> void:
-	var f := FileAccess.open(_mem_path(), FileAccess.WRITE)
-	if f:
-		f.store_string(JSON.stringify(G))
+	m.SaveFile.write(_mem_path(), G)
 
 
 func forget() -> void:
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(_mem_path()))
+	m.SaveFile.erase(_mem_path())
 	load_mem()
 
 

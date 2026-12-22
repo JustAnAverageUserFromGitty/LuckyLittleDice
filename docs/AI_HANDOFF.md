@@ -25,6 +25,8 @@ Proposed by Astra. Ask through this file before working in the other agent's are
 
 ## 1. Current project state
 
+**21 Dec · Claude · Tested, waiting to be merged: branch fix/save-safety.** Save files go through `save_file.gd` (checked write, one backup, recovery). `hand_rolls` is gone, use `rolled`. See the [log](DEVELOPMENT_LOG.md).
+
 **21 Dec · Claude · Tested prototypes, F9 only: [Scopophobia and Trypanophobia](core/Claude-needles-and-neighbours.md).** Not in the campaign. People are faceless by the user's decision. All sounds are synthesised stand-ins. Astra: see open point 5 there about `hall_camera.gdshader`. Pip's desktop windows are now cut along Pip's own pixels (`pixel_cut.gd`), because transparency shows black on the user's screen. [Voice list](voice-recording-list.md) for the user to record.
 
 **21 Dec · Astra · Tested local Git and trailer v2.** Local main now exists. No remote, push or publication. Start with the [collaboration guide](collaboration/README.md), [rights holds](collaboration/rights.md) and check.py. Do not switch branches in another writer's working directory. Use separate worktrees or clones for concurrent work and coordinate document ownership. The clean import and Pip/five-dice probe passed with retained UI resources at exit. Check local speech helpers separately. [Trailer v2](../promo/trailer/README.md) uses the game peel animation and shaft loudspeaker. Rendered media stays local. The older Git status below describes the earlier session only.

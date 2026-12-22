@@ -2,6 +2,13 @@
 
 Newest first. Add an entry after every session.
 
+## 2026-12-21 · Claude · Save safety and Bo's roll (branch fix/save-safety)
+
+Changed: found by an outside code review, all three reproduced first. (1) Closing on the content warning overwrote File 1 with an empty game: nothing is saved now until a file has been opened. (2) A damaged save showed as New File: saves and Pip's memory are now written beside the old file, checked and swapped, with one backup that opens by itself. If both are unreadable the title says "Can't be read", and only Erase clears it. (3) The one-roll dare counted what was left instead of rolls made, so Bo's or Biscuit's extra roll broke it. Resting costs a roll but no longer counts as rolling.
+Files: save_file.gd (new), main.gd, menus.gd, meta.gd, tests/save_safety_test.gd (new), tests/table_new_test.gd
+Tests: save_safety_test (warning, damaged, broken, rolls), wipe_test, onboarding_test (6 steps), continuity_test, table_new_test, campaign_state, campaign_sprint pass. shop_power_test ran without errors.
+Failed or untested: slot_motion_test fails at line 52 (idle lift and bounce) on the old code too, its save checks pass. No real power cut or exported build tried. settings.json has no backup.
+
 ## 2026-12-21 · Claude · Two new fears, desktop Pip's black fringe, voice list
 
 Changed: Scopophobia and Trypanophobia play from start to end from F9. Desktop Pip has no black fringe. People turn with their feet first.
