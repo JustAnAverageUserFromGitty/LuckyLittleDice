@@ -1,0 +1,36 @@
+# Stable diffs across Godot, Blender tools and Windows.
+* text=auto eol=lf
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
+*.gd text
+*.gdshader text
+*.gdshaderinc text
+*.tscn text
+*.tres text
+*.godot text
+*.uid text
+*.import text
+*.res binary
+*.scn binary
+*.glb binary
+*.blend binary
+*.fbx binary
+*.bin binary
+*.png binary
+*.webp binary
+*.jpg binary
+*.jpeg binary
+*.exr binary
+*.hdr binary
+*.tga binary
+*.ttf binary
+*.otf binary
+*.wav binary
+*.ogg binary
+*.mp3 binary
+*.mid binary
+*.mp4 binary
+*.zip binary
+/game/bin/vosk/model/** -text -diff
+
