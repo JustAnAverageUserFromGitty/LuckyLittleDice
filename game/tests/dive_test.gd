@@ -143,6 +143,26 @@ func exercise():
 		room._water(deep)
 		dim.append(room.moon.light_energy)
 	check(range(1,5).all(func(i): return dim[i]<dim[i-1]),"darker with every stage down")
+	if "--shadow" in OS.get_cmdline_user_args():
+		# Only what passes above after the whale: before, under it, and once it has gone.
+		room.acts.put("")
+		room.cam.position = room.line_at(262.)
+		room.yaw = PI
+		room.pitch = .25
+		advance(2.)
+		await snap("above0")
+		room.cam.position = room.line_at(272.)
+		var least: float = room.moon.light_energy
+		var taken := 0.
+		for i in 8:
+			advance(2.)
+			least = minf(least,room.moon.light_energy)
+			taken = maxf(taken,room.over)
+			await snap("above%d"%(i+1))
+			print("ABOVE ",i," over ",snappedf(room.over,.01)," moon ",snappedf(room.moon.light_energy,.001)," act ",room.acts.now," at ",snappedf(room.line_progress(room.cam.position),1.))
+		check(taken>.55 and room.over==0. and least<room.moon.light_energy,"something above takes the light and gives it back")
+		quit(1 if failed else 0)
+		return
 	# Phase 2: the dive is a ten-minute line; skip ahead along it instead of swimming it all.
 	check(not room.world.wreck.stages.statue.visible,"far stages hidden at the start")
 	room.cam.position = room.line_at(room.line_len[7]+32.)

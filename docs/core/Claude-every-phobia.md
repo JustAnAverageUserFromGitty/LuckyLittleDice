@@ -31,8 +31,8 @@
 | `hall_fears_play` F002, F065 normal / gentle | Pass |
 | `hall_safe_play` F071, F094 normal / gentle | Pass |
 | `house_play` normal / gentle (F095) | Pass |
-| `scopo_play` normal | Pass |
-| `hall_test`, `dive_test` (45 checks) | Pass |
+| `scopo_play` normal / gentle + pauses | Pass |
+| `hall_test`, `dive_test` (45 checks), `dive_test -- --shadow` | Pass |
 | `phobia_menu` | Pass |
 | `room_speed`, 1920×1080, Radeon RX 9060 XT | Marco 537–633 fps, stairs 746–760, theatre 333–370, Trypanophobia 143–295, Scopophobia 109–134. Slowest 1% 12.2 ms |
 
@@ -40,4 +40,4 @@ Tests run at a fixed step with a script playing. They show the rooms finish and 
 
 New: `arcade_look`, `moments_look` (pictures only), `tour_film` (plays F051 and Marco at a person's pace). `room_speed` also takes MARCO, F051 and F094.
 
-Not tested: a person playing any of this, headphones, another graphics card. The dive's new shadow was only run by `dive_test`, nobody has looked at it. Known and not fixed: his hands still pass through things now and then, most in F095 ([counts](Claude-hands.md)).
+Not tested: a person playing any of this, headphones, another graphics card. Known and not fixed: his hands still pass through things now and then, most in F095 ([counts](Claude-hands.md)).
