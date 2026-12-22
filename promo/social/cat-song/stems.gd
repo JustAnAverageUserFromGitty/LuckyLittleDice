@@ -49,9 +49,23 @@ func _init() -> void:
 	var f := FileAccess.open("res://out/notes.json", FileAccess.WRITE)
 	f.store_string(JSON.stringify(m.played))
 	f.close()
-	for one in [["one", [[.06, 1.0, 72.]], 1.6, {}], ["wrong", [[.1, 1.1, 50.], [1.2, 1.9, 43.]], 4., {"fall": 1.2, "glide": .7, "vibrato": 45., "vibrato_rate": 2.6, "breath": .5, "yawn": 1.6, "release": .3}]]:
-		var g := Band.new()
-		g._start(one[2])
-		g.meow(one[1], .5, one[3])
-		save(one[0], g.part["cat"])
+	var b := Band.new()                       # the same tune with the 8-bit cat
+	b.rng.seed = hash("jazz")
+	b.voice = b.CatVoice.BITS
+	b.cats = 3
+	b._jazz()
+	save("cat8", b.part["cat"])
+	var g := Band.new()                       # one 8-bit meow, then the melody's eight notes, one a slot of .22 s
+	g.voice = g.CatVoice.BITS
+	g._start(1.6)
+	g.meow([[.06, 1.0, 72.]], .5)
+	save("one", g.part["cat"])
+	var k := Band.new()
+	k.voice = k.CatVoice.BITS
+	k._start(2.4)
+	var i := 0
+	for n in [72., 69., 72., 76., 74., 72., 69., 65.]:
+		k.meow([[.05 + i * .22, .15, n]], .5)
+		i += 1
+	save("steps", k.part["cat"])
 	quit()
