@@ -2,6 +2,12 @@
 
 Newest first. Add an entry after every session.
 
+## 2026-12-21 · Astra · Local source repository and second trailer cut
+
+- **Tested locally** · Initialized main with no existing project history. Added .gitignore, .gitattributes and docs/collaboration including the large-file list, source evidence register, check.py and branch workflow. Source checkpoint a53f0b6 packed to 430.92 MiB. All 19 oversized local files ignored. No Git LFS tracking, remote or publication. Local-only author Astra. No gameplay edits.
+- **Tested** · Godot 4.8 --import on a clean filtered checkout, then two disposable test_save.json main-scene checks. Pip and five dice loaded both times. Shutdown reported UI resource leaks including one CanvasItem and 13 instances. No speech helper, fresh hardware, GitHub Desktop or live remote test. Source rights remain incomplete. The local check.py pattern scan passed after correcting a false match inside a screenshot name.
+- **Tested** · promo/trailer capture.gd pull and paper jobs, score.py, voice.py take list, edit.py and review.py. V2 uses the existing Pip action, paper effects and the actual synthetic shaft call twice. Full 90-second decode passed with 5,400 video frames, 4,320,000 stereo frames, four silence checks and −4.96 dBFS sample peak. Sampled the changed shots and listened to the new sections. Supplemental ZIP integrity passed. Opening voices reused, synthesis not rerun. Master and earlier export both local. Creative review pending.
+
 ## 2026-12-21 · Astra · Targeted corrections and trailer
 
 - **Tested** rooms/room, f095, marco, looking_glass, core/room_prep and campaign. stage_perf fresh profiles across all five openings and campaign_sprint rooms passed. Long preparation, Marco impact and setting-change spikes remain. [Detailed report](core/Corrections.md).

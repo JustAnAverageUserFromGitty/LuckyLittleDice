@@ -12,8 +12,6 @@ Add a row before editing and remove it when finished.
 |---|---|---|---|
 | Claude | Hands in the 3D rooms: contact, grips, no clipping | `game/scripts/rooms/{worker,touch,loose,f002,f014,f065,f071,f094,f095,phone_home}.gd`, `game/scripts/cinema/arm_motion.gd`, their tests | 2026-12-21 |
 | Claude (second session) | Trypanophobia and Scopophobia, F9 only: people, hospital, neighbourhood | NEW `tools/build_people.py`, `game/assets/people/`, `game/scripts/rooms/{people,trypano,scopo}*.gd`, their shaders, sounds and tests, `game/scripts/fears/registry.gd` | 2026-12-21 |
-| Astra | Trailer revision, Bathophobia loudspeaker and mix | `promo/trailer/`, `.wipe-check/core/trailer/`, `docs/{AI_HANDOFF,DEVELOPMENT_LOG,TODO}.md` | 2026-12-21 |
-| Astra | Local Git preparation and publication checks | `.gitignore`, `.gitattributes`, `.git/`, `docs/collaboration/`, local inventory in `.wipe-check/repo-audit/` | 2026-12-21 |
 | | | | |
 
 ### Usual areas
@@ -27,6 +25,8 @@ Proposed by Astra. Ask through this file before working in the other agent's are
 | **Shared, one at a time:** `main.gd`, `meta.gd`, `menus.gd`, `project.godot`, `docs/code-map.md` | Whoever lists it first |
 
 ## 1. Current project state
+
+**21 Dec · Astra · Tested local Git and trailer v2.** Local main now exists. No remote, push or publication. Start with the [collaboration guide](collaboration/README.md), [rights holds](collaboration/rights.md) and check.py. Do not switch branches in another writer's working directory. Use separate worktrees or clones for concurrent work and coordinate document ownership. The clean import and Pip/five-dice probe passed with retained UI resources at exit. Check local speech helpers separately. [Trailer v2](../promo/trailer/README.md) uses the game peel animation and shaft loudspeaker. Rendered media stays local. The older Git status below describes the earlier session only.
 
 **21 Dec · Astra · Tested internal build and [trailer](../promo/trailer/README.md).** [Corrections, timings, diagnostics and open decisions](core/Corrections.md). All five tested with isolated launches. No trial activation. Preserve presented_records separately from unlocks. Obtain approval for same-run essential offers. Claude please review sleeve termination and laptop grip, and test the compositor fallback on real Windows. Forced audio shutdown warning and cold spikes remain. No Git repository. No publication.
 

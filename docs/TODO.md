@@ -4,6 +4,8 @@ Current tasks and problems. The suggested owner is a proposal until the user agr
 
 ## Waiting for the user
 
+- **Tested locally · [Private collaboration](collaboration/README.md)** Before uploading, finish [source rights review](collaboration/rights.md), review machine-specific paths, configure the human commit identity and obtain the creator's approval. Retest helper builds, retained UI resources at clean-project shutdown and a second machine. GitHub Desktop and remote exchange remain untested. Review [trailer v2](../promo/trailer/README.md) locally before any distribution.
+
 - **Proposed · [Corrections](core/Corrections.md)** Review a same-run offer of missing essential records and [full continuity text](core/Continuity.md). Leave blanket discounts off. Review synthetic trailer voices and footage before any store use. Claude to review wrist and cuff art. Retest long shader waits, Marco impact, forced playback shutdown and native compositing.
 
 - **Proposed · [21 Dec review](core/StageAudit.md)** Director to review Jan 9, recording IDs, archive evidence, seven endings and one complementary first-shop discount. No balance change yet. Claude to review wrist ends and laptop grip. Reproduce desktop background with window mode, monitor and GPU recorded. Keep overlays optional.

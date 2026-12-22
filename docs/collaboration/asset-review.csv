@@ -1,0 +1,773 @@
+Project path,Bytes,Evidence to verify
+docs/core/farewell/farewell.mid,3125,REVIEW - generated / tools/farewell_piano.py
+game/art/real/fault_1.png,64752,REVIEW - no previous record
+game/art/real/fault_2.png,58670,REVIEW - no previous record
+game/art/real/fault_3.png,112359,REVIEW - no previous record
+game/art/real/fault_4.png,108544,REVIEW - no previous record
+game/art/real/fault_noise.png,127948,REVIEW - no previous record
+game/art/real/fault_runs.png,710,REVIEW - no previous record
+game/art/real/hand_point.png,181832,REVIEW - confirm original or trace to license before release
+game/art/real/pip_eye.png,22198,REVIEW - confirm original or trace to license before release
+game/art/real/pip_gestures.png,2582336,REVIEW - confirm original or trace to license before release
+game/art/real/pip_hands.png,2563837,REVIEW - confirm original or trace to license before release
+game/art/real/pip_mouth.png,1243889,REVIEW - confirm original or trace to license before release
+game/art/real/pip_palms.png,1178525,REVIEW - no previous record
+game/assets/dive/amphorae.glb,289040,REVIEW - confirm original or trace to license before release
+game/assets/dive/anchor.glb,325080,REVIEW - confirm original or trace to license before release
+game/assets/dive/cabin.glb,2556920,REVIEW - confirm original or trace to license before release
+game/assets/dive/flare_burn.wav,352844,REVIEW - confirm original or trace to license before release
+game/assets/dive/flare_ignite.wav,141164,REVIEW - confirm original or trace to license before release
+game/assets/dive/flare_out.wav,282284,REVIEW - confirm original or trace to license before release
+game/assets/dive/flare_strike.wav,37088,REVIEW - confirm original or trace to license before release
+game/assets/dive/glass.glb,1168,REVIEW - confirm original or trace to license before release
+game/assets/dive/grin.glb,4718684,REVIEW - confirm original or trace to license before release
+game/assets/dive/helmet.glb,468180,REVIEW - confirm original or trace to license before release
+game/assets/dive/intake.glb,1961576,REVIEW - confirm original or trace to license before release
+game/assets/dive/jumper.glb,354132,REVIEW - confirm original or trace to license before release
+game/assets/dive/june_head.glb,2564260,REVIEW - confirm original or trace to license before release
+game/assets/dive/leviathan.glb,754032,REVIEW - confirm original or trace to license before release
+game/assets/dive/mine.glb,469200,REVIEW - confirm original or trace to license before release
+game/assets/dive/mitten.glb,237852,REVIEW - confirm original or trace to license before release
+game/assets/dive/monk.glb,4200284,REVIEW - confirm original or trace to license before release
+game/assets/dive/mooring.glb,1424752,REVIEW - confirm original or trace to license before release
+game/assets/dive/ocean.glb,1124,REVIEW - confirm original or trace to license before release
+game/assets/dive/shadow.glb,21072,REVIEW - confirm original or trace to license before release
+game/assets/dive/shoal.glb,164188,REVIEW - confirm original or trace to license before release
+game/assets/dive/sleeve.glb,224148,REVIEW - confirm original or trace to license before release
+game/assets/dive/statue.glb,1585180,RECORD - Human Base Meshes CC0 / docs/fear-resources.md
+game/assets/dive/stone_diff.jpg,4169270,REVIEW - confirm original or trace to license before release
+game/assets/dive/stone_nor.jpg,4003915,REVIEW - confirm original or trace to license before release
+game/assets/dive/trousers.glb,221212,REVIEW - confirm original or trace to license before release
+game/assets/dive/whalebones.glb,1085532,REVIEW - confirm original or trace to license before release
+game/assets/dressing/dressing.glb,4395724,REVIEW - confirm original or trace to license before release
+game/assets/dressing/june_chair.png,480080,REVIEW - confirm original or trace to license before release
+game/assets/dressing/test_log.png,433190,REVIEW - confirm original or trace to license before release
+game/assets/email/face_00.webp,2470,REVIEW - confirm original or trace to license before release
+game/assets/email/face_01.webp,21248,REVIEW - confirm original or trace to license before release
+game/assets/email/face_02.webp,36322,REVIEW - confirm original or trace to license before release
+game/assets/email/face_03.webp,40920,REVIEW - confirm original or trace to license before release
+game/assets/email/face_04.webp,44644,REVIEW - confirm original or trace to license before release
+game/assets/email/face_05.webp,42578,REVIEW - confirm original or trace to license before release
+game/assets/email/face_06.webp,44498,REVIEW - confirm original or trace to license before release
+game/assets/email/face_07.webp,43860,REVIEW - confirm original or trace to license before release
+game/assets/email/face_08.webp,47006,REVIEW - confirm original or trace to license before release
+game/assets/email/face_09.webp,46244,REVIEW - confirm original or trace to license before release
+game/assets/email/face_10.webp,48484,REVIEW - confirm original or trace to license before release
+game/assets/email/face_11.webp,46766,REVIEW - confirm original or trace to license before release
+game/assets/email/face_12.webp,47438,REVIEW - confirm original or trace to license before release
+game/assets/email/face_13.webp,46370,REVIEW - confirm original or trace to license before release
+game/assets/email/face_14.webp,46280,REVIEW - confirm original or trace to license before release
+game/assets/email/face_15.webp,49002,REVIEW - confirm original or trace to license before release
+game/assets/email/face_16.webp,48172,REVIEW - confirm original or trace to license before release
+game/assets/email/face_17.webp,49926,REVIEW - confirm original or trace to license before release
+game/assets/email/face_18.webp,49584,REVIEW - confirm original or trace to license before release
+game/assets/email/face_19.webp,49074,REVIEW - confirm original or trace to license before release
+game/assets/email/face_20.webp,50706,REVIEW - confirm original or trace to license before release
+game/assets/email/face_21.webp,50058,REVIEW - confirm original or trace to license before release
+game/assets/email/face_22.webp,50588,REVIEW - confirm original or trace to license before release
+game/assets/email/face_23.webp,53162,REVIEW - confirm original or trace to license before release
+game/assets/email/face_24.webp,51404,REVIEW - confirm original or trace to license before release
+game/assets/email/face_25.webp,52218,REVIEW - confirm original or trace to license before release
+game/assets/email/face_26.webp,50956,REVIEW - confirm original or trace to license before release
+game/assets/email/face_27.webp,50502,REVIEW - confirm original or trace to license before release
+game/assets/email/face_28.webp,49966,REVIEW - confirm original or trace to license before release
+game/assets/email/face_29.webp,52168,REVIEW - confirm original or trace to license before release
+game/assets/email/face_30.webp,52524,REVIEW - confirm original or trace to license before release
+game/assets/email/face_31.webp,62588,REVIEW - confirm original or trace to license before release
+game/assets/email/face_32.webp,63968,REVIEW - confirm original or trace to license before release
+game/assets/email/face_33.webp,60484,REVIEW - confirm original or trace to license before release
+game/assets/email/face_34.webp,44540,REVIEW - confirm original or trace to license before release
+game/assets/fonts/DotGothic16-Regular.ttf,2069236,NOTICE - OFL or Droid license in notices
+game/assets/fonts/DroidSerif-Bold.ttf,185228,NOTICE - OFL or Droid license in notices
+game/assets/fonts/DroidSerif-Regular.ttf,172916,NOTICE - OFL or Droid license in notices
+game/assets/hall_diff.jpg,4169270,REVIEW - confirm original or trace to license before release
+game/assets/hall_nor_gl.jpg,4003915,REVIEW - confirm original or trace to license before release
+game/assets/house/house.glb,5365908,REVIEW - confirm original or trace to license before release
+game/assets/m032/Door.glb,19292,REVIEW - confirm original or trace to license before release
+game/assets/m032/Goggles.glb,198616,REVIEW - confirm original or trace to license before release
+game/assets/m032/June.glb,6237164,REVIEW - confirm original or trace to license before release
+game/assets/m032/Lantern.glb,398444,REVIEW - confirm original or trace to license before release
+game/assets/m032/Pull.glb,4548,REVIEW - confirm original or trace to license before release
+game/assets/m032/Reflection.glb,2649016,REVIEW - confirm original or trace to license before release
+game/assets/m032/Set.glb,4144132,REVIEW - confirm original or trace to license before release
+game/assets/m032/Vest.glb,1291860,REVIEW - confirm original or trace to license before release
+game/assets/m032/anim/UAL1_Standard.glb,7618436,"RECORD - UAL CC0, confirm mapping"
+game/assets/m032/gale.wav,2469644,REVIEW - confirm original or trace to license before release
+game/assets/m032/hull_slam.wav,229364,REVIEW - confirm original or trace to license before release
+game/assets/m032/pacific.wav,485178,REVIEW - confirm original or trace to license before release
+game/assets/m032/rain_outside.wav,1587644,REVIEW - confirm original or trace to license before release
+game/assets/m032/rain_roof.wav,1587644,REVIEW - confirm original or trace to license before release
+game/assets/m032/sea_screech.wav,458684,REVIEW - confirm original or trace to license before release
+game/assets/night/blackout_cloth.glb,164828,RECORD - cross-check night-assets.md and fear-resources.md
+game/assets/night/bo.glb,318304,RECORD - cross-check night-assets.md and fear-resources.md
+game/assets/night/chair.glb,417324,RECORD - cross-check night-assets.md and fear-resources.md
+game/assets/night/father_arm.glb,2338132,RECORD - Human Base Meshes CC0 / docs/fear-resources.md
+game/assets/night/june_bo.svg,7991,RECORD - cross-check night-assets.md and fear-resources.md
+game/assets/night/lamp.glb,1745300,RECORD - cross-check night-assets.md and fear-resources.md
+game/assets/night/listener.glb,1424964,RECORD - cross-check night-assets.md and fear-resources.md
+game/assets/night/long_structure.glb,1611944,RECORD - cross-check night-assets.md and fear-resources.md
+game/assets/night/maker.glb,25670872,RECORD - cross-check night-assets.md and fear-resources.md
+game/assets/night/maker_blank.glb,24792604,RECORD - cross-check night-assets.md and fear-resources.md
+game/assets/night/metal_office_desk.glb,1608628,RECORD - cross-check night-assets.md and fear-resources.md
+game/assets/night/metal_office_desk_metal_office_desk_arm_1k.jpg,721614,RECORD - cross-check night-assets.md and fear-resources.md
+game/assets/night/metal_office_desk_metal_office_desk_diff_1k.jpg,470831,RECORD - cross-check night-assets.md and fear-resources.md
+game/assets/night/metal_office_desk_metal_office_desk_nor_gl_1k.jpg,170875,RECORD - cross-check night-assets.md and fear-resources.md
+game/assets/night/shroud.glb,2088628,RECORD - cross-check night-assets.md and fear-resources.md
+game/assets/night/stretch.glb,1355332,RECORD - cross-check night-assets.md and fear-resources.md
+game/assets/night/structure.glb,1421780,RECORD - cross-check night-assets.md and fear-resources.md
+game/assets/night/water.glb,117532,RECORD - cross-check night-assets.md and fear-resources.md
+game/assets/night/wooden_crate_01.glb,2276724,RECORD - cross-check night-assets.md and fear-resources.md
+game/assets/night/wooden_crate_01_wooden_crate_01_arm_1k.jpg,776699,RECORD - cross-check night-assets.md and fear-resources.md
+game/assets/night/wooden_crate_01_wooden_crate_01_diff_1k.jpg,711292,RECORD - cross-check night-assets.md and fear-resources.md
+game/assets/night/wooden_crate_01_wooden_crate_01_nor_gl_1k.jpg,594076,RECORD - cross-check night-assets.md and fear-resources.md
+game/assets/night/workshop.glb,8096384,RECORD - cross-check night-assets.md and fear-resources.md
+game/assets/night/workstation.glb,608256,RECORD - cross-check night-assets.md and fear-resources.md
+game/assets/people/boy.glb,3743656,REVIEW - confirm input model and rig / tools/build_people.py
+game/assets/people/girl.glb,4299440,REVIEW - confirm input model and rig / tools/build_people.py
+game/assets/people/man_coat.glb,5303296,REVIEW - confirm input model and rig / tools/build_people.py
+game/assets/people/man_gown.glb,2281624,REVIEW - confirm input model and rig / tools/build_people.py
+game/assets/people/man_jog.glb,3743624,REVIEW - confirm input model and rig / tools/build_people.py
+game/assets/people/man_shirt.glb,3631860,REVIEW - confirm input model and rig / tools/build_people.py
+game/assets/people/man_still.glb,4556284,REVIEW - confirm input model and rig / tools/build_people.py
+game/assets/people/man_tee.glb,4057520,REVIEW - confirm input model and rig / tools/build_people.py
+game/assets/people/woman_blouse.glb,5557692,REVIEW - confirm input model and rig / tools/build_people.py
+game/assets/people/woman_dress.glb,4200720,REVIEW - confirm input model and rig / tools/build_people.py
+game/assets/people/woman_old.glb,4873712,REVIEW - confirm input model and rig / tools/build_people.py
+game/assets/people/woman_scrubs.glb,4583524,REVIEW - confirm input model and rig / tools/build_people.py
+game/assets/ph/blue_metal_plate/blue_metal_plate_ao_2k.jpg,101861,"RECORD - Poly Haven CC0, see CREDITS.md"
+game/assets/ph/blue_metal_plate/blue_metal_plate_arm_2k.jpg,1640935,"RECORD - Poly Haven CC0, see CREDITS.md"
+game/assets/ph/blue_metal_plate/blue_metal_plate_diff_2k.jpg,1518621,"RECORD - Poly Haven CC0, see CREDITS.md"
+game/assets/ph/blue_metal_plate/blue_metal_plate_nor_gl_2k.jpg,948237,"RECORD - Poly Haven CC0, see CREDITS.md"
+game/assets/ph/blue_metal_plate/blue_metal_plate_rough_2k.jpg,1588770,"RECORD - Poly Haven CC0, see CREDITS.md"
+game/assets/ph/container_side/container_side_ao_2k.jpg,2153824,"RECORD - Poly Haven CC0, see CREDITS.md"
+game/assets/ph/container_side/container_side_arm_2k.jpg,1856806,"RECORD - Poly Haven CC0, see CREDITS.md"
+game/assets/ph/container_side/container_side_diff_2k.jpg,1833036,"RECORD - Poly Haven CC0, see CREDITS.md"
+game/assets/ph/container_side/container_side_nor_gl_2k.jpg,2632795,"RECORD - Poly Haven CC0, see CREDITS.md"
+game/assets/ph/container_side/container_side_rough_2k.jpg,1131927,"RECORD - Poly Haven CC0, see CREDITS.md"
+game/assets/ph/dutch_ship_large_01/dutch_ship_large_01.bin,4541920,"RECORD - Poly Haven CC0, see CREDITS.md"
+game/assets/ph/dutch_ship_large_01/dutch_ship_large_01_2k.gltf,7540,"RECORD - Poly Haven CC0, see CREDITS.md"
+game/assets/ph/dutch_ship_large_01/textures/dutch_ship_large_01_hull_arm_2k.jpg,3901702,"RECORD - Poly Haven CC0, see CREDITS.md"
+game/assets/ph/dutch_ship_large_01/textures/dutch_ship_large_01_hull_diff_2k.jpg,2945586,"RECORD - Poly Haven CC0, see CREDITS.md"
+game/assets/ph/dutch_ship_large_01/textures/dutch_ship_large_01_hull_nor_gl_2k.jpg,3666864,"RECORD - Poly Haven CC0, see CREDITS.md"
+game/assets/ph/dutch_ship_large_01/textures/dutch_ship_large_01_rigging_arm_2k.jpg,2058601,"RECORD - Poly Haven CC0, see CREDITS.md"
+game/assets/ph/dutch_ship_large_01/textures/dutch_ship_large_01_rigging_diff_2k.jpg,2198962,"RECORD - Poly Haven CC0, see CREDITS.md"
+game/assets/ph/dutch_ship_large_01/textures/dutch_ship_large_01_rigging_nor_gl_2k.jpg,1926834,"RECORD - Poly Haven CC0, see CREDITS.md"
+game/assets/ph/dutch_ship_large_01/textures/dutch_ship_large_01_sails_arm_2k.jpg,2506529,"RECORD - Poly Haven CC0, see CREDITS.md"
+game/assets/ph/dutch_ship_large_01/textures/dutch_ship_large_01_sails_diff_2k.jpg,2656547,"RECORD - Poly Haven CC0, see CREDITS.md"
+game/assets/ph/dutch_ship_large_01/textures/dutch_ship_large_01_sails_nor_gl_2k.jpg,3334525,"RECORD - Poly Haven CC0, see CREDITS.md"
+game/assets/ph/dutch_ship_large_02/dutch_ship_large_02.bin,3559996,"RECORD - Poly Haven CC0, see CREDITS.md"
+game/assets/ph/dutch_ship_large_02/dutch_ship_large_02_2k.gltf,7544,"RECORD - Poly Haven CC0, see CREDITS.md"
+game/assets/ph/dutch_ship_large_02/textures/dutch_ship_large_02_hull_arm_2k.jpg,3901702,"RECORD - Poly Haven CC0, see CREDITS.md"
+game/assets/ph/dutch_ship_large_02/textures/dutch_ship_large_02_hull_diff_2k.jpg,2945586,"RECORD - Poly Haven CC0, see CREDITS.md"
+game/assets/ph/dutch_ship_large_02/textures/dutch_ship_large_02_hull_nor_gl_2k.jpg,3666864,"RECORD - Poly Haven CC0, see CREDITS.md"
+game/assets/ph/dutch_ship_large_02/textures/dutch_ship_large_02_rigging_arm_2k.jpg,2058601,"RECORD - Poly Haven CC0, see CREDITS.md"
+game/assets/ph/dutch_ship_large_02/textures/dutch_ship_large_02_rigging_diff_2k.jpg,2198962,"RECORD - Poly Haven CC0, see CREDITS.md"
+game/assets/ph/dutch_ship_large_02/textures/dutch_ship_large_02_rigging_nor_gl_2k.jpg,1926834,"RECORD - Poly Haven CC0, see CREDITS.md"
+game/assets/ph/dutch_ship_large_02/textures/dutch_ship_large_02_sails_arm_2k.jpg,2506529,"RECORD - Poly Haven CC0, see CREDITS.md"
+game/assets/ph/dutch_ship_large_02/textures/dutch_ship_large_02_sails_diff_2k.jpg,2656547,"RECORD - Poly Haven CC0, see CREDITS.md"
+game/assets/ph/dutch_ship_large_02/textures/dutch_ship_large_02_sails_nor_gl_2k.jpg,3334525,"RECORD - Poly Haven CC0, see CREDITS.md"
+game/assets/ph/modular_industrial_pipes_01/modular_industrial_pipes_01.bin,515160,"RECORD - Poly Haven CC0, see CREDITS.md"
+game/assets/ph/modular_industrial_pipes_01/modular_industrial_pipes_01_2k.gltf,15014,"RECORD - Poly Haven CC0, see CREDITS.md"
+game/assets/ph/modular_industrial_pipes_01/textures/modular_industrial_pipes_01_group01_arm_2k.jpg,3197008,"RECORD - Poly Haven CC0, see CREDITS.md"
+game/assets/ph/modular_industrial_pipes_01/textures/modular_industrial_pipes_01_group01_diff_2k.jpg,1934173,"RECORD - Poly Haven CC0, see CREDITS.md"
+game/assets/ph/modular_industrial_pipes_01/textures/modular_industrial_pipes_01_group01_nor_gl_2k.jpg,2788490,"RECORD - Poly Haven CC0, see CREDITS.md"
+game/assets/ph/modular_industrial_pipes_01/textures/modular_industrial_pipes_01_group02_arm_2k.jpg,3302784,"RECORD - Poly Haven CC0, see CREDITS.md"
+game/assets/ph/modular_industrial_pipes_01/textures/modular_industrial_pipes_01_group02_diff_2k.jpg,2024502,"RECORD - Poly Haven CC0, see CREDITS.md"
+game/assets/ph/modular_industrial_pipes_01/textures/modular_industrial_pipes_01_group02_nor_gl_2k.jpg,2840017,"RECORD - Poly Haven CC0, see CREDITS.md"
+game/assets/ph/ocean_buoy/ocean_buoy.bin,426240,"RECORD - Poly Haven CC0, see CREDITS.md"
+game/assets/ph/ocean_buoy/ocean_buoy_2k.gltf,3228,"RECORD - Poly Haven CC0, see CREDITS.md"
+game/assets/ph/ocean_buoy/textures/ocean_buoy_arm_2k.jpg,3633729,"RECORD - Poly Haven CC0, see CREDITS.md"
+game/assets/ph/ocean_buoy/textures/ocean_buoy_diff_2k.jpg,3220162,"RECORD - Poly Haven CC0, see CREDITS.md"
+game/assets/ph/ocean_buoy/textures/ocean_buoy_emission_2k.jpg,106319,"RECORD - Poly Haven CC0, see CREDITS.md"
+game/assets/ph/ocean_buoy/textures/ocean_buoy_nor_gl_2k.jpg,3100837,"RECORD - Poly Haven CC0, see CREDITS.md"
+game/assets/ph/overhead_crane/overhead_crane.bin,3022220,"RECORD - Poly Haven CC0, see CREDITS.md"
+game/assets/ph/overhead_crane/overhead_crane_2k.gltf,9310,"RECORD - Poly Haven CC0, see CREDITS.md"
+game/assets/ph/overhead_crane/textures/overhead_crane_arm_2k.jpg,2767592,"RECORD - Poly Haven CC0, see CREDITS.md"
+game/assets/ph/overhead_crane/textures/overhead_crane_diff_2k.jpg,2244557,"RECORD - Poly Haven CC0, see CREDITS.md"
+game/assets/ph/overhead_crane/textures/overhead_crane_nor_gl_2k.jpg,3246311,"RECORD - Poly Haven CC0, see CREDITS.md"
+game/assets/ph/overhead_crane/textures/overhead_crane_trim_arm_2k.jpg,2993980,"RECORD - Poly Haven CC0, see CREDITS.md"
+game/assets/ph/overhead_crane/textures/overhead_crane_trim_diff_2k.jpg,1884375,"RECORD - Poly Haven CC0, see CREDITS.md"
+game/assets/ph/overhead_crane/textures/overhead_crane_trim_nor_gl_2k.jpg,3264905,"RECORD - Poly Haven CC0, see CREDITS.md"
+game/assets/ph/rust_coarse_01/rust_coarse_01_ao_2k.jpg,2817642,"RECORD - Poly Haven CC0, see CREDITS.md"
+game/assets/ph/rust_coarse_01/rust_coarse_01_arm_2k.jpg,3527204,"RECORD - Poly Haven CC0, see CREDITS.md"
+game/assets/ph/rust_coarse_01/rust_coarse_01_diff_2k.jpg,3519719,"RECORD - Poly Haven CC0, see CREDITS.md"
+game/assets/ph/rust_coarse_01/rust_coarse_01_nor_gl_2k.jpg,3685688,"RECORD - Poly Haven CC0, see CREDITS.md"
+game/assets/ph/rust_coarse_01/rust_coarse_01_rough_2k.jpg,2845362,"RECORD - Poly Haven CC0, see CREDITS.md"
+game/assets/ph/rusty_painted_metal/rusty_painted_metal_ao_2k.jpg,1444428,"RECORD - Poly Haven CC0, see CREDITS.md"
+game/assets/ph/rusty_painted_metal/rusty_painted_metal_arm_2k.jpg,1552679,"RECORD - Poly Haven CC0, see CREDITS.md"
+game/assets/ph/rusty_painted_metal/rusty_painted_metal_diff_2k.jpg,1930544,"RECORD - Poly Haven CC0, see CREDITS.md"
+game/assets/ph/rusty_painted_metal/rusty_painted_metal_nor_gl_2k.jpg,2293576,"RECORD - Poly Haven CC0, see CREDITS.md"
+game/assets/ph/rusty_painted_metal/rusty_painted_metal_rough_2k.jpg,1342923,"RECORD - Poly Haven CC0, see CREDITS.md"
+game/assets/photo/pip_blank.png,105169,REVIEW - confirm original or trace to license before release
+game/assets/photo/pip_blink.png,102766,REVIEW - confirm original or trace to license before release
+game/assets/photo/pip_happy.png,104047,REVIEW - confirm original or trace to license before release
+game/assets/photo/pip_normal.png,105805,REVIEW - confirm original or trace to license before release
+game/assets/photo/pip_sad.png,106038,REVIEW - confirm original or trace to license before release
+game/assets/photo/pip_worried.png,105483,REVIEW - confirm original or trace to license before release
+game/assets/photo/stare_cold.png,500267,REVIEW - confirm original or trace to license before release
+game/assets/photo/stare_haunted.png,519003,REVIEW - confirm original or trace to license before release
+game/assets/shaft/shaft.glb,6165864,REVIEW - confirm original or trace to license before release
+game/assets/sounds/whispers/four_voices_whispering_2.mp3,406411,"RECORD - geoneo0 CC0, see CREDITS.txt"
+game/assets/sounds/whispers/four_voices_whispering_3.mp3,353461,"RECORD - geoneo0 CC0, see CREDITS.txt"
+game/assets/sounds/whispers/four_voices_whispering_4.mp3,320121,"RECORD - geoneo0 CC0, see CREDITS.txt"
+game/assets/sounds/whispers/four_voices_whispering_5.mp3,297787,"RECORD - geoneo0 CC0, see CREDITS.txt"
+game/assets/sounds/whispers/four_voices_whispering_6.mp3,199231,"RECORD - geoneo0 CC0, see CREDITS.txt"
+game/assets/wooden_planks_Diffuse.jpg,1940468,REVIEW - confirm original or trace to license before release
+game/assets/wooden_planks_nor_gl.jpg,3135183,REVIEW - confirm original or trace to license before release
+game/assets/worn_brick_wall_Diffuse.jpg,3758830,REVIEW - confirm original or trace to license before release
+game/assets/worn_brick_wall_nor_gl.jpg,4313870,REVIEW - confirm original or trace to license before release
+game/audio/action/long_preparation.ogg,2336510,"NOTICE - Action pack license included, confirm source URLs"
+game/audio/action/moonlight.ogg,2156328,"NOTICE - Action pack license included, confirm source URLs"
+game/audio/ambience/kit_fall.wav,192078,"RECORD - local CC0 pack terms, confirm mapping"
+game/audio/ambience/kit_glass_break.wav,576078,"RECORD - local CC0 pack terms, confirm mapping"
+game/audio/ambience/kit_slide_02.wav,93486,"RECORD - local CC0 pack terms, confirm mapping"
+game/audio/ambience/kit_sprint_step.wav,93486,"RECORD - local CC0 pack terms, confirm mapping"
+game/audio/ambience/kit_walk_01.wav,93486,"RECORD - local CC0 pack terms, confirm mapping"
+game/audio/ambience/kit_walk_02.wav,93486,"RECORD - local CC0 pack terms, confirm mapping"
+game/audio/ambience/kit_water_01.wav,192078,"RECORD - local CC0 pack terms, confirm mapping"
+game/audio/ambience/kit_water_02.wav,192078,"RECORD - local CC0 pack terms, confirm mapping"
+game/audio/ambience/kit_water_impact.wav,192078,"RECORD - local CC0 pack terms, confirm mapping"
+game/audio/ambience/kit_wood_break_01.wav,384078,"RECORD - local CC0 pack terms, confirm mapping"
+game/audio/ambience/kit_wood_break_02.wav,384078,"RECORD - local CC0 pack terms, confirm mapping"
+game/audio/archive/groan0.wav,166444,REVIEW - no previous record
+game/audio/archive/groan1.wav,166444,REVIEW - no previous record
+game/audio/archive/heart.wav,64044,REVIEW - no previous record
+game/audio/archive/in0.wav,48044,REVIEW - no previous record
+game/audio/archive/in1.wav,39724,REVIEW - no previous record
+game/audio/archive/in2.wav,57644,REVIEW - no previous record
+game/audio/archive/out0.wav,121644,REVIEW - no previous record
+game/audio/archive/out1.wav,140844,REVIEW - no previous record
+game/audio/archive/paper.wav,96044,REVIEW - no previous record
+game/audio/archive/rails.wav,230444,REVIEW - no previous record
+game/audio/archive/ratchet0.wav,57644,REVIEW - no previous record
+game/audio/archive/ratchet1.wav,57644,REVIEW - no previous record
+game/audio/archive/ratchet2.wav,57644,REVIEW - no previous record
+game/audio/archive/relay.wav,51244,REVIEW - no previous record
+game/audio/archive/scrape0.wav,44844,REVIEW - no previous record
+game/audio/archive/scrape1.wav,44844,REVIEW - no previous record
+game/audio/archive/scrape2.wav,44844,REVIEW - no previous record
+game/audio/archive/stop.wav,70444,REVIEW - no previous record
+game/audio/archive/tubes.wav,128044,REVIEW - no previous record
+game/audio/boots/concrete0.wav,153644,REVIEW - confirm original or trace to license before release
+game/audio/boots/concrete1.wav,153644,REVIEW - confirm original or trace to license before release
+game/audio/boots/concrete2.wav,153644,REVIEW - confirm original or trace to license before release
+game/audio/boots/concrete3.wav,153644,REVIEW - confirm original or trace to license before release
+game/audio/boots/concrete4.wav,153644,REVIEW - confirm original or trace to license before release
+game/audio/boots/grate0.wav,179244,REVIEW - confirm original or trace to license before release
+game/audio/boots/grate1.wav,179244,REVIEW - confirm original or trace to license before release
+game/audio/boots/grate2.wav,179244,REVIEW - confirm original or trace to license before release
+game/audio/boots/grate3.wav,179244,REVIEW - confirm original or trace to license before release
+game/audio/boots/grate4.wav,179244,REVIEW - confirm original or trace to license before release
+game/audio/boots/iron0.wav,140844,REVIEW - confirm original or trace to license before release
+game/audio/boots/iron1.wav,140844,REVIEW - confirm original or trace to license before release
+game/audio/boots/iron2.wav,140844,REVIEW - confirm original or trace to license before release
+game/audio/boots/iron3.wav,140844,REVIEW - confirm original or trace to license before release
+game/audio/boots/wood0.wav,153644,REVIEW - confirm original or trace to license before release
+game/audio/boots/wood1.wav,153644,REVIEW - confirm original or trace to license before release
+game/audio/boots/wood2.wav,153644,REVIEW - confirm original or trace to license before release
+game/audio/boots/wood3.wav,153644,REVIEW - confirm original or trace to license before release
+game/audio/boots/wood4.wav,153644,REVIEW - confirm original or trace to license before release
+game/audio/cat/voice.json,19779,REVIEW - derived instrument / docs/core/Cat-instrument.md / no raw sample
+game/audio/cross_in.wav,153644,REVIEW - no previous record
+game/audio/cross_out.wav,108844,REVIEW - no previous record
+game/audio/dive/beast_1.wav,2557840,REVIEW - confirm original or trace to license before release
+game/audio/dive/beast_2.wav,2293240,REVIEW - confirm original or trace to license before release
+game/audio/dive/beast_3.wav,2910640,REVIEW - confirm original or trace to license before release
+game/audio/dive/bed.wav,6350444,REVIEW - confirm original or trace to license before release
+game/audio/dive/boom.wav,2840080,REVIEW - confirm original or trace to license before release
+game/audio/dive/breath_1.wav,811480,REVIEW - confirm original or trace to license before release
+game/audio/dive/breath_2.wav,873220,REVIEW - confirm original or trace to license before release
+game/audio/dive/breath_3.wav,934964,REVIEW - confirm original or trace to license before release
+game/audio/dive/cave_1.wav,2152120,REVIEW - confirm original or trace to license before release
+game/audio/dive/cave_10.wav,2063920,REVIEW - confirm original or trace to license before release
+game/audio/dive/cave_11.wav,2416720,REVIEW - confirm original or trace to license before release
+game/audio/dive/cave_12.wav,2240320,REVIEW - confirm original or trace to license before release
+game/audio/dive/cave_2.wav,2328520,REVIEW - confirm original or trace to license before release
+game/audio/dive/cave_3.wav,2063920,REVIEW - confirm original or trace to license before release
+game/audio/dive/cave_4.wav,2416720,REVIEW - confirm original or trace to license before release
+game/audio/dive/cave_5.wav,1975720,REVIEW - confirm original or trace to license before release
+game/audio/dive/cave_6.wav,2240320,REVIEW - confirm original or trace to license before release
+game/audio/dive/cave_7.wav,2504920,REVIEW - confirm original or trace to license before release
+game/audio/dive/cave_8.wav,2152120,REVIEW - confirm original or trace to license before release
+game/audio/dive/cave_9.wav,2328520,REVIEW - confirm original or trace to license before release
+game/audio/dive/clicks_1.wav,1852240,REVIEW - confirm original or trace to license before release
+game/audio/dive/clicks_2.wav,1675840,REVIEW - confirm original or trace to license before release
+game/audio/dive/clicks_3.wav,2028640,REVIEW - confirm original or trace to license before release
+game/audio/dive/creak_1.wav,2381440,REVIEW - confirm original or trace to license before release
+game/audio/dive/creak_2.wav,2734240,REVIEW - confirm original or trace to license before release
+game/audio/dive/creak_3.wav,2205040,REVIEW - confirm original or trace to license before release
+game/audio/dive/creak_4.wav,3087040,REVIEW - confirm original or trace to license before release
+game/audio/dive/dolphin_1.wav,1428880,REVIEW - confirm original or trace to license before release
+game/audio/dive/dolphin_2.wav,1428880,REVIEW - confirm original or trace to license before release
+game/audio/dive/dolphin_3.wav,1428880,REVIEW - confirm original or trace to license before release
+game/audio/dive/hum.wav,5292044,REVIEW - confirm original or trace to license before release
+game/audio/dive/hump_1.wav,3580960,REVIEW - confirm original or trace to license before release
+game/audio/dive/hump_2.wav,3651520,REVIEW - confirm original or trace to license before release
+game/audio/dive/hump_3.wav,3439840,REVIEW - confirm original or trace to license before release
+game/audio/dive/lid.wav,1146640,REVIEW - confirm original or trace to license before release
+game/audio/dive/omen_1.wav,2434360,REVIEW - confirm original or trace to license before release
+game/audio/dive/omen_2.wav,2610760,REVIEW - confirm original or trace to license before release
+game/audio/dive/omen_3.wav,2787160,REVIEW - confirm original or trace to license before release
+game/audio/dive/omen_4.wav,2963560,REVIEW - confirm original or trace to license before release
+game/audio/dive/omen_5.wav,3316360,REVIEW - confirm original or trace to license before release
+game/audio/dive/omen_6.wav,3669160,REVIEW - confirm original or trace to license before release
+game/audio/dive/orca_1.wav,1940440,REVIEW - confirm original or trace to license before release
+game/audio/dive/orca_2.wav,1940440,REVIEW - confirm original or trace to license before release
+game/audio/dive/orca_3.wav,1940440,REVIEW - confirm original or trace to license before release
+game/audio/dive/stroke_1.wav,264644,REVIEW - confirm original or trace to license before release
+game/audio/dive/stroke_2.wav,264644,REVIEW - confirm original or trace to license before release
+game/audio/dive/stroke_3.wav,264644,REVIEW - confirm original or trace to license before release
+game/audio/dive/switch.wav,70012,REVIEW - confirm original or trace to license before release
+game/audio/email/click.wav,6572,REVIEW - confirm original or trace to license before release
+game/audio/email/creak0.wav,70444,REVIEW - confirm original or trace to license before release
+game/audio/email/creak1.wav,70444,REVIEW - confirm original or trace to license before release
+game/audio/email/creak2.wav,70444,REVIEW - confirm original or trace to license before release
+game/audio/email/cry.wav,89644,REVIEW - confirm original or trace to license before release
+game/audio/email/drag0.wav,57644,REVIEW - confirm original or trace to license before release
+game/audio/email/drag1.wav,67244,REVIEW - confirm original or trace to license before release
+game/audio/email/drag2.wav,76844,REVIEW - confirm original or trace to license before release
+game/audio/email/drop.wav,64044,REVIEW - confirm original or trace to license before release
+game/audio/email/effort0.wav,48044,REVIEW - confirm original or trace to license before release
+game/audio/email/effort1.wav,60844,REVIEW - confirm original or trace to license before release
+game/audio/email/effort2.wav,38444,REVIEW - confirm original or trace to license before release
+game/audio/email/face.wav,96044,REVIEW - confirm original or trace to license before release
+game/audio/email/face_soft.wav,288044,REVIEW - confirm original or trace to license before release
+game/audio/email/fan.wav,512044,REVIEW - confirm original or trace to license before release
+game/audio/email/fingers0.wav,32044,REVIEW - confirm original or trace to license before release
+game/audio/email/fingers1.wav,32044,REVIEW - confirm original or trace to license before release
+game/audio/email/fingers2.wav,32044,REVIEW - confirm original or trace to license before release
+game/audio/email/gasp.wav,32044,REVIEW - confirm original or trace to license before release
+game/audio/email/growl.wav,108844,REVIEW - confirm original or trace to license before release
+game/audio/email/land0.wav,51244,REVIEW - confirm original or trace to license before release
+game/audio/email/land1.wav,51244,REVIEW - confirm original or trace to license before release
+game/audio/email/land2.wav,51244,REVIEW - confirm original or trace to license before release
+game/audio/email/mail.wav,102444,REVIEW - confirm original or trace to license before release
+game/audio/email/mail_wrong.wav,140844,REVIEW - confirm original or trace to license before release
+game/audio/email/no.wav,83244,REVIEW - confirm original or trace to license before release
+game/audio/email/palm0.wav,26924,REVIEW - confirm original or trace to license before release
+game/audio/email/palm1.wav,26924,REVIEW - confirm original or trace to license before release
+game/audio/email/palm2.wav,26924,REVIEW - confirm original or trace to license before release
+game/audio/email/palm3.wav,26924,REVIEW - confirm original or trace to license before release
+game/audio/email/palm4.wav,26924,REVIEW - confirm original or trace to license before release
+game/audio/email/pant.wav,230444,REVIEW - confirm original or trace to license before release
+game/audio/email/rattle.wav,64044,REVIEW - confirm original or trace to license before release
+game/audio/email/snarl.wav,57644,REVIEW - confirm original or trace to license before release
+game/audio/email/tear0.wav,121644,REVIEW - confirm original or trace to license before release
+game/audio/email/tear1.wav,70444,REVIEW - confirm original or trace to license before release
+game/audio/email/tear2.wav,44844,REVIEW - confirm original or trace to license before release
+game/audio/email/under.wav,576044,REVIEW - confirm original or trace to license before release
+game/audio/email/whimper.wav,96044,REVIEW - confirm original or trace to license before release
+game/audio/farewell/piano.mp3,6033701,REVIEW - generated / tools/farewell_piano.py
+game/audio/foley/bed0.wav,114704,RECORD - cross-check audio-sources.md
+game/audio/foley/bed1.wav,114704,RECORD - cross-check audio-sources.md
+game/audio/foley/bed2.wav,114704,RECORD - cross-check audio-sources.md
+game/audio/foley/bed3.wav,114704,RECORD - cross-check audio-sources.md
+game/audio/foley/bed4.wav,114704,RECORD - cross-check audio-sources.md
+game/audio/foley/bed5.wav,114704,RECORD - cross-check audio-sources.md
+game/audio/foley/cloth0.wav,37088,RECORD - cross-check audio-sources.md
+game/audio/foley/cloth1.wav,37088,RECORD - cross-check audio-sources.md
+game/audio/foley/cloth2.wav,37088,RECORD - cross-check audio-sources.md
+game/audio/foley/cloth3.wav,37088,RECORD - cross-check audio-sources.md
+game/audio/foley/cloth4.wav,37088,RECORD - cross-check audio-sources.md
+game/audio/foley/cloth5.wav,37088,RECORD - cross-check audio-sources.md
+game/audio/foley/cloth6.wav,37088,RECORD - cross-check audio-sources.md
+game/audio/foley/cloth7.wav,37088,RECORD - cross-check audio-sources.md
+game/audio/foley/cloth8.wav,37088,RECORD - cross-check audio-sources.md
+game/audio/foley/cloth9.wav,37088,RECORD - cross-check audio-sources.md
+game/audio/foley/creak0.wav,79424,RECORD - cross-check audio-sources.md
+game/audio/foley/creak1.wav,79424,RECORD - cross-check audio-sources.md
+game/audio/foley/creak2.wav,79424,RECORD - cross-check audio-sources.md
+game/audio/foley/creak3.wav,79424,RECORD - cross-check audio-sources.md
+game/audio/foley/creak4.wav,79424,RECORD - cross-check audio-sources.md
+game/audio/foley/creak5.wav,79424,RECORD - cross-check audio-sources.md
+game/audio/foley/creak6.wav,79424,RECORD - cross-check audio-sources.md
+game/audio/foley/creak7.wav,79424,RECORD - cross-check audio-sources.md
+game/audio/foley/rope_creak0.wav,105884,RECORD - cross-check audio-sources.md
+game/audio/foley/rope_creak1.wav,105884,RECORD - cross-check audio-sources.md
+game/audio/foley/rope_creak2.wav,105884,RECORD - cross-check audio-sources.md
+game/audio/foley/rope_creak3.wav,105884,RECORD - cross-check audio-sources.md
+game/audio/foley/rope_creak4.wav,105884,RECORD - cross-check audio-sources.md
+game/audio/foley/rope_creak5.wav,105884,RECORD - cross-check audio-sources.md
+game/audio/foley/rope_creak6.wav,105884,RECORD - cross-check audio-sources.md
+game/audio/foley/rope_creak7.wav,105884,RECORD - cross-check audio-sources.md
+game/audio/foley/rope_strain.wav,1058444,RECORD - cross-check audio-sources.md
+game/audio/foley/rustle0.wav,70604,RECORD - cross-check audio-sources.md
+game/audio/foley/rustle1.wav,70604,RECORD - cross-check audio-sources.md
+game/audio/foley/rustle2.wav,70604,RECORD - cross-check audio-sources.md
+game/audio/foley/rustle3.wav,70604,RECORD - cross-check audio-sources.md
+game/audio/foley/rustle4.wav,70604,RECORD - cross-check audio-sources.md
+game/audio/foley/rustle5.wav,70604,RECORD - cross-check audio-sources.md
+game/audio/foley/tap.wav,1234844,RECORD - cross-check audio-sources.md
+game/audio/foley/wash0.wav,97064,RECORD - cross-check audio-sources.md
+game/audio/foley/wash1.wav,97064,RECORD - cross-check audio-sources.md
+game/audio/foley/wash2.wav,97064,RECORD - cross-check audio-sources.md
+game/audio/foley/wash3.wav,97064,RECORD - cross-check audio-sources.md
+game/audio/foley/wash4.wav,97064,RECORD - cross-check audio-sources.md
+game/audio/foley/wash5.wav,97064,RECORD - cross-check audio-sources.md
+game/audio/friends/intense_0.wav,1129004,REVIEW - confirm original or trace to license before release
+game/audio/friends/intense_1.wav,1129004,REVIEW - confirm original or trace to license before release
+game/audio/friends/intense_2.wav,1129004,REVIEW - confirm original or trace to license before release
+game/audio/friends/intense_3.wav,1129004,REVIEW - confirm original or trace to license before release
+game/audio/friends/intense_4.wav,1129004,REVIEW - confirm original or trace to license before release
+game/audio/friends/intense_5.wav,1129004,REVIEW - confirm original or trace to license before release
+game/audio/friends/jazz_0.wav,1282952,REVIEW - confirm original or trace to license before release
+game/audio/friends/jazz_1.wav,1282952,REVIEW - confirm original or trace to license before release
+game/audio/friends/jazz_2.wav,1282952,REVIEW - confirm original or trace to license before release
+game/audio/friends/jazz_3.wav,1282952,REVIEW - confirm original or trace to license before release
+game/audio/friends/jazz_4.wav,1282952,REVIEW - confirm original or trace to license before release
+game/audio/friends/jazz_5.wav,1282952,REVIEW - confirm original or trace to license before release
+game/audio/friends/shop_0.wav,756044,REVIEW - confirm original or trace to license before release
+game/audio/friends/shop_1.wav,756044,REVIEW - confirm original or trace to license before release
+game/audio/friends/shop_2.wav,756044,REVIEW - confirm original or trace to license before release
+game/audio/friends/shop_3.wav,756044,REVIEW - confirm original or trace to license before release
+game/audio/friends/shop_4.wav,756044,REVIEW - confirm original or trace to license before release
+game/audio/friends/shop_5.wav,756044,REVIEW - confirm original or trace to license before release
+game/audio/goodbye/close.wav,230444,REVIEW - confirm original or trace to license before release
+game/audio/goodbye/draft.wav,704044,REVIEW - confirm original or trace to license before release
+game/audio/goodbye/fan.wav,640044,REVIEW - confirm original or trace to license before release
+game/audio/goodbye/felt.wav,44844,REVIEW - confirm original or trace to license before release
+game/audio/goodbye/glass.wav,768044,REVIEW - confirm original or trace to license before release
+game/audio/goodbye/key0.wav,11564,REVIEW - confirm original or trace to license before release
+game/audio/goodbye/key1.wav,11564,REVIEW - confirm original or trace to license before release
+game/audio/goodbye/key2.wav,11564,REVIEW - confirm original or trace to license before release
+game/audio/goodbye/knock.wav,89644,REVIEW - confirm original or trace to license before release
+game/audio/goodbye/latch.wav,83244,REVIEW - confirm original or trace to license before release
+game/audio/goodbye/open.wav,256044,REVIEW - confirm original or trace to license before release
+game/audio/goodbye/relay.wav,38444,REVIEW - confirm original or trace to license before release
+game/audio/goodbye/roll.wav,121644,REVIEW - confirm original or trace to license before release
+game/audio/goodbye/room.wav,768044,REVIEW - confirm original or trace to license before release
+game/audio/goodbye/seek.wav,182444,REVIEW - confirm original or trace to license before release
+game/audio/goodbye/switch.wav,48044,REVIEW - confirm original or trace to license before release
+game/audio/goodbye/thump.wav,22444,REVIEW - confirm original or trace to license before release
+game/audio/kit/achievement.wav,576078,"RECORD - local CC0 pack terms, confirm mapping"
+game/audio/kit/air_whoosh.wav,284238,"RECORD - local CC0 pack terms, confirm mapping"
+game/audio/kit/back_click.wav,93486,"RECORD - local CC0 pack terms, confirm mapping"
+game/audio/kit/button_click_01.wav,93486,"RECORD - local CC0 pack terms, confirm mapping"
+game/audio/kit/error.wav,284238,"RECORD - local CC0 pack terms, confirm mapping"
+game/audio/kit/escape_key.wav,93486,"RECORD - local CC0 pack terms, confirm mapping"
+game/audio/kit/fireworks.wav,192078,"RECORD - local CC0 pack terms, confirm mapping"
+game/audio/kit/paper_open.wav,105678,"RECORD - local CC0 pack terms, confirm mapping"
+game/audio/kit/pickup_02.wav,93486,"RECORD - local CC0 pack terms, confirm mapping"
+game/audio/kit/player_leave.wav,192078,"RECORD - local CC0 pack terms, confirm mapping"
+game/audio/kit/player_loss.wav,576078,"RECORD - local CC0 pack terms, confirm mapping"
+game/audio/kit/player_win.wav,192078,"RECORD - local CC0 pack terms, confirm mapping"
+game/audio/kit/reveal_riser.wav,384078,"RECORD - local CC0 pack terms, confirm mapping"
+game/audio/kit/unlock.wav,576078,"RECORD - local CC0 pack terms, confirm mapping"
+game/audio/kit/victory.wav,576078,"RECORD - local CC0 pack terms, confirm mapping"
+game/audio/kit/voting_countdown_tick.wav,192078,"RECORD - local CC0 pack terms, confirm mapping"
+game/audio/night/01-footstep_0.ogg,9715,RECORD - cross-check night-assets.md and fear-resources.md
+game/audio/night/02-footstep.ogg,10531,RECORD - cross-check night-assets.md and fear-resources.md
+game/audio/night/03-footstep.ogg,14136,RECORD - cross-check night-assets.md and fear-resources.md
+game/audio/night/04-footstep.ogg,13771,RECORD - cross-check night-assets.md and fear-resources.md
+game/audio/night/05-footstep.ogg,13595,RECORD - cross-check night-assets.md and fear-resources.md
+game/audio/night/06-footstep.ogg,11329,RECORD - cross-check night-assets.md and fear-resources.md
+game/audio/night/boards1.wav,157624,RECORD - cross-check night-assets.md and fear-resources.md
+game/audio/night/boards2.wav,175132,RECORD - cross-check night-assets.md and fear-resources.md
+game/audio/night/boards3.wav,230356,RECORD - cross-check night-assets.md and fear-resources.md
+game/audio/night/cant_open.wav,57640,RECORD - cross-check night-assets.md and fear-resources.md
+game/audio/night/catch.wav,32812,RECORD - cross-check night-assets.md and fear-resources.md
+game/audio/night/clang_glass.wav,76826,RECORD - cross-check night-assets.md and fear-resources.md
+game/audio/night/clink1_0.wav,27692,RECORD - cross-check night-assets.md and fear-resources.md
+game/audio/night/clink2.wav,22572,RECORD - cross-check night-assets.md and fear-resources.md
+game/audio/night/crickets.mp3,1542753,RECORD - cross-check night-assets.md and fear-resources.md
+game/audio/night/door_creak_open.wav,136328,RECORD - cross-check night-assets.md and fear-resources.md
+game/audio/night/drawer_close.wav,61104,RECORD - cross-check night-assets.md and fear-resources.md
+game/audio/night/drawer_open.wav,78034,RECORD - cross-check night-assets.md and fear-resources.md
+game/audio/night/fridge.wav,1900754,RECORD - cross-check night-assets.md and fear-resources.md
+game/audio/night/insistent.wav,166742,RECORD - cross-check night-assets.md and fear-resources.md
+game/audio/night/lean.wav,105002,RECORD - cross-check night-assets.md and fear-resources.md
+game/audio/night/loose.wav,68652,RECORD - cross-check night-assets.md and fear-resources.md
+game/audio/night/pickup_keys.wav,24288,RECORD - cross-check night-assets.md and fear-resources.md
+game/audio/night/pipes.wav,336968,RECORD - cross-check night-assets.md and fear-resources.md
+game/audio/night/reply.wav,152630,RECORD - cross-check night-assets.md and fear-resources.md
+game/audio/night/sit.wav,164096,RECORD - cross-check night-assets.md and fear-resources.md
+game/audio/night/sloshing.wav,14246,RECORD - cross-check night-assets.md and fear-resources.md
+game/audio/night/stand.wav,149984,RECORD - cross-check night-assets.md and fear-resources.md
+game/audio/night/swallow.wav,68084,RECORD - cross-check night-assets.md and fear-resources.md
+game/audio/night/switch_off.wav,50500,RECORD - cross-check night-assets.md and fear-resources.md
+game/audio/night/switch_on.wav,50964,RECORD - cross-check night-assets.md and fear-resources.md
+game/audio/night/thud2.wav,51244,RECORD - cross-check night-assets.md and fear-resources.md
+game/audio/night/thud3.wav,36908,RECORD - cross-check night-assets.md and fear-resources.md
+game/audio/night/timber.wav,142046,RECORD - cross-check night-assets.md and fear-resources.md
+game/audio/night/turn_page.wav,89622,RECORD - cross-check night-assets.md and fear-resources.md
+game/audio/night/weight.wav,266408,RECORD - cross-check night-assets.md and fear-resources.md
+game/audio/night/wood_tap.wav,59646,RECORD - cross-check night-assets.md and fear-resources.md
+game/audio/pip/descent.wav,614444,REVIEW - confirm original or trace to license before release
+game/audio/pip/descent_short.wav,345644,REVIEW - confirm original or trace to license before release
+game/audio/pip_rattle.wav,134142,REVIEW - confirm original or trace to license before release
+game/audio/pip_unwind.wav,476358,REVIEW - confirm original or trace to license before release
+game/audio/shaft/air.wav,896044,REVIEW - generator candidates / tools/shaft_sound.py and line_sound.py
+game/audio/shaft/blast.wav,576044,REVIEW - generator candidates / tools/shaft_sound.py and line_sound.py
+game/audio/shaft/bolt_far.wav,320044,REVIEW - generator candidates / tools/shaft_sound.py and line_sound.py
+game/audio/shaft/bolt_near.wav,140844,REVIEW - generator candidates / tools/shaft_sound.py and line_sound.py
+game/audio/shaft/brake.wav,35244,REVIEW - generator candidates / tools/shaft_sound.py and line_sound.py
+game/audio/shaft/burn.wav,70444,REVIEW - generator candidates / tools/shaft_sound.py and line_sound.py
+game/audio/shaft/call0_far.wav,473644,REVIEW - generator candidates / tools/shaft_sound.py and line_sound.py
+game/audio/shaft/call0_near.wav,345644,REVIEW - generator candidates / tools/shaft_sound.py and line_sound.py
+game/audio/shaft/call1_far.wav,435244,REVIEW - generator candidates / tools/shaft_sound.py and line_sound.py
+game/audio/shaft/call1_near.wav,307244,REVIEW - generator candidates / tools/shaft_sound.py and line_sound.py
+game/audio/shaft/call2_far.wav,524844,REVIEW - generator candidates / tools/shaft_sound.py and line_sound.py
+game/audio/shaft/call2_near.wav,396844,REVIEW - generator candidates / tools/shaft_sound.py and line_sound.py
+game/audio/shaft/call3_far.wav,409644,REVIEW - generator candidates / tools/shaft_sound.py and line_sound.py
+game/audio/shaft/call3_near.wav,281644,REVIEW - generator candidates / tools/shaft_sound.py and line_sound.py
+game/audio/shaft/click0.wav,83244,REVIEW - generator candidates / tools/shaft_sound.py and line_sound.py
+game/audio/shaft/click0__far.wav,512044,REVIEW - generator candidates / tools/shaft_sound.py and line_sound.py
+game/audio/shaft/click0__near.wav,384044,REVIEW - generator candidates / tools/shaft_sound.py and line_sound.py
+game/audio/shaft/click1.wav,83244,REVIEW - generator candidates / tools/shaft_sound.py and line_sound.py
+game/audio/shaft/click1__far.wav,512044,REVIEW - generator candidates / tools/shaft_sound.py and line_sound.py
+game/audio/shaft/click1__near.wav,384044,REVIEW - generator candidates / tools/shaft_sound.py and line_sound.py
+game/audio/shaft/click2.wav,83244,REVIEW - generator candidates / tools/shaft_sound.py and line_sound.py
+game/audio/shaft/click2__far.wav,512044,REVIEW - generator candidates / tools/shaft_sound.py and line_sound.py
+game/audio/shaft/click2__near.wav,384044,REVIEW - generator candidates / tools/shaft_sound.py and line_sound.py
+game/audio/shaft/click3__far.wav,512044,REVIEW - generator candidates / tools/shaft_sound.py and line_sound.py
+game/audio/shaft/click3__near.wav,384044,REVIEW - generator candidates / tools/shaft_sound.py and line_sound.py
+game/audio/shaft/coast.wav,217644,REVIEW - generator candidates / tools/shaft_sound.py and line_sound.py
+game/audio/shaft/deep0.wav,448044,REVIEW - generator candidates / tools/shaft_sound.py and line_sound.py
+game/audio/shaft/deep1.wav,480044,REVIEW - generator candidates / tools/shaft_sound.py and line_sound.py
+game/audio/shaft/deep2.wav,480044,REVIEW - generator candidates / tools/shaft_sound.py and line_sound.py
+game/audio/shaft/deep3.wav,512044,REVIEW - generator candidates / tools/shaft_sound.py and line_sound.py
+game/audio/shaft/deep4.wav,448044,REVIEW - generator candidates / tools/shaft_sound.py and line_sound.py
+game/audio/shaft/dive.wav,640044,REVIEW - generator candidates / tools/shaft_sound.py and line_sound.py
+game/audio/shaft/drip.wav,83244,REVIEW - generator candidates / tools/shaft_sound.py and line_sound.py
+game/audio/shaft/frenzy0.wav,230444,REVIEW - generator candidates / tools/shaft_sound.py and line_sound.py
+game/audio/shaft/frenzy1.wav,230444,REVIEW - generator candidates / tools/shaft_sound.py and line_sound.py
+game/audio/shaft/frenzy2.wav,230444,REVIEW - generator candidates / tools/shaft_sound.py and line_sound.py
+game/audio/shaft/gale.wav,576044,REVIEW - generator candidates / tools/shaft_sound.py and line_sound.py
+game/audio/shaft/grab.wav,14124,REVIEW - generator candidates / tools/shaft_sound.py and line_sound.py
+game/audio/shaft/groan.wav,166444,REVIEW - generator candidates / tools/shaft_sound.py and line_sound.py
+game/audio/shaft/growl0_far.wav,486444,REVIEW - generator candidates / tools/shaft_sound.py and line_sound.py
+game/audio/shaft/growl0_near.wav,358444,REVIEW - generator candidates / tools/shaft_sound.py and line_sound.py
+game/audio/shaft/growl1_far.wav,537644,REVIEW - generator candidates / tools/shaft_sound.py and line_sound.py
+game/audio/shaft/growl1_near.wav,409644,REVIEW - generator candidates / tools/shaft_sound.py and line_sound.py
+game/audio/shaft/growl2_far.wav,460844,REVIEW - generator candidates / tools/shaft_sound.py and line_sound.py
+game/audio/shaft/growl2_near.wav,332844,REVIEW - generator candidates / tools/shaft_sound.py and line_sound.py
+game/audio/shaft/growl3_far.wav,512044,REVIEW - generator candidates / tools/shaft_sound.py and line_sound.py
+game/audio/shaft/growl3_near.wav,384044,REVIEW - generator candidates / tools/shaft_sound.py and line_sound.py
+game/audio/shaft/hail0.wav,294444,REVIEW - generator candidates / tools/shaft_sound.py and line_sound.py
+game/audio/shaft/hail1.wav,294444,REVIEW - generator candidates / tools/shaft_sound.py and line_sound.py
+game/audio/shaft/hail2.wav,294444,REVIEW - generator candidates / tools/shaft_sound.py and line_sound.py
+game/audio/shaft/hail3.wav,294444,REVIEW - generator candidates / tools/shaft_sound.py and line_sound.py
+game/audio/shaft/hail4.wav,294444,REVIEW - generator candidates / tools/shaft_sound.py and line_sound.py
+game/audio/shaft/howl0_far.wav,537644,REVIEW - generator candidates / tools/shaft_sound.py and line_sound.py
+game/audio/shaft/howl0_near.wav,409644,REVIEW - generator candidates / tools/shaft_sound.py and line_sound.py
+game/audio/shaft/howl1_far.wav,499244,REVIEW - generator candidates / tools/shaft_sound.py and line_sound.py
+game/audio/shaft/howl1_near.wav,371244,REVIEW - generator candidates / tools/shaft_sound.py and line_sound.py
+game/audio/shaft/howl2_far.wav,576044,REVIEW - generator candidates / tools/shaft_sound.py and line_sound.py
+game/audio/shaft/howl2_near.wav,448044,REVIEW - generator candidates / tools/shaft_sound.py and line_sound.py
+game/audio/shaft/key.wav,7724,REVIEW - generator candidates / tools/shaft_sound.py and line_sound.py
+game/audio/shaft/land.wav,102444,REVIEW - generator candidates / tools/shaft_sound.py and line_sound.py
+game/audio/shaft/land_far.wav,288044,REVIEW - generator candidates / tools/shaft_sound.py and line_sound.py
+game/audio/shaft/line.wav,384044,REVIEW - generator candidates / tools/shaft_sound.py and line_sound.py
+game/audio/shaft/maw.wav,1024044,REVIEW - generator candidates / tools/shaft_sound.py and line_sound.py
+game/audio/shaft/mech0.wav,384044,REVIEW - generator candidates / tools/shaft_sound.py and line_sound.py
+game/audio/shaft/mech1.wav,416044,REVIEW - generator candidates / tools/shaft_sound.py and line_sound.py
+game/audio/shaft/mech2.wav,448044,REVIEW - generator candidates / tools/shaft_sound.py and line_sound.py
+game/audio/shaft/mech3.wav,384044,REVIEW - generator candidates / tools/shaft_sound.py and line_sound.py
+game/audio/shaft/metal0_far.wav,486444,REVIEW - generator candidates / tools/shaft_sound.py and line_sound.py
+game/audio/shaft/metal0_near.wav,358444,REVIEW - generator candidates / tools/shaft_sound.py and line_sound.py
+game/audio/shaft/metal1_far.wav,486444,REVIEW - generator candidates / tools/shaft_sound.py and line_sound.py
+game/audio/shaft/metal1_near.wav,358444,REVIEW - generator candidates / tools/shaft_sound.py and line_sound.py
+game/audio/shaft/metal2_far.wav,486444,REVIEW - generator candidates / tools/shaft_sound.py and line_sound.py
+game/audio/shaft/metal2_near.wav,358444,REVIEW - generator candidates / tools/shaft_sound.py and line_sound.py
+game/audio/shaft/metal3_far.wav,486444,REVIEW - generator candidates / tools/shaft_sound.py and line_sound.py
+game/audio/shaft/metal3_near.wav,358444,REVIEW - generator candidates / tools/shaft_sound.py and line_sound.py
+game/audio/shaft/motor.wav,256044,REVIEW - generator candidates / tools/shaft_sound.py and line_sound.py
+game/audio/shaft/pencil.wav,39724,REVIEW - generator candidates / tools/shaft_sound.py and line_sound.py
+game/audio/shaft/pickup.wav,33324,REVIEW - generator candidates / tools/shaft_sound.py and line_sound.py
+game/audio/shaft/radio0.wav,168172,REVIEW - generator candidates / tools/shaft_sound.py and line_sound.py
+game/audio/shaft/radio1.wav,139820,REVIEW - generator candidates / tools/shaft_sound.py and line_sound.py
+game/audio/shaft/radio2.wav,137708,REVIEW - generator candidates / tools/shaft_sound.py and line_sound.py
+game/audio/shaft/radio_open.wav,59564,REVIEW - generator candidates / tools/shaft_sound.py and line_sound.py
+game/audio/shaft/relay.wav,80044,REVIEW - generator candidates / tools/shaft_sound.py and line_sound.py
+game/audio/shaft/ringback.wav,128044,REVIEW - generator candidates / tools/shaft_sound.py and line_sound.py
+game/audio/shaft/rip.wav,128044,REVIEW - generator candidates / tools/shaft_sound.py and line_sound.py
+game/audio/shaft/rise.wav,332844,REVIEW - generator candidates / tools/shaft_sound.py and line_sound.py
+game/audio/shaft/risset.wav,896044,REVIEW - generator candidates / tools/shaft_sound.py and line_sound.py
+game/audio/shaft/scream0.wav,441644,REVIEW - generator candidates / tools/shaft_sound.py and line_sound.py
+game/audio/shaft/scream1.wav,416044,REVIEW - generator candidates / tools/shaft_sound.py and line_sound.py
+game/audio/shaft/scream2.wav,467244,REVIEW - generator candidates / tools/shaft_sound.py and line_sound.py
+game/audio/shaft/screech0.wav,345644,REVIEW - generator candidates / tools/shaft_sound.py and line_sound.py
+game/audio/shaft/screech1.wav,166444,REVIEW - generator candidates / tools/shaft_sound.py and line_sound.py
+game/audio/shaft/shout.wav,316844,REVIEW - generator candidates / tools/shaft_sound.py and line_sound.py
+game/audio/shaft/shriek0_far.wav,422444,REVIEW - generator candidates / tools/shaft_sound.py and line_sound.py
+game/audio/shaft/shriek0_near.wav,294444,REVIEW - generator candidates / tools/shaft_sound.py and line_sound.py
+game/audio/shaft/shriek1_far.wav,390444,REVIEW - generator candidates / tools/shaft_sound.py and line_sound.py
+game/audio/shaft/shriek1_near.wav,262444,REVIEW - generator candidates / tools/shaft_sound.py and line_sound.py
+game/audio/shaft/shriek2_far.wav,448044,REVIEW - generator candidates / tools/shaft_sound.py and line_sound.py
+game/audio/shaft/shriek2_near.wav,320044,REVIEW - generator candidates / tools/shaft_sound.py and line_sound.py
+game/audio/shaft/strain.wav,320044,REVIEW - generator candidates / tools/shaft_sound.py and line_sound.py
+game/audio/shaft/taut.wav,224044,REVIEW - generator candidates / tools/shaft_sound.py and line_sound.py
+game/audio/shaft/tread0.wav,35244,REVIEW - generator candidates / tools/shaft_sound.py and line_sound.py
+game/audio/shaft/tread1.wav,35244,REVIEW - generator candidates / tools/shaft_sound.py and line_sound.py
+game/audio/shaft/tread2.wav,35244,REVIEW - generator candidates / tools/shaft_sound.py and line_sound.py
+game/audio/shaft/tread3.wav,35244,REVIEW - generator candidates / tools/shaft_sound.py and line_sound.py
+game/audio/shaft/whip.wav,102444,REVIEW - generator candidates / tools/shaft_sound.py and line_sound.py
+game/audio/shaft/whoosh.wav,70444,REVIEW - generator candidates / tools/shaft_sound.py and line_sound.py
+game/audio/shaft/wince0.wav,96044,REVIEW - generator candidates / tools/shaft_sound.py and line_sound.py
+game/audio/shaft/wince1.wav,217644,REVIEW - generator candidates / tools/shaft_sound.py and line_sound.py
+game/audio/shaft/works.wav,768044,REVIEW - generator candidates / tools/shaft_sound.py and line_sound.py
+game/audio/shock/answer0.wav,57644,REVIEW - no previous record
+game/audio/shock/answer1.wav,57644,REVIEW - no previous record
+game/audio/shock/answer2.wav,57644,REVIEW - no previous record
+game/audio/shock/answer3.wav,57644,REVIEW - no previous record
+game/audio/shock/at_ear.wav,435244,REVIEW - no previous record
+game/audio/shock/drag.wav,288044,REVIEW - no previous record
+game/audio/shock/glass.wav,140844,REVIEW - no previous record
+game/audio/shock/grab.wav,134444,REVIEW - no previous record
+game/audio/shock/knuckle0.wav,32044,REVIEW - no previous record
+game/audio/shock/knuckle1.wav,32044,REVIEW - no previous record
+game/audio/shock/knuckle2.wav,32044,REVIEW - no previous record
+game/audio/shock/knuckle3.wav,32044,REVIEW - no previous record
+game/audio/shock/lamp.wav,256044,REVIEW - no previous record
+game/audio/shock/nails.wav,166444,REVIEW - no previous record
+game/audio/shock/shade.wav,172844,REVIEW - no previous record
+game/audio/shock/sheet.wav,51244,REVIEW - no previous record
+game/audio/shock/soft.wav,204844,REVIEW - no previous record
+game/audio/shock/under.wav,896044,REVIEW - no previous record
+game/audio/shock/wall.wav,153644,REVIEW - no previous record
+game/audio/shock/wall_breath.wav,268844,REVIEW - no previous record
+game/audio/steps/carpet/0.wav,14764,RECORD - cross-check audio-sources.md
+game/audio/steps/carpet/1.wav,12558,RECORD - cross-check audio-sources.md
+game/audio/steps/carpet/2.wav,12558,RECORD - cross-check audio-sources.md
+game/audio/steps/concrete/0.wav,9130,RECORD - cross-check audio-sources.md
+game/audio/steps/concrete/1.wav,9282,RECORD - cross-check audio-sources.md
+game/audio/steps/concrete/10.wav,21680,RECORD - cross-check audio-sources.md
+game/audio/steps/concrete/2.wav,9736,RECORD - cross-check audio-sources.md
+game/audio/steps/concrete/3.wav,9534,RECORD - cross-check audio-sources.md
+game/audio/steps/concrete/4.wav,9874,RECORD - cross-check audio-sources.md
+game/audio/steps/concrete/5.wav,13588,RECORD - cross-check audio-sources.md
+game/audio/steps/concrete/6.wav,14892,RECORD - cross-check audio-sources.md
+game/audio/steps/concrete/7.wav,27946,RECORD - cross-check audio-sources.md
+game/audio/steps/concrete/8.wav,29382,RECORD - cross-check audio-sources.md
+game/audio/steps/concrete/9.wav,27684,RECORD - cross-check audio-sources.md
+game/audio/steps/grass/0.wav,68370,RECORD - cross-check audio-sources.md
+game/audio/steps/grass/1.wav,59200,RECORD - cross-check audio-sources.md
+game/audio/steps/grass/2.wav,60862,RECORD - cross-check audio-sources.md
+game/audio/steps/grass/3.wav,58822,RECORD - cross-check audio-sources.md
+game/audio/steps/grass/4.wav,51846,RECORD - cross-check audio-sources.md
+game/audio/steps/gravel/0.wav,66194,RECORD - cross-check audio-sources.md
+game/audio/steps/gravel/1.wav,66194,RECORD - cross-check audio-sources.md
+game/audio/steps/gravel/2.wav,66194,RECORD - cross-check audio-sources.md
+game/audio/steps/gravel/3.wav,66194,RECORD - cross-check audio-sources.md
+game/audio/steps/gravel/4.wav,66194,RECORD - cross-check audio-sources.md
+game/audio/steps/gravel/5.wav,66194,RECORD - cross-check audio-sources.md
+game/audio/steps/gravel/6.wav,66194,RECORD - cross-check audio-sources.md
+game/audio/steps/gravel/7.wav,66194,RECORD - cross-check audio-sources.md
+game/audio/steps/gravel/8.wav,66194,RECORD - cross-check audio-sources.md
+game/audio/steps/gravel/9.wav,66194,RECORD - cross-check audio-sources.md
+game/audio/steps/steel/0.wav,49436,RECORD - cross-check audio-sources.md
+game/audio/steps/steel/1.wav,49436,RECORD - cross-check audio-sources.md
+game/audio/steps/steel/10.wav,49436,RECORD - cross-check audio-sources.md
+game/audio/steps/steel/11.wav,49436,RECORD - cross-check audio-sources.md
+game/audio/steps/steel/12.wav,49436,RECORD - cross-check audio-sources.md
+game/audio/steps/steel/13.wav,49436,RECORD - cross-check audio-sources.md
+game/audio/steps/steel/2.wav,49436,RECORD - cross-check audio-sources.md
+game/audio/steps/steel/3.wav,49436,RECORD - cross-check audio-sources.md
+game/audio/steps/steel/4.wav,49436,RECORD - cross-check audio-sources.md
+game/audio/steps/steel/5.wav,49436,RECORD - cross-check audio-sources.md
+game/audio/steps/steel/6.wav,49436,RECORD - cross-check audio-sources.md
+game/audio/steps/steel/7.wav,49436,RECORD - cross-check audio-sources.md
+game/audio/steps/steel/8.wav,49436,RECORD - cross-check audio-sources.md
+game/audio/steps/steel/9.wav,49436,RECORD - cross-check audio-sources.md
+game/audio/steps/wood/0.wav,23980,RECORD - cross-check audio-sources.md
+game/audio/steps/wood/1.wav,21976,RECORD - cross-check audio-sources.md
+game/audio/steps/wood/2.wav,21960,RECORD - cross-check audio-sources.md
+game/audio/steps/wood/3.wav,21972,RECORD - cross-check audio-sources.md
+game/audio/steps/wood/4.wav,21654,RECORD - cross-check audio-sources.md
+game/audio/table/box_creak.wav,217644,REVIEW - no previous record
+game/audio/table/box_move.wav,32044,REVIEW - no previous record
+game/audio/table/box_roll.wav,96044,REVIEW - no previous record
+game/audio/table/box_scratch.wav,83244,REVIEW - no previous record
+game/audio/table/box_shut.wav,25644,REVIEW - no previous record
+game/audio/table/floor.wav,102444,REVIEW - no previous record
+game/audio/table/lift.wav,12844,REVIEW - no previous record
+game/audio/table/near.wav,358444,REVIEW - no previous record
+game/audio/table/set.wav,14124,REVIEW - no previous record
+game/audio/table/slide0.wav,26924,REVIEW - no previous record
+game/audio/table/slide1.wav,23084,REVIEW - no previous record
+game/audio/table/slide2.wav,32044,REVIEW - no previous record
+game/audio/theatre/bell.wav,108844,REVIEW - no previous record
+game/audio/theatre/cue.wav,32044,REVIEW - no previous record
+game/audio/theatre/curtain.wav,230444,REVIEW - no previous record
+game/audio/theatre/down0.wav,96044,REVIEW - no previous record
+game/audio/theatre/down1.wav,96044,REVIEW - no previous record
+game/audio/theatre/down2.wav,96044,REVIEW - no previous record
+game/audio/theatre/exhale.wav,294444,REVIEW - no previous record
+game/audio/theatre/people.wav,352044,REVIEW - no previous record
+game/audio/theatre/trunk.wav,166444,REVIEW - no previous record
+game/audio/theatre/up0.wav,70444,REVIEW - no previous record
+game/audio/theatre/up1.wav,70444,REVIEW - no previous record
+game/audio/theatre/up2.wav,70444,REVIEW - no previous record
+game/audio/wipe/bed.wav,1024044,REVIEW - no previous record
+game/audio/wipe/chew.wav,64044,REVIEW - no previous record
+game/audio/wipe/finger.wav,64044,REVIEW - no previous record
+game/audio/wipe/fog.wav,108844,REVIEW - no previous record
+game/audio/wipe/heart.wav,64044,REVIEW - no previous record
+game/audio/wipe/land.wav,10284,REVIEW - no previous record
+game/audio/wipe/palm.wav,96044,REVIEW - no previous record
+game/audio/wipe/spit.wav,19244,REVIEW - no previous record
+game/audio/wipe/squeak0.wav,73644,REVIEW - no previous record
+game/audio/wipe/squeak1.wav,73644,REVIEW - no previous record
+game/audio/wipe/squeak2.wav,73644,REVIEW - no previous record
+game/audio/wipe/take.wav,17964,REVIEW - no previous record
+game/audio/wipe/throw.wav,26924,REVIEW - no previous record
+game/bin/vosk/model/README,199,NOTICE - Apache 2.0 / game/bin/vosk/LICENSE.txt / docs/fear-resources.md
+game/bin/vosk/model/am/final.mdl,15962575,NOTICE - Apache 2.0 / game/bin/vosk/LICENSE.txt / docs/fear-resources.md
+game/bin/vosk/model/conf/mfcc.conf,131,NOTICE - Apache 2.0 / game/bin/vosk/LICENSE.txt / docs/fear-resources.md
+game/bin/vosk/model/conf/model.conf,290,NOTICE - Apache 2.0 / game/bin/vosk/LICENSE.txt / docs/fear-resources.md
+game/bin/vosk/model/graph/Gr.fst,24013795,NOTICE - Apache 2.0 / game/bin/vosk/LICENSE.txt / docs/fear-resources.md
+game/bin/vosk/model/graph/HCLr.fst,22416994,NOTICE - Apache 2.0 / game/bin/vosk/LICENSE.txt / docs/fear-resources.md
+game/bin/vosk/model/graph/disambig_tid.int,102,NOTICE - Apache 2.0 / game/bin/vosk/LICENSE.txt / docs/fear-resources.md
+game/bin/vosk/model/graph/phones/word_boundary.int,1761,NOTICE - Apache 2.0 / game/bin/vosk/LICENSE.txt / docs/fear-resources.md
+game/bin/vosk/model/ivector/final.dubm,168048,NOTICE - Apache 2.0 / game/bin/vosk/LICENSE.txt / docs/fear-resources.md
+game/bin/vosk/model/ivector/final.ie,8288887,NOTICE - Apache 2.0 / game/bin/vosk/LICENSE.txt / docs/fear-resources.md
+game/bin/vosk/model/ivector/final.mat,44975,NOTICE - Apache 2.0 / game/bin/vosk/LICENSE.txt / docs/fear-resources.md
+game/bin/vosk/model/ivector/global_cmvn.stats,1080,NOTICE - Apache 2.0 / game/bin/vosk/LICENSE.txt / docs/fear-resources.md
+game/bin/vosk/model/ivector/online_cmvn.conf,95,NOTICE - Apache 2.0 / game/bin/vosk/LICENSE.txt / docs/fear-resources.md
+game/bin/vosk/model/ivector/splice.conf,35,NOTICE - Apache 2.0 / game/bin/vosk/LICENSE.txt / docs/fear-resources.md
+tools/foley_src/202529.ogg,493282,RECORD - CC0 / docs/audio-sources.md
+tools/foley_src/338108.ogg,1138230,RECORD - CC0 / docs/audio-sources.md
+tools/foley_src/398937.ogg,1065715,RECORD - CC0 / docs/audio-sources.md
+tools/foley_src/530589.ogg,91557,RECORD - CC0 / docs/audio-sources.md
+tools/foley_src/547862.ogg,1859315,RECORD - CC0 / docs/audio-sources.md
+tools/foley_src/611276.ogg,512915,RECORD - CC0 / docs/audio-sources.md
+tools/foley_src/680639.ogg,526416,RECORD - CC0 / docs/audio-sources.md
+tools/foley_src/783802.ogg,819525,RECORD - CC0 / docs/audio-sources.md
+tools/foley_src/788342.ogg,568804,RECORD - CC0 / docs/audio-sources.md
+tools/foley_src/862995.ogg,897545,RECORD - CC0 / docs/audio-sources.md
+tools/foley_src/footstep_carpet_000.ogg,6353,RECORD - CC0 / docs/audio-sources.md
+tools/foley_src/footstep_carpet_001.ogg,6411,RECORD - CC0 / docs/audio-sources.md
+tools/foley_src/footstep_carpet_002.ogg,6411,RECORD - CC0 / docs/audio-sources.md
+tools/foley_src/footstep_carpet_003.ogg,6301,RECORD - CC0 / docs/audio-sources.md
+tools/foley_src/footstep_carpet_004.ogg,6301,RECORD - CC0 / docs/audio-sources.md
+tools/foley_src/footstep_concrete_000.ogg,5808,RECORD - CC0 / docs/audio-sources.md
+tools/foley_src/footstep_concrete_001.ogg,6308,RECORD - CC0 / docs/audio-sources.md
+tools/foley_src/footstep_concrete_002.ogg,6255,RECORD - CC0 / docs/audio-sources.md
+tools/foley_src/footstep_concrete_003.ogg,5805,RECORD - CC0 / docs/audio-sources.md
+tools/foley_src/footstep_concrete_004.ogg,5912,RECORD - CC0 / docs/audio-sources.md
+tools/foley_src/footstep_grass_000.ogg,8290,RECORD - CC0 / docs/audio-sources.md
+tools/foley_src/footstep_grass_001.ogg,8313,RECORD - CC0 / docs/audio-sources.md
+tools/foley_src/footstep_grass_002.ogg,8278,RECORD - CC0 / docs/audio-sources.md
+tools/foley_src/footstep_grass_003.ogg,8129,RECORD - CC0 / docs/audio-sources.md
+tools/foley_src/footstep_grass_004.ogg,7800,RECORD - CC0 / docs/audio-sources.md
+tools/foley_src/footstep_snow_000.ogg,7880,RECORD - CC0 / docs/audio-sources.md
+tools/foley_src/footstep_snow_001.ogg,7794,RECORD - CC0 / docs/audio-sources.md
+tools/foley_src/footstep_snow_002.ogg,7694,RECORD - CC0 / docs/audio-sources.md
+tools/foley_src/footstep_snow_003.ogg,7860,RECORD - CC0 / docs/audio-sources.md
+tools/foley_src/footstep_snow_004.ogg,7630,RECORD - CC0 / docs/audio-sources.md
+tools/foley_src/footstep_wood_000.ogg,5949,RECORD - CC0 / docs/audio-sources.md
+tools/foley_src/footstep_wood_001.ogg,5929,RECORD - CC0 / docs/audio-sources.md
+tools/foley_src/footstep_wood_002.ogg,5895,RECORD - CC0 / docs/audio-sources.md
+tools/foley_src/footstep_wood_003.ogg,6207,RECORD - CC0 / docs/audio-sources.md
+tools/foley_src/footstep_wood_004.ogg,5799,RECORD - CC0 / docs/audio-sources.md
+tools/night_sources/metal_office_desk.bin,229700,RECORD - Poly Haven CC0 / docs/night-assets.md
+tools/night_sources/metal_office_desk.gltf,13510,RECORD - Poly Haven CC0 / docs/night-assets.md
+tools/night_sources/textures/metal_office_desk_arm_1k.jpg,721614,RECORD - Poly Haven CC0 / docs/night-assets.md
+tools/night_sources/textures/metal_office_desk_diff_1k.jpg,470831,RECORD - Poly Haven CC0 / docs/night-assets.md
+tools/night_sources/textures/metal_office_desk_nor_gl_1k.jpg,170875,RECORD - Poly Haven CC0 / docs/night-assets.md
+tools/night_sources/textures/wooden_crate_01_arm_1k.jpg,776699,RECORD - Poly Haven CC0 / docs/night-assets.md
+tools/night_sources/textures/wooden_crate_01_diff_1k.jpg,711292,RECORD - Poly Haven CC0 / docs/night-assets.md
+tools/night_sources/textures/wooden_crate_01_nor_gl_1k.jpg,594076,RECORD - Poly Haven CC0 / docs/night-assets.md
+tools/night_sources/wooden_crate_01.bin,189408,RECORD - Poly Haven CC0 / docs/night-assets.md
+tools/night_sources/wooden_crate_01.gltf,5612,RECORD - Poly Haven CC0 / docs/night-assets.md
+tools/sound_sources/noaa_akhumphi1x.wav,754056,NOTICE - NOAA / tools/sound_sources/README.md

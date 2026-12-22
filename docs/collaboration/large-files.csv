@@ -1,0 +1,20 @@
+Local path,Bytes,MiB,Matched ignore pattern
+.wipe-check/dice-alpha/templates.tpz,1351038273,1288.45,.wipe-check/
+.wipe-check/m032/connected.avi,513215184,489.44,.wipe-check/
+.wipe-check/m032/final.avi,513419142,489.63,.wipe-check/
+.wipe-check/m032/intro.avi,311537956,297.11,.wipe-check/
+builds/DiceAlpha/LuckyLittleDice.pck,454320872,433.27,/builds/
+docs/core/Mirror-encounter.mp4,110250002,105.14,/docs/**/*.mp4
+docs/core/bathophobia/pull-the-line.mp4,181083347,172.69,/docs/**/*.mp4
+docs/core/films/bathophobia.mp4,184671617,176.12,/docs/**/*.mp4
+docs/core/films/goodbyes.mp4,112075131,106.88,/docs/**/*.mp4
+docs/core/films/spectrophobia-reduced.mp4,135170721,128.91,/docs/**/*.mp4
+docs/core/films/spectrophobia.mp4,135368273,129.1,/docs/**/*.mp4
+docs/dive/out-of-reach-deep.mp4,402765846,384.11,/docs/**/*.mp4
+pip_tear_recording.avi,258514854,246.54,/*.avi
+pip_wrap_recording.avi,177761958,169.53,/*.avi
+promo/trailer-quiet/Lucky Little Dice - One more roll v2.mp4,112988986,107.75,/promo/**/*.mp4
+promo/trailer-quiet/Lucky Little Dice - One more roll v3.mp4,114750469,109.43,/promo/**/*.mp4
+promo/trailer-quiet/Lucky Little Dice - One more roll v4.mp4,112786328,107.56,/promo/**/*.mp4
+promo/trailer-quiet/Lucky Little Dice - Quiet cut.mp4,105968781,101.06,/promo/**/*.mp4
+promo/trailer/Trailer sources.zip,1589955264,1516.3,/promo/**/*.zip
