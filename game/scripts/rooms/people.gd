@@ -6,7 +6,8 @@ extends Node3D
 ##   p.watch=point or null        the head first, then the shoulders, then the feet step round. p.heed 0..1 how much of it
 ##   They have no faces (the user, 2026-12-21). Everything they mean is in the head, the back and the feet.
 ##   p.pose="stand" "chair" "floor" "saddle"   p.seat=where the hips are (world) for the last three
-##   p.hands[side]={"at":Transform3D (world),"w":1.}   side -1 their right, 1 their left. p.feet the same
+##   p.hands[side]={"at":Transform3D (world),"w":1.}   side -1 their right, 1 their left. p.feet the same.
+##   "local" instead of "at": in their own space, for a thing they carry with them
 ##   p.step(dt)                   once a frame. Nothing moves while it isn't called, so a paused room is still
 ## They face +Z. Every one has their own timing, so no two do the same thing at once.
 const LIB:="res://assets/m032/anim/UAL1_Standard.glb"
@@ -413,7 +414,7 @@ func _limb(part:Array,side:int,plan:Dictionary,pole:Vector3):
 	var a:=bones.get_bone_global_pose(ids[0])
 	var e:=bones.get_bone_global_pose(ids[1])
 	var h:=bones.get_bone_global_pose(ids[2])
-	var goal:Transform3D=inv*(plan.at as Transform3D)
+	var goal:Transform3D=inv*(global_transform*(plan.local as Transform3D) if plan.has("local") else plan.at as Transform3D)
 	var to:=h.origin.lerp(goal.origin,w)
 	var l1:=a.origin.distance_to(e.origin)
 	var l2:=e.origin.distance_to(h.origin)

@@ -102,6 +102,51 @@ func many(parent:Node,mesh:Mesh,m:Material,places:Array,custom:=[],shadow:=true)
 	parent.add_child(n)
 	return n
 
+## Join everything under `n` that never moves, one mesh for each material. A house goes from 400 draws to about ten.
+## What has the meta "moves" stays as it is, with all that hangs on it.
+func bake(n:Node3D)->void:
+	var sets:={}
+	var gone:=[]
+	var todo:=[n]
+	var inv:=n.global_transform.affine_inverse()
+	while not todo.is_empty():
+		var q:Node=todo.pop_back()
+		if q.has_meta("moves"):continue
+		todo.append_array(q.get_children())
+		if not q is MeshInstance3D or q.material_override==null:continue
+		var id:=str(q.material_override.get_instance_id())+"/"+str(q.cast_shadow)
+		if not sets.has(id):
+			var st:=SurfaceTool.new()
+			sets[id]=[st,q.material_override,q.cast_shadow]
+		for i in q.mesh.get_surface_count():sets[id][0].append_from(_plain_mesh(q.mesh,i),0,inv*q.global_transform)
+		gone.append(q)
+	for id in sets:
+		var m:=Forms.put(n,sets[id][0].commit(),sets[id][1])
+		m.cast_shadow=sets[id][2]
+	for q in gone:
+		if q.get_child_count()==0:q.free()
+		else:q.mesh=null
+
+## Position, normal, uv and nothing else, always indexed: meshes made in different ways can only be joined when they agree.
+func _plain_mesh(mesh:Mesh,i:int)->ArrayMesh:
+	var a:=mesh.surface_get_arrays(i) if mesh is ArrayMesh else (mesh as PrimitiveMesh).get_mesh_arrays()
+	var n:int=a[Mesh.ARRAY_VERTEX].size()
+	var b:=[]
+	b.resize(Mesh.ARRAY_MAX)
+	b[Mesh.ARRAY_VERTEX]=a[Mesh.ARRAY_VERTEX]
+	b[Mesh.ARRAY_NORMAL]=a[Mesh.ARRAY_NORMAL]
+	var uv=a[Mesh.ARRAY_TEX_UV]
+	if uv==null or uv.size()!=n:
+		uv=PackedVector2Array()
+		uv.resize(n)
+	b[Mesh.ARRAY_TEX_UV]=uv
+	var ix=a[Mesh.ARRAY_INDEX]
+	if ix==null or ix.size()==0:ix=PackedInt32Array(range(n))
+	b[Mesh.ARRAY_INDEX]=ix
+	var out:=ArrayMesh.new()
+	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,b)
+	return out
+
 # ---------------------------------------------------------------- outdoors
 
 func daylight(cam:Camera3D)->DirectionalLight3D:
@@ -383,6 +428,7 @@ func _two_sided(_m:Material,id:String)->Material:
 func door(n:Node3D,along:String,at:Vector3,wide:float,tone:String,name_:String,way:=1.,front:=false)->Dictionary:
 	var hinge:=node(n,at+(Vector3(0,0,-wide*.5) if along=="z" else Vector3(-wide*.5,0,0)),0. if along=="z" else PI*.5)
 	var leaf:=node(hinge,Vector3.ZERO)
+	leaf.set_meta("moves",true)
 	var m:=mat("paint",tone,"808080",{"still":true,"rough":.45,"dirt":.0})
 	var tall:=2.04
 	box(leaf,Vector3(0,tall*.5+.01,wide*.5),Vector3(.042,tall,wide-.012),m,.004)
@@ -722,7 +768,7 @@ func car(at:Vector3,turn:float,tone:="7d1f22")->Node3D:
 	for j in rows.size()-1:
 		for i in n_:
 			var q:=j*(n_+1)+i
-			for e in [q,q+1,q+n_+1,q+1,q+n_+2,q+n_+1]:st.add_index(e)
+			for e in [q,q+n_+1,q+1,q+1,q+n_+1,q+n_+2]:st.add_index(e)
 	st.generate_normals()
 	Forms.put(n,st.commit(),paint)
 	box(n,Vector3(0,.60,-2.19),Vector3(1.40,.36,.06),paint,.025)

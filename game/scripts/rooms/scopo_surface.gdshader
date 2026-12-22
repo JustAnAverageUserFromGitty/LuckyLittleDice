@@ -15,13 +15,15 @@ varying vec3 p;
 varying vec3 g;
 void vertex() { p = still ? VERTEX : (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; g = still ? NORMAL : normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz); }
 float line_(float x, float w) { float f = abs(fract(x) - .5) * 2.0; float a = fwidth(x) * 2.0; return smoothstep(1.0 - w - a, 1.0 - w * .4 + a * .2, f); }
+// how much of this pixel lies in the lowest w of each unit of x: a thin line that never breaks up, however far away
+float strip(float x, float w) { float a = max(fwidth(x), .0005); vec2 e = vec2(x + a * .5, x - a * .5); e = floor(e) * w + min(fract(e), vec2(w)); return clamp((e.x - e.y) / a, 0.0, 1.0); }
 void fragment() {
 	vec3 a = abs(g); vec2 q = a.y > max(a.x, a.z) ? p.xz : (a.x > a.z ? vec2(p.z, p.y) : vec2(p.x, p.y)); q *= scale;
 	float far = length(VERTEX), near = smoothstep(16.0, 2.0, far), mid = smoothstep(50.0, 10.0, far); vec3 c = tone; float h = 0.0, r = rough, s = .4;
 	float big = n3(p * .9) * .6 + n3(p * 3.1) * .4, small = n3(p * 23.0);
-	if (kind == 0) { float y = q.y / .13, f = fract(y); h = (1.0 - f) * .010; c *= mix(1.0, .60, smoothstep(.10, .0, f) * mid); c *= .95 + .08 * h3(vec3(floor(y), floor(q.x / 3.2 + h3(vec3(floor(y))) * 7.0), 1.0)); h += n3(vec3(q.x * 6.0, q.y * 120.0, 2.0)) * .0004 * near; }
+	if (kind == 0) { float y = q.y / .13, f = fract(y); h = (1.0 - f) * .010 * clamp(1.0 - fwidth(y) * 14.0, 0.0, 1.0); c *= 1.0 - .50 * strip(y, .10); c *= .95 + .08 * h3(vec3(floor(y), floor(q.x / 3.2 + h3(vec3(floor(y))) * 7.0), 1.0)); h += n3(vec3(q.x * 6.0, q.y * 120.0, 2.0)) * .0004 * near; }
 	else if (kind == 1) { float row = floor(q.y / .075); vec2 b = vec2(q.x / .215 + mod(row, 2.0) * .5, q.y / .075); vec2 id = floor(b); vec2 f = abs(fract(b) - .5) * 2.0; float m = max(smoothstep(.90, .97, f.x), smoothstep(.74, .90, f.y)); float k = h3(vec3(id, 4.0)); c = mix(tone * mix(.62, 1.28, k), second, step(.93, h3(vec3(id, 9.0))) * .6); c *= .85 + .3 * n3(p * 60.0); c = mix(c, vec3(.56, .53, .49), m * mix(.5, 1.0, mid)); h = (1.0 - m) * .006 + n3(p * 90.0) * .0012 * near; r = .93; }
-	else if (kind == 2) { float row = floor(q.y / .14); vec2 b = vec2(q.x / .30 + h3(vec3(row)) * 5.0, q.y / .14); vec2 id = floor(b); float f = fract(b.y); c = tone * mix(.68, 1.22, h3(vec3(id, 2.0))) * (.85 + .3 * n3(p * 90.0)); c *= mix(1.0, .5, max(smoothstep(.12, .0, f), smoothstep(.95, .99, abs(fract(b.x) - .5) * 2.0)) * mid); h = (1.0 - f) * .008; r = .96; }
+	else if (kind == 2) { float row = floor(q.y / .14); vec2 b = vec2(q.x / .30 + h3(vec3(row)) * 5.0, q.y / .14); vec2 id = floor(b); float f = fract(b.y); c = tone * mix(.68, 1.22, h3(vec3(id, 2.0))) * (.85 + .3 * n3(p * 90.0)); c *= mix(1.0, .5, max(strip(b.y, .10), smoothstep(.95, .99, abs(fract(b.x) - .5) * 2.0) * mid)); h = (1.0 - f) * .008 * clamp(1.0 - fwidth(b.y) * 14.0, 0.0, 1.0); r = .96; }
 	else if (kind == 3) { c *= .84 + .22 * big + .10 * small; float j = max(line_(q.x / 1.5, .014), line_(q.y / 1.5, .014)); c *= 1.0 - .55 * j; h = -j * .006 + n3(p * 140.0) * .0009 * near; c *= 1.0 - dirt * .5 * smoothstep(.55, .8, n3(p * 1.7)); r = .92; }
 	else if (kind == 4) { float st = n3(p * 170.0) * near + .5 * (1.0 - near); c = tone * (.72 + .5 * st) * (.86 + .26 * big); float crack = 1.0 - smoothstep(.0, .012, abs(n3(p * 1.3) - .5)); c *= 1.0 - .45 * crack * step(.62, n3(p * .5)); h = st * .0024; r = .90; }
 	else if (kind == 5) { c *= .95 + .06 * small; h = n3(vec3(q.x * 5.0, q.y * 5.0, 1.0)) * .0008 + n3(p * 130.0) * .0002 * near; }

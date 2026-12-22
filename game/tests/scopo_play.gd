@@ -1,0 +1,277 @@
+extends SceneTree
+## Plays Scopophobia from the bed to the cut, with the real keys and prompts.
+##   scopo_play -- [shots] [film] [gentle] [caught] [odd]     caught: lets himself be reached once. odd: pauses in the middle of things
+var m
+var r
+var args:=OS.get_cmdline_user_args()
+var film:=false
+var result:=""
+var n_shot:=0
+var slowest:=0.
+var stuck:=0
+
+func _init():
+	if not OS.get_user_data_dir().replace("\\","/").contains("/.wipe-check/core/"):
+		print("Needs a disposable profile.")
+		quit(2)
+		return
+	preload("res://scripts/rooms/room.gd").leave_mouse=true
+	DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_NO_FOCUS,true)
+	film=args.has("film")
+	seed(7)
+	call_deferred("run")
+
+func check(ok:bool,what:String):
+	if ok:return
+	print("FAIL ",what)
+	quit(1)
+	assert(false,what)
+
+func board()->String:return var_to_str([m.cur,m.held,m.score,m.target,m.hands,m.rolls,m.round_n,m.runs,m.coins,m.dice])
+func key(code:Key,down:=true):
+	var e:=InputEventKey.new()
+	e.keycode=code
+	e.pressed=down
+	r._input(e)
+func hold(code:Key,down:bool):
+	var e:=InputEventKey.new()
+	e.keycode=code
+	e.pressed=down
+	Input.parse_input_event(e)
+func offered(words:String,at,limit:=5.):
+	var to:float=r.t+limit
+	while alive() and r.offered!=words and r.t<to:await look(at,.1)
+	check(r.offered==words,"prompt '%s', got '%s', stage %s at %s looking %s job %s"%[words,r.offered,r.stage,r.cam.position,-r.cam.global_basis.z,r.job.size()])
+func alive()->bool:return is_instance_valid(r) and not r.closed
+func wait(s:float):
+	var to:float=r.t+s
+	while alive() and r.t<to:await process_frame
+func shot(id:String):
+	if not args.has("shots") or args.has("nopics"):return
+	await RenderingServer.frame_post_draw
+	root.get_texture().get_image().save_jpg("user://scopo_%02d_%s.jpg"%[n_shot,id],.92)
+	n_shot+=1
+func turn(p:Vector3,k:float):
+	var d:Vector3=p-r.cam.position
+	r.yaw=lerp_angle(r.yaw,atan2(-d.x,-d.z),k)
+	r.pitch=lerpf(r.pitch,atan2(d.y,Vector2(d.x,d.z).length()),k)
+func look(p,s:=1.):
+	var to:float=r.t+s
+	while alive() and r.t<to and r.job.is_empty():
+		turn(p.call() if p is Callable else p,.07 if film else .2)
+		await process_frame
+
+## Walk there by the room's own grid. `eyes`: what he looks at on the way (Callable or Vector3), else ahead. until: stop early.
+func go(to:Vector3,near:=.5,eyes=null,until:=Callable()):
+	var path:=[]
+	var again:=0.
+	var last:Vector3=r.cam.position
+	var still:=0.
+	while alive() and Vector2(to.x-r.cam.position.x,to.z-r.cam.position.z).length()>near:
+		if until.is_valid() and until.call():break
+		if r.scare>=0. or r.stage=="caught":
+			hold(KEY_W,false)
+			await process_frame
+			path=[]
+			continue
+		if path.is_empty() or r.t>again:
+			again=r.t+.6
+			path=Array(r.grid.get_point_path(r._cell(r.cam.position),r._cell(to),true))
+		var me:=Vector2(r.cam.position.x,r.cam.position.z)
+		while path.size()>1 and me.distance_to(path[0])<.75:path.pop_front()
+		if path.is_empty():break
+		var d:Vector2=path[0]-me
+		var want:=atan2(-d.x,-d.y)
+		if eyes!=null:
+			# walk along the way, looking elsewhere: strafe
+			turn(eyes.call() if eyes is Callable else eyes,.07)
+			var rel:=angle_difference(r.yaw,want)
+			hold(KEY_W,absf(rel)<1.2)
+			hold(KEY_S,absf(rel)>1.95)
+			hold(KEY_A,rel>.4 and rel<2.74)
+			hold(KEY_D,rel<-.4 and rel>-2.74)
+		else:
+			r.yaw=lerp_angle(r.yaw,want,.12 if film else .22)
+			r.pitch=lerpf(r.pitch,-.03,.08)
+			hold(KEY_W,absf(angle_difference(r.yaw,want))<.7)
+		# a shut door in the way
+		if r.offered=="Open the door" and r.stage!="home":
+			for k in [KEY_W,KEY_A,KEY_D,KEY_S]:hold(k,false)
+			key(KEY_E)
+			await process_frame
+			while alive() and not r.job.is_empty():await process_frame
+			await wait(.25)
+		still=still+1./30. if r.cam.position.distance_to(last)<.004 else 0.
+		last=r.cam.position
+		if still>4.:
+			stuck+=1
+			print("STUCK at ",r.cam.position," to ",to," stage ",r.stage," offered ",r.offered," path ",path.slice(0,3))
+			check(false,"walks to %s"%to)
+		await process_frame
+	for k in [KEY_W,KEY_A,KEY_D,KEY_S]:hold(k,false)
+
+func pause_here():
+	if not args.has("odd"):return
+	var was:=[r.t,r.cam.position,r.stage,r.town.stranger.global_position]
+	key(KEY_ESCAPE)
+	for i in 8:await process_frame
+	check(r.room_paused and was==[r.t,r.cam.position,r.stage,r.town.stranger.global_position],"Escape stops everything")
+	key(KEY_ESCAPE)
+	await process_frame
+
+func folk(kind:String,near:=Vector3.INF):
+	var best=null
+	for f in r.town.folk:
+		if f.kind==kind and (best==null or near!=Vector3.INF and f.p.global_position.distance_to(near)<best.p.global_position.distance_to(near)):best=f
+	return best
+
+func run():
+	var gentle:=args.has("gentle")
+	m=load("res://main.tscn").instantiate()
+	m.skip_menu=true
+	m.save_path="user://test_save.json"
+	root.add_child(m)
+	await process_frame
+	m.tut=-1
+	m.menus.outside_ok=false
+	m.mic.allowed=false
+	m.cur=[3,2,1,4,0]
+	m.held=[false,true,false,false,true]
+	m.refresh()
+	if film:await create_timer(1.6).timeout
+	var before:=board()
+	m.fears.taste().set_limit("motion","gentle" if gentle else "standard")
+	if gentle:m.menus.flashes_ok=false
+	check(m.fears.open_room("SCOPO",true),"opens")
+	r=m.meta.hall
+	r.done.connect(func(v):result=str(v))
+	while not r.visible:await process_frame
+	await wait(6.2)
+	await shot("title")
+	await wait(3.6)
+	await shot("bed")
+	await pause_here()
+	while r.stage=="wake":await process_frame
+	check(r.t<24.,"up in time")
+	await look(Vector3(-20.9,1.5,3.1),.9)
+	await shot("bedroom")
+	await go(Vector3(-14.75,0,6.05),.35)
+	await shot("hall")
+	await look(r.DOOR,.8)
+	await offered("Open the door",r.DOOR)
+	key(KEY_E)
+	await wait(1.2)
+	await shot("knob")
+	while not r.job.is_empty():await process_frame
+	check(r.doors.any(func(d):return d.name=="mine front" and d.to>.5),"his door opens")
+	await go(Vector3(-9.6,0,6.),.4)
+	await look(Vector3(0,1.6,-30),1.)
+	await shot("street")
+	check(r.stage=="street" and r.notices.is_empty(),"nobody looks yet")
+	var g=folk("water")
+	await go(Vector3(-5.7,0,-5.),.5)
+	await go(Vector3(-5.7,0,-13.),.5,func():return g.p.head())
+	check(r.notices.size()>0 and r.notices[0][0]=="water","the gardener first, got %s"%[r.notices])
+	await shot("gardener")
+	await go(Vector3(-5.7,0,-19.),.5,func():return g.p.head())
+	await shot("gardener2")
+	await pause_here()
+	await go(Vector3(4.6,0,-21.),.6,func():return folk("talk").p.head())
+	await shot("talkers")
+	await go(Vector3(6.6,0,-26.),.6,func():return folk("eat",Vector3(9.6,0,-25)).p.head())
+	await look(func():return folk("eat",Vector3(9.6,0,-25)).p.head(),2.2)
+	await shot("family")
+	await go(Vector3(-5.9,0,-34.),.6,func():return folk("read",Vector3(-10,0,-35)).p.head())
+	await look(func():return folk("read",Vector3(-10,0,-35)).p.head(),2.6)
+	await shot("reader")
+	await go(Vector3(-5.9,0,-46.),.6)
+	await look(func():return folk("sweep").p.head(),1.6)
+	await shot("sweeper")
+	print("NOTICED ",r.notices.map(func(q):return q[0]))
+	var street:=r.notices.size() as int
+	check(street>=7,"most of the street has noticed")
+	await go(Vector3(0,0,-67.),.6)
+	await go(Vector3(0,0,-74.),.6)
+	await look(Vector3(-8,1.,-85),.9)
+	await shot("park")
+	check(r.notices.size()==street,"the park still plays")
+	await go(Vector3(0,0,-81.),.5,Vector3(-8.,1.,-82.))
+	while r.stage=="park":
+		await look(Vector3(-9,1.,-80),1.4)
+		if r.stage=="park" and n_shot<14:await shot("stopping")
+		await look(Vector3(9,.8,-84),1.4)
+	await shot("silent")
+	await look(Vector3(-9,1.,-80),1.)
+	await shot("swings")
+	await go(Vector3(1.4,0,-103.),1.,func():return r.town.stranger.head(),func():return r.stage!="alone")
+	check(r.stage=="turned","he turns")
+	await wait(.45)
+	await shot("turned")
+	if args.has("caught") and not gentle:
+		while r.stage!="caught":await process_frame
+		await wait(1.9)
+		await shot("reached")
+		while r.stage=="caught":await process_frame
+		check(r.hits==1 and r.cam.position.distance_to(r.save_at)<.6,"back to the last quiet place")
+	else:
+		await wait(1.)
+		await go(Vector3(0,0,-86.),.7)
+		await pause_here()
+	await shot("run")
+	# out of the park, into the empty house on the left, out of the back and home behind the houses
+	await go(Vector3(0,0,-66.5),.7)
+	await look(func():return r.town.stranger.head(),.35)
+	await shot("behind")
+	await go(Vector3(-5.7,0,-40.),.7)
+	await go(Vector3(-11.9,0,-32.),.5)
+	await go(Vector3(-14.9,0,-32.),.35)
+	var d:Dictionary=r.doors.filter(func(q):return q.name=="left front")[0]
+	check(d.to>.5,"the neighbours' door opened")
+	await look(Vector3(d.at.x,1.3,d.at.z),.3)
+	key(KEY_E)
+	await wait(.7)
+	await shot("hiding")
+	print("HUNT ",r.hunt.mode," far ",snappedf(r.town.stranger.global_position.distance_to(r.cam.position),.1)," door ",d.to," hits ",r.hits)
+	await go(Vector3(-19.5,0,-29.),.45)
+	await go(Vector3(-23.3,0,-29.),.5)
+	await go(Vector3(-23.3,0,-3.),.6)
+	await go(Vector3(-7.,0,-1.6),.7)
+	await go(Vector3(-11.6,0,6.),.45)
+	await go(Vector3(-14.7,0,6.),.3)
+	await look(Vector3(-13.5,1.3,6.),.35)
+	await offered("Shut the door",Vector3(-13.5,1.3,6.))
+	key(KEY_E)
+	await wait(.3)
+	check(r.home_shut,"shut")
+	await wait(2.8)
+	await go(Vector3(-14.7,0,3.4),.4)
+	await look(r.WINDOW,.9)
+	await offered("Look outside",r.WINDOW)
+	key(KEY_E)
+	await wait(3.4)
+	await shot("window")
+	await wait(2.)
+	await shot("window2")
+	await wait(4.)
+	await shot("away")
+	while alive():await process_frame
+	while result=="":await process_frame
+	check(result=="true","ends")
+	await wait_real(1.2)
+	await shot("table")
+	check(board()==before,"the dice are as he left them")
+	print("LOG ",r_log)
+	print("HITS ",r_hits)
+	print("PIP ",m.bubble_lbl.text)
+	print("PASS scopo %s"%[" ".join(args)])
+	if film:await create_timer(3.).timeout
+	await preload("res://tests/finish_audio.gd").drain(m)
+	quit()
+var r_log=[]
+var r_hits:=0
+func _process(_dt:float)->bool:
+	if is_instance_valid(r) and "log_" in r:
+		r_log=r.log_
+		r_hits=r.hits
+	return false
+func wait_real(s:float):await create_timer(s).timeout

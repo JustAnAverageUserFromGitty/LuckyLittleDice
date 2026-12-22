@@ -1,0 +1,56 @@
+extends SceneTree
+## Real frame times of a room at full size, no vertical sync. Run alone. -s tests/room_speed.gd -- ID shots x
+const SPOTS:={"SCOPO":[["house",Vector3(-16,1.66,6),Vector3(-13.5,1.4,3.1),"house"],["street",Vector3(-9,1.66,5.5),Vector3(0,1.6,-40),"street"],
+	["picnic",Vector3(6.4,1.66,-20),Vector3(9.6,.6,-26),"street"],["gate",Vector3(0,1.66,-70),Vector3(-3,1,-95),"park"],["back",Vector3(2,1.66,-100),Vector3(0,1.4,-40),"alone"],["window",Vector3.ZERO,Vector3.ZERO,"window"]],
+	"TRYPANO":[]}
+var m
+var r
+func _init():
+	if not OS.get_user_data_dir().replace("\\","/").contains("/.wipe-check/core/"):
+		quit(2)
+		return
+	preload("res://scripts/rooms/room.gd").leave_mouse=true
+	DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_NO_FOCUS,true)
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+	Engine.max_fps=0
+	call_deferred("run")
+func run():
+	var id:=OS.get_cmdline_user_args()[0]
+	m=load("res://main.tscn").instantiate()
+	m.skip_menu=true
+	m.save_path="user://test_save.json"
+	root.add_child(m)
+	await process_frame
+	m.tut=-1
+	m.menus.outside_ok=false
+	m.mic.allowed=false
+	m.fears.open_room(id,true)
+	r=m.meta.hall
+	while not r.visible:await process_frame
+	Engine.max_fps=0
+	var vp:RID=r.view.get_viewport_rid()
+	RenderingServer.viewport_set_measure_render_time(vp,true)
+	print("SIZE ",r.view.size)
+	await create_timer(1.).timeout
+	r.speed_spot({}) if r.has_method("speed_spot") else null
+	var spots:Array=SPOTS[id] if not SPOTS[id].is_empty() else r.SPOTS
+	for s in spots:
+		r.speed_spot({"at":s[1],"to":s[2],"stage":s[3]})
+		await create_timer(.9).timeout
+		var all:=[]
+		var gpu:=0.
+		var cpu:=0.
+		var to:=Time.get_ticks_msec()+3000
+		var last:=Time.get_ticks_usec()
+		while Time.get_ticks_msec()<to:
+			await process_frame
+			var now:=Time.get_ticks_usec()
+			all.append((now-last)/1000.)
+			last=now
+			gpu+=RenderingServer.viewport_get_measured_render_time_gpu(vp)
+			cpu+=RenderingServer.viewport_get_measured_render_time_cpu(vp)
+		all.sort()
+		var n:=all.size()
+		print("SPEED %-8s fps %4d  median %.1f  worst1%% %.1f ms  gpu %.1f  draw cpu %.1f  calls %d  script %.1f"%[s[0],n/3.,all[n/2],all[int(n*.99)],gpu/n,cpu/n,RenderingServer.viewport_get_render_info(vp,RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE,RenderingServer.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME),Performance.get_monitor(Performance.TIME_PROCESS)*1000.])
+	print("PASS speed")
+	quit()
