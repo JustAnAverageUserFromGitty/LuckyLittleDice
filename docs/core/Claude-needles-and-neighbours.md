@@ -18,3 +18,7 @@ Known faults: the gardener holds no hose yet; clapboard and roof lines shimmer f
 Next: the user's view of the film, then the two rooms.
 Rebuild people: `blender -b <human_base_meshes_bundle.blend> --factory-startup --disable-autoexec --python tools/build_people.py -- <project> [names]`, then import.
 The base mesh file and the earlier version with faces are kept in `.wipe-check/core/people-sources/`.
+
+## Turning round · Tested 21 December 2026
+
+The user said people looked wonky when they turned. The hips used to swing first and the feet caught up; the library's stance also bent the knees and hunched the back. Now the feet do the turning (`face()` in people.gd), the hips follow them, and people stand upright. `tests/people_turn.gd -- shots x` passes: a standing foot moves at most 1 mm a frame. The street film shows the old turning and needs filming again.

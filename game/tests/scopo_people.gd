@@ -87,8 +87,8 @@ func _initialize():
 		if t>21.2:
 			still.look.rest="Idle"
 			still.watch=eye
-			still._facing=INF
-			if t<22.0:still.rotation.y=lerp_angle(still.rotation.y,0.,1.-exp(-dt*16.))
+			pass
+			if still.rotation.y>1. and still.steps_.is_empty() and still._hop<.05:still.face(0.,2.5)
 			elif t>24.2:still.walk_to(me+Vector3(0,.035,-.9),6.2)
 		# the hose hangs from his right hand
 		var hold:Transform3D=gardener.global_transform*Transform3D(Basis(Vector3.UP,PI)*Basis(Vector3.RIGHT,-.35),Vector3(-.20,1.02,.42))
