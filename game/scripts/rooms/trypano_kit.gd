@@ -1,6 +1,7 @@
 extends "res://scripts/rooms/scopo_kit.gd"
 ## A hospital in code: rooms, furniture, instruments, and the needles. Same rules as scopo_kit: makers add what is solid to `solids`.
 const STEEL:=preload("res://scripts/rooms/trypano_steel.gdshader")
+const FIELD:=preload("res://scripts/rooms/trypano_field.gdshader")
 const WALL:="d5dcd6"
 const LOW:="8fa9a3"
 var steel:ShaderMaterial
@@ -299,6 +300,48 @@ static func needle(long:float,r:float,slant:=3.1,n:=18)->ArrayMesh:
 		quad.call(ea,eb,ia,ib,up,up,Color(1,0,0))
 		quad.call(ia,ib,ia-Vector3(0,0,r*5.),ib-Vector3(0,0,r*5.),-da,-db,Color(0,1,0))
 	return st.commit()
+
+## Needles over a whole wall. The patch starts at `at` and runs along `u` and `v` (their length is its size), looking along u x v.
+## gap: how far apart. long: shortest and longest. some(along u in metres)->0..1: how many of them. holes: Rect2 in (u,v) metres to leave free.
+## Returns how many. They all share `m`, a material from field_skin().
+func field(n:Node3D,at:Vector3,u:Vector3,v:Vector3,gap:float,long:Vector2,m:ShaderMaterial,some:=Callable(),holes:=[],shadow:=true)->int:
+	var out:=u.cross(v).normalized()
+	var a:=u.length()
+	var b:=v.length()
+	var un:=u/a
+	var vn:=v/b
+	var mesh:=needle(FIELD_LONG,.0021,3.1,7)
+	var count:=0
+	for part in ceili(a/3.):                       # in pieces, so that what is behind him costs nothing
+		var places:=[]
+		var x:=part*3.+gap*.5
+		while x<minf(a,(part+1)*3.):
+			var y:=gap*.5
+			while y<b:
+				var q:=Vector2(x,y)+Vector2(rng.randf_range(-.42,.42),rng.randf_range(-.42,.42))*gap
+				y+=gap
+				if some.is_valid() and rng.randf()>some.call(q.x):continue
+				if holes.any(func(h):return h.has_point(q)):continue
+				var way:=(out+un*rng.randfn(0.,.34)+vn*rng.randfn(0.,.30)).normalized()
+				var far:=lerpf(long.x,long.y,pow(rng.randf(),1.7))
+				var k:=lerpf(.8,1.55,far/long.y)
+				var side:=way.cross(un).normalized()
+				places.append(Transform3D(Basis(side.cross(way)*k,side*k,way*(far/FIELD_LONG)).rotated(way,rng.randf()*TAU),at+un*q.x+vn*q.y))
+			x+=gap
+		if places.is_empty():continue
+		var custom:=places.map(func(_q):return rng.randf())
+		var o:=many(n,mesh,m,places,custom,shadow)
+		o.custom_aabb=o.multimesh.get_aabb().grow(long.y*1.5)
+		o.set_meta("moves",true)
+		count+=places.size()
+	return count
+const FIELD_LONG:=.30
+
+func field_skin(out:=1.,seek:=0.)->ShaderMaterial:
+	var m:=ShaderMaterial.new()
+	m.shader=FIELD
+	for q in [["long",FIELD_LONG],["emerge",out],["seek",seek]]:m.set_shader_parameter(q[0],q[1])
+	return m
 
 func bed(n:Node3D,at:Vector3,turn:float,solid_:=true)->Node3D:
 	var q:=node(n,at,turn)

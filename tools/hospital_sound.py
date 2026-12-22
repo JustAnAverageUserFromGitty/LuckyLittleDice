@@ -39,3 +39,14 @@ for k in range(3): put(x,knock(.02,1500,6000,260),.02+k*.055,[1,.6,.8][k])
 put(x,filt(np.sign(np.sin(2*np.pi*120*T(.2)))*np.exp(-T(.2)*20),band(200,3500)),.03,.5); save('tube',x,.28)
 x=np.zeros(int(1.3*R)); put(x,knock(.16,60,260,26),.02,1.5); put(x,knock(.05,400,1700,80),.02,1.); put(x,ring(.9,[(173,1),(346,.5),(611,.35),(1022,.15)],9),.02,.55); put(x,filt(np.sign(np.sin(2*np.pi*100*T(1.1))),band(90,900))*np.exp(-T(1.1)*4),.1,.18); save('lamp',x,.7)
 x=np.zeros(int(1.8*R)); put(x,knock(.3,45,200,14),.02,1.8); put(x,knock(.07,300,1500,60),.02,1.1); put(x,ring(1.5,[(88,1),(205,.6),(433,.3)],5),.03,.6); save('breaker',x,.8)
+# A thousand steel shafts in their holes. No ringing, no tinkle: scraping, low, and many. (their own dice, so the sounds above stay the same)
+rng=np.random.default_rng(71)
+def many(x,a,b,count,lo,hi,g):
+    for k in range(count):
+        m=int(rng.uniform(.05,.22)*R); f=rng.uniform(lo,hi); u=np.arange(m)/R
+        y=noise(m,band(f*.7,f*1.5,.5))*(.55+.45*np.sin(2*np.pi*rng.uniform(26,70)*u))*env(m,.02,.05); add(x,y,rng.uniform(a,b),g*rng.uniform(.3,1.))
+x=np.zeros(int(2.3*R)); many(x,.0,.95,150,320,1500,.34); many(x,.35,1.0,90,180,700,.5)
+for k in range(46): put(x,knock(.05,220,1300,120),1.0+abs(rng.normal(0,.035)),rng.uniform(.3,.9))     # they all stop
+put(x,knock(.3,45,190,16),1.0,1.9); put(x,ring(1.1,[(131,1),(263,.5),(417,.35),(733,.12)],7),1.01,.5); save('turn',x,.75)
+n=int(6.*R); x=np.zeros(n); many(x,.0,4.9,420,240,1250,.30); t=T(6.); u=np.clip(t/4.8,0,1); x=x*(.25+.75*u)*(1-np.clip((t-4.9)/.8,0,1))+.5*noise(n,band(50,170,.8))*u*(1-np.clip((t-4.7)/1.1,0,1))
+put(x,knock(.3,45,200,14),4.95,1.6); save('grow',x,.6)
