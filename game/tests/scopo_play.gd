@@ -220,10 +220,33 @@ func run():
 		print("PASS scopo walk, noticed ",r.notices.size())
 		quit()
 		return
-	await go(Vector3(1.4,0,-103.),1.,func():return r.town.stranger.head(),func():return r.stage!="alone")
+	await go(Vector3(1.4,0,-107.),1.,func():return r.town.stranger.head(),func():return r.stage!="alone")
 	check(r.stage=="turned","he turns")
+	for c_ in ["Walk","Jog_Fwd","Sprint"]:print("PACE ",c_," ",snappedf(r.town.stranger.pace(c_),.01))
+	print("TURNS at ",snappedf(r.town.stranger.global_position.distance_to(r.cam.position),.1))
 	await wait(.45)
 	await shot("turned")
+	if args.has("start"):                       # stand and look at him come
+		var feet_:=0
+		var n_:=0
+		var was_:=-9.
+		while alive() and r.stage=="turned":await process_frame
+		var a_:float=r.t
+		while alive() and r.stage=="chase":
+			turn(r.town.stranger.head(),.3)
+			if r.hunt.get("trod",-9.)!=was_:
+				was_=r.hunt.get("trod",-9.)
+				feet_+=1
+				print("STEP ",snappedf(r.t-a_,.01)," v ",snappedf(r.town.stranger.velocity,.1))
+			if r.t-a_>.15*n_+1.05 and n_<16:
+				print("AT ",snappedf(r.t-a_,.01)," far ",snappedf(r.town.stranger.global_position.distance_to(r.cam.position),.1)," v ",snappedf(r.town.stranger.velocity,.1)," ",r.town.stranger.clip)
+				await shot("start%02d"%n_)
+				n_+=1
+			await process_frame
+		check(feet_>=6,"he runs, %d steps"%feet_)
+		print("PASS scopo start")
+		quit()
+		return
 	if args.has("caught") and not gentle:
 		while r.stage!="caught":await process_frame
 		await wait(1.9)

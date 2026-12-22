@@ -2,6 +2,14 @@
 
 Newest first. Add an entry after every session.
 
+## 2026-12-22 · Claude · He sprints as soon as he has turned (branch feature/phobias-round-2)
+
+Changed: the man in the park stands farther away and turns at 12 m. The slow walk before the run is gone: he stands, then sprints. His footsteps are heard when a foot comes down, not every so many metres.
+Files: rooms/{scopo,scopo_town}.gd, tests/scopo_play.gd
+Tests: [list and results](core/Claude-eaten-and-hospital.md#sixth-pass-same-day-he-sprints)
+Failed or untested: no human playtest, no headphones, one graphics card.
+Needs a decision: whether the result is approved.
+
 ## 2026-12-22 · Claude · Why the man leaves the shed (branch feature/phobias-round-2)
 
 Changed: he leaves because another shed's door bangs in the wind and he thinks the player is in there. He tears at that one, finds it empty, runs back, and hunts again. Before, he simply walked off. When he loses the player in the chase he now searches in a hurry and is heard doing it.

@@ -388,14 +388,14 @@ func _s_park(dt:float):
 func _s_alone(_dt:float):
 	var s:Vector3=town.stranger.global_position
 	var far:=Vector2(s.x-cam.position.x,s.z-cam.position.z).length()
-	if far<17. and once("excuse"):say("Excuse me?")
-	if far<11.5 and once("seen"):say("Have you seen my daughter?")
-	if far<8.2 and once("hello"):
+	if far<20. and once("excuse"):say("Excuse me?")
+	if far<16.5 and once("seen"):say("Have you seen my daughter?")
+	if far<14.2 and once("hello"):
 		say("Hello?")
 		still("birds",0.,1.4)
 		still("wind",.25,1.4)
 		still("swing",0.,1.4)
-	if far<6.4 and done_.has("hello") and t-done_.hello>1.1:
+	if far<12.6 and done_.has("hello") and t-done_.hello>1.1:
 		to("turned")
 		save_at=Vector3(0,eye,-79.)
 		town.stranger.watch=cam.global_position
@@ -416,8 +416,9 @@ func _s_turned(_dt:float):
 		if loops.has("breath"):loops.breath.db=-13.
 		if loops.has("cello"):loops.cello.db=-21.
 		if not mild:shock.strike("grab",-6.)
-		# First it opens. He only starts to run when it is as wide as a mouth goes; that is what one has to get away in.
-		hunt={"mode":"run","seen":cam.position,"lost":0.,"path":[],"next":0.,"wait":0.,"run":0.,"from":t+4.}
+		# First it opens, and he stands there. Then he sprints, from the first step on: no walking up (the user: that looks
+		# and sounds weird). He is far enough away for that.
+		hunt={"mode":"run","seen":cam.position,"lost":0.,"path":[],"next":0.,"wait":0.,"run":0.,"from":t+1.5}
 		_across()
 		for q in doors:                              # and nobody can say who did this, either
 			if q.name.begins_with("mine") and q.name!="mine bedroom" and q.name!="mine kitchen":
@@ -1488,7 +1489,13 @@ func _hunt(dt:float):
 				if not job.is_empty():v=minf(v,2.5)
 				elif bearing.vel.length()>2.6:v=minf(v,3.0)
 			if mild:v=2.1
-			if t<hunt.get("from",0.):v=.75
+			# On the open grass he comes at full speed, and only near by no faster than the one he is after.
+			elif not hunt.has("hid") and hunt.lost<.8:v=lerpf(v if bearing.vel.length()>1. or hits>0 else 4.8,6.2,smoothstep(6.5,11.,far))
+			var off_:float=t-hunt.get("from",-9.)
+			if off_<1.4:s.lean.x=(.30 if not mild else 0.)*smoothstep(-.40,-.02,off_)*(1.-smoothstep(.45,1.3,off_))
+			if off_<0.:
+				s.walk_to(s.global_position,1.)
+				return
 			_send(hunt.seen,v,dt)
 			if hunt.lost>1.2 and Vector2(hunt.seen.x-s.global_position.x,hunt.seen.z-s.global_position.z).length()<1.3 or hunt.lost>9.:
 				hunt.mode="search"
@@ -1546,9 +1553,8 @@ func _hunt(dt:float):
 					_later(.7,func():if stage=="chase" and scare<0.:sound("scream0",d.at,5.))
 	# his feet
 	if s.velocity>.4:
-		hunt.foot=hunt.get("foot",0.)+s.velocity*dt/(1.15 if s.velocity>3. else .72)
-		if hunt.foot>=1.:
-			hunt.foot-=1.
+		# One hears a foot when it comes down, not every so many metres.
+		if _lands(s):
 			var hard:=smoothstep(1.,4.5,s.velocity)
 			steps.land(self,ground_at(s.global_position),s.global_position,1.2+hard)
 			_at(load("res://audio/boots/concrete%d.wav"%(randi()%5)),s.global_position,-11.+11.*hard,1.06)
@@ -1561,6 +1567,22 @@ func _hunt(dt:float):
 			s.walk_to(s.global_position,1.)
 			s.velocity=0.
 		else:_caught()
+
+## Has one of his feet just come down?
+func _lands(s)->bool:
+	var down:=false
+	var y:=[]
+	for n in ["foot_l","foot_r"]:y.append((s.bones.get_bone_global_pose(s._id[n]) as Transform3D).origin.y)
+	var was:Array=hunt.get("feet",y)
+	for i in 2:
+		var other:float=y[1-i]
+		var falls:bool=y[i]<was[i]-.0004
+		if hunt.get("fell%d"%i,false) and not falls and y[i]<other+.02 and t-hunt.get("trod",-9.)>.16:
+			hunt.trod=t
+			down=true
+		hunt["fell%d"%i]=falls
+	hunt.feet=y
+	return down
 
 func _wants_through(d:Dictionary)->bool:
 	for i in mini(hunt.path.size(),6):

@@ -485,7 +485,7 @@ func populate():
 		p.hide()
 		behind.append({"p":p,"after":q[3]})
 	# and the one at the far end
-	stranger=person("man_still",Vector3(1.6,0,-103.),PI,{"seed":3})
+	stranger=person("man_still",Vector3(1.6,0,-107.5),PI,{"seed":3})
 	stranger.calm=.55
 	stranger.look.restless=0.
 

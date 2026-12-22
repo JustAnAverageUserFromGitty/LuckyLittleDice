@@ -32,7 +32,7 @@ The jaw turns about a hinge in front of the ears, and the skin of the cheeks is 
   A second time in the same place there are no boards left, so it is shorter. In a wardrobe he tears out the slats. Gentle version: he tries the door once and listens, then walks over to the other door and opens it, without screaming.
 - **He screams (`tools/rage_sound.py`):** three screeches, two screams, three shouts, every three to five seconds while he runs. At a shut front door he throws himself against it too.
 - New words, **Proposed**: "Hide.", "Hold the door", "Hold it!", "Don't make a sound.", "Not yet.", "Now. Get out.", "No. No, no, no!", "Please. Please don't.", "What are you doing? MOVE!", "...Is he gone?", "He thinks I'm in there.", "He knows." They replace the lines that said what one can see.
-- He stands still while the mouth opens (now four seconds), then runs, before the first hiding no faster than the player, and slows down when he loses sight of the player. He no longer strolls away: when he has lost him he sniffs or screams, hurries from place to place, and goes on. On the last metres he can't close in on somebody who runs or stands at the lock.
+- **He stands farther away (the user: "when he walks just looks and sounds weird").** He turns when the player is 12 m away, not 6, stands still while the mouth opens (1.5 seconds) and then sprints from the first step. He no longer walks up. On the open grass he is at his fastest, near by no faster than somebody who runs, and slows down when he loses sight of the player. He no longer strolls away: when he has lost him he sniffs or screams, hurries from place to place, and goes on. On the last metres he can't close in on somebody who runs or stands at the lock.
 - His own front door is locked. The key takes time.
 
 ## The hospital (`rooms/trypano_things.gd`)
@@ -141,5 +141,14 @@ Not tested: by a person, with headphones, on another graphics card.
 | `scopo_play` chase stays (new) | Passed. Whoever stays in the shed is attacked again and can hold the door once more |
 | Distance when the key goes in | 16 to 29 m in four runs home |
 | Loudness in the film | The other door bangs at about -20 dB, with near silence after it |
+
+Not tested: by a person, with headphones, on another graphics card.
+
+### Sixth pass, same day: he sprints
+
+| Test | Result |
+|---|---|
+| `scopo_play` chase start (new) | Passed. He turns at 12 m, stands for 1.5 seconds, is at 5.4 m/s 0.8 seconds later, one step sound per foot |
+| `scopo_play` chase odd, robe, gentle, heard, caught breathes, fool, stays, and `parse_all` | Passed after the last change |
 
 Not tested: by a person, with headphones, on another graphics card.
