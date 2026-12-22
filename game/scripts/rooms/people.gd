@@ -58,6 +58,7 @@ var _hurry:=1.
 var _over:=0.                                # how far the hips have gone over the leg that carries
 var _yaw_was:=INF
 var _spin:=0.
+var reach:={}                                 # {side: 0..1}: an arm that is held up
 var stepped:=false                            # a foot has just come down: for the sound
 
 static func _clips(hip:float)->AnimationLibrary:
@@ -232,6 +233,8 @@ func step(dt:float,moving:=true):
 			if not hands.has(1 if s=="l" else -1):_grip(s,.30+.05*sin(t*.31+_lag*9.),1.)
 	if _still>.01:_stand(dt)
 	_gaze(dt)
+	# A raised arm takes its shoulder with it, up and forward.
+	for side in reach:_turn("clavicle_l" if side>0 else "clavicle_r",Vector3(0,-.20*side,.17*side)*reach[side])
 	for side in feet:_limb(["thigh_","calf_","foot_"],side,feet[side],Vector3(.12*side,0,1))
 	for side in hands:_limb(["upperarm_","lowerarm_","hand_"],side,hands[side],Vector3(.55*side,-1.,-.35))
 
@@ -434,7 +437,7 @@ func _limb(part:Array,side:int,plan:Dictionary,pole:Vector3):
 		var parent:=bones.get_bone_global_pose(bones.get_bone_parent(ids[2])).basis.orthonormalized()
 		var want:Quaternion=(parent.inverse()*goal.basis.orthonormalized()*Basis(HAND_L if side>0 else HAND_R) if part[2]=="hand_" else parent.inverse()*goal.basis.orthonormalized()*bones.get_bone_global_rest(ids[2]).basis.orthonormalized()).get_rotation_quaternion()
 		bones.set_bone_pose_rotation(ids[2],bones.get_bone_pose_rotation(ids[2]).slerp(want,w))
-	if part[2]=="hand_" and plan.has("grip"):_grip(s,plan.grip*w,w)
+	if part[2]=="hand_" and plan.has("grip"):_grip(s,plan.grip*w,w,plan.get("curl",[]))
 
 ## A hand's target: -Z along the fingers, +Y out of the back of the hand.
 static var HAND_L:=Quaternion.IDENTITY
@@ -453,8 +456,11 @@ func _aim(i:int,from:Vector3,to:Vector3):
 	var g:=bones.get_bone_global_pose(i).basis.orthonormalized()
 	bones.set_bone_pose_rotation(i,(bones.get_bone_pose_rotation(i)*(g.inverse()*Basis(q)*g).get_rotation_quaternion()).normalized())
 
-func _grip(s:String,much:float,w:float):
-	for f in ["index","middle","ring","pinky","thumb"]:
+## curl: each finger by itself, index to thumb. 0 straight, 1 closed.
+func _grip(s:String,much:float,w:float,curl:=[]):
+	for n in 5:
+		var f:String=["index","middle","ring","pinky","thumb"][n]
+		if not curl.is_empty():much=curl[n]*w
 		for k in [1,2,3]:
 			var i:int=_id["%s_0%d_%s"%[f,k,s]]
 			var rest:=bones.get_bone_rest(i).basis.get_rotation_quaternion()

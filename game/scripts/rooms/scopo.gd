@@ -46,10 +46,11 @@ func _build():
 	speed=1.75
 	ground="grass"
 	own_body=true
-	bounds=Rect2(-24.8,-111.4,49.6,130.)
+	bounds=Rect2(-45.6,-111.4,91.2,130.9)
 	town=Town.new(view)
 	town.build(cam)
 	town.populate()
+	if not mild:maw=preload("res://scripts/rooms/maw.gd").new(town.stranger)
 	doors=town.kit.doors
 	for d in doors:
 		d.open=1. if d.name.ends_with("bedroom") or d.name.ends_with("kitchen") else 0.
@@ -82,7 +83,9 @@ func _begin():
 	loop("chase","../place/chase",-6.)
 	loop("near","../place/chase_near",-7.)
 	loop("heart","../place/heart",-9.)
-	for n in ["chase","near","heart"]:
+	loop("held","held",-7.)
+	loop("wet","maw_wet",-3.,Vector3.ZERO,2.6)
+	for n in ["chase","near","heart","held","wet"]:
 		loops[n].k=0.
 		loops[n].to=0.
 	voices=Voices.new(self)
@@ -202,9 +205,9 @@ func _folk(kind:String)->Object:
 	return town.folk[0]
 
 func _inside(p:Vector3)->String:
-	if absf(p.x+17.5)<4. and absf(p.z-6.)<5.:return "mine"
-	if absf(p.x+17.5)<4. and absf(p.z+32.)<5.:return "left"
-	if absf(p.x-17.5)<4. and absf(p.z+29.)<5.:return "right"
+	for h in Town.HOMES:
+		var c:float=h[1].x+(-4. if h[2]==0. else 4.)
+		if absf(p.x-c)<4. and absf(p.z-h[1].z)<5.:return h[0]
 	return ""
 
 func ground_at(p:Vector3)->String:
@@ -212,6 +215,8 @@ func ground_at(p:Vector3)->String:
 	if absf(p.x)<4.2 and p.z>-60.:return "concrete"
 	if absf(absf(p.x)-5.7)<.8 and p.z>-54.:return "concrete"
 	if absf(p.x)<1.1 and p.z<-67.:return "concrete"
+	if absf(absf(p.x)-Town.LANE_)<1.8 and p.z>-65.:return "concrete"
+	if absf(absf(p.x)-Town.LANE_)<2.4:return "gravel"
 	if Rect2(-15.5,-93,12.,17.5).has_point(Vector2(p.x,p.z)):return "gravel"
 	return "grass"
 
@@ -273,6 +278,7 @@ func _frame(dt:float):
 	if stage=="wake":
 		_wake(maxf(t-at_,0.))
 	elif stage in ["caught","window","end"] or scare>=0.:pass
+	elif not hid.is_empty():_hidden(dt)
 	elif not job.is_empty():work(dt)
 	else:
 		speed=lerpf(speed,(RUN if stage=="chase" else 1.75),1.-exp(-dt*3.))
@@ -282,7 +288,11 @@ func _frame(dt:float):
 	for d in doors:_door(d,dt)
 	_people(dt)
 	_loops(dt)
-	if stage!="wake" and scare<0. and job.is_empty() and stage not in ["window","end","caught"]:_door_offer()
+	if stage!="wake" and scare<0. and job.is_empty() and stage not in ["window","end","caught"]:
+		if hid.is_empty():
+			_door_offer()
+			_hide_offer()
+		elif t-hid.at>1.7 and not hid.has("out"):offer("Come out")
 	hand(dt)
 	shock.frame(dt)
 
@@ -304,6 +314,7 @@ func _people(dt:float):
 	var after:=notices.size()>=5 or stage in ["park","alone","turned","chase"]
 	if stage!="window" and stage!="end":town.cycle(dt,3.4 if stage in ["chase","turned"] else 4.3,me if after else null)
 	town.stranger.step(dt)
+	if maw!=null:maw.frame(dt)
 	for w in town.behind:
 		var d:Vector3=w.p.global_position+Vector3(0,1.5,0)-me
 		if not w.p.visible:
@@ -404,17 +415,30 @@ func _s_turned(_dt:float):
 		if loops.has("breath"):loops.breath.db=-13.
 		if loops.has("cello"):loops.cello.db=-21.
 		if not mild:shock.strike("grab",-6.)
-		hunt={"mode":"run","seen":cam.position,"lost":0.,"path":[],"next":0.,"wait":0.,"run":0.}
+		# First it opens. He only starts to run when it is as wide as a mouth goes; that is what one has to get away in.
+		hunt={"mode":"run","seen":cam.position,"lost":0.,"path":[],"next":0.,"wait":0.,"run":0.,"from":t+2.3}
+		_across()
+		for q in doors:                              # and nobody can say who did this, either
+			if q.name.begins_with("mine") and q.name!="mine bedroom" and q.name!="mine kitchen":
+				q.open=0.
+				q.to=0.
+				q.v=0.
+				_pose_door(q)
+		_leaves()
 		_later(1.2,func():say("Hey — hey!"))
 		_later(5.,func():say("Home. Get home."))
 
 func _s_chase(dt:float):
 	_hunt(dt)
 	var z:=cam.position.z
-	for q in [[-66.,Vector3(0,eye,-66.5)],[-38.,Vector3(-5.7,eye,-39.)],[-18.,Vector3(-5.7,eye,-19.)]]:
-		if z>q[0] and save_at.z<q[1].z-.5 and _inside(cam.position)=="":
-			save_at=q[1]
-			save_yaw=PI
+	var s_:Vector3=town.stranger.global_position
+	# Where he starts again, if it comes to that: the last place where he was well ahead.
+	if hid.is_empty() and scare<0. and _inside(cam.position)=="" and t>hunt.get("crumb",0.) and Vector2(s_.x-cam.position.x,s_.z-z).length()>13.:
+		hunt.crumb=t+1.5
+		save_at=Vector3(cam.position.x,eye,cam.position.z)
+		save_yaw=yaw
+	if not mild and not hunt.has("hid") and hid.is_empty() and t-at_>9. and z>-70. and once("must"):say("He's faster than me. I have to hide.",3.)
+	if z>-52. and absf(cam.position.x)<9. and once("line"):say("They're... they're standing across the road.",3.)
 	if hunt.mode=="search" and once("lost"):_later(1.,func():say("Quiet. Stay quiet."))
 	var front:Dictionary=doors.filter(func(q):return q.name=="mine front")[0]
 	# Only when the door is really shut and he can see nothing of the street do they come.
@@ -422,8 +446,10 @@ func _s_chase(dt:float):
 	if home_shut and front.open<=0. and _inside(cam.position)=="mine":
 		to("home")
 		town.stranger.velocity=0.
+		town.line=[]
 		still("cello",0.,.3)
 		still("breath",.5,.1)
+		still("wet",0.,3.)
 		_gather()
 
 ## All of them, on his grass. He is inside and can't see them come.
@@ -570,6 +596,271 @@ func _move_door(d:Dictionary,open:bool,force:=1.):
 	_leaves()
 	if open:_at(load("res://audio/night/door_creak_open.wav"),d.at,-19. if force<1.5 else -10.,1.15*force**.3)
 
+# ---------------------------------------------------------------- hiding
+
+var hid:={}                                  # {h: one of town.hides, at, from, air, risk, [out], [found]}
+var hidden_for:=0.                           # for the tests
+const AIR:=9.                                # seconds he can go without
+const BREATHS:=1.15                          # and how long he may breathe with somebody standing right there
+
+func _hide_offer():
+	if stage!="chase" or offered!="" and not offered.begins_with("Shut"):return
+	for h in town.hides:
+		if (_near(h.at,.95) or _near(h.door,.95)) and (_faces(h.eye,.45) or h.kind=="shed" and _near(h.at,.8)):
+			offer("Hide")
+			return
+
+func _hide():
+	var h:Dictionary=town.hides.filter(func(q):return _near(q.at,.95) or _near(q.door,.95))[0]
+	var s=town.stranger
+	var far:=Vector2(s.global_position.x-cam.position.x,s.global_position.z-cam.position.z).length()
+	# Has he been seen getting in, it is no hiding place.
+	var seen_:bool=(hunt.get("sees",false) or hunt.lost<.5) and far<11.
+	hid={"h":h,"at":t,"from":cam.global_transform,"air":1.,"risk":0.,"yaw":h.yaw}
+	bearing.vel=Vector2.ZERO
+	holds.clear()
+	_at(load("res://audio/night/door_creak_open.wav"),h.door,-15.,1.5)
+	_later(1.05,func():_at(load("res://audio/night/drawer_close.wav"),h.door,-14.,.9))
+	hunt.path=[]
+	hunt.erase("at_stop")
+	if seen_:
+		hunt.mode="drag"
+		return
+	# He knows about where. So he looks into one that is near, then into this one, then into another.
+	var near:Array=town.hides.filter(func(q):return q!=h)
+	near.sort_custom(func(a,b):return a.at.distance_to(h.at)<b.at.distance_to(h.at))
+	hunt.stops=[near[0],h]                       # one other first. With a third he sat in the dark for a minute and heard nothing
+	hunt.mode="sweep"
+	hunt.since=t
+	if once("hide_how"):_later(1.9,func():say("Quiet. When he's close, hold your breath. Shift.",4.5))
+
+func _come_out():
+	if hid.has("out"):return
+	hid.out=t
+	_at(load("res://audio/night/door_creak_open.wav"),hid.h.door,-17.,1.45)
+
+func _leaf(h:Dictionary,k:float):
+	for l in h.leaves:(l[0] as Node3D).rotation.y=lerpf(l[2],l[1],k)
+
+func _hidden(dt:float):
+	var h:Dictionary=hid.h
+	var u:float=t-hid.at
+	hidden_for+=dt
+	going=0.
+	gait=lerpf(gait,0.,1.-exp(-dt*8.))
+	var k:=smoothstep(.25,1.05,u)
+	var out_:=smoothstep(.15,.85,t-hid.out) if hid.has("out") else 0.
+	yaw=hid.yaw+clampf(angle_difference(hid.yaw,yaw),-.50,.50) if u>1.05 else lerp_angle((hid.from as Transform3D).basis.get_euler().y,hid.yaw,k)
+	pitch=clampf(pitch,-.42,.30)
+	var still_:=0. if hid.get("hold",false) else 1.
+	var at:Vector3=(hid.from as Transform3D).origin.lerp(h.eye,k).lerp(Vector3(h.at.x,eye,h.at.z),out_)
+	at.y+=(.0045*sin(t*3.6)*still_+.0012*sin(t*9.7))*k-.10*sin(PI*k)
+	cam.position=at
+	var fear_:=clampf(1.-Vector2(town.stranger.global_position.x-at.x,town.stranger.global_position.z-at.z).length()/5.,0.,1.)
+	cam.rotation=Vector3(pitch,yaw,.012*sin(PI*k))+seen.shiver(t,.35*fear_*_walk_motion())
+	last_view=Vector2(pitch,yaw)
+	var open_:=1.-smoothstep(1.0,1.45,u) if u<1.5 else 0.
+	if h.kind=="robe":open_*=smoothstep(0.,.30,u)
+	if hid.has("out"):open_=smoothstep(0.,.45,t-hid.out)
+	if hid.has("found"):open_=smoothstep(0.,.14,t-hid.found)
+	_leaf(h,open_)
+	# His breath. He can keep it, but not for ever, and then it is worse.
+	var want:=Input.is_key_pressed(KEY_SHIFT) and u>1.2 and not hid.has("out")
+	if want and not hid.get("hold",false) and hid.air>.18:
+		hid.hold=true
+		sound("gasp",cam.position,-24.,1.25)
+	if hid.get("hold",false):
+		hid.air-=dt/AIR
+		if not want or hid.air<=0.:
+			hid.hold=false
+			if hid.air<=0.:
+				sound("gasp",cam.position,-5.)
+				hid.risk+=.8
+			else:sound("gasp",cam.position,-20.,.9)
+	else:hid.air=minf(1.,hid.air+dt/4.5)
+	still("breath",0. if hid.get("hold",false) else .55+.45*fear_,6.)
+	still("held",clampf((1.-hid.air)*1.3+.35,0.,1.) if hid.get("hold",false) else 0.,3.)
+	holds.clear()
+	if u>1.5 and not hid.has("out") and not hid.has("found"):
+		# One hand flat against the door, so that it stays shut.
+		var l:Node3D=h.leaves[0][0]
+		var side:=signf(l.to_local(h.eye).x)
+		var on:=l.to_global(Vector3(side*.026,1.16,.80 if h.kind=="shed" else -.40))
+		if h.kind=="robe":on=l.to_global(Vector3(.020,1.24,-.42))
+		holds[-1]={"aim":on,"raise":smoothstep(1.5,2.1,u),"grip":0.,"tips":Vector3.UP,"top":(cam.position-on).slide(Vector3.UP).normalized(),"back":.05,"over":.014,"fingers":.06,"thumb":.1}
+	if hid.has("out") and t-hid.out>.95:
+		cam.position=Vector3(h.at.x,eye,h.at.z)
+		holds.clear()
+		still("held",0.,4.)
+		still("breath",.8,2.)
+		if h.kind=="robe":_leaf(h,1.)
+		var was_:Dictionary=hid
+		hid={}
+		travel=0.
+		tread_from=0.
+		if hunt.mode in ["sweep","drag"]:
+			hunt.mode="search"
+			hunt.until=t+10.
+			hunt.wait=0.
+			hunt.seen=was_.h.door
+
+## He goes from one place to the next, stands before it, and listens. At the one he is in he stands longest.
+func _sweep(dt:float):
+	var s=town.stranger
+	var p:Vector3=s.global_position
+	if hunt.stops.is_empty():
+		hunt.mode="away"
+		hunt.hid=true
+		hunt.path=[]
+		hunt.goal=_far_from(cam.position)
+		return
+	var h:Dictionary=hunt.stops[0]
+	var mine:bool=not hid.is_empty() and hid.h==h
+	var d:=Vector2(h.door.x-p.x,h.door.z-p.z).length()
+	if not hunt.has("at_stop"):
+		if d>.55 and t-hunt.since<34.:
+			_send(h.door,1.7 if d<4.5 else (3.1 if d<14. else 4.2),dt)
+			return
+		if d>1.4:                                 # no way in: never mind that one
+			hunt.stops.pop_front()
+			hunt.since=t
+			return
+		hunt.at_stop=t
+		s.walk_to(Vector3(h.door.x,0,h.door.z) if d>.12 and _clear(Vector2(p.x,p.z),Vector2(h.door.x,h.door.z),town.kit.solids,.12) else p,1.)
+		s.look.rest="Idle"
+		if d<=.12:s.face(atan2(h.eye.x-p.x,h.eye.z-p.z),1.2)
+		if not mine:_later(1.4,func():_at(load("res://audio/night/door_creak_open.wav"),h.door,-9.,.9))
+	var u:float=t-hunt.at_stop
+	if u>.9 and once("faces%.1f"%hunt.at_stop):s.face(atan2(h.eye.x-p.x,h.eye.z-p.z),1.2)
+	s.watch=h.eye
+	s.lean.x=.20*smoothstep(.9,2.2,u)*(1.-smoothstep(5.4,6.2,u))
+	if mine:
+		if u>.8 and not hid.get("hold",false):hid.risk+=dt
+		if hid.risk>BREATHS and not mild:
+			s.lean.x=0.
+			hunt.mode="drag"
+			hunt.erase("at_stop")
+			return
+	if u>(6.4 if mine else 2.8):
+		s.lean.x=0.
+		s.watch=null
+		hunt.erase("at_stop")
+		hunt.stops.pop_front()
+		hunt.since=t
+		hunt.path=[]
+		if mine:_later(2.2,func():if not hid.is_empty():say("...",1.6))
+
+func _far_from(me:Vector3)->Vector3:
+	var best:=Vector3(0,0,-64)
+	var far:=0.
+	for q in [Vector3(0,0,-64.),Vector3(-Town.LANE_,0,-62.),Vector3(Town.LANE_,0,-62.),Vector3(0,0,-34.),Vector3(0,0,-88.)]:
+		var d:float=q.distance_to(me)+.8*q.distance_to(HOME)
+		if d>far:
+			far=d
+			best=q
+	return best
+
+## He knows. The doors are torn open, and that is all there is between them.
+func _drag(dt:float):
+	var s=town.stranger
+	var p:Vector3=s.global_position
+	if hid.is_empty():
+		hunt.mode="run"
+		return
+	var d:=Vector2(hid.h.door.x-p.x,hid.h.door.z-p.z).length()
+	if hid.has("found"):
+		if t-hid.found>.16:_caught()
+		return
+	if d>.6 and t-hid.at<14.:
+		_send(hid.h.door,4.3,dt)
+		return
+	if not hunt.has("at_stop"):
+		hunt.at_stop=t
+		s.global_position=Vector3(hid.h.door.x,0,hid.h.door.z)
+		s.walk_to(s.global_position,1.)
+		s.velocity=0.
+		s.face(atan2(hid.h.eye.x-hid.h.door.x,hid.h.eye.z-hid.h.door.z),2.4)
+		s.watch=cam.position
+		shock.hush()
+	if t-hunt.at_stop>1.15:                       # quiet, just long enough
+		hid.found=t
+		_at(load("res://audio/night/thud2.wav"),hid.h.door,5.,.8)
+
+## They have come out onto the road, shoulder to shoulder, from fence to hedge. Nobody saw them do it. The street is shut.
+func _across():
+	const FROM:=Vector2(-7.3,-26.2)
+	const TO:=Vector2(7.5,-21.4)
+	var n:=20
+	var way:=(TO-FROM).normalized()
+	var who:Array=town.folk.filter(func(f):return f.p.bones.get_bone_global_rest(f.p._id.pelvis).origin.y>=.75 and f.p.global_position.y<1. and f.p.global_position.distance_to(cam.position)>27.)
+	town.line=[]
+	for i in mini(n,who.size()):
+		var c:=FROM.lerp(TO,(i+.5)/float(n))+way.orthogonal()*.10*sin(i*2.7)
+		who[i].stand_at(Vector3(c.x,ground_height(c),c.y),PI+.12*sin(i*1.9))
+		town.line.append(Rect2(c-Vector2.ONE*.42,Vector2.ONE*.84))
+	for r:Rect2 in town.line:_block(r)
+
+func ground_height(_c:Vector2)->float:return .012
+func _block(r:Rect2):
+	var a:=Vector2i(((r.position-bounds.position)/CELL).floor())
+	var b:=Vector2i(((r.end-bounds.position)/CELL).ceil())
+	grid.fill_solid_region(Rect2i(a,b-a+Vector2i.ONE).intersection(grid.region))
+
+## He is somewhere else now: `near` to `far` metres off, where nobody is looking.
+func _put_him(near:float,far:float):
+	var s=town.stranger
+	var best:=Vector3.INF
+	var score:=1e9
+	var fwd:=-cam.global_basis.z
+	for i in 90:
+		var a:=TAU*i/30.
+		var r:=lerpf(near,far,(i/30)/2.)
+		var q:=Vector2(cam.position.x+cos(a)*r,cam.position.z+sin(a)*r)
+		if not bounds.grow(-1.).has_point(q) or not _free(q,.4) or _inside(Vector3(q.x,0,q.y))!="":continue
+		var path:=grid.get_id_path(_cell(Vector3(q.x,0,q.y)),_cell(cam.position))
+		if path.is_empty() or path.size()*CELL>far*2.2:continue
+		var way:=(Vector3(q.x,cam.position.y,q.y)-cam.position).normalized()
+		var v:=(5. if fwd.dot(way)>.3 else 0.)+absf(path.size()*CELL-(near+far)*.5)*.1+q.y*.02
+		if v<score:
+			score=v
+			best=Vector3(q.x,0,q.y)
+	if best==Vector3.INF:return
+	s.global_position=best
+	s.rotation.y=atan2(cam.position.x-best.x,cam.position.z-best.z)
+	hunt.path=[]
+
+func _his_door(d:Dictionary)->bool:return d.name=="mine front" or d.name=="mine back"
+
+## It is locked. He never locks it. The key goes in at the third try, when nobody is after him, and otherwise it does not go in.
+func _key(d:Dictionary):
+	if d.name=="mine back":
+		_at(load("res://audio/night/cant_open.wav"),d.at,-9.,1.1)
+		say("Locked. The front, I've got the key for the front.",2.6)
+		return
+	var long_:=2.5 if hunt.has("hid") else maxf(2.8,5.4-.8*hits)
+	if once("locked"):say("It's locked. I never lock it.",2.2)
+	var side:=signf((d.leaf as Node3D).to_local(cam.position).x)
+	var wide:float=maxf(d.rect.size.x,d.rect.size.y)
+	var knob:Vector3=d.leaf.to_global(Vector3(side*.075,1.0,wide-.075))
+	var stand:Vector3=d.leaf.to_global(Vector3(side*.50,0,wide-.32))
+	stand.y=eye-.08
+	reach_for(1,knob,stand,{"hold":long_,"look":knob,"rise":-.04,"go":.45,"shape":{"fingers":.72,"thumb":.6,"back":.078},"on":func():
+		sound("keys",d.at,-3.)
+		if hunt.has("hid"):
+			# And now, at the far end of the street, he turns round.
+			var s=town.stranger
+			if Vector2(s.global_position.x-cam.position.x,s.global_position.z-cam.position.z).length()>40. or hunt.mode in ["away","rest"]:_put_him(24.,32.)
+			hunt.mode="run"
+			hunt.seen=cam.position
+			hunt.lost=0.
+			_later(.5,func():if stage=="chase" and scare<0.:say("Come on, come on..."))
+		_later(long_-.2,func():
+			if stage=="chase" and scare<0.:
+				unlocked=true
+				_move_door(d,true,2.4))})
+var unlocked:=false
+var maw                                      # maw.gd, on the man who runs. Not in the gentle version
+
 func _door_near()->Dictionary:
 	var best:={}
 	var far:=2.1 if stage=="chase" else 1.55          # at a run he stops wherever he stops
@@ -595,10 +886,19 @@ func _press(key:int):
 	if stage=="home" and offered=="Look outside":
 		_look_outside()
 		return
+	if not hid.is_empty():
+		if t-hid.at>1.7 and not hid.has("found"):_come_out()
+		return
+	if offered=="Hide":
+		_hide()
+		return
 	var d:=_door_near()
 	if d.is_empty() or stage in ["window","end","wake"]:return
 	var open:bool=d.to<.5
 	if stage=="chase":
+		if open and _his_door(d) and not unlocked and _inside(cam.position)!="mine":
+			_key(d)
+			return
 		if not open and _in_the_door(d):return
 		# No time for manners: a shoulder, or both hands behind it.
 		_move_door(d,open,2.4)
@@ -671,13 +971,32 @@ func _collide(prev:Vector3,to_:Vector2)->Vector2:
 	return p
 
 func _free(q:Vector2,r:float)->bool:
-	for s:Rect2 in town.kit.solids:
+	for s:Rect2 in _rects(q):
+		if q.x>s.position.x-r and q.x<s.end.x+r and q.y>s.position.y-r and q.y<s.end.y+r:return false
+	for s:Rect2 in town.line:
 		if q.x>s.position.x-r and q.x<s.end.x+r and q.y>s.position.y-r and q.y<s.end.y+r:return false
 	for d in doors:
 		if d.open<.42:
 			var s:Rect2=d.rect
 			if q.x>s.position.x-r and q.x<s.end.x+r and q.y>s.position.y-r and q.y<s.end.y+r:return false
 	return true
+
+## What is solid near a point. With six hundred things on the map nobody asks all of them each time.
+const BLOCK:=4.
+var blocks:={}
+var blocks_n:=-1
+func _rects(q:Vector2)->Array:
+	if blocks_n!=town.kit.solids.size():
+		blocks_n=town.kit.solids.size()
+		blocks={}
+		for s:Rect2 in town.kit.solids:
+			var g:=s.grow(.6)
+			for x in range(floori(g.position.x/BLOCK),floori(g.end.x/BLOCK)+1):
+				for y in range(floori(g.position.y/BLOCK),floori(g.end.y/BLOCK)+1):
+					var c:=Vector2i(x,y)
+					if not blocks.has(c):blocks[c]=[]
+					blocks[c].append(s)
+	return blocks.get(Vector2i(floori(q.x/BLOCK),floori(q.y/BLOCK)),[])
 
 # ---------------------------------------------------------------- the man who runs
 
@@ -789,25 +1108,51 @@ func _hunt(dt:float):
 	hunt.look=hunt.get("look",0.)-dt
 	if hunt.look<=0.:
 		hunt.look=.12
-		hunt.sees=_sees()
-	if game.mic.live:listening.step(game.mic,Vector2(me.x,me.z),func(_w):_heard_him(16.))
+		hunt.sees=hid.is_empty() and _sees()
+		if hunt.sees and hunt.mode in ["sweep","away","rest","search"]:
+			# He isn't looking everywhere at once.
+			var to_him:Vector3=(Vector3(me.x,0,me.z)-s.global_position*Vector3(1,0,1)).normalized()
+			hunt.sees=far<5. or far<27. and s.global_basis.z.dot(to_him)>.15
+	# What he has instead of a face: shut until he runs, never quite shut again. The nearer, the wider.
+	if maw!=null:
+		maw.want=(.62 if t<hunt.get("from",0.) else lerpf(.16,.50,smoothstep(14.,3.,far))) if hunt.mode in ["run","drag"] and (hunt.sees or hunt.mode=="drag") else .055+.03*maxf(0.,sin(t*1.3))
+		maw.blood=move_toward(maw.blood,1.,dt*.25)
+	if loops.has("wet"):
+		loops.wet.p.position=s.head()
+		still("wet",1. if far<14. else 0.,2.)
+	if game.mic.live:listening.step(game.mic,Vector2(me.x,me.z),func(_w):
+			if hid.is_empty():_heard_him(16.)
+			elif far<4. and not mild:hid.risk+=.5)
 	if hunt.sees:
 		hunt.seen=me
 		hunt.lost=0.
 		if hunt.mode!="open":hunt.mode="run"
 	else:
 		hunt.lost+=dt
-		if going>2.3:_heard_him(9.)
+		if going>2.3 and hid.is_empty():_heard_him(9.)
 	s.watch=me if hunt.sees else null
 	if t<hunt.get("stunned",-9.):return             # the door has just hit him
 	hunt.wait-=dt
 	match hunt.mode:
+		"sweep":_sweep(dt)
+		"drag":_drag(dt)
+		"away":
+			_send(hunt.goal,2.1,dt)
+			if far>13. and once("going"):say("He's going. ...Now. Home.",3.)
+			if Vector2(hunt.goal.x-s.global_position.x,hunt.goal.z-s.global_position.z).length()<1.4:
+				hunt.mode="rest"
+				hunt.until=t+randf_range(3.,6.)
+		"rest":                                     # he stands there and thinks where he would have gone
+			if t>hunt.until:
+				hunt.goal=[Vector3(0,0,-60.),Vector3(-Town.LANE_,0,-50.),Vector3(Town.LANE_,0,-50.),Vector3(0,0,-38.)][randi()%4]
+				hunt.mode="away"
 		"run":
 			hunt.run+=dt
 			# He is a man, not a machine: every so often he has to slow down.
 			var tired:=fposmod(hunt.run,17.)>13.
-			var v:float=((4.5 if not tired else 3.3) if hunt.lost<1.5 else 3.9)*(1.-.05*mini(hits,3))   # running flat out gets him home; dawdling doesn't
+			var v:float=((4.22 if not tired else 3.1) if hunt.lost<.8 else 3.1)*(1.-.05*mini(hits,3))   # running flat out gets him home; dawdling doesn't
 			if mild:v=2.1
+			if t<hunt.get("from",0.):v=.75
 			_send(hunt.seen,v,dt)
 			if hunt.lost>1.2 and Vector2(hunt.seen.x-s.global_position.x,hunt.seen.z-s.global_position.z).length()<1.3 or hunt.lost>9.:
 				hunt.mode="search"
@@ -837,16 +1182,18 @@ func _hunt(dt:float):
 		"open":
 			if hunt.wait<=0.:
 				_move_door(hunt.door,true,2.2)
-				hunt.mode="run"
+				hunt.mode=hunt.get("back","run")
 				hunt.wait=0.
 				hunt.next=0.
 	# shut doors
 	if hunt.mode!="open":
 		for d in doors:
 			if d.to<.5 and Vector2(d.at.x-s.global_position.x,d.at.z-s.global_position.z).length()<.85 and _wants_through(d):
+				hunt.back=hunt.mode if hunt.mode in ["sweep","drag"] else "run"
+				hunt.since=t
 				hunt.mode="open"
 				hunt.door=d
-				hunt.wait=2.9 if d.name!="mine front" else 5.
+				hunt.wait=1.5 if hunt.back!="run" else 2.9 if d.name!="mine front" else 5.
 				s.walk_to(s.global_position,1.)
 				s.velocity=0.
 				_later(.35,func():_at(load("res://audio/night/cant_open.wav"),d.at,-6.,.9))
@@ -861,6 +1208,7 @@ func _hunt(dt:float):
 			_at(load("res://audio/boots/concrete%d.wav"%(randi()%5)),s.global_position,-11.+11.*hard,1.06)
 	if far<8. and hunt.sees and fposmod(t,1.1)<dt:sound("pant%d"%(randi()%2),s.head(),-4.)
 	var with_him:bool=_inside(me)!="" and _inside(me)==_inside(s.global_position) and far<1.5
+	if not hid.is_empty():return
 	if (far<(1.05 if not mild else 2.2) and hunt.sees or with_him) and scare<0. and t>hunt.get("stunned",-9.):
 		if mild:
 			s.walk_to(s.global_position,1.)
@@ -874,7 +1222,7 @@ func _wants_through(d:Dictionary)->bool:
 
 func _heard_him(reach:float):
 	var s:Vector3=town.stranger.global_position
-	if stage=="chase" and Vector2(s.x-cam.position.x,s.z-cam.position.z).length()<reach and hunt.mode!="open":
+	if stage=="chase" and Vector2(s.x-cam.position.x,s.z-cam.position.z).length()<reach and hunt.mode not in ["open","drag"]:
 		hunt.seen=cam.position
 		hunt.lost=minf(hunt.lost,1.)
 		hunt.mode="run"
@@ -889,7 +1237,10 @@ func _send(goal_:Vector3,v:float,dt:float):
 	var a:=Vector2(s.global_position.x,s.global_position.z)
 	while hunt.path.size()>1 and a.distance_to(hunt.path[0])<.45:hunt.path.pop_front()
 	# As far along it as he can go straight.
-	var near:Array=town.kit.solids.filter(func(r):return r.grow(6.).has_point(a))
+	if hunt.get("near_at",Vector2.INF).distance_to(a)>1.2:
+		hunt.near_at=a
+		hunt.near=(town.kit.solids+town.line).filter(func(r):return r.grow(7.2).has_point(a))
+	var near:Array=hunt.near
 	var at:Vector2=hunt.path[0]
 	for i in range(mini(hunt.path.size()-1,14),0,-1):
 		if _clear(a,hunt.path[i],near,.20):
@@ -902,8 +1253,11 @@ func _send(goal_:Vector3,v:float,dt:float):
 
 func _caught():
 	scare=0.
+	job={}
+	holds.clear()
 	hits+=1
 	stage="caught"
+	if maw!=null:cam.near=.02
 	at_=t
 	done_.from=cam.global_transform
 	var s=town.stranger
@@ -911,10 +1265,13 @@ func _caught():
 	s.velocity=0.
 	s.play("Idle",.18)
 	s.look.rest="Idle"
+	s.face(atan2(cam.position.x-s.global_position.x,cam.position.z-s.global_position.z),4.)
 	for n in loops:still(n,0.,6.)
 	shock.strike("grab",-4.)
 
-## No blow, no hands on him. He is simply there, as close as one never lets anybody come, and looks.
+## He takes him by the shoulders. The face that had nothing in it opens, and goes on opening, and then it closes over him
+## (the user, 2026-12-22). In the gentle version he only stands there, as close as one never lets anybody come, and looks.
+const BITE:=2.02
 func _s_caught(dt:float):
 	var u:=t-at_
 	var s=town.stranger
@@ -924,28 +1281,74 @@ func _s_caught(dt:float):
 	var d:=cam.position-h
 	d.y=0.
 	d=d.normalized()
-	var at:=Vector3(h.x,0,h.z)+d*lerpf(1.0,.52,smoothstep(.1,2.2,u))
-	at.y=eye+.03*sin(u*9.)*exp(-u*2.)
-	if _free(Vector2(at.x,at.z),.12):cam.position=cam.position.lerp(at,1.-exp(-dt*5.))
-	var w:=h-cam.position
-	yaw=lerp_angle(yaw,atan2(-w.x,-w.z),1.-exp(-dt*9.))
-	pitch=lerpf(pitch,atan2(w.y,Vector2(w.x,w.z).length()),1.-exp(-dt*9.))
-	cam.rotation=Vector3(pitch,yaw,.01*sin(u*3.))
+	if mild or maw==null:
+		var at:=Vector3(h.x,0,h.z)+d*lerpf(1.0,.52,smoothstep(.1,2.2,u))
+		at.y=eye+.03*sin(u*9.)*exp(-u*2.)
+		if _free(Vector2(at.x,at.z),.12):cam.position=cam.position.lerp(at,1.-exp(-dt*5.))
+		var w:=h-cam.position
+		yaw=lerp_angle(yaw,atan2(-w.x,-w.z),1.-exp(-dt*9.))
+		pitch=lerpf(pitch,atan2(w.y,Vector2(w.x,w.z).length()),1.-exp(-dt*9.))
+		cam.rotation=Vector3(pitch,yaw,.01*sin(u*3.))
+		veil.modulate.a=smoothstep(2.6,2.75,u)
+	else:
+		# Pulled in, held there, and then all of it at once.
+		var in_:=smoothstep(.0,.30,u)
+		var lunge:=pow(clampf((u-1.62)/(BITE-1.62),0.,1.),2.2)
+		maw.rate=9.
+		maw.want=.10 if u<.42 else (.32+.68*smoothstep(.45,1.45,u))
+		if u>BITE-.10:
+			maw.rate=26.
+			maw.want=.30
+		maw.blood=1.
+		var m_:Vector3=maw.mouth()
+		var at:=m_+d*lerpf(lerpf(.80,.34,in_),.030,lunge)
+		at.y=lerpf(lerpf(eye,m_.y+.05,in_),m_.y,lunge)
+		cam.position=cam.position.lerp(at,1.-exp(-dt*lerpf(12.,60.,lunge)))
+		var w:=m_+Vector3(0,.055*(1.-lunge)*(1.-smoothstep(.5,1.3,u)),0)-cam.position
+		if w.length()>.05:
+			yaw=lerp_angle(yaw,atan2(-w.x,-w.z),1.-exp(-dt*14.))
+			pitch=lerpf(pitch,atan2(w.y,Vector2(w.x,w.z).length()),1.-exp(-dt*14.))
+		var shake:=_walk_motion()*(smoothstep(0.,.1,u)*exp(-u*3.)*1.6+.5*smoothstep(.5,1.6,u))
+		cam.rotation=Vector3(pitch,yaw,.05*sin(u*2.1))+seen.shiver(t,shake)
+		# His hands: on both shoulders, at the lower corners of what one can see.
+		var x:=cam.global_basis.x
+		for side in [-1,1]:
+			var on:Vector3=cam.position-Vector3(0,.23,0)+x*side*.235+d*.17          # his left is on the right, seen from here
+			var f:Vector3=(d*.75+Vector3(0,.35,0)).normalized()
+			var b_:Vector3=(Vector3(0,1,0)+x*side*.35).slide(f).normalized()
+			s.hands[side]={"at":Transform3D(Basis(b_.cross(-f),b_,-f),on),"grip":.50,"pole":Vector3(1.1*side,-.9,.1),"w":smoothstep(.0,.16,u)}
+		s.lean.x=.12*in_+.16*lunge
+		s.nod=Vector3(-.16*smoothstep(.5,1.4,u)+.34*lunge,0,.16*smoothstep(.7,1.5,u))
+		if u>.40 and once("maw%d"%hits):_at(load("res://audio/shock/maw_open.wav"),m_,3.)
+		if u>BITE-.06 and once("bite%d"%hits):
+			shock.strike("maw_bite",3.,true)
+			for n in loops:still(n,0.,30.)
+		veil.modulate.a=1. if u>=BITE else 0.
 	last_view=Vector2(pitch,yaw)
-	veil.modulate.a=smoothstep(2.6,2.75,u)
-	if u>3.7:
+	if u>3.9:
 		scare=-1.
+		shock.release()                       # one can hear again
+		cam.near=.05
+		s.hands.clear()
+		s.lean=Vector3.ZERO
+		s.nod=Vector3.ZERO
+		if maw!=null:
+			maw.want=.06
+			maw.rate=6.
 		stage="chase"
 		at_=t
 		cam.position=Vector3(save_at.x,eye,save_at.z)
-		yaw=PI
+		yaw=save_yaw
 		pitch=0.
+		cam.rotation=Vector3(0,yaw,0)
 		bearing.vel=Vector2.ZERO
-		# He gets a start: the man begins well behind him again.
-		var back:=Vector3(save_at.x+3.,0,maxf(save_at.z-24.,-108.))
-		s.global_position=Vector3(grid.get_point_position(_cell(back)).x,0,grid.get_point_position(_cell(back)).y)
-		s.rotation.y=0.
+		if not hid.is_empty():_leaf(hid.h,1. if hid.h.kind=="shed" else 0.)
+		hid={}
+		var had:bool=hunt.has("hid")
 		hunt={"mode":"run","seen":cam.position,"lost":0.,"path":[],"next":0.,"wait":0.,"run":0.,"sees":true}
+		if had:hunt.hid=true
+		# He gets a start: the man begins well behind him again.
+		_put_him(20.,30.)
 		still("birds",0.,1.)
 		still("wind",.4,1.)
 		still("breath",1.,1.)
@@ -966,6 +1369,11 @@ func goal()->Dictionary:
 		"chase":
 			var d:Dictionary=doors.filter(func(q):return q.name=="mine front")[0]
 			if _inside(cam.position)=="mine" and d.to>.5:return {"at":DOOR,"say":"The door. Shut it!"}
+			if not hunt.has("hid") and hid.is_empty() and not mild and t-at_>9.:
+				var best:Dictionary=town.hides[0]
+				for h in town.hides:if h.at.distance_to(cam.position)<best.at.distance_to(cam.position):best=h
+				return {"at":best.eye,"say":"Hide. A shed, a wardrobe, anything.","wait":1.2}
+			if not hid.is_empty():return {}
 			return {"at":DOOR,"say":"My house. The green door.","wait":.6}
 		"home":return {"at":WINDOW,"say":"Are they still out there?"}
 	return {}

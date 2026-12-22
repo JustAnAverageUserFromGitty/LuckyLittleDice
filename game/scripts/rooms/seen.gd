@@ -4,9 +4,9 @@ extends RefCounted
 ##   his collar and jacket are heard when he looks round, dull, from just below his ears
 ##   what he looks at comes forward; what is behind him is quieter and loses its edge
 ##   shiver(k)   the hands, neck and jaw of somebody very afraid. Add it to the camera. flinch() jerks back once
-##   near_eye    0..1: something is in front of his eye. Two pictures that will not come together, and everything else soft
+##   near_eye    0..1: something is in front of his eye. Everything behind it goes a little soft; the thing itself is the camera's depth of field
 ## All of it scales with the camera movement setting, and is off in the gentle version.
-const SHUTTER:=.046                          # seconds. A cheap camera indoors keeps it open for long
+const SHUTTER:=.056                          # seconds. A cheap camera indoors keeps it open for long
 var was:=Basis.IDENTITY
 var known:=false
 var smear:=Vector2.ZERO
@@ -15,6 +15,8 @@ var last_rustle:=-9.
 var ears:=[]
 var sizes:={}
 var near_eye:=0.
+var hunt:=Vector2.ZERO                       # its exposure and its white, which it is always looking for
+var upset:=0.
 var near_:=0.
 var flinched:=-9.
 var side:=1.
@@ -40,18 +42,19 @@ func frame(room,dt:float):
 	known=true
 	var tall:=deg_to_rad(cam.fov)
 	var wide:=2.*atan(tan(tall*.5)*16./9.)
-	var goal:=(Vector2(fast.x/wide,-fast.y/tall)*SHUTTER*much).limit_length(.085)
+	var goal:=(Vector2(fast.x/wide,-fast.y/tall)*SHUTTER*much).limit_length(.105)
 	smear=smear.lerp(goal,1.-exp(-dt*38.))
 	most=maxf(most,smear.length())
 	near_=lerpf(near_,near_eye,1.-exp(-dt*(9. if near_eye>near_ else 3.)))
 	var twin:=near_*much
-	var t:float=room.t
 	if room.lens.material is ShaderMaterial:
 		var m:ShaderMaterial=room.lens.material
 		m.set_shader_parameter("swing",smear if smear.length()>.0006 else Vector2.ZERO)
-		# Both eyes go to the point, lose it, and go again.
-		m.set_shader_parameter("twin",Vector2(.030*(.62+.38*sin(t*1.7)*sin(t*.9+1.)),.004*sin(t*1.3))*twin)
-		m.set_shader_parameter("blear",.0075*twin*(.8+.2*sin(t*2.3)))
+		m.set_shader_parameter("blear",.0014*twin)
+		# Turned quickly, it has lost its light for a moment: too bright, and then it finds it again. No flash: a tenth, over half a second.
+		upset=maxf(move_toward(upset,0.,dt*1.5),clampf(smear.length()*9.,0.,1.))
+		hunt=hunt.lerp(Vector2(.10*upset+.016*sin(room.t*.71),.030*sin(room.t*.23)+.018*sin(room.t*.61+1.)+.035*upset)*much,1.-exp(-dt*3.2))
+		m.set_shader_parameter("hunt",hunt)
 	_cloth(room,fast.length(),dt)
 	_ears(cam,much)
 

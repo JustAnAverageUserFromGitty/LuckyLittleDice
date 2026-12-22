@@ -597,9 +597,9 @@ const WARNING_LISTS := ["""- the death of a child, and grief
 - a deadly drunk-driving crash""",
 """- sudden loud sounds, jumpscares
 - flashing images
-- a hospital, needles in faces
+- hospital, needles in face and eye
 - darkness, tight spaces, deep water
-- being watched and chased
+- being watched, chased and eaten
 - fake messages and fake windows"""]
 const WARNING_CARE := "Flashing images can be turned off in Settings. Take breaks, and look after yourself. If you are struggling, you are not alone: findahelpline.com"
 

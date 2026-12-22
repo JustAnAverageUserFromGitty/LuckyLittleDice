@@ -61,10 +61,10 @@ func run():
 	print("PIPS ",r.from_table.pips.size()," DICE ",r.from_table.dice.size()," side ",r.from_table.side," talk ",r.from_table.talk," board ",r.from_table.board)
 	var long:float=r.from_table.LONG[r._way_in()]+r.from_table.OUT
 	for i in 12:
-		var at:float=.3+(long-.2)*i/11.
+		var at:float=[.80,.86,1.0,1.44,1.50,1.7,2.4,2.62,2.9,3.38,3.46,3.55][i] if args.has("close") else .3+(long-.2)*i/11.
 		while is_instance_valid(r) and r.t-r.table_from<at:await process_frame
 		await RenderingServer.frame_post_draw
 		root.get_texture().get_image().save_jpg("user://w_%02d.jpg"%i,.9)
-	assert(not is_instance_valid(r.from_table) or r.from_table.over)
+	if not args.has("close"):assert(not is_instance_valid(r.from_table) or r.from_table.over)
 	print("PASS way in ",args[0])
 	quit()

@@ -161,10 +161,19 @@ func desk(n:Node3D,at:Vector3,turn:float,wide:=3.):
 	box(q,Vector3(0,.74,-.44),Vector3(wide-.1,.035,.72),white,.008)
 	for k in int(wide/1.5):
 		var x:=(k-(int(wide/1.5)-1)*.5)*1.4
-		box(q,Vector3(x,1.02,-.55),Vector3(.50,.32,.035),black,.012,Vector3(-.10,0,0))
-		box(q,Vector3(x,1.02,-.571),Vector3(.45,.27,.004),plain("0e1a1d",.12,.2),0.,Vector3(-.10,0,0))
-		rod(q,[Vector3(x,.76,-.52),Vector3(x,.92,-.53)],.020,black)
-		box(q,Vector3(x,.768,-.30),Vector3(.42,.018,.14),black,.006)
+		box(q,Vector3(x,.985,-.27),Vector3(.50,.32,.035),black,.012,Vector3(.10,0,0))
+		var lit_:=StandardMaterial3D.new()
+		lit_.albedo_color=Color("20363c")
+		lit_.emission_enabled=true
+		lit_.emission=Color("5f93a0")
+		lit_.emission_energy_multiplier=.55
+		lit_.roughness=.2
+		var s_:=node(q,Vector3(x,.985,-.27))
+		s_.rotation=Vector3(.10,0,0)
+		box(s_,Vector3(0,0,-.0195),Vector3(.45,.27,.004),lit_)
+		for r_ in 7:box(s_,Vector3(-.05+.02*(r_%3),.09-.029*r_,-.0220),Vector3(.30-.05*(r_%3),.008,.001),plain("d9e6e4",.6))
+		rod(q,[Vector3(x,.76,-.27),Vector3(x,.90,-.265)],.020,black)
+		box(q,Vector3(x,.768,-.60),Vector3(.42,.018,.14),black,.006)
 	box(q,Vector3(-wide*.34,1.095,-.02),Vector3(.21,.018,.297),plain("f1efe6",.9),0.,Vector3(0,.2,0))
 	box(q,Vector3(-wide*.34+.02,1.106,-.01),Vector3(.21,.004,.297),plain("f7f5ee",.9),0.,Vector3(0,.31,0))
 	rod(q,[Vector3(-wide*.34+.06,1.113,.05),Vector3(-wide*.34-.05,1.113,-.03)],.004,plain("233a80",.4),6)

@@ -278,6 +278,7 @@ func leave(result) -> void:
 	way_copy.show()
 	_cross_sound("out")
 
+var chest := preload("res://scripts/rooms/chest.gd").new()   # where the camera is strapped
 const NECK_STIFF := 21.0                   # how stiff his nape is, radians a second
 ## Moves and turns the player, as weight moves: gait.gd. Returns how far they went.
 func walk(dt: float) -> float:
@@ -315,7 +316,9 @@ func walk(dt: float) -> float:
 		nape_v += (-nape*(NECK_STIFF*NECK_STIFF)-nape_v*2.0*.62*NECK_STIFF)*h
 		nape += nape_v*h
 		left -= h
-	cam.rotation = Vector3(pitch+lean+bearing.nod+nape.x*motion,yaw+bearing.drift.x/bearing.WATCHED+nape.y*motion,bearing.roll+sway.y*.067*motion+clampf(nape_v.y*.012,-.045,.045)*motion)
+	var ribs: Vector3 = chest.turn(dt,t,tread,gait,going,bearing.yaw_rate,steadied,motion)
+	cam.position.y += chest.drop*motion
+	cam.rotation = ribs+Vector3(pitch+lean+bearing.nod+nape.x*motion,yaw+bearing.drift.x/bearing.WATCHED+nape.y*motion,bearing.roll+sway.y*.067*motion+clampf(nape_v.y*.012,-.045,.045)*motion)
 	var follow := (.38 if steadied else 1.0)*motion
 	# The lamp is in a hand: it lags his head and swings with the arm, not with the eyes.
 	torch.rotation.x = -.128+follow*(.030*sin(2*tread-.7)*gait+.009*bearing.breath+sway.x)

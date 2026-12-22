@@ -119,6 +119,7 @@ func run():
 	while alive():await process_frame
 	while result=="":await process_frame
 	check(result=="true","ends")
+	print("AT THE END ",snappedf(nearest,.001))
 	await create_timer(1.2).timeout
 	await shot("table")
 	check(board()==before,"the dice are as he left them")
@@ -126,7 +127,7 @@ func run():
 	print("CLIPS ",clips.keys())
 	check(clips.is_empty(),"somebody stands in something")
 	print("NEAREST ",snappedf(nearest,.001)," m")
-	check(nearest>(.13 if gentle else .055),"no tip ever reaches his eye")
+	check(nearest>(.13 if gentle else .012),"nearer than the cut")          # the last one does reach his eye, then it is black (the user, 2026-12-22)
 	print("PASS trypano %s"%[" ".join(args)])
 	if film:await create_timer(2.).timeout
 	await preload("res://tests/finish_audio.gd").drain(m)
@@ -339,7 +340,11 @@ func deep(jump:bool):
 	await shot("nurse_near")
 	await to(49.2,-38.0,.3)
 	await wait(1.4)
-	check(not r.nurse.p.visible,"she is gone")
+	# She does not vanish: she goes, on her feet, and is only out of sight once a door is shut behind her.
+	check(r.nurse.p.visible or r.door_("exam").open<.05,"she walks away")
+	var she:Vector3=r.nurse.p.global_position
+	await wait(1.2)
+	check(r.nurse.p.global_position.distance_to(she)>.4 or not r.nurse.p.visible,"and is on her way")
 	await shot("nurse_gone")
 	await ask(3,Vector3(49.35,0,-39.3))
 	await to(49.1,-40.,.25)
@@ -385,10 +390,10 @@ func ask(i:int,from:Vector3):
 
 ## Nobody may stand in anybody, in a wall, or in him. Looked at every tenth of a second, for everyone who can be seen.
 func _clips():
-	var up=r.staff.filter(func(s):return s.p.visible)
+	var up=(r.staff+r.front).filter(func(s):return s.p.visible)
 	for i in up.size():
 		var a:Vector3=up[i].p.global_position
-		if up[i].kind!="sit" and up[i].kind!="push":
+		if up[i].kind not in ["sit","type","push"]:
 			var w:=0.
 			for q:Rect2 in r.kit.solids:
 				if q.grow(-.02).has_point(Vector2(a.x,a.z)):w=1.
@@ -399,7 +404,7 @@ func _clips():
 			if a.distance_to(b)<.44:clips["%s in %s at %s"%[up[i].kind,up[k].kind,a.snappedf(.1)]]=true
 		if up[i].load_!=null:
 			for k in up.size():
-				if k==i or up[k].kind=="sit":continue
+				if k==i or up[k].kind in ["sit","type"]:continue
 				var d:Vector3=up[k].p.global_position-up[i].load_.global_position
 				if absf(d.x)<up[i].o.long+.10 and absf(d.z)<(.55 if up[i].o.long>.8 else .37):clips["%s in what is pushed at %s"%[up[k].kind,up[k].p.global_position.snappedf(.1)]]=true
 
@@ -419,6 +424,6 @@ func exam(jump:bool):
 	await wait(1.6)
 	await shot("locked")
 	while r.stage=="exam":await process_frame
-	for q in [["listen",3.2],["lamp",4.7],["turning",6.4],["behind",7.6],["coming",8.6],["near",9.8],["needle",10.6],["close",11.6],["closest",12.4]]:
+	for q in [["listen",3.2],["lamp",4.7],["turning",6.4],["behind",7.6],["coming",8.6],["near",9.8],["needle",10.6],["close",11.6],["closest",12.4],["reaches",12.85]]:
 		while alive() and r.stage=="lamp" and r.t-r.at_<q[1]:await process_frame
 		await shot(q[0])

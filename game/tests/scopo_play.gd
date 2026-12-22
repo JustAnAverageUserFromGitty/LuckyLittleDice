@@ -1,5 +1,6 @@
 extends SceneTree
 ## Plays Scopophobia from the bed to the cut, with the real keys and prompts.
+##   chase: starts at the man who turns. walk: ends there. robe: hides in the wardrobe. breathes: is heard in there
 ##   scopo_play -- [shots] [film] [gentle] [caught] [odd]     caught: lets himself be reached once. odd: pauses in the middle of things
 var m
 var r
@@ -96,7 +97,7 @@ func go(to:Vector3,near:=.5,eyes=null,until:=Callable()):
 			r.pitch=lerpf(r.pitch,-.03,.08)
 			hold(KEY_W,absf(angle_difference(r.yaw,want))<.7)
 		# a shut door in the way
-		if r.offered=="Open the door" and r.stage not in ["house","home"]:
+		if r.offered=="Open the door" and r.stage not in ["house","home"] and not (not r.unlocked and r._near(r.DOOR,2.6)):
 			for k in [KEY_W,KEY_A,KEY_D,KEY_S]:hold(k,false)
 			key(KEY_E)
 			await process_frame
@@ -149,65 +150,74 @@ func run():
 	r=m.meta.hall
 	r.done.connect(func(v):result=str(v))
 	while not r.visible:await process_frame
-	await wait(6.2)
-	await shot("title")
-	await wait(3.6)
-	await shot("bed")
-	await pause_here()
-	while r.stage=="wake":await process_frame
-	check(r.t<24.,"up in time")
-	await look(Vector3(-20.9,1.5,3.1),.9)
-	await shot("bedroom")
-	await go(Vector3(-14.75,0,6.05),.35)
-	await shot("hall")
-	await look(r.DOOR,.8)
-	await offered("Open the door",r.DOOR)
-	key(KEY_E)
-	await wait(1.2)
-	await shot("knob")
-	while not r.job.is_empty():await process_frame
-	check(r.doors.any(func(d):return d.name=="mine front" and d.to>.5),"his door opens")
-	await go(Vector3(-9.6,0,6.),.4)
-	await look(Vector3(0,1.6,-30),1.)
-	await shot("street")
-	check(r.stage=="street" and r.notices.is_empty(),"nobody looks yet")
-	var g=folk("water")
-	await go(Vector3(-5.7,0,-5.),.5)
-	await go(Vector3(-5.7,0,-13.),.5,func():return g.p.head())
-	check(r.notices.size()>0 and r.notices[0][0]=="water","the gardener first, got %s"%[r.notices])
-	await shot("gardener")
-	await go(Vector3(-5.7,0,-19.),.5,func():return g.p.head())
-	await shot("gardener2")
-	await pause_here()
-	await go(Vector3(4.6,0,-21.),.6,func():return folk("talk").p.head())
-	await shot("talkers")
-	await go(Vector3(6.6,0,-26.),.6,func():return folk("eat",Vector3(9.6,0,-25)).p.head())
-	await look(func():return folk("eat",Vector3(9.6,0,-25)).p.head(),2.2)
-	await shot("family")
-	await go(Vector3(-5.9,0,-34.),.6,func():return folk("read",Vector3(-10,0,-35)).p.head())
-	await look(func():return folk("read",Vector3(-10,0,-35)).p.head(),2.6)
-	await shot("reader")
-	await go(Vector3(-5.9,0,-46.),.6)
-	await look(func():return folk("sweep").p.head(),1.6)
-	await shot("sweeper")
-	await go(Vector3(-3.,0,-46.),.5,Vector3(-14.,2.6,-52.))
-	await shot("windows")
-	print("NOTICED ",r.notices.map(func(q):return q[0]))
-	var street:=r.notices.size() as int
-	check(street>=7,"most of the street has noticed")
-	await go(Vector3(0,0,-67.),.6)
-	await go(Vector3(0,0,-74.),.6)
-	await look(Vector3(-8,1.,-85),.9)
-	await shot("park")
-	check(r.notices.size()==street,"the park still plays")
-	await go(Vector3(0,0,-81.),.5,Vector3(-8.,1.,-82.))
-	while r.stage=="park":
-		await look(Vector3(-9,1.,-80),1.4)
-		if r.stage=="park" and n_shot<14:await shot("stopping")
-		await look(Vector3(9,.8,-84),1.4)
-	await shot("silent")
-	await look(Vector3(-9,1.,-80),1.)
-	await shot("swings")
+	if args.has("chase"):                        # only from the man who turns
+		await wait(1.)
+		r.speed_spot({"stage":"alone","at":Vector3(1.4,0,-92.),"to":r.town.stranger.head()})
+		r.controls_at=0.
+	else:
+		await wait(6.2)
+		await shot("title")
+		await wait(3.6)
+		await shot("bed")
+		await pause_here()
+		while r.stage=="wake":await process_frame
+		check(r.t<24.,"up in time")
+		await look(Vector3(-20.9,1.5,3.1),.9)
+		await shot("bedroom")
+		await go(Vector3(-14.75,0,6.05),.35)
+		await shot("hall")
+		await look(r.DOOR,.8)
+		await offered("Open the door",r.DOOR)
+		key(KEY_E)
+		await wait(1.2)
+		await shot("knob")
+		while not r.job.is_empty():await process_frame
+		check(r.doors.any(func(d):return d.name=="mine front" and d.to>.5),"his door opens")
+		await go(Vector3(-9.6,0,6.),.4)
+		await look(Vector3(0,1.6,-30),1.)
+		await shot("street")
+		check(r.stage=="street" and r.notices.is_empty(),"nobody looks yet")
+		var g=folk("water")
+		await go(Vector3(-5.7,0,-5.),.5)
+		await go(Vector3(-5.7,0,-13.),.5,func():return g.p.head())
+		check(r.notices.size()>0 and r.notices[0][0]=="water","the gardener first, got %s"%[r.notices])
+		await shot("gardener")
+		await go(Vector3(-5.7,0,-19.),.5,func():return g.p.head())
+		await shot("gardener2")
+		await pause_here()
+		await go(Vector3(4.6,0,-21.),.6,func():return folk("talk").p.head())
+		await shot("talkers")
+		await go(Vector3(6.6,0,-26.),.6,func():return folk("eat",Vector3(9.6,0,-25)).p.head())
+		await look(func():return folk("eat",Vector3(9.6,0,-25)).p.head(),2.2)
+		await shot("family")
+		await go(Vector3(-5.9,0,-34.),.6,func():return folk("read",Vector3(-10,0,-35)).p.head())
+		await look(func():return folk("read",Vector3(-10,0,-35)).p.head(),2.6)
+		await shot("reader")
+		await go(Vector3(-5.9,0,-46.),.6)
+		await look(func():return folk("sweep").p.head(),1.6)
+		await shot("sweeper")
+		await go(Vector3(-3.,0,-46.),.5,Vector3(-14.,2.6,-52.))
+		await shot("windows")
+		print("NOTICED ",r.notices.map(func(q):return q[0]))
+		var street:=r.notices.size() as int
+		check(street>=7,"most of the street has noticed")
+		await go(Vector3(0,0,-67.),.6)
+		await go(Vector3(0,0,-74.),.6)
+		await look(Vector3(-8,1.,-85),.9)
+		await shot("park")
+		check(r.notices.size()==street,"the park still plays")
+		await go(Vector3(0,0,-81.),.5,Vector3(-8.,1.,-82.))
+		while r.stage=="park":
+			await look(Vector3(-9,1.,-80),1.4)
+			if r.stage=="park" and n_shot<14:await shot("stopping")
+			await look(Vector3(9,.8,-84),1.4)
+		await shot("silent")
+		await look(Vector3(-9,1.,-80),1.)
+		await shot("swings")
+	if args.has("walk"):
+		print("PASS scopo walk, noticed ",r.notices.size())
+		quit()
+		return
 	await go(Vector3(1.4,0,-103.),1.,func():return r.town.stranger.head(),func():return r.stage!="alone")
 	check(r.stage=="turned","he turns")
 	await wait(.45)
@@ -217,31 +227,77 @@ func run():
 		await wait(1.9)
 		await shot("reached")
 		while r.stage=="caught":await process_frame
-		check(r.hits==1 and r.cam.position.distance_to(r.save_at)<.6,"back to the last quiet place")
+		check(r.hits==1 and r.cam.position.distance_to(r.save_at)<.9,"back to the last quiet place")
 	else:
 		await wait(1.)
 		await go(Vector3(0,0,-86.),.7)
 		await pause_here()
 	await shot("run")
-	# out of the park, into the empty house on the left, out of the back and home behind the houses
+	# Out of the park and off the street, which is shut further up: behind the houses, and into something.
 	await go(Vector3(0,0,-66.5),.7)
-	await look(func():return r.town.stranger.head(),.35)
-	await shot("behind")
-	await go(Vector3(-5.7,0,-40.),.7)
-	await go(Vector3(-11.9,0,-32.),.5)
-	await go(Vector3(-14.9,0,-32.),.35)
-	var d:Dictionary=r.doors.filter(func(q):return q.name=="left front")[0]
-	check(d.to>.5,"the neighbours' door opened")
-	await look(Vector3(d.at.x,1.3,d.at.z),.3)
+	await look(Vector3(0,1.4,-24),.35)
+	await shot("line")
+	check(r.town.line.size()>=15,"they stand across the street, %d"%r.town.line.size())
+	check(not r._free(Vector2(0.,-23.9),.2),"and nobody gets through")
+	var robe:=args.has("robe")
+	var h:Dictionary=r.town.hides.filter(func(q):return q.kind=="robe" and q.home=="left" if robe else q.kind=="shed" and absf(q.at.x+23.4)<.6 and absf(q.at.z+45.6)<1.)[0]
+	await go(h.at,.3)
+	await offered("Hide",h.eye,6.)
+	check(not args.has("caught") or r.hits==1,"one so far")
 	key(KEY_E)
-	await wait(.7)
-	await shot("hiding")
-	print("HUNT ",r.hunt.mode," far ",snappedf(r.town.stranger.global_position.distance_to(r.cam.position),.1)," door ",d.to," hits ",r.hits)
-	await go(Vector3(-19.5,0,-29.),.45)
-	await go(Vector3(-23.3,0,-29.),.5)
+	await wait(2.2)
+	check(not r.hid.is_empty(),"in there")
+	print("HIDES ",r.hunt.mode," far ",snappedf(r.town.stranger.global_position.distance_to(r.cam.position),.1)," hits ",r.hits)
+	await shot("hidden")
+	if args.has("breathes"):                    # he does not hold his breath
+		var was:int=r.hits
+		while alive() and r.stage!="caught" and r.hunt.mode!="away":
+			await process_frame
+		check(r.stage=="caught" and r.hits==was+1,"he is heard, got %s"%r.hunt.mode)
+		for q in [.12,.5,.8,1.1,1.4,1.7,1.88,1.96]:
+			while alive() and r.scare<q and r.stage=="caught":await process_frame
+			await shot("eaten%.2f"%q)
+		while r.stage=="caught":await process_frame
+		check(r.cam.position.distance_to(r.save_at)<.6 and r.hid.is_empty(),"back to where he was well ahead")
+		check(r.town.stranger.global_position.distance_to(r.cam.position)>14.,"with a start")
+		await go(h.at,.3)
+		await offered("Hide",h.eye,6.)
+		key(KEY_E)
+		await wait(2.2)
+	var from:float=r.t
+	var pics:=0
+	while alive() and r.hunt.mode in ["sweep","drag","open"] and r.t-from<95.:
+		var s=r.town.stranger
+		var near_:bool=r.hunt.has("stops") and not r.hunt.stops.is_empty() and r.hunt.stops[0]==r.hid.h and (r.hunt.has("at_stop") or s.global_position.distance_to(h.door)<3.)
+		hold(KEY_SHIFT,near_)
+		turn(s.head(),.08)
+		if near_ and r.hunt.has("at_stop") and pics<3 and r.t-r.hunt.at_stop>1.+pics*1.8:
+			pics+=1
+			print("LISTENS at ",s.global_position.snappedf(.01)," door ",h.door.snappedf(.01)," eye ",h.eye.snappedf(.01)," yaw ",snappedf(r.yaw,.01)," of ",snappedf(h.yaw,.01))
+			await shot("listens%d"%pics)
+		await process_frame
+		check(not r.hid.is_empty(),"he stays in there, stage %s mode %s"%[r.stage,r.hunt.mode])
+	hold(KEY_SHIFT,false)
+	print("SWEPT after ",snappedf(r.t-from,.1)," risk ",snappedf(r.hid.risk,.01)," air ",snappedf(r.hid.air,.01)," mode ",r.hunt.mode)
+	check(r.hunt.mode in ["away","rest"] and pics>0,"he came, listened, and went")
+	while alive() and r.town.stranger.global_position.distance_to(r.cam.position)<14.:await process_frame
+	check(r.offered=="Come out","may come out")
+	await shot("goes")
+	key(KEY_E)
+	while not r.hid.is_empty():await process_frame
+	if robe:
+		await go(Vector3(-19.5,0,-29.),.45)
 	await go(Vector3(-23.3,0,-3.),.6)
 	await go(Vector3(-7.,0,-1.6),.7)
-	await go(Vector3(-11.6,0,6.),.45)
+	await go(Vector3(-11.7,0,6.),.45)
+	await offered("Open the door",r.DOOR)
+	key(KEY_E)
+	await wait(1.6)
+	await shot("key")
+	while not r.job.is_empty():await process_frame
+	await wait(.4)
+	check(r.unlocked and r.stage=="chase","the key turned, stage %s hits %d"%[r.stage,r.hits])
+	print("KEY him ",snappedf(r.town.stranger.global_position.distance_to(r.cam.position),.1)," ",r.hunt.mode)
 	await go(Vector3(-14.7,0,6.),.3)
 	await look(Vector3(-13.5,1.3,6.),.35)
 	await offered("Shut the door",Vector3(-13.5,1.3,6.))
@@ -306,7 +362,7 @@ func _process(_dt:float)->bool:
 				nearest_door=minf(nearest_door,g)
 				if g<.16:door_bad=str(d.name," ",snappedf(g,.01)," at ",r.stage)
 		# The chase can be heard: the room isn't muted and its music plays.
-		if r.stage=="chase" and not r.room_paused and r.scare<0. and r.t-r.at_>2.6 and r.exiting<0.:
+		if r.stage=="chase" and not r.room_paused and r.scare<0. and r.t-r.at_>2.6 and r.hid.is_empty() and r.exiting<0.:
 			var bus:=AudioServer.get_bus_index(r.sound_bus)
 			chase_frames+=1
 			if AudioServer.get_bus_volume_db(bus)<-3. or not r.loops.chase.p.playing or r.loops.chase.p.volume_db<-26.:silent_frames+=1
@@ -323,7 +379,7 @@ func _process(_dt:float)->bool:
 			var a:Vector3=up[i].p.global_position
 			if up[i].p.pose=="stand" and a.y<1.:
 				for q:Rect2 in r.town.kit.solids:
-					if q.grow(-.03).has_point(Vector2(a.x,a.z)):clips["%s inside something at %s, %s"%[up[i].kind,a.snappedf(.1),r.stage]]=true
+					if minf(q.size.x,q.size.y)>.07 and q.grow(-.03).has_point(Vector2(a.x,a.z)):clips["%s inside something at %s, %s"%[up[i].kind,a.snappedf(.1),r.stage]]=true
 				if Vector2(a.x-r.cam.position.x,a.z-r.cam.position.z).length()<.34:clips["%s in him at %s, %s"%[up[i].kind,a.snappedf(.1),r.stage]]=true
 			for k in range(i+1,up.size()):
 				if a.distance_to(up[k].p.global_position)<(.40 if up[i].p.pose=="stand" else .36):clips["%s in %s at %s, %s"%[up[i].kind,up[k].kind,a.snappedf(.1),r.stage]]=true

@@ -16,10 +16,10 @@ uniform float abyss = 0.;
 uniform float clean = 0.;
 // How dark the corners get. The shaft turns it down: there, the corners are what you came to see.
 uniform float edge = .88;
-// scripts/rooms/seen.gd: how far the picture moved while the shutter was open; the second picture of the other eye; soft all over.
+// scripts/rooms/seen.gd: how far the picture moved while the shutter was open; soft all over.
 uniform vec2 swing = vec2(0.);
-uniform vec2 twin = vec2(0.);
 uniform float blear = 0.;
+uniform vec2 hunt = vec2(0.);
 // The lens bends the corners outwards, past the edge of the picture. There is only black there: stay inside.
 vec4 take(vec2 at){vec2 rim=3./vec2(textureSize(frame,0));return texture(frame,clamp(at,rim,1.-rim));}
 float noise_at(vec2 p){
@@ -42,12 +42,6 @@ vec3 seen(vec2 at){
 			b+=take(at+vec2(cos(a),sin(a)*1.78)*far*sqrt((float(i)+.5)/10.)).rgb;
 		}
 		c=mix(c,b/10.,.85);
-		vec3 o=vec3(0.);
-		for(int i=0;i<6;i++){
-			float a=float(i)*2.39996;
-			o+=take(at+twin+vec2(cos(a),sin(a)*1.78)*far*.8*sqrt((float(i)+.5)/6.)).rgb;
-		}
-		c=mix(c,o/6.,.44);
 	}
 	return c;
 }
@@ -67,7 +61,10 @@ void fragment(){
 		float line=noise_at(vec2(cell.y,tick));
 		vec2 lens=(cell+.5)*px-.5;
 		vec2 jitter=(vec2(noise_at(vec2(tick,17.)),noise_at(vec2(6.,tick)))-.5)*px*.37;
-		vec2 at=.5+lens*mix(1.,.919+.217*r,amount)+jitter+vec2(tear+px.x*(line-.5)*.5,0.);
+		vec2 at=.5+lens*mix(1.,.900+.268*r,amount)+jitter+vec2(tear+px.x*(line-.5)*.5,0.);
+		// A cheap sensor is read from the top down: turn quickly, and what stands upright leans.
+		at.x+=swing.x*(UV.y-.5)*1.1;
+		vec2 out_of=max(abs(at-.5)-.5,vec2(0.));
 		float tracking=max(smoothstep(.965,.993,UV.y),vhs*smoothstep(.93,.985,UV.y));
 		at.x+=wear*px.x*(.47*sin(UV.y*47.+tick*.24)+tracking*(line-.44)*7.);
 		// Time-base error: every line wanders a little, the picture never sits quite still.
@@ -79,7 +76,7 @@ void fragment(){
 		at.x+=bar*px.x*(line-.5)*6.;
 		vec2 dx=vec2(px.x,0.);
 		vec2 dy=vec2(0.,px.y);
-		vec2 shift=dx*(1.46+wear*1.22+vhs*1.9)+px*d*(1.3+6.*r);
+		vec2 shift=dx*(1.46+wear*1.22+vhs*1.9)+px*d*(1.6+8.*r);
 		vec3 center=take(at).rgb;
 		vec3 soft=.32*center+.17*(take(at+dx).rgb+take(at-dx).rgb+
 			take(at+dy+lag).rgb+take(at-dy-lag).rgb);
@@ -105,7 +102,10 @@ void fragment(){
 		rgb+=max(haze-.49,vec3(0.))*(.32+.34*wear);
 		rgb=max(vec3(.0),rgb*gain*1.16-.033);
 		rgb=rgb*vec3(.94,1.035,1.015)+vec3(.011,.018,.019);
+		rgb*=(1.+hunt.x)*vec3(1.+hunt.y,1.,1.-hunt.y);
 		rgb*=1.-edge*smoothstep(.086,.41,r);
+		// the lens is rounder than the picture: nothing in the last of the corners
+		rgb*=1.-smoothstep(0.,.006,out_of.x+out_of.y);
 		float grit=noise_at(cell+vec2(tick,tick*37.))-.5;
 		float chroma=noise_at(floor(cell/vec2(4.,2.))+tick)-.5;
 		rgb+=((.085-.043*smoothstep(.09,.65,y))*grit+.017*(line-.5))*(1.-.62*clean);

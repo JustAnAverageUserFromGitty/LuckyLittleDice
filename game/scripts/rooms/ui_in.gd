@@ -3,7 +3,7 @@ extends Control
 ## (Fear of depths: score_line.gd. Workshop: the table is on a monitor. Marco: it is on his laptop.)
 ##   func _way_in()->String: return "needles"        in the room. room.gd does the rest
 ## Everything is cut out of the room's own picture of the table, so the first frame is exactly what he was looking at.
-##   needles  the pips of the dice grow points          seats    the panels fold up and slam, one after another
+##   needles  they fly into the dice, and split them        seats    the panels fold up and slam, one after another
 ##   flights  the table is inside the table             shadows  five dice, six shadows
 ##   knocks   something knocks from behind the board    squeeze  the sides come in on the dice
 ##   flood    the table fills with water, and what is loose on it floats (the boat puts this one up itself)
@@ -141,31 +141,184 @@ func _draw():
 
 # ---------------------------------------------------------------- one for each
 
+## Every needle flies in and hits: the first alone, and a pause to understand it. Then another. Then all of them, and the last one is his.
+const LAST:=3.42
+var stabs:=[]                                 # {at, die, pip (from the middle of the die), way, long, deep}
+func _plan_stabs():
+	var order:=range(pips.size())
+	rng.seed=11
+	for i in range(order.size()-1,0,-1):
+		var j:=rng.randi()%(i+1)
+		var c=order[i]
+		order[i]=order[j]
+		order[j]=c
+	var at:=.75
+	for i in order.size():
+		var q:Array=pips[order[i]]
+		var r:Rect2=dice[q[1]]
+		var side_:=(r.get_center().x-320.)/320.
+		var a:=-PI*.5+side_*.55+rng.randf_range(-.85,.85)
+		stabs.append({"at":at,"die":q[1],"pip":q[0]-r.get_center(),"way":Vector2.from_angle(a),"long":rng.randf_range(44.,74.),"turn":rng.randf_range(.5,1.)*signf((q[0]-r.get_center()).cross(Vector2.from_angle(a))+.01),"id":i})
+		at+=[.72,.50,.34,.24][i] if i<4 else maxf(.055,(2.98-2.55)/maxf(1.,order.size()-4.))
+	if h.mild:for q in stabs:q.at=.9+(q.at-.75)*.9
+
+func _spike(tip:Vector2,way:Vector2,long:float,wide:float,c:=1.):
+	var n:=way.orthogonal()
+	var neck:=tip+way*minf(long*.16,wide*5.)
+	var end:=tip+way*long
+	draw_colored_polygon(PackedVector2Array([tip,neck-n*wide,end-n*wide*1.15,end+n*wide*1.15,neck+n*wide*.55]),Color(.52*c,.59*c,.61*c))
+	draw_line(neck+n*wide*.15,end+n*wide*.35,Color(.93*c,.98*c,.98*c),maxf(.6,wide*.5),true)
+	draw_line(neck-n*wide*.75,end-n*wide*.9,Color(.15*c,.19*c,.21*c),maxf(.6,wide*.45),true)
+
 func _needles():
+	if stabs.is_empty():_plan_stabs()
+	const FLY:=.075
+	# What the hits do to the whole table: it jumps, and comes a little closer.
+	var jolt_:=Vector2.ZERO
+	var punch:=0.
+	var n_in:=0
+	for q in stabs:
+		var u:float=s-q.at
+		if u<0.:continue
+		n_in+=1
+		var hard:=1. if q.id<4 else .55
+		if u<.6 and not h.mild:
+			jolt_+=-(q.way as Vector2)*9.*hard*exp(-u*20.)+shake(u,6.*hard)
+			punch+=.030*hard*exp(-u*13.)
+		if once("p%d"%q.id,q.at):snd("shock/pin%d"%(q.id%4),(3. if q.id<4 else -3.) if not h.mild else -13.,1. if q.id<4 else rng.randf_range(.9,1.12))
+	punch=minf(punch,.06)
+	jolt_=jolt_.limit_length(15.)
+	var dark:=.16*minf(n_in,3)+.44*ramp(2.4,3.2)
+	var base:=Transform2D(0.,Vector2.ONE*(1.+punch),0.,Vector2(320,196)*-punch+jolt_)
+	draw_rect(FULL,Color("0a0a0c"))
+	draw_set_transform_matrix(base)
 	table()
-	dim(.94*ramp(.7,2.4))
 	for i in dice.size():
-		var up:=ramp(.7,2.0)
-		piece(dice[i],dice[i],Color(1,1,1,1.-ramp(2.9,3.3)).lerp(Color(.62,.70,.72,1.-ramp(2.9,3.3)),up))
-	if once("a",.95):snd("trypano/grow",-9.)
-	if once("b",3.0):snd("shock/needle",-5. if not h.mild else -14.)
-	# They come out of the dots and towards him, so they grow away from the middle and get thicker as they come.
-	for k in pips.size():
-		var p:Vector2=pips[k][0]
-		var a:=.85+.045*(k*7%maxi(pips.size(),1))
-		var u:=clampf((s-a)/1.9,0.,1.)
-		if u<=0.:continue
-		var way:=(p-Vector2(320,196)+Vector2(sin(k*9.1),cos(k*5.3))*26.).normalized()
-		var long:=lerpf(2.,46.+26.*fposmod(k*.618,1.),pow(u,1.8))+pow(clampf((s-3.)/.42,0.,1.),2.6)*620.
-		var n:=way.orthogonal()
-		var wide:=1.1+long*.021
-		var tip:=p+way*long
-		var neck:=p+way*long*.86
-		draw_circle(p,2.4,Color("06080a"))
-		draw_colored_polygon(PackedVector2Array([p-n*.8,neck-n*wide,tip+n*wide*.7,neck+n*wide,p+n*.8]),Color("8fa0a4"))
-		draw_line(p+n*.2,neck+n*wide*.35,Color("e8f2f2"),maxf(.7,wide*.38),true)
-		draw_line(p-n*.5,neck-n*wide*.75,Color("37444a"),maxf(.6,wide*.34),true)
-	dim(ramp(3.32,3.7))
+		var r:Rect2=dice[i]
+		if stabs.any(func(q):return q.die==i and s>=q.at):draw_rect(r.grow(1.),tint(r.position+Vector2(-5,r.size.y*.5)))
+	draw_rect(FULL.grow(30.),Color(0,0,0,dark))
+	for i in dice.size():
+		var r:Rect2=dice[i]
+		var mine:=stabs.filter(func(q):return q.die==i)
+		var off:=Vector2.ZERO
+		var rot:=0.
+		var flat:=0.
+		for q in mine:
+			var u:float=s-q.at
+			if u<0.:continue
+			var hard:=1. if q.id<4 else .6
+			# Knocked away from the needle at once; most of it stays.
+			var gone_:=1.-exp(-u*34.)
+			off-=q.way*hard*(4.5*gone_+(0. if h.mild else 7.*exp(-u*15.)*gone_))
+			rot+=q.turn*hard*(.075*gone_+(0. if h.mild else .15*exp(-u*11.)*cos(u*46.)*gone_))
+			flat+=.24*hard*exp(-u*17.)
+		off=off.limit_length(17.)
+		if mine.is_empty():continue
+		var m:=base*Transform2D(rot,Vector2(1.+flat*.45,1.-minf(flat,.35)),0.,r.get_center()+off)
+		# the shadows of the needles lie on the board
+		draw_set_transform_matrix(base*Transform2D(rot,Vector2.ONE,0.,r.get_center()+off+Vector2(5,8)))
+		for q in mine:if s>=q.at:draw_line(q.pip,q.pip+q.way*q.long,Color(0,0,0,.34),3.2,true)
+		draw_rect(Rect2(-r.size*.5,r.size),Color(0,0,0,.30))
+		draw_set_transform_matrix(m)
+		piece(r,Rect2(-r.size*.5,r.size),Color.WHITE.lerp(Color(.62,.66,.68),dark*.6))
+		for q in mine:
+			if s<q.at:continue
+			_split(q,r)
+	# flying, or standing in it and still shivering
+	for q in stabs:
+		var u:float=s-q.at
+		if u<-FLY:continue
+		var r:Rect2=dice[q.die]
+		if u<0.:
+			var k:=-u/FLY
+			draw_set_transform_matrix(base)
+			var tip:Vector2=r.get_center()+q.pip+q.way*k*430.
+			draw_line(tip,tip+q.way*(150.+q.long),Color(.70,.78,.80,.28),4.5,true)          # so fast that it is a streak
+			_spike(tip,q.way,q.long*1.3,2.0)
+			continue
+		var off:=Vector2.ZERO
+		var rot:=0.
+		for e in stabs:
+			var w:float=s-e.at
+			if e.die!=q.die or w<0.:continue
+			var hard:=1. if e.id<4 else .6
+			var gone_:=1.-exp(-w*34.)
+			off-=e.way*hard*(4.5*gone_+(0. if h.mild else 7.*exp(-w*15.)*gone_))
+			rot+=e.turn*hard*(.075*gone_+(0. if h.mild else .15*exp(-w*11.)*cos(w*46.)*gone_))
+		draw_set_transform_matrix(base*Transform2D(rot,Vector2.ONE,0.,r.get_center()+off.limit_length(17.)))
+		var shiver:=0. if h.mild else .17*exp(-u*7.5)*sin(u*118.)
+		var way:Vector2=(q.way as Vector2).rotated(shiver)
+		draw_circle(q.pip,3.3,Color("050607"))
+		_spike(q.pip-q.way*1.5,way,q.long,1.9)
+	draw_set_transform_matrix(base)
+	for q in stabs:_chips(q)
+	draw_set_transform(Vector2.ZERO)
+	_last_one()
+
+## The die splits where it was hit: cracks that run at once, and go on a little.
+func _split(q:Dictionary,r:Rect2):
+	var u:float=s-q.at
+	rng.seed=100+q.id
+	var half:=r.size*.5-Vector2.ONE*1.5
+	draw_circle(q.pip,5.2,Color(0,0,0,.30))
+	for ray in (6 if q.id<4 else 4):
+		var a:=TAU*ray/6.+rng.randf_range(-.4,.4)
+		var p:Vector2=q.pip
+		var steps:=int(lerpf(2.,5.,smoothstep(0.,.5,u))) if q.id<4 else 2
+		for k in 5:
+			var to:=(p+Vector2.from_angle(a+rng.randf_range(-.6,.6))*rng.randf_range(3.5,7.5)).clamp(-half,half)
+			if k<steps:
+				draw_line(p+Vector2(.7,.7),to+Vector2(.7,.7),Color(1,1,1,.28),.7,true)
+				draw_line(p,to,Color(.04,.04,.05,.92),maxf(.7,1.9-k*.32),true)
+			p=to
+
+func _chips(q:Dictionary):
+	var u:float=s-q.at
+	if u<0. or u>.9 or h.mild:return
+	rng.seed=300+q.id
+	var r:Rect2=dice[q.die]
+	var from:Vector2=r.get_center()+q.pip
+	var c:=tint(r.position+r.size*Vector2(.5,.14))
+	for k in (15 if q.id<4 else 6):
+		var v:=(q.way as Vector2).rotated(rng.randf_range(-1.35,1.35))*rng.randf_range(70.,300.)
+		var at:=from+v*u*exp(-u*1.2)+Vector2(0,330.*u*u)
+		var big:=rng.randf_range(1.,3.6)
+		var a:=rng.randf()*TAU+u*rng.randf_range(-16.,16.)
+		var e:=Vector2.from_angle(a)*big
+		var f:=Vector2.from_angle(a+1.9)*big*.7
+		draw_colored_polygon(PackedVector2Array([at+e,at+f,at-e*.7]),Color(c.r,c.g,c.b,1.-smoothstep(.5,.9,u)).lerp(Color(.05,.05,.06),.25*(k%3)))
+	if u<.34:                                    # the dust it knocks out
+		for k in 5:draw_circle(from+(q.way as Vector2).rotated((k-2)*.5)*(8.+90.*u),3.+34.*u,Color(c.r,c.g,c.b,.17*(1.-u/.34)))
+
+## And the one that was meant for him. It comes straight on, and what it hits is the picture.
+func _last_one():
+	var u:=s-LAST
+	if h.mild:
+		dim(ramp(3.3,3.8))
+		return
+	if once("last",LAST):snd("shock/pin_last",6.)
+	var c:=Vector2(334,188)
+	if u<0. and u>-.16:
+		var k:=1.+u/.16
+		var big:=2.+26.*k*k*k
+		draw_circle(c,big*1.15,Color(.05,.06,.07,.9))
+		draw_circle(c,big,Color(.55,.62,.64))
+		draw_circle(c-Vector2(big,big)*.25,big*.5,Color(.92,.97,.97))
+		draw_circle(c,big*.42,Color(.02,.02,.03))
+	elif u>=0.:
+		dim(.72+.28*smoothstep(.10,.22,u))
+		rng.seed=77
+		var jump:=shake(u,14.)
+		var a_:=1.-smoothstep(.16,.30,u)
+		for ray in 17:
+			var a:=TAU*ray/17.+rng.randf_range(-.16,.16)
+			var p:=c+jump
+			for k in 7:
+				var to:=p+Vector2.from_angle(a+rng.randf_range(-.28,.28))*rng.randf_range(30.,78.)
+				draw_line(p,to,Color(.85,.93,.95,a_*(.95-.09*k)),maxf(.8,3.4-k*.45),true)
+				if k in [1,3] and ray%2==0:draw_line(to,to+Vector2.from_angle(a+1.5)*rng.randf_range(24.,60.),Color(.75,.85,.88,a_*.6),1.,true)
+				p=to
+		draw_circle(c+jump,20.,Color(0,0,0,a_))
 
 func _seats():
 	var parts:=[[side,.9],[charms,1.3],[talk,1.7]]
@@ -322,6 +475,8 @@ func _knocks():
 	dim(ramp(3.9,4.7))
 
 func _squeeze():
+	for i in 3:                                 # the ratchet, slower and heavier the less there is
+		if once("tick%d"%i,1.1+i*.62):snd("archive/ratchet%d"%i,-9.+i*2.,.8-i*.09)
 	if once("go",.6):snd("archive/rails",-7.,.8) if ResourceLoader.exists("res://audio/archive/rails.wav") else null
 	if once("stop",3.0):snd("shock/lamp_out",-7.,.8)
 	var k:=pow(clampf((s-.6)/2.4,0.,1.),1.5)
@@ -333,14 +488,89 @@ func _squeeze():
 	# Everything on the table is still there. There is only less and less room for it.
 	var a:=1.-ramp(3.1,3.7)
 	if a>0.:draw_texture_rect(pic,Rect2(l,0,r-l,360),false,Color(1,1,1,a).lerp(Color(.55,.55,.55,a),k))
-	for q in [[l-660.,l,1.],[r,r+660.,-1.]]:
-		var edge:float=q[1] if q[2]>0. else q[0]
-		draw_rect(Rect2(q[0],0,660.,360),Color("3b4640"))
-		for i in 9:                               # the ends of the shelves
-			draw_rect(Rect2(edge-q[2]*(24.+i*64.)-1.5,0,3,360),Color("2b332f"))
-			draw_rect(Rect2(edge-q[2]*(27.+i*64.)-.5,0,1,360),Color("55625a"))
-		for i in 6:draw_rect(Rect2(q[0],22+i*62.,660.,4),Color("29312d"))
-		for i in 4:draw_rect(Rect2(edge-(3.+i*3. if q[2]>0. else -i*3.),0,3,360),Color(0,0,0,.5-.11*i))
+	# What comes is the archive itself: paper to the ceiling, tons of it, and no light between. It scrapes, and it leans over him.
+	for q in [[l,1.],[r,-1.]]:_stack(q[0],q[1],k,hit)
+	# Little is left between them, and what there is goes dark from both sides.
+	if away<=0.:
+		var room_:=r-l
+		for i in 7:
+			var w:=room_*(.5-i*.065)*k
+			draw_rect(Rect2(l,0,w,360),Color(0,0,0,.13*k))
+			draw_rect(Rect2(r-w,0,w,360),Color(0,0,0,.13*k))
+	# Dust out of every shelf when it stops.
+	if s>3.0 and s<4.4:
+		var u:=s-3.0
+		for i in 46:
+			var side_:=-1. if i%2==0 else 1.
+			var from:=Vector2(l if side_<0. else r,fposmod(i*53.7,350.))
+			var at:=from+Vector2(side_*(3.+26.*absf(sin(i*3.1)))*(1.-exp(-u*3.)),14.*u*u+6.*u*sin(i*1.7))
+			draw_rect(Rect2(at.round(),Vector2.ONE*(1.+float(i%3==0))),Color(.72,.68,.58,.55*(1.-smoothstep(.3,1.3,u))))
+
+## One end of the moving shelves, its edge at x, reaching away from the table. way 1: it stands left of the gap.
+## Six shelves of box files, squeezed in so hard that they stand out over the edge.
+func _stack(x:float,way:float,k:float,hit:Vector2):
+	const ROW:=61.
+	var paper:=[Color("8a7a5e"),Color("7a6b52"),Color("93856a"),Color("6c6150"),Color("80705a")]
+	draw_rect(Rect2(x-660. if way>0. else x,0,660,360),Color("15130f"))
+	var step_:=0.
+	for row in 7:
+		var y:=-14.+row*ROW
+		var from:=0.
+		var i:=0
+		while from<350.:
+			var id:=row*37+i*11+(0 if way>0. else 500)
+			var wide:=24.+fposmod(sin(id*12.9)*43758.5,1.)*22.
+			# the nearer to the edge, the further they have been pushed out of line
+			var out_:=0. if i>0 else (3.+5.*fposmod(sin(id*7.7)*9571.3,1.))*(.3+.7*k)
+			var high:=ROW-11.-fposmod(sin(id*3.3)*7919.1,1.)*9.
+			var left_:=x-way*from+way*out_
+			if way>0.:left_-=wide+out_
+			var c:Color=paper[id%5]
+			# Light only comes from the table: whatever is deeper in is black.
+			var lit_:=lerpf(1.,.10,smoothstep(0.,210.,from))*lerpf(.92,.50,k)
+			var tilt:=(fposmod(sin(id*5.1)*1377.7,1.)-.5)*.07+hit.x*.004*sin(id)
+			var box_:=Rect2(left_,y+ROW-7.-high,wide+out_,high)
+			draw_set_transform(box_.get_center(),tilt,Vector2.ONE)
+			var b:=Rect2(-box_.size*.5,box_.size)
+			draw_rect(b,Color(c.r*lit_,c.g*lit_,c.b*lit_))
+			draw_rect(Rect2(b.position,Vector2(b.size.x,1)),Color(c.r*lit_*1.3,c.g*lit_*1.3,c.b*lit_*1.25))
+			draw_rect(Rect2(b.end.x-1.5 if way>0. else b.position.x,b.position.y,1.5,b.size.y),Color(0,0,0,.45))
+			# its label, and the ring one pulls it out by
+			var lab:=Rect2(b.position+Vector2(b.size.x*.22,b.size.y*.18),Vector2(b.size.x*.56,b.size.y*.26))
+			draw_rect(lab,Color(.78*lit_,.74*lit_,.62*lit_))
+			for n in 2:draw_rect(Rect2(lab.position+Vector2(2,3+n*4),Vector2(lab.size.x*(.7-.25*n)-2.,1)),Color(.16*lit_,.14*lit_,.13*lit_))
+			draw_circle(Vector2(0,b.size.y*.24),3.2,Color(0,0,0,.75))
+			draw_arc(Vector2(0,b.size.y*.24),3.2,0.,TAU,14,Color(.55*lit_,.52*lit_,.45*lit_),1.)
+			draw_set_transform(Vector2.ZERO)
+			# sheets that could not get back in
+			if i==0 and id%3!=1:
+				for n in 3:
+					var py:=box_.position.y+high*(.25+.2*n)
+					var pw:=6.+5.*fposmod(sin((id+n)*9.1)*811.7,1.)
+					draw_line(Vector2(x+way*out_*.6,py),Vector2(x+way*(out_*.6+pw*k),py+2.+3.*sin(id+n)),Color(.80*lit_,.77*lit_,.68*lit_),1.5)
+			from+=wide+1.
+			i+=1
+		# the steel it all stands on, bent under the weight
+		var pts:=PackedVector2Array()
+		for n in 12:pts.append(Vector2(x-way*n*32.,y+ROW-5.+2.6*sin(n*1.3+row)))
+		draw_polyline(pts,Color("3a3f3c").lerp(Color.BLACK,.25+.4*k),4.)
+		draw_polyline(pts,Color("68706a").lerp(Color.BLACK,.3+.45*k),1.)
+	# The upright at the front, worn bare where shoulders went by. It has a wheel nobody is standing at.
+	var post:=Rect2(x-7. if way>0. else x,0,7,360)
+	draw_rect(post,Color("3f4643").lerp(Color.BLACK,.30*k))
+	draw_rect(Rect2(x-2. if way>0. else x+1.,0,1,360),Color("8b938d").lerp(Color.BLACK,.35*k))
+	for n in 18:draw_rect(Rect2(post.position.x+3.,8.+n*20.,1.5,6),Color(0,0,0,.7))
+	if way<0.:
+		var c_:=Vector2(x+74.,190.)
+		draw_circle(c_,34.,Color(0,0,0,.35))
+		var turn_:=-x*.055
+		draw_arc(c_,30.,0.,TAU,40,Color("7d2f28").lerp(Color.BLACK,.25*k),5.)
+		draw_arc(c_,31.5,PI,TAU,26,Color("b05a4c").lerp(Color.BLACK,.3*k),1.)
+		for n in 3:
+			var e_:=c_+Vector2.from_angle(turn_+n*TAU/3.)*29.
+			draw_line(c_,e_,Color("7d2f28").lerp(Color.BLACK,.35*k),4.)
+		draw_circle(c_,6.,Color("2a2d2b"))
+		draw_circle(c_+Vector2.from_angle(turn_)*30.,5.,Color("1c1e1d"))
 
 func _mirror():
 	# From the middle on it is glass. What he sees there is this side. At first.

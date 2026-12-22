@@ -2,6 +2,14 @@
 
 Newest first. Add an entry after every session.
 
+## 2026-12-22 · Claude · Eaten, hidden, and a real hospital (branch feature/phobias-round-2)
+
+Changed: the man in the street has a mouth and eats him, hiding in sheds and wardrobes, a bigger map, a locked front door. A furnished hospital with 17 more people. The last needle comes straight at his eye, he grabs it and loses. Needles crack the dice. Archive shelves close over the table before F071. The 3D camera moves like a body camera. New content warning lines.
+Files: rooms/{maw,chest,trypano_things}.gd (new), rooms/{maw_lining,maw_flesh}.gdshader and maw_shape.gdshaderinc (new), rooms/{scopo*,trypano*,room,seen,ui_in}.gd, rooms/people_skin.gdshader, hall_camera.gdshader, menus.gd, tools/bite_sound.py, audio/{scopo,shock}
+Tests: [list and results](core/Claude-eaten-and-hospital.md)
+Failed or untested: no human playtest, no headphones, one graphics card. All sounds are synthesised.
+Needs a decision: whether the result is approved. The new spoken lines are Proposed.
+
 ## 2026-12-22 · Claude · The user's second round on the phobias (branch feature/phobias-round-2)
 
 Changed: hospital corridor wider with flickering lights and a ward behind it, where he asks the way (`trypano_deep.gd`). Shelves collapse and he crawls out. Street with 53 people, each with a voice and steps, blinds shut until he lifts one. Camera: blur when he turns, muffled sound, handheld shake. Sounds of a place in every room, footsteps lower. Random frights. Chase sound fixed. Eyelids no longer hide the filter. Doors swing away from him. Pip's grab steadied, the cursor is thrown and falls. Content warning checked line by line. Five new charms. Something of the room follows him to the table (`follows.gd`). Mask straps fit the head, the passage behind the ward has its ceiling. Collision of everything that stands at an angle fixed (only two corners were counted).

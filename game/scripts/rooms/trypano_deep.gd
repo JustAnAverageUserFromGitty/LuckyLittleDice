@@ -48,10 +48,11 @@ func build():
 	# things that stand about
 	kit.bed(n,Vector3(40.45,0,-35.9),.02)
 	kit.trolley(n,Vector3(46.8,0,-28.42),PI*.5)
-	kit.drip(n,Vector3(41.6,0,-28.4),.3)
+	kit.drip(n,Vector3(42.6,0,-28.4),.3)
 	kit.solids.append(Rect2(41.4,-28.6,.4,.4))
 	kit.chairs(n,Vector3(50.2,0,-33.6),-PI*.5,3)
 	kit.wheelchair(n,Vector3(48.95,0,-43.4),PI*.5+.1)
+	r.things.behind(n)
 	_linen(n)
 	_day_room(n)
 	_treatment(n)
@@ -319,10 +320,10 @@ func frame(dt:float):
 		s.reach=lerpf(.42,1.,near_)*(.55 if r.soft else 1.)
 		if s.name_=="row":
 			# One after the other, as he comes to them, they lift an arm. After that their heads go with him.
+			s.p.watch=e if far<4.2 else null
 			if far<3.4 and s.show==Vector3.ZERO:
 				s.show=OUT+Vector3(0,1.25,0)
 				r._at(load("res://audio/foley/cloth%d.wav"%(randi()%4)),s.p.head(),-9.,randf_range(.8,.95))
-			s.p.watch=e if far<4.2 else null
 			s.p.turning=false
 	_tv(dt,true)
 	_talk()
@@ -338,6 +339,7 @@ func frame(dt:float):
 		r.skins.deep.to=1.
 		r._later(1.6,func():r.say("Don't look at them. Just walk."))
 	_nurse()
+	_nurse_leaves()
 
 func _tv(dt:float,near_:bool):
 	var u:float=r.t-tv.off if tv.off>=0. else -1.
@@ -404,13 +406,42 @@ func _nurse():
 		r.sound("tube",lamp.at,-4.)
 	if r.done_.has("nurse_dark"):
 		var u:float=r.t-r.done_.nurse_dark
-		lamp.on=1.-smoothstep(0.,.7 if r.soft else .06,u)
-		if u>.9:
+		lamp.on=1.-.8*smoothstep(0.,.7 if r.soft else .06,u)*(1.-smoothstep(1.0,1.2,u))
+		if u>.5:
 			r.done_["nurse_gone"]=r.t
-			p.visible=false
 			p.watch=null
-			r._later(.8,func():lamp.on=1.)
-			r._later(2.2,func():r.say("...She was right there."))
+			nurse_leg=0
+			r._later(1.6,func():r.say("Wait! Is that the way out?"))
+
+## She doesn't vanish. She turns round and walks off, round the corner, between all of them, and through the door at the end.
+## He sees her back the whole way, and in there he won't find her.
+const LEAVES:=[Vector3(48.9,0,-46.35),Vector3(47.2,0,-46.1),Vector3(28.1,0,-46.1),Vector3(24.9,0,-46.3)]
+var nurse_leg:=-1
+func _nurse_leaves():
+	if nurse_leg<0 or nurse_leg>LEAVES.size():return
+	var p=r.nurse.p
+	var door:Dictionary=r.door_("exam")
+	if nurse_leg==LEAVES.size():                  # inside, and the door is shut
+		if door.open<.05:
+			p.visible=false
+			nurse_leg+=1
+		return
+	var to_:Vector3=LEAVES[nurse_leg]
+	var d:=Vector2(to_.x-p.global_position.x,to_.z-p.global_position.z).length()
+	# As fast as she has to be so that he does not catch up with her.
+	var gap:=Vector2(r.cam.position.x-p.global_position.x,r.cam.position.z-p.global_position.z).length()
+	var pace:=lerpf(2.6,1.05,smoothstep(3.5,9.,gap))
+	if nurse_leg==3 and door.to<.5:
+		if door.open<.02 and not r.done_.has("she_opens"):
+			r.done_["she_opens"]=r.t
+			r._move_door(door,true)
+	if d<.45:
+		nurse_leg+=1
+		if nurse_leg==LEAVES.size():
+			r._later(.35,func():r._move_door(door,false))
+		return
+	if nurse_leg!=3 or door.open>.7:p.walk_to(to_,pace)
+	elif not p.there:p.walk_to(p.global_position+p.global_basis.z*.05,.5)
 
 # ---------------------------------------------------------------- what can be done
 

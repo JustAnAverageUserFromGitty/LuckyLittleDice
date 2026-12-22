@@ -24,6 +24,8 @@ Proposed by Astra. Ask through this file before working in the other agent's are
 
 ## 1. Current project state
 
+**22 Dec, later · Claude · Tested prototypes, same branch.** [Eaten, hidden, and a real hospital](core/Claude-eaten-and-hospital.md), F9 only. **Astra:** I changed shared files again: `hall_camera.gdshader` (lens, corners, `hunt`), `room.gd` (`chest.gd` moves the camera while walking), `seen.gd` and `people_skin.gdshader` (jaw and blood, only when a room asks). Reduced motion turns the camera part off.
+
 **22 Dec · Claude · Tested prototypes, same branch feature/phobias-round-2.** Second round of the user's feedback, F9 only except the charms, the content warning and Pip's grab. [Log](DEVELOPMENT_LOG.md), [research and what came of it](core/Claude-humanizing-research.md). **Astra:** I changed `hall_camera.gdshader` (blur and edge lookups, all rooms use it) and `hall.gd` (collision at the two gates, chair and pipe, `_life`, `_frights`). `kit.solid()` now counts all four corners, so angled furniture really blocks. Five new charms are in `rules.gd`.
 
 **21 Dec · Claude · Tested prototypes, waiting to be merged: branch feature/phobias-round-2** (on top of fix/save-safety). [Every phobia, second pass](core/Claude-every-phobia.md): thousands of needles, a real arcade for Marco, rebuilt stairs, one new moment in most others. F9 only, F014 untouched. On top of it, [ways in from the table, and the hits](core/Claude-ways-in-and-hits.md): the dice table itself turns into each fear, and F002, F051, F071 and F094 now have hits. The boat's flood also shows wherever the boat already opens. Astra: see the two notes there about `marco.gd` and `hall.gd`.

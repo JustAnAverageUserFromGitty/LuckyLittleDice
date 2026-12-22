@@ -4,6 +4,9 @@ extends "res://scripts/rooms/worker.gd"
 ## real geometry, true perspective, a tip that stops a hand's breadth short. docs/core/Claude-needles-and-neighbours.md
 const Kit:=preload("res://scripts/rooms/trypano_kit.gd")
 const Staff:=preload("res://scripts/rooms/trypano_staff.gd")
+const Things:=preload("res://scripts/rooms/trypano_things.gd")
+var things
+var front:=[]                                # those in the waiting room and the corridor, before the lights go out
 const Deep:=preload("res://scripts/rooms/trypano_deep.gd")
 const Shock:=preload("res://scripts/rooms/shock.gd")
 const MID:=-26.4                             # the middle of the narrow corridor, in z
@@ -11,7 +14,6 @@ const HALF:=.47                              # from there to its walls
 const X0:=4.4
 const X1:=19.4
 const NEAR:=.085                             # how close a tip ever comes to his eye
-const NEARPOINT:=.21                         # an eye cannot find anything nearer than this. It keeps trying
 const BIG:=1.25                              # the syringe
 const LANES:=[-36.6,-41.2]
 const EXIT:=Vector3(24.,1.03,-50.93)
@@ -94,6 +96,7 @@ func _build():
 	own_body=true
 	bounds=Rect2(-5.2,-51.2,56.,51.4)
 	kit=Kit.new(view)
+	things=Things.new(kit)
 	for q in [["row",1.],["ward",0.],["exam",1.],["deep",1.],["drawer",.45]]:skins[q[0]]={"m":kit.field_skin(q[1]),"seek":0.,"to":0.,"rate":1.,"out":q[1],"grow":q[1],"push":.2}
 	_waiting()
 	_corridor()
@@ -159,7 +162,7 @@ func _build():
 
 func _waiting():
 	var n:Node3D=kit.node(view,Vector3.ZERO)
-	kit.floor_(n,Rect2(-5,-8,10,8))
+	kit.floor_(n,Rect2(-5,-8.07,10,8.07))
 	kit.face(n,"x",0.,-5,5,-1.)
 	kit.face(n,"z",-5.,-8,0,1.)
 	kit.face(n,"z",5.,-8,0,-1.,[],2.7,false)
@@ -184,10 +187,11 @@ func _waiting():
 		for b in [-1,1]:kit.rod(n,[Vector3(-2.35+a*.22,0,-3.+b*.44),Vector3(-2.35+a*.22,.39,-3.+b*.44)],.014,kit.grey)
 	for i in 5:kit.box(n,Vector3(-2.35+.05*sin(i*3.),.424+.006*i,-3.2+.11*i),Vector3(.20,.005,.27),kit.plain(["b8493f","3f6a8a","d8cfae","5a7a52","e4e0d6"][i],.4),0.,Vector3(0,.5*sin(i*5.),0))
 	kit.solid(n,Vector3(-2.35,0,-3),Vector3(.55,1,1.))
-	kit.box(n,Vector3(4.45,.50,-4.0),Vector3(.44,.06,.44),kit.black,.025)
-	kit.box(n,Vector3(4.65,.82,-4.0),Vector3(.05,.46,.40),kit.black,.02,Vector3(0,0,-.10))
-	kit.rod(n,[Vector3(4.45,.08,-4.),Vector3(4.45,.48,-4.)],.022,kit.chrome)
-	kit.solid(n,Vector3(4.55,0,-4.),Vector3(.62,1,.5))
+	kit.box(n,Vector3(4.45,.46,-3.5),Vector3(.44,.06,.44),kit.black,.025)
+	kit.box(n,Vector3(4.71,.82,-3.5),Vector3(.05,.46,.40),kit.black,.02,Vector3(0,0,-.10))
+	kit.rod(n,[Vector3(4.45,.08,-3.5),Vector3(4.45,.44,-3.5)],.022,kit.chrome)
+	kit.solid(n,Vector3(4.55,0,-3.5),Vector3(.62,1,.5))
+	things.waiting(n)
 	kit.bake(n)
 	for q in [Vector3(-2.6,2.7,-2.3),Vector3(2.0,2.7,-2.3),Vector3(-2.6,2.7,-5.8),Vector3(2.0,2.7,-5.8)]:kit.panel(q,0.,.85)
 
@@ -215,6 +219,7 @@ func _corridor():
 	kit.trolley(n,Vector3(.86,0,-19.9),.1)
 	kit.drip(n,Vector3(LEFT+.4,0,-12.9),.2)
 	kit.solids.append(Rect2(LEFT+.2,-13.1,.4,.4))
+	things.corridor(n,LEFT,HIGH)
 	kit.bake(n)
 	for z in [-10.,-14.,-18.,-22.]:kit.panel(Vector3(MIDDLE,HIGH,z),0.,1.)
 	kit.panel(Vector3(MIDDLE,HIGH,-25.6),0.,.9)
@@ -227,7 +232,7 @@ func _corridor():
 
 func _dark():
 	var n:Node3D=kit.node(view,Vector3.ZERO)
-	kit.floor_(n,Rect2(1.18,-27.5,3.3,2.2),2.6)
+	kit.floor_(n,Rect2(1.18,-27.5,3.22,2.2),2.6)
 	kit.face(n,"x",-27.5,1.18,X0,1.,[],2.6,false)
 	kit.face(n,"x",-25.3,1.18,X0,-1.,[],2.6,false)
 	kit.face(n,"z",X0,-27.5,-25.3,-1.,[[MID,HALF*2.,2.35]],2.6,false)
@@ -391,7 +396,7 @@ func _ward():
 	var lino_:Material=kit.mat("lino","a9b5ae","7d8d86",{"rough":.24})
 	var low_:Material=kit.mat("plaster",Kit.LOW)
 	for z in LANES:
-		for q in [[17.1,19.43,1],[29.57,31.9,-1]]:
+		for q in [[17.1,19.5,1],[29.5,31.9,-1]]:
 			var x0:float=q[0]
 			var x1:float=q[1]
 			kit.box(n,Vector3((x0+x1)*.5,-.05,z),Vector3(x1-x0,.1,1.9),lino_)
@@ -439,6 +444,10 @@ func _ward():
 	kit.trolley(n,Vector3(20.0,0,-38.7),.04)
 	kit.wheelchair(n,Vector3(21.5,0,-43.6),2.2)
 	kit.bed(n,Vector3(27.1,0,-43.5),.35)
+	kit.box(n,Vector3(26.3,.46,-31.42),Vector3(.44,.06,.44),kit.black,.025)
+	kit.rod(n,[Vector3(26.3,.08,-31.42),Vector3(26.3,.44,-31.42)],.022,kit.chrome)
+	kit.solid(n,Vector3(26.3,0,-31.42),Vector3(.44,1,.44))
+	things.ward(n)
 	var lamps:=[[22.6,-26.6],[22.6,-31.],[22.8,-35.],[23.,-39.],[23.4,-43.],[27.4,-28.2],[27.9,-34.],[27.9,-39.]].map(func(q):return Rect2(q[0]-19.6-.36,q[1]+44.9-.66,.72,1.32))
 	thousands+=kit.field(n,Vector3(19.6,2.699,-44.9),Vector3(9.8,0,0),Vector3(0,0,20.8),.092,Vector2(.12,.62),skins.ward.m,Callable(),lamps+[Rect2(2.7,11.7,.6,.4),Rect2(4.1,0,.6,.3)],false)
 	thousands+=kit.field(n,Vector3(19.572,1.80,-24.1),Vector3(0,0,-20.8),Vector3(0,.85,0),.092,Vector2(.08,.40),skins.ward.m,Callable(),[Rect2(0,0,0,0)]+LANES.map(func(z):return Rect2(-24.1-z-.95,0,1.9,.45))+[Rect2(-24.1-MID-.55,0,1.1,.4),Rect2(4.0,0,1.0,.4)],false)
@@ -481,6 +490,39 @@ func _gates(dt:float):
 		g.open=move_toward(g.open,g.to,dt*1.5)
 		for l in g.leaves:(l[0] as Node3D).position.z=g.z+l[1]*(.45+.885*smoothstep(0.,1.,g.open))
 
+## The waiting room and the corridor. They wait, they work, and not one of them looks up. When he has gone past, they do.
+func _front():
+	var add:=func(who:String,look:Dictionary,what:String,how:Dictionary):
+		look.seed=front.size()*11+3
+		front.append(Staff.new(kit,view,who,look,what,how))
+	var teal:={"top":"#3f7f80","bottom":"#3f7f80"}
+	var blue:={"top":"#5b7fa6","bottom":"#5b7fa6"}
+	add.call("man_tee",{},"sit",{"at":Vector3(-2.54,.50,-.47),"yaw":PI})
+	add.call("woman_old",{},"sit",{"at":Vector3(-1.42,.50,-.47),"yaw":PI})
+	add.call("woman_dress",{},"sit",{"at":Vector3(.44,.50,-.47),"yaw":PI})
+	add.call("man_shirt",{},"sit",{"at":Vector3(1.56,.50,-.47),"yaw":PI})
+	add.call("woman_blouse",{},"sit",{"at":Vector3(.80,.50,-4.74),"yaw":PI*.5})
+	add.call("man_jog",{},"sit",{"at":Vector3(.80,.50,-3.62),"yaw":PI*.5})
+	add.call("woman_scrubs",blue.duplicate(),"type",{"at":Vector3(4.45,.52,-3.5),"yaw":-PI*.5})
+	add.call("man_coat",{},"read",{"at":Vector3(2.55,0,-6.5),"yaw":-2.3})
+	add.call("man_gown",{},"sit",{"at":Vector3(.42,.78,-14.75),"yaw":-PI*.5})
+	add.call("woman_scrubs",teal.duplicate(),"read",{"at":Vector3(-1.86,0,-11.45),"yaw":-PI*.5})
+	add.call("man_gown",{},"stand",{"at":Vector3(-1.72,0,-12.75),"yaw":1.1})
+	add.call("man_coat",{},"walk",{"route":[Vector3(-1.15,0,-16.1),Vector3(-1.35,0,-19.4)],"speed":1.0,"stop":3.8})
+
+func _those_in_front(dt:float):
+	var here_:=stage in ["wake","wait","hall"] and gone_<0.
+	var me:=cam.position
+	for s in front:
+		var at:Vector3=s.p.global_position
+		# Never while one could see it: they go with the light.
+		s.p.visible=here_ and at.distance_to(me)<17.
+		if not s.p.visible:continue
+		_member(s,dt)
+		var past:bool=me.z<-7.2 if at.z>-8. else me.z<at.z-1.1
+		if past and not soft or s.o.has("told") and t-s.o.told<4.:s.p.watch=me
+		elif s.p.watch!=null:s.p.watch=null
+
 func _people():
 	var teal:={"top":"#3f7f80","bottom":"#3f7f80"}
 	var blue:={"top":"#5b7fa6","bottom":"#5b7fa6"}
@@ -511,6 +553,13 @@ func _people():
 	add.call("man_coat",{},"push",{"route":[Vector3(33.9,0,LANES[1]),Vector3(16.0,0,LANES[1])],"load":b2,"long":.42,"bar":.97,"wide":.17,"reach":.36,"speed":.72,"pins":36,"mask":3})
 	add.call("woman_scrubs",{"top":"#cfd8d6","bottom":"#cfd8d6"},"nurse",{"at":Vector3(24.6,0,-37.9),"yaw":PI,"mask":2,"pins":12})
 	nurse=staff[-1]
+	# Those who are only there because it is a hospital.
+	add.call("woman_scrubs",teal.duplicate(),"type",{"at":Vector3(26.3,.52,-31.40),"yaw":0.,"far":.36})
+	add.call("woman_blouse",{},"stand",{"at":Vector3(26.7,0,-25.5),"yaw":1.9})
+	add.call("man_jog",{},"stand",{"at":Vector3(27.65,0,-25.75),"yaw":-1.35})
+	add.call("woman_dress",{},"sit",{"at":Vector3(20.0,.50,-31.68),"yaw":PI*.5})
+	add.call("man_still",{"top":"#5d7f5a","bottom":"#5d7f5a","top_how":{}},"walk",{"route":[Vector3(20.6,0,-25.2),Vector3(25.3,0,-26.9)],"speed":1.05,"stop":3.4})
+	_front()
 	for s in staff:
 		if s.kind=="push":s.load_.global_position=s.o.route[0]      # not in the waiting room until somebody comes for it
 	print("NEEDLES ",thousands+pins.size())
@@ -585,7 +634,7 @@ func _wake_at(u:float):
 
 func _wake(u:float):
 	_wake_at(u)
-	lid.material.set_shader_parameter("open",.25*smoothstep(2.,3.,u)*(1.-smoothstep(3.6,4.1,u))+smoothstep(5.,6.4,u)*(1.-.92*(smoothstep(7.6,7.7,u)-smoothstep(7.78,7.9,u))))
+	lid.material.set_shader_parameter("open",smoothstep(4.2,6.4,u))
 	lid.material.set_shader_parameter("sleep",1.-smoothstep(4.2,7.6,u))
 	lid.visible=u<8.5
 	holds.clear()
@@ -689,6 +738,7 @@ func _frame(dt:float):
 	_lights(dt)
 	for d in doors:_door(d,dt)
 	var behind_:bool=wing.inside(cam.position)
+	_those_in_front(dt)
 	for s in staff:
 		# Those one could not see anyway are not there.
 		if s!=nurse and (s.deep or stage!="lamp"):
@@ -781,8 +831,14 @@ func _flicker(q:Dictionary,p:Vector3)->float:
 func _s_wake(_dt:float):pass
 
 func _s_wait(_dt:float):
-	if t-at_>1.6 and once("hello"):say("Hello? Is anybody here?",3.)
-	if t-at_>9. and once("nobody"):say("The lights are on. Somebody has to be here.")
+	if t-at_>1.6 and once("hello"):say("Hello? ...Can anybody hear me?",3.)
+	if t-at_>9. and once("nobody"):say("Why won't anybody look at me?")
+	if cam.position.x>1.7 and cam.position.z>-5.8 and cam.position.z<-2.4 and once("desk"):
+		var s=front[6]
+		s.o.told=t+.6
+		_later(.7,func():
+			_at(load("res://audio/place/mutter1.wav"),s.p.head(),-5.,1.1)
+			say("\"Take a seat, please. We'll call your number.\"",3.4))
 	if cam.position.z<-8.3:to("hall")
 
 func _s_hall(_dt:float):
@@ -847,7 +903,7 @@ func _catch(m:Dictionary):
 		_later(.5,shock.hush)
 	else:sound("stop",m.base,-9.,.7)
 
-## A person with a point in front of the eye. The neck shakes, the head jerks back and is held there, the lids go down and up again.
+## A person with a point in front of the eye. The neck shakes, the head jerks back and is held there. He never blinks: he does not dare to (the user, 2026-12-22).
 var next_flinch:=0.
 func _afraid(_was:Vector3,now_:Vector3):
 	var k:=smoothstep(1.0,.10,close_now)*(0. if soft else 1.)*_walk_motion()
@@ -858,11 +914,6 @@ func _afraid(_was:Vector3,now_:Vector3):
 		if randf()<.6:_at(load("res://audio/scopo/gasp.wav"),cam.position-cam.global_basis.z*.1,-15.,randf_range(1.1,1.3))
 	cam.rotation=now_+seen.shiver(t,k)
 	cam.position+=cam.global_basis.z*seen.back(t)*k
-	var f:=t-seen.flinched
-	var shut:=sin(PI*clampf(f/.17,0.,1.))*k if f<.17 else 0.
-	lid.visible=shut>.02
-	lid.material.set_shader_parameter("open",1.-shut*.96)
-	lid.material.set_shader_parameter("sleep",0.)
 
 func _held(dt:float):
 	var u:float=t-stun.at
@@ -901,7 +952,6 @@ func _held(dt:float):
 func _free_him():
 	stun={}
 	seen.near_eye=0.
-	lid.visible=false
 	still("breath",.45,.3)
 
 ## How far the tip is from his eye while he is held, or -1 when it has let go.
@@ -925,7 +975,7 @@ func _s_door(_dt:float):
 		still("cart",1.,.7)
 		still("work",1.,.7)
 		_move(.12,func(k):torch.light_energy=1.7*(1.-k))
-		_later(1.2,func():say("People. Thank God."))
+		_later(1.2,func():say("There they are. Thank God."))
 
 func _s_ward(_dt:float):
 	if t-at_>6. and cam.position.z<-28.4 and once("ask"):say("Excuse me, which way is out?")
@@ -972,8 +1022,8 @@ func _s_work(dt:float):
 	_follow(dt)
 	if wing.inside(cam.position) and cam.position.x>32.3:
 		to("deep")
-		nurse.p.visible=false
 		_later(1.8,func():_move_door(door_("deep"),false))
+		_later(4.4,func():if not done_.has("nurse_there"):nurse.p.visible=false)          # behind a shut door
 		for n in ["bed","cart","work"]:still(n,.10,.6)
 		still("cello",.5,.05)
 
@@ -1071,14 +1121,21 @@ func _lamp_begins():
 	nurse.p.walk_to(nurse.p.global_position,1.)
 	nurse.prop.visible=false
 	nurse.kind="stand"
+	done_.fov=cam.fov
+	bounce=OmniLight3D.new()
+	bounce.omni_range=1.5
+	bounce.light_energy=0.
+	bounce.light_color=Color("e6eee6")
+	bounce.light_specular=.25
+	view.add_child(bounce)
 	if not soft:shock.build(9.)
 
 ## The door won't open. The light goes. Somebody walks up to him from behind and stops. A lamp comes on over them, and there are two
-## shadows on the door. Then he turns round. One person, one needle, and it comes straight.
+## shadows on the door. Then he turns round. One person, one needle, and it comes straight. He gets both hands
+## round it and stops it, and it is not enough (the user, 2026-12-22).
 const ON:=4.3
 const TURNS:=5.5
-const THERE:=10.6
-const CUT:=12.7
+const CUT:=12.95
 func _s_lamp(dt:float):
 	var u:=t-at_
 	var a:Transform3D=done_.from
@@ -1106,34 +1163,89 @@ func _s_lamp(dt:float):
 	exam.mat.emission_energy_multiplier=on*1.4
 	cam.environment.ambient_light_energy=.05*on
 	_expose(1.+.15*on,dt)
-	# It is held low, and one sees all of it. Then it is lifted, and then there is only the end of it.
-	var stop:=.30 if soft else NEAR
-	var n:=clampf((u-TURNS-1.3)/(THERE-TURNS-1.3),0.,1.)
-	var eye_:=cam.position+cam.global_basis.x*.030-cam.global_basis.y*.012
-	var lift:=smoothstep(0.,.45,n)
-	var way:=Vector3(lerpf(.16,.20,n),lerpf(-.50,-.115,lift),1.).normalized()
-	var tip:=eye_+way*(lerpf(.62,stop+.03,1.-pow(1.-n,1.9))-.03*smoothstep(THERE,CUT,u))+Vector3(.0012*sin(t*7.1),.0012*sin(t*5.3),0)
+	# It is held low, and one sees all of it. Then it is lifted, and then there is only the end of it. And he takes hold of it.
+	var n:=clampf((u-TURNS-1.3)/(GRAB-TURNS-1.3),0.,1.)
+	var far:=_final(u)
+	var push_:=smoothstep(GRAB,GRAB+.35,u)                  # from here on two are pulling
+	# Once it is up its point comes to his eye. But the rest of it goes off at an angle: on one line with his eye it was only a dot,
+	# and like this he sees how long it is, the point large and blurred and the glass far behind it (the user, 2026-12-22).
+	var lift:=smoothstep(0.,.70,n)
+	var eye_:=cam.position+cam.global_basis.x*.012*(1.-lift)
+	var wild:=push_*(1.-smoothstep(SLIP-.1,CUT-.2,u))
+	var way:=Vector3(lerpf(-.12,-.29,lift)+.030*sin(u*2.7)*wild,lerpf(-.50,-.19,lift)+.026*sin(u*3.9+1.)*wild,1.).normalized()
+	var there:=Vector3(lerpf(-.02,.075,lift)+.020*sin(u*2.7)*wild,lerpf(-.50,.012,lift)+.018*sin(u*3.9+1.)*wild,1.).normalized()
+	var shake:=push_*(.4 if soft else 1.)
+	var tip:=eye_+there*far+Vector3(.0012*sin(t*7.1)+.0016*sin(t*61.)*shake,.0012*sin(t*5.3)+.0018*sin(t*53.+1.)*shake,0)*smoothstep(.0,.05,far)
 	final_.global_transform=Transform3D(Basis.looking_at(way,Vector3.UP),tip)
 	if u>ON:
 		close_now=tip.distance_to(cam.position) if k>.5 else 9.
 		closest=minf(closest,tip.distance_to(cam.position))
 	var p=nurse.p
 	p.watch=cam.position
-	p.rotation.y=PI
+	p.turning=false                                      # both feet stay: all of that weight goes into the needle
+	if p.planted.is_empty() or u<ON:p.rotation.y=PI-.17  # once the feet are down they carry the body: pulling against them winds it up
+	p.lean.x=.10*push_+.08*smoothstep(SLIP-.7,SLIP,u)       # and puts the whole weight behind it
 	var z:=final_.global_basis.z
 	var grip:=tip-z*(.98/1.9*BIG)
-	p.global_position=Vector3(grip.x-.03,0,grip.z+.30)       # always where the hands can hold it
-	p.hands[-1]={"at":_palm(grip+z*.07,Vector3(1,.15,-.2),Vector3(.1,.6,-1.)),"grip":.80,"pole":Vector3(-.9,-.8,-.3)}
-	p.hands[1]={"at":_palm(grip-z*.08,Vector3(-1,.15,-.2),Vector3(-.1,.6,-1.)),"grip":.80,"pole":Vector3(.9,-.8,-.3)}
-	if u>THERE+.9 and once("hush"):
-		shock.hush()
-		still("breath",0.,8.)
-	if u>CUT:                                           # cut away before it touches
+	# Where the hands can hold it, and from the start: carried sideways over their own feet, the whole upper body turned.
+	p.global_position=Vector3(cam.position.x-.185,0,grip.z+.36-.05*push_)
+	p.walk_to(p.global_position,1.)                      # or they try to walk back to where they were told to stand
+	# The nurse stands across from him: their left hand is on his left, so it reaches in from there.
+	p.hands[-1]={"at":_palm(grip+z*.04,Vector3(-1,.15,-.2),Vector3(-.1,.6,-1.)),"grip":.80,"pole":Vector3(-.9,-.8,-.3)}
+	p.hands[1]={"at":_palm(grip-z*.08,Vector3(1,.15,-.2),Vector3(.1,.6,-1.)),"grip":.80,"pole":Vector3(.9,-.8,-.3)}
+	_wrestle(u,tip,z)
+	# The door behind him is white: the lamp comes back from it onto his hands. And he sees nothing else any more.
+	bounce.position=cam.position+Vector3(.10,.34,-.10)
+	bounce.light_energy=.62*on*smoothstep(GRAB-1.2,GRAB,u)
+	cam.fov=lerpf(done_.fov,done_.fov*.74,smoothstep(GRAB-.8,GRAB+.8,u))
+	if u>CUT:                                           # cut away as it gets there. Nothing of what it does is shown
+		holds.clear()
 		if not soft:shock.strike("needle",0.,true)
 		to("end")
 		black=1.
 		veil.modulate.a=1.
 		move_child(veil,-1)
+
+const GRAB:=8.9
+var bounce:OmniLight3D
+const SLIP:=12.05
+## How far the point is from his eye. He stops it, he even gets it away from him a little, and then he can't any more.
+func _final(u:float)->float:
+	if u<GRAB:return lerpf(.62,.235,pow(clampf((u-TURNS-1.3)/(GRAB-TURNS-1.3),0.,1.),1.25))
+	var d:=lerpf(.235,.315,smoothstep(GRAB+.10,GRAB+1.15,u))
+	d-=.075*smoothstep(GRAB+1.35,GRAB+2.0,u)
+	d+=.018*smoothstep(GRAB+2.05,GRAB+2.3,u)
+	d-=.070*smoothstep(GRAB+2.35,SLIP-.08,u)
+	d-=.085*smoothstep(SLIP,SLIP+.16,u)                     # the left hand comes off
+	d+=.012*smoothstep(SLIP+.18,SLIP+.45,u)
+	d-=.095*pow(clampf((u-CUT+.13)/.13,0.,1.),1.6)          # and then the other
+	return maxf(d,.24) if soft else maxf(d,.012)
+
+## Both of his hands on it: the left round the needle where it leaves the glass, the right round the glass.
+func _wrestle(u:float,tip:Vector3,z:Vector3):
+	if u<GRAB-.55:return
+	var up_:=smoothstep(GRAB-.55,GRAB-.02,u)
+	var x:=cam.global_basis.x
+	var off:=smoothstep(SLIP-.02,SLIP+.20,u)                # the left one flies open
+	var last:=smoothstep(CUT-.13,CUT-.03,u)
+	var tight:=smoothstep(GRAB-.08,GRAB+.07,u)
+	# It creeps through his fists before it goes.
+	var creep:=.030*smoothstep(GRAB+1.4,SLIP,u)
+	var left_:=tip-z*(.245+creep+.05*off)-x*.07*off+Vector3(0,.035*off,0)
+	var right_:=tip-z*(.372+creep*.6+.055*smoothstep(SLIP,SLIP+.16,u)+.08*last)
+	holds[-1]={"aim":left_,"raise":up_*(1.-.35*smoothstep(SLIP+.1,SLIP+.8,u)),"grip":tight*(1.-off),"tips":x*.55+Vector3(0,.72,0),"top":-x*.95+Vector3(0,.30,0),"back":.062,"over":.030,"fingers":lerpf(.95,.30,off),"thumb":lerpf(.85,.2,off)}
+	holds[1]={"aim":right_+Vector3(0,.040,0)+x*.012,"raise":up_,"grip":tight*(1.-last),"tips":-x*.55+Vector3(0,.72,0),"top":x*.95+Vector3(0,.30,0),"back":.062,"over":.040,"fingers":lerpf(.80,.45,last),"thumb":.75}
+	if u>GRAB-.05 and once("grab"):
+		_at(load("res://audio/foley/cloth2.wav"),left_,2.,.8)
+		_at(load("res://audio/night/thud2.wav"),right_,-6.,1.5)
+		say("No. NO!",1.6)
+	if u>GRAB+1.4 and once("creak"):sound("grow",right_,-4.,1.5)
+	if u>GRAB+2.4 and once("cant"):say("I can't... hold...",1.4)
+	if u>SLIP and once("slip"):
+		_at(load("res://audio/foley/cloth0.wav"),left_,4.,1.2)
+		sound("turn",right_,0.,1.3)
+		shock.hush()
+	if u>SLIP+.3 and once("hush"):still("breath",0.,8.)
 
 func _palm(at:Vector3,fingers:Vector3,back:Vector3)->Transform3D:
 	var f:=fingers.normalized()
@@ -1258,29 +1370,20 @@ func _needles(dt:float):
 
 # ---------------------------------------------------------------- what his eyes do
 
-## Two things cannot be sharp at once, and nothing nearer than a hand is ever sharp. That is what makes a point feel as if it touched.
+## Nothing nearer than a hand is ever sharp. That is what makes a point feel as if it touched.
 func _focus(dt:float):
 	var a:CameraAttributesPractical=cam.attributes
 	var want:=0.
 	if close_now<.9 and not soft and (stage=="lamp" or not stun.is_empty()):want=smoothstep(.9,.45,close_now)
 	focus_on=lerpf(focus_on,want,1.-exp(-dt*5.))
-	# He follows the point in as far as an eye can: about a hand. From there on it only gets larger and softer. The eye overshoots,
-	# comes back, gives up for a moment, sees what is behind it quite clearly, and tries again.
-	var lost:=smoothstep(NEARPOINT*1.15,NEARPOINT*.6,close_now)
-	var c:=fposmod(t,3.4)
-	var hunt:=1.+lost*(.22*sin(t*4.3)*sin(t*1.7)+.10*sin(t*9.1))
-	var give:=lost*smoothstep(2.45,2.6,c)*(1.-smoothstep(3.0,3.25,c))
-	var goal:=lerpf(log(maxf(close_now,NEARPOINT)*hunt),log(1.5),give)
-	focus=exp(lerpf(log(maxf(focus,.05)),goal,1.-exp(-dt*(9. if give>.1 else 6.))))
+	# Only the point is out of focus, and the more the nearer it comes. What is behind it stays nearly sharp (the user, 2026-12-22).
+	focus=1.5
 	gazing=focus_on
-	var on:=focus_on>.02
-	a.dof_blur_far_enabled=on
-	a.dof_blur_near_enabled=on
-	a.dof_blur_amount=maxf(.001,.27*focus_on)
-	a.dof_blur_far_distance=focus*1.25
-	a.dof_blur_far_transition=focus*3.+.15
-	a.dof_blur_near_distance=focus*.92
-	a.dof_blur_near_transition=focus*.80
+	a.dof_blur_far_enabled=false
+	a.dof_blur_near_enabled=focus_on>.02
+	a.dof_blur_amount=maxf(.001,.30*focus_on)
+	a.dof_blur_near_distance=.33
+	a.dof_blur_near_transition=.20
 
 # fingers, back of the hand, over the palm, along the fingers, across, how far they close, thumb
 var torch_grip:=[Vector3(0,-.60,-.80),Vector3(.95,.30,-.10),.026,.085,-.02,.95,.80]
@@ -1325,7 +1428,7 @@ func _member(s,dt:float):
 	elif s.kind=="walk":
 		var f:Vector3=s.p.global_basis.z
 		s.held=false
-		for q in staff.filter(func(o):return o!=s and o.p.visible and o.kind!="sit" and not o.deep).map(func(o):return o.p.global_position)+[Vector3(me.x,0,me.z)]:
+		for q in (staff+front).filter(func(o):return o!=s and o.p.visible and o.kind not in ["sit","type"] and not o.deep).map(func(o):return o.p.global_position)+[Vector3(me.x,0,me.z)]:
 			var d:Vector3=q-s.p.global_position
 			if d.length()<.95 and d.normalized().dot(f)>.5:s.held=true
 	s.frame(dt,me,s.done and s!=nurse)
@@ -1418,8 +1521,8 @@ func _collide(prev:Vector3,to_:Vector2)->Vector2:
 			if absf(o.x-p.x)<.13 and p.distance_to(o)<.13 and p.distance_to(o)>.001:
 				var c:Vector2=o+(p-o).normalized()*.13
 				if _free(c,.10):p=c
-	for s in staff:
-		if not s.p.visible or s.kind=="sit" or stage in ["wake","wait","hall","dark","needles"]:continue
+	for s in staff+front:
+		if not s.p.visible or s.kind in ["sit","type"] or s not in front and stage in ["wake","wait","hall","dark","needles"]:continue
 		var o:=Vector2(s.p.global_position.x,s.p.global_position.z)
 		var d:=p.distance_to(o)
 		if d<.46 and d>.001:

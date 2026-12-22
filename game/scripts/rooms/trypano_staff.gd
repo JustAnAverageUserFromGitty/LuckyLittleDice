@@ -42,7 +42,7 @@ func _init(kit_,parent:Node,who:String,look:Dictionary,what:String,how:={}):
 	p.rotation.y=o.get("yaw",0.)
 	var k:float=look.get("size",1.)
 	match kind:
-		"sit":p.sit("chair",o.at,o.yaw,0.)
+		"sit","type":p.sit("chair",o.at,o.yaw,0.)
 		"read","write":
 			prop=kit.node(p,Vector3(0,1.13*k,.34*k))
 			prop.set_meta("moves",true)
@@ -242,24 +242,46 @@ func _quill(dt:float,eye:Vector3):
 			var side:=way.cross(Vector3.UP if absf(way.y)<.95 else Vector3.RIGHT).normalized()
 			s.mm.set_instance_transform(i,Transform3D(Basis(side,way.cross(side),way*((l+.012)/.20)),a.at-way*.012))
 
-## An arm that shows the way. The hand they have free, straight out, and it stays there.
+## Showing the way: a look over there, the ribs turn after it, the arm comes up with a bend left in it, and one finger.
+## Then the head goes back to him while the finger stays.
+var twist:=0.                         # how far the ribs go with it. The feet stay where they are
+var shown:=0.
 func _point(dt:float):
 	if show==Vector3.ZERO and pointing<=0.:return
-	pointing=move_toward(pointing,1. if show!=Vector3.ZERO else 0.,dt*.85)
+	var on:=show!=Vector3.ZERO
+	if on and shown==0.:
+		var base:float=p.rotation.y
+		var there:Vector3=show-p.global_position
+		var off:=angle_difference(base,atan2(there.x,there.z))
+		point_side=1 if off>0. else -1
+		twist=clampf(off*.42,-.52,.52)
+	elif not on and shown>0.:
+		shown=0.
+	if on:shown+=dt
+	pointing=move_toward(pointing,1. if on else 0.,dt*(1.15 if on else .9))
 	var k:float=o.get("size",1.)
-	var d:Vector3=p.global_transform.affine_inverse()*show-Vector3(0,1.36*k,0)
-	if point_side==0:point_side=1 if d.x>0. else -1
 	var side:=point_side
-	var arm:=Vector3(side*.17,1.36*k,.02)
-	d=(p.global_transform.affine_inverse()*show-arm).normalized()
-	# Not through their own chest: at least a little ahead and out to the side.
-	d=Vector3(side*maxf(absf(d.x),.25),clampf(d.y,-.25,.2),maxf(d.z,.12)).normalized()
 	var w:=smoothstep(0.,1.,pointing)
-	_hold(side,arm+d*lerpf(.34,.66,w)+Vector3(0,-.30*(1.-w),0),d,Vector3(0,1.,0)+Vector3(side*.2,0,0),.16,Vector3(.7*side,-.9,-.2))
-	p.hands[side].w=w
-	if show==Vector3.ZERO and pointing<=0.:
+	p.lean.y=twist*w
+	p.lean.z=-.05*side*w
+	# From the shoulder itself, which goes up and forward with the arm.
+	var arm:Vector3=Vector3(side*.165,1.37*k,.03)
+	var d:Vector3=(p.global_transform.affine_inverse()*show-arm).normalized() if on else _last
+	d=Vector3(side*maxf(d.x*side,.12),clampf(d.y,-.30,-.04),maxf(d.z,.30)).normalized()
+	_last=d
+	# It pushes out twice while they speak, a few centimetres.
+	var urge:=.022*(sin(PI*clampf((shown-1.5)/.45,0.,1.))+.7*sin(PI*clampf((shown-2.3)/.45,0.,1.)))
+	var at:=arm+Vector3(side*.10,-.42*k,.16).lerp(d*(.625+urge)*k,w)+Vector3(0,.0025*sin(u*2.1+shown*2.),0)
+	_hold(side,at,d.lerp(Vector3(side*.1,-.6,.8),1.-w),Vector3(side*.55,1.,-.1),.30,Vector3(.75*side,-1.,-.35))
+	p.hands[side].w=smoothstep(0.,.35,pointing)
+	p.hands[side].curl=[lerpf(.4,.03,w),lerpf(.4,.88,w),lerpf(.45,1.,w),lerpf(.5,1.04,w),lerpf(.3,.9,w)]
+	p.reach[side]=w
+	if on and p.watch!=null and shown>.15 and shown<1.35:p.watch=show+Vector3(0,.35,0)
+	if not on and pointing<=0.:
 		p.hands.erase(side)
+		p.reach.erase(side)
 		point_side=0
+var _last:=Vector3(0,-.1,1.)
 
 func _hold(side:int,at:Vector3,fingers:Vector3,back:Vector3,grip:=.8,pole:=Vector3.INF):
 	var f:=fingers.normalized()
@@ -300,6 +322,15 @@ func _read(_dt:float):
 		# down the page, and back to the top. The same page.
 		var c:=fposmod(u,5.2)/5.2
 		p.nod=Vector3(.34+.10*c,.07*sin(c*TAU*4.),0)
+
+## At a keyboard: a few words, and they read what is on the screen, and a few more.
+func _type(_dt:float):
+	var c:=fposmod(u,7.3)
+	var busy:=smoothstep(.0,.3,c)*(1.-smoothstep(4.6,5.0,c))
+	for s in [-1,1]:
+		var tap:=.007*maxf(0.,sin(u*(11.3+s*1.7)+s))*busy
+		_hold(s,Vector3(s*.085+.018*sin(u*1.7+s)*busy,.802+tap+.006*(1.-busy),o.get("far",.33)),Vector3(-s*.18,-.10,1.),Vector3(0,1.,.05),.28,Vector3(.8*s,-.7,-.4))
+	if not halted:p.nod=Vector3(.20+.06*sin(u*.7),.06*sin(u*.9)*(1.-busy),0)
 
 func _write(_dt:float):
 	prop.position=Vector3.ZERO

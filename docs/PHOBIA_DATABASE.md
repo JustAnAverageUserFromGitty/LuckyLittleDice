@@ -31,7 +31,7 @@ A fear is complete only when it meets all eight points in [MASTER_PLAN.md](MASTE
 
 **Tested prototype · F095** rebuilt as the house on 2026-12-19, see [Spectrophobia](core/Spectrophobia.md). Not approved. Test: `house_play.gd`.
 
-**Tested prototypes, F9 only, outside the 100** SCOPO Scopophobia and TRYPANO Trypanophobia (21 December 2026). Not approved for the campaign. Second round 22 December: a ward behind the corridor, 53 people in the street, see [log](DEVELOPMENT_LOG.md). SCOPO shares its name with F004 *Audience of One*: open question. [Details](core/Claude-needles-and-neighbours.md)
+**Tested prototypes, F9 only, outside the 100** SCOPO Scopophobia and TRYPANO Trypanophobia (21 December 2026). Not approved for the campaign. Second round 22 December: a ward behind the corridor, 53 people in the street, then [hiding, being eaten and a real hospital](core/Claude-eaten-and-hospital.md), see [log](DEVELOPMENT_LOG.md). SCOPO shares its name with F004 *Audience of One*: open question. [Details](core/Claude-needles-and-neighbours.md)
 
 **Tested · R004 3D prototypes only** F014, F051 and F095 run as F9 previews, including reduced variants. See `alpha_test.gd`, `mirror_play.gd` (F095) and [runtime evidence](core/Release004.md). No campaign order, permanent story facts or dice rules have been approved for these studies. F095 is now a [full encounter](core/Spectrophobia.md), still a preview. MARCO and M008 remain separately tracked.
 

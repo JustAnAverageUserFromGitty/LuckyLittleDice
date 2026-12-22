@@ -42,7 +42,7 @@
 
 | File | Who | Line | How |
 |---|---|---|---|
-| `needle_hello` | You | Hello? Is anybody here? | To an empty waiting room |
+| `needle_hello` | You | Hello? ...Can anybody hear me? | To a full waiting room where nobody looks up |
 | `needle_careful` | You | Slowly. Slowly... | Under your breath, not moving your face |
 | `needle_kind` | You | **What kind of hospital is this?** | To someone who should answer |
 

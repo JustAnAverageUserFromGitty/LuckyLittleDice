@@ -1,5 +1,13 @@
 # Approved features and creative decisions
 
+## Eaten in the street, and the needle in his eye · Asked for 2026-12-22
+
+The user asked for both in chat. How they are built is a tested prototype, F9 only, and not approved yet.
+
+- **Scopophobia:** the man who catches him has a mouth, bloody and sharp, and eats him. He is the only person with one. Somewhere to hide, more buildings, more ways to go.
+- **Trypanophobia:** he grabs the last needle, fails, and it goes into his eye. Then it cuts. No blinking, only the needle is strongly blurred. More people, and a hospital that looks like one.
+- Both go past the director's briefs, which had no contact. No wound is shown in either. The gentle version has neither.
+
 ## More items, mechanics and phobias, with false security · 2026-12-21
 
 The user asked for more items and mechanics in the dice game, more phobias that are more traumatic, more false sense of security, and a jumpscare people expect but do not get. What was built for it ([report](core/Claude-false-security.md)) is **not reviewed yet**: 9 charms, 3 stickers, 3 treats, dares, cups, the sealed box, F071 and F094. Both fears stay F9 only.

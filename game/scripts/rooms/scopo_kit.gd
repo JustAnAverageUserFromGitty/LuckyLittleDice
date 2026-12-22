@@ -699,10 +699,9 @@ func _furnish(n:Node3D,how:Dictionary):
 	turned(side,[Vector2(.13,.20),Vector2(.085,.37)],mat("cloth","ece2c8"),Vector3(-.05,.53,0))
 	solid(side,Vector3.ZERO,Vector3(.44,1,.46))
 	var robe:=node(n,Vector3(-4.66,.03,-4.2),0.)
-	box(robe,Vector3(0,1.0,0),Vector3(.62,2.0,1.35),oak,.01)
-	for z in [-1,1]:
-		box(robe,Vector3(-.315,1.02,z*.335),Vector3(.02,1.86,.64),oak,.006)
-		rod(robe,[Vector3(-.345,.95,z*.05),Vector3(-.345,1.13,z*.05)],.007,plain("a9a9a4",.3,.8))
+	box(robe,Vector3(.295,1.0,0),Vector3(.03,2.0,1.35),oak)          # hollow: scopo_town._robe hangs the doors
+	for z in [-1,1]:box(robe,Vector3(0,1.0,z*.665),Vector3(.62,2.0,.03),oak)
+	for y in [.04,1.98]:box(robe,Vector3(0,y,0),Vector3(.61,.05,1.32),oak)
 	solid(robe,Vector3.ZERO,Vector3(.64,1,1.36))
 	# the kitchen
 	var k:=node(n,Vector3(-6.1,.03,4.62),0.)

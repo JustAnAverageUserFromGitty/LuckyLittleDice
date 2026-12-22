@@ -8,6 +8,10 @@ const Folk:=preload("res://scripts/rooms/scopo_folk.gd")
 const Forms:=preload("res://scripts/rooms/forms.gd")
 const HOME:=Vector3(-13.5,0,6.)
 const GATE:=-69.
+const EAST:=46.                              # how far the ground goes on either side
+const LANE_:=29.4                            # the back lanes: the middle of them
+# Every house with an open door: name, where, which way. `_inside` in scopo.gd and the wardrobes go by this.
+const HOMES:=[["mine",Vector3(-13.5,0,6.),0.],["left",Vector3(-13.5,0,-32.),0.],["right",Vector3(13.5,0,-29.),PI],["west",Vector3(-36.,0,-31.),0.],["east",Vector3(36.,0,-12.),PI]]
 const LOOKS:={
 	"man_tee":{"top":"#7d2f2b","hair":"#2a1a10"},"man_shirt":{"top":"#8fa3b8","second":"#ffffff","weave":1,"top_how":{"pattern":3,"second":Color("#dfe6ea"),"grid":.03,"buttons":1.},"bottom":"#8a7a5c","bottom_weave":1,"hair":"#6b5a48","skin":"#d3a184"},
 	"man_still":{"top":"#d9d6cc","weave":1,"top_how":{"buttons":1.},"bottom":"#4a4640","bottom_weave":1,"hair":"#4a3626","skin":"#c9a188"},"man_jog":{"top":"#2f5f7a","bottom":"#22262c","bottom_weave":0,"hair":"#15100c","skin":"#7a4f36","shoes":"#c8ccd0"},
@@ -31,6 +35,8 @@ var mow
 var houses:=[]
 var behind:=[]                              # {p, how many residents have to have looked first, there}: people at their windows
 var gone:=0.                                # metres the cyclist has gone round
+var hides:=[]                               # {at, eye, yaw, leaves:[node], kind, name}: where he can get into and be still
+var line:=[]                                # Rect2: where they stand across the street, once they do
 
 func _init(v:Node):
 	view=v
@@ -42,7 +48,9 @@ func build(cam:Camera3D):
 	_ground()
 	_houses()
 	_park()
+	_lanes()
 	_edges()
+	for q in HOMES:_robe(q)
 
 func _ground():
 	kit.lawn(Rect2(-90,-190,180,260))
@@ -74,11 +82,17 @@ func _houses():
 	var right:Node3D=kit.home(Vector3(13.5,0,-29),PI,{"name":"right","tone":"d9c9b2","door":"34465a","sofa":"58664c","carpet":"86766a","quilt":"6a7a5c","roof":"474a50"})
 	var big:=[kit.big_house(Vector3(-13.5,0,-14),0.,{"tone":"b9c6cf"}),kit.big_house(Vector3(-13.5,0,-50),0.,{"wall":"brick","tone":"8a4a3c","shutter":"26352c"}),
 		kit.big_house(Vector3(13.5,0,8),PI,{"tone":"d8cfb4","roof":"5c4334"}),kit.big_house(Vector3(13.5,0,-10),PI,{"tone":"c4cbb8","base":true}),kit.big_house(Vector3(13.5,0,-47),PI,{"tone":"dcd6c8","shutter":"5a3a34"})]
+	var back:=[kit.home(HOMES[3][1],HOMES[3][2],{"name":"west","tone":"b8c0b0","door":"4a3a5c","sofa":"6a5f4a","carpet":"6f6a72","quilt":"8a7a4a","roof":"4d4640"}),
+		kit.home(HOMES[4][1],HOMES[4][2],{"name":"east","tone":"cbb8a4","door":"5a5f2f","sofa":"4f5a6a","carpet":"7f7466","quilt":"5f6f86","roof":"5a4038"})]
+	# the second row, on the back lanes
+	for q in [[-36.,7.,0.,{"wall":"brick","tone":"93604c","shutter":"2f3f36","roof":"46403c"}],[-36.,-12.,0.,{"tone":"d6d0be","shutter":"4a5a6a","base":true}],[-36.,-51.,0.,{"tone":"a9b8b0","roof":"5b4a3c","shutter":"5a2f2a"}],
+		[36.,9.,PI,{"tone":"c0cbd4","roof":"3f4248"}],[36.,-33.,PI,{"wall":"brick","tone":"7f4a40","shutter":"3a3a40"}],[36.,-53.,PI,{"tone":"e0d4b8","shutter":"3f5a44","roof":"54463a"}]]:
+		back.append(kit.big_house(Vector3(q[0],0,q[1]),q[2],q[3]))
 	houses=big
 	tall=kit.solids.slice(n0)
-	for n in [home,left,right]+big:kit.bake(n)
+	for n in [home,left,right]+big+back:kit.bake(n)
 	# far ones: the same houses again, standing where nobody goes
-	for q in [[big[0],Vector3(-44,0,-8),0.],[big[1],Vector3(-46,0,-34),.2],[big[2],Vector3(44,0,2),PI],[big[3],Vector3(47,0,-24),PI-.2],[big[4],Vector3(43,0,-52),PI],[big[0],Vector3(-42,0,-62),.3],[big[4],Vector3(-16,0,-140),-PI*.5],[big[2],Vector3(8,0,-144),-PI*.5],[big[1],Vector3(34,0,-138),-PI*.5],[big[3],Vector3(-4,0,42),PI*.5],[big[0],Vector3(-26,0,46),PI*.5]]:
+	for q in [[big[0],Vector3(-58,0,-2),0.],[big[1],Vector3(-60,0,-22),.1],[big[3],Vector3(-59,0,-42),0.],[big[2],Vector3(58,0,-2),PI],[big[3],Vector3(60,0,-23),PI-.1],[big[4],Vector3(58,0,-44),PI],[big[0],Vector3(-58,0,-64),.3],[big[1],Vector3(59,0,-66),PI],[big[2],Vector3(-40,0,-92),-.3],[big[4],Vector3(42,0,-90),PI+.3],[big[1],Vector3(-38,0,-126),-PI*.4],[big[2],Vector3(-30,0,40),PI*.5],[big[4],Vector3(20,0,43),PI*.5],[big[1],Vector3(40,0,41),PI*.5],[big[3],Vector3(-52,0,34),PI*.4],[big[0],Vector3(56,0,28),PI*.7],[big[4],Vector3(-16,0,-140),-PI*.5],[big[2],Vector3(8,0,-144),-PI*.5],[big[1],Vector3(34,0,-138),-PI*.5],[big[3],Vector3(-4,0,42),PI*.5]]:
 		var c:Node3D=kit.node(view,q[1],q[2])
 		for m in q[0].get_children():
 			if m is MeshInstance3D and m.mesh!=null:
@@ -99,8 +113,9 @@ func _tree(x:float,z:float,k:int,size:float):
 	kit.tree(Vector3(x,0,z),k,size)
 
 func _park():
-	kit.picket(Vector3(-24.6,0,GATE),Vector3(-1.7,0,GATE))
-	kit.picket(Vector3(1.7,0,GATE),Vector3(24.6,0,GATE))
+	for s in [-1,1]:kit.solids.append(Rect2(s*1.55-.15,GATE-.15,.30,.30))
+	kit.picket(Vector3(-25.,0,GATE),Vector3(-1.7,0,GATE))
+	kit.picket(Vector3(1.7,0,GATE),Vector3(25.,0,GATE))
 	for s in [-1,1]:
 		kit.box(view,Vector3(s*1.55,.85,GATE),Vector3(.24,1.7,.24),kit.mat("brick","8c5444","5a4038"))
 		kit.box(view,Vector3(s*1.55,1.73,GATE),Vector3(.32,.07,.32),kit.mat("slabs","a8a49a"))
@@ -121,14 +136,17 @@ func _park():
 
 func _edges():
 	var fence:Material=kit.mat("boards","8f7a5e","6a563e",{"rough":.8})
-	for q in [[Vector3(-25.2,.95,-46),Vector3(.05,1.9,132)],[Vector3(25.2,.95,-46),Vector3(.05,1.9,132)],[Vector3(0,.95,-112),Vector3(50.4,1.9,.05)],[Vector3(-15.,.95,20),Vector3(20.4,1.9,.05)],[Vector3(15.,.95,20),Vector3(20.4,1.9,.05)]]:kit.box(view,q[0],q[1],fence)
-	var posts:=[]
-	for k in 54:
-		for s in [-1,1]:posts.append(Transform3D(Basis.IDENTITY,Vector3(s*25.14,1.,20.-k*2.45)))
-	for k in 21:posts.append(Transform3D(Basis.IDENTITY,Vector3(-24.5+k*2.45,1.,-111.93)))
-	var post:=BoxMesh.new()
-	post.size=Vector3(.10,2.02,.10)
-	kit.many(view,post,fence,posts)
+	boards(fence,"z",-EAST,-66.,20.,[])
+	boards(fence,"z",EAST,-66.,20.,[])
+	# Between the gardens and the lanes, with a gap for everybody who ever took the short way.
+	boards(fence,"z",-25.2,-112.,20.,[-76.5,-62.6,-42.2,-22.6,-4.2,14.5])
+	boards(fence,"z",25.2,-112.,20.,[-76.5,-62.6,-38.,-20.2,-.6,16.2])
+	boards(fence,"x",-112.,-25.2,25.2,[])
+	boards(fence,"x",20.,-EAST,-5.,[])
+	boards(fence,"x",20.,5.,EAST,[])
+	for s in [-1,1]:boards(fence,"x",-80.5,minf(s*25.2,s*34.),maxf(s*25.2,s*34.),[])
+	for s in [-1,1]:boards(fence,"z",s*34.,-80.5,-66.,[])
+	for s in [-1,1]:boards(fence,"x",-66.,minf(s*34.,s*EAST),maxf(s*34.,s*EAST),[])
 	# roadworks: the street is shut on this side
 	for s in [-1,0,1]:
 		var b:Node3D=kit.node(view,Vector3(s*2.6,0,18.6+.2*s),.06*s)
@@ -138,9 +156,165 @@ func _edges():
 	# trees that only close the view
 	for k in 15:
 		for s in [-1,1]:
-			if k%2==0 or s>0:kit.tree(Vector3(s*(29.+5.*absf(sin(k*2.3))),0,24.-k*10.5),k%4,1.55+.4*sin(k*1.7))
+			if k%2==0 or s>0:kit.tree(Vector3(s*((49.5 if k<9 else 38.)+4.*absf(sin(k*2.3))),0,24.-k*10.5),k%4,1.55+.4*sin(k*1.7))
 	for k in 8:kit.tree(Vector3(-32.+k*9.,0,-118.-4.*absf(sin(k*1.9))),(k+1)%4,1.8)
 	kit.solids.append(Rect2(-5,18.2,10,2))
+
+## A board fence along one axis, with openings (their middles). It stops him, and nobody sees through it.
+func boards(m:Material,along:String,at:float,from:float,to:float,gaps:Array):
+	const WIDE:=1.9
+	var cuts:=gaps.duplicate()
+	cuts.sort()
+	var parts:=[]
+	var a:=from
+	for g in cuts:
+		if g-WIDE*.5>a:parts.append([a,g-WIDE*.5])
+		a=g+WIDE*.5
+	parts.append([a,to])
+	var posts:=[]
+	for q in parts:
+		var mid:=(float(q[0])+float(q[1]))*.5
+		var long_:=float(q[1])-float(q[0])
+		var c:=Vector3(at,.95,mid) if along=="z" else Vector3(mid,.95,at)
+		kit.box(view,c,Vector3(.05,1.9,long_) if along=="z" else Vector3(long_,1.9,.05),m)
+		var r:=Rect2(at-.06,q[0],.12,long_) if along=="z" else Rect2(q[0],at-.06,long_,.12)
+		kit.solids.append(r)
+		tall.append(r)
+		var n:=maxi(1,int(long_/2.45))
+		for k in n+1:
+			var w:=lerpf(q[0]+.05,q[1]-.05,k/float(n))
+			posts.append(Transform3D(Basis.IDENTITY,Vector3(at,1.,w) if along=="z" else Vector3(w,1.,at)))
+	var post:=BoxMesh.new()
+	post.size=Vector3(.10,2.02,.10)
+	kit.many(view,post,m,posts)
+
+## Behind the houses: two lanes, sheds, washing, bins, a van. The street is not the only way.
+func _lanes():
+	var road:Material=kit.mat("asphalt","565452")
+	var gravel:Material=kit.mat("chips","9a9184","6f675c")
+	for s in [-1,1]:
+		kit.box(view,Vector3(s*LANE_,-.02,-23.),Vector3(3.6,.06,84),road)
+		kit.box(view,Vector3(s*LANE_,-.03,-23.),Vector3(4.6,.06,85),gravel)
+		kit.box(view,Vector3(s*LANE_,-.02,-73.),Vector3(1.6,.06,16),gravel)
+		kit.box(view,Vector3(s*(LANE_+25.)*.5,-.02,-62.6),Vector3(LANE_-22.,.06,1.5),gravel)
+	for q in [[-20.5,-5.4,1],[21.4,1.2,0],[-32.9,-21.2,2],[32.6,-22.6,3],[-33.0,-41.6,0],[32.4,-43.6,1],[-22.6,-60.5,2],[22.4,-58.4,3],[-40.,-.1,1],[44.3,-22.,2]]:_tree(q[0],q[1],q[2],1.2)
+	var n0:=0
+	n0=kit.solids.size()
+	for q in [[Vector3(-23.3,0,-19.4),0.,"9a8f7c"],[Vector3(23.4,0,-3.4),PI,"7f8f86"],[Vector3(23.5,0,-41.8),PI,"8a7a66"],[Vector3(-23.4,0,-45.6),0.,"6f7f8a"],[Vector3(-33.6,0,-61.4),0.,"8f8a78"],[Vector3(33.4,0,-22.0),PI,"94775f"],[Vector3(19.8,0,-71.8),PI*.5,"7a6a58"]]:_shed(q[0],q[1],q[2])
+	tall.append_array(kit.solids.slice(n0).filter(func(r):return maxf(r.size.x,r.size.y)>1.4))
+	kit.car(Vector3(-31.3,.012,-19.5),PI,"d8d4c8")
+	kit.car(Vector3(31.3,.012,-46.),0.,"2f4a3a")
+	kit.car(Vector3(-32.3,.04,13.45),PI*.5,"8a3a2c")
+	for q in [[-26.2,-9.,0],[-26.2,-9.8,1],[26.3,-26.8,2],[26.3,-27.6,0],[-26.2,-49.6,2],[32.6,-1.9,1],[32.6,-2.7,0],[-32.8,-38.6,1]]:_bin(Vector3(q[0],0,q[1]),-1. if q[0]>0. else 1.,["2f4a3c","3a3f46","5a4632"][q[2]])
+	for q in [[Vector3(-23.2,0,-28.2),Vector3(-23.2,0,-24.4)],[Vector3(23.4,0,-24.4),Vector3(23.4,0,-29.6)],[Vector3(33.6,0,-37.),Vector3(33.6,0,-41.4)]]:_washing(q[0],q[1])
+
+## A garden shed one can get into. The door is on its +x side and stands open.
+func _shed(at:Vector3,turn:float,tone:String):
+	var n:Node3D=kit.node(view,at,turn)
+	var m:Material=kit.mat("siding",tone,"6a4a3a")
+	var dark:Material=kit.mat("boards","5f4c3a","3c2e22",{"rough":.9})
+	const W:=1.25                              # half
+	const D:=1.05
+	for q in [[Vector3(-D,1.05,0),Vector3(.06,2.1,W*2.)],[Vector3(0,1.05,-W),Vector3(D*2.,2.1,.06)],[Vector3(0,1.05,W),Vector3(D*2.,2.1,.06)],[Vector3(D,1.05,-.88),Vector3(.06,2.1,.80)],[Vector3(D,1.05,.88),Vector3(.06,2.1,.80)],[Vector3(D,2.0,0),Vector3(.06,.2,1.0)]]:
+		var c:Vector3=q[0]
+		var out_:=Vector3(signf(c.x) if absf(c.x)>.9 and absf(c.z)<W-.01 else 0.,0,signf(c.z) if absf(c.z)>=W-.01 else 0.)
+		kit.box(n,c+out_*.015,q[1],m)
+		kit.box(n,c-out_*.02,q[1]*Vector3(.98,1.,.98),dark)
+		if c.y<1.5:kit.solid(n,Vector3(c.x,0,c.z),Vector3(q[1].x+.04,1,q[1].z))
+	kit.box(n,Vector3(0,.02,0),Vector3(D*2.,.06,W*2.),dark)
+	for s in [-1,1]:kit.box(n,Vector3(s*.62,2.33,0),Vector3(1.42,.05,W*2.+.36),kit.mat("shingles","4a4644"),0.,Vector3(0,0,-s*.40))
+	for s in [-1,1]:                           # the gables
+		for k in 5:kit.box(n,Vector3(0,2.12+k*.09,s*W),Vector3((D*2.)*(1.-k*.19),.092,.05),m)
+		var st:=SurfaceTool.new()                # and what is behind their steps: no sky comes in there
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for v in [Vector3(-1.08,2.06,0),Vector3(0,2.575,0),Vector3(1.08,2.06,0),Vector3(-1.08,2.06,0),Vector3(1.08,2.06,0),Vector3(0,2.575,0)]:st.add_vertex(v)
+		st.generate_normals()
+		kit.Forms.put(n,st.commit(),dark,Vector3(0,0,s*(W-.03)))
+	# what people keep in there
+	kit.box(n,Vector3(-.80,.90,-.75),Vector3(.40,.04,.92),dark,.004)
+	for z in [-1.16,-.34]:kit.box(n,Vector3(-.80,.45,z),Vector3(.38,.9,.04),dark)
+	for k in 3:kit.turned(n,[Vector2(0,0),Vector2(.07,0),Vector2(.10,.17),Vector2(.105,.17),Vector2(.09,.16),Vector2(0,.02)],kit.plain("a5583c",.9),Vector3(-.80,.92,-1.02+k*.27))
+	kit.solid(n,Vector3(-.82,0,-.76),Vector3(.44,1,.94))
+	kit.solid(n,Vector3(-.76,0,1.14),Vector3(.44,1,.20))
+	for k in 3:kit.rod(n,[Vector3(-.90+k*.16,.05,1.12),Vector3(-.93+k*.16,1.5,1.19)],.014,kit.mat("boards","8a6a48"))
+	var leaf:Node3D=kit.node(n,Vector3(D+.01,0,-.48),0.)
+	leaf.set_meta("moves",true)
+	_slats(leaf,.96,1.88,m,dark)
+	leaf.rotation.y=1.9
+	kit.bake(n)
+	hides.append({"kind":"shed","at":n.to_global(Vector3(.10,0,.0)),"door":n.to_global(Vector3(D+.75,0,.10)),"eye":n.to_global(Vector3(-.10,1.46,.16)),"yaw":turn-PI*.5,"leaves":[[leaf,1.9,0.]],"rect":Rect2()})
+
+## A door of boards that have shrunk. One can look out between them. It hangs at z 0 and goes to +z.
+func _slats(leaf:Node3D,wide:float,high:float,out_:Material,in_:Material):
+	var n:=6
+	var each:=wide/n
+	for k in n:
+		var w:=each-(.022 if k in [1,2,4] else .008)
+		# One of them has split at the height of his eyes, and a piece is gone: there he sees who it is.
+		for q in ([[0.,1.30,w],[1.30,1.60,w-.058],[1.60,high,w]] if k==3 else [[0.,high,w]]):
+			var y:float=.06+(q[0]+q[1])*.5
+			var z:float=each*(k+.5)+(w-q[2])*.5
+			kit.box(leaf,Vector3(.012,y,z),Vector3(.018,q[1]-q[0],q[2]),out_,.003)
+			kit.box(leaf,Vector3(-.006,y,z),Vector3(.014,q[1]-q[0],q[2]),in_,.002)
+	for y in [.30,1.72]:kit.box(leaf,Vector3(-.026,y,wide*.5),Vector3(.022,.10,wide*.96),in_,.004)
+	kit.box(leaf,Vector3(.034,1.02,wide-.09),Vector3(.02,.16,.03),kit.plain("2a2a2c",.5,.6),.004)
+
+## The wardrobe in the bedroom of each open house: two louvred doors, and room for one between the coats.
+func _robe(q:Array):
+	var n:Node3D=kit.node(view,Vector3.ZERO)
+	n.position=(q[1] as Vector3)+(Vector3(-4.66,.03,-4.2)).rotated(Vector3.UP,q[2])
+	n.rotation.y=q[2]
+	var oak:Material=kit.mat("boards","7a5638","4e3422",{"rough":.38,"still":true,"scale":.9})
+	var leaves:=[]
+	for s in [-1,1]:
+		var leaf:Node3D=kit.node(n,Vector3(-.322,0,s*.665))
+		leaf.set_meta("moves",true)
+		var w:=.655
+		for z in [.03,w-.03]:kit.box(leaf,Vector3(0,1.02,-s*z),Vector3(.026,1.90,.06),oak,.004)
+		for y in [.10,1.02,1.94]:kit.box(leaf,Vector3(0,y,-s*w*.5),Vector3(.024,.07,w-.08),oak,.004)
+		for k in 34:
+			var y:=.165+k*.0245*2.
+			if absf(y-1.02)<.05 or y>1.90:continue
+			kit.box(leaf,Vector3(0,y,-s*w*.5),Vector3(.034,.007,w-.11),oak,0.,Vector3(0,0,.55))
+		kit.rod(leaf,[Vector3(-.026,.95,-s*(w-.035)),Vector3(-.026,1.10,-s*(w-.035))],.007,kit.plain("a9a9a4",.3,.8))
+		leaves.append([leaf,s*1.75,0.])
+	# coats on a rail
+	kit.rod(n,[Vector3(.02,1.86,-.64),Vector3(.02,1.86,.64)],.012,kit.plain("a9a9a4",.3,.8))
+	for k in 7:
+		if k in [2,3]:continue
+		var z:=-.54+k*.18
+		kit.box(n,Vector3(.08,1.28,z),Vector3(.40,1.02,.07),kit.mat("cloth",["4a4a58","6a4a3a","3a4a42","7a6a58","2f3440","5a3f4a","8a8478"][k],"808080",{"still":true}),.03,Vector3(.03*(k%3-1),.05*(k%2),0))
+		kit.rod(n,[Vector3(.05,1.79,z),Vector3(.02,1.84,z),Vector3(.02,1.875,z)],.004,kit.plain("a9a9a4",.3,.8))
+	kit.bake(n)
+	hides.append({"kind":"robe","home":q[0],"at":n.to_global(Vector3(-.86,0,0)),"door":n.to_global(Vector3(-.95,0,.02)),"eye":n.to_global(Vector3(-.10,1.50,-.09)),"yaw":float(q[2])+PI*.5,"leaves":leaves,"rect":Rect2()})
+
+func _bin(at:Vector3,way:float,tone:String):
+	var n:Node3D=kit.node(view,at,0. if way>0. else PI)
+	var m:Material=kit.plain(tone,.55)
+	kit.box(n,Vector3(0,.52,0),Vector3(.54,.92,.50),m,.03)
+	kit.box(n,Vector3(.01,1.01,0),Vector3(.62,.06,.56),m,.02,Vector3(0,0,.05))
+	kit.rod(n,[Vector3(-.31,.98,-.22),Vector3(-.36,.98,-.22),Vector3(-.36,.98,.22),Vector3(-.31,.98,.22)],.014,m)
+	for s in [-1,1]:kit.turned(n,[Vector2(0,-.03),Vector2(.09,-.03),Vector2(.10,0),Vector2(.09,.03),Vector2(0,.03)],kit.plain("17181a",.9),Vector3(-.24,.10,s*.26),Vector3(PI*.5,0,0))
+	kit.solid(n,Vector3.ZERO,Vector3(.60,1,.56))
+
+func _washing(a:Vector3,b:Vector3):
+	var iron:Material=kit.plain("8a8d8e",.5,.5)
+	for p in [a,b]:
+		kit.rod(view,[p,p+Vector3(0,2.0,0)],.026,iron)
+		kit.solids.append(Rect2(p.x-.05,p.z-.05,.10,.10))
+	var long_:=a.distance_to(b)
+	var way:=(b-a).normalized()
+	kit.rod(view,[a+Vector3(0,1.94,0),(a+b)*.5+Vector3(0,1.86,0),b+Vector3(0,1.94,0)],.006,kit.plain("d8d4c8",.9))
+	var x:=.45
+	var k:=0
+	while x<long_-.7:
+		var w:float=[.86,.52,.58,1.05][k%4]
+		var h:float=[1.15,.62,.80,1.25][k%4]
+		var c:=a+way*(x+w*.5)
+		kit.box(view,Vector3(c.x,1.87-h*.5,c.z),Vector3(.018,h,w),kit.mat("cloth",["e6e2d8","7f94a8","b86a5a","d8cdb0","5f7a68"][(k*3+int(absf(a.z)))%5],"808080",{"still":true}),.006,Vector3(.0,0,.04*(k%2)))
+		kit.solids.append(Rect2(minf(a.x,b.x)-.12,c.z-w*.5,.24,w))          # all three lines run along z
+		x+=w+.14
+		k+=1
 
 # ---------------------------------------------------------------- the people
 
