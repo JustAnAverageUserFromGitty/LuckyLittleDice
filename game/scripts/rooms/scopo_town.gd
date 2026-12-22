@@ -251,12 +251,12 @@ func _slats(leaf:Node3D,wide:float,high:float,out_:Material,in_:Material):
 	for k in n:
 		var w:=each-(.022 if k in [1,2,4] else .008)
 		# One of them has split at the height of his eyes, and a piece is gone: there he sees who it is.
-		for q in ([[0.,1.30,w],[1.30,1.60,w-.058],[1.60,high,w]] if k==3 else [[0.,high,w]]):
+		for q in ([[0.,1.28,w],[1.28,1.68,w-.100],[1.68,high,w]] if k==3 else [[0.,high,w]]):
 			var y:float=.06+(q[0]+q[1])*.5
-			var z:float=each*(k+.5)+(w-q[2])*.5
+			var z:float=each*(k+.5)-(w-q[2])*.5
 			kit.box(leaf,Vector3(.012,y,z),Vector3(.018,q[1]-q[0],q[2]),out_,.003)
 			kit.box(leaf,Vector3(-.006,y,z),Vector3(.014,q[1]-q[0],q[2]),in_,.002)
-	for y in [.30,1.72]:kit.box(leaf,Vector3(-.026,y,wide*.5),Vector3(.022,.10,wide*.96),in_,.004)
+	for y in [.30,1.80]:kit.box(leaf,Vector3(-.026,y,wide*.5),Vector3(.022,.10,wide*.96),in_,.004)
 	kit.box(leaf,Vector3(.034,1.02,wide-.09),Vector3(.02,.16,.03),kit.plain("2a2a2c",.5,.6),.004)
 
 ## The wardrobe in the bedroom of each open house: two louvred doors, and room for one between the coats.

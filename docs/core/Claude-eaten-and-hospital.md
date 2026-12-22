@@ -20,8 +20,14 @@ The jaw turns about a hinge in front of the ears, and the skin of the cheeks is 
 ## The street
 
 - More houses, two of them open, lanes behind both rows, seven sheds. Neighbours stand across the road, so running straight ahead no longer works.
-- **Hiding:** seven sheds and the wardrobes in five homes. E to hide, Shift to hold his breath for up to nine seconds. The man looks into the places nearby and listens. Seen going in, or breathing while he stands there: found.
-- He stands still while the mouth opens, then runs, and slows down when he loses sight of the player.
+- **Hiding, changed after the user's test ("I would have never figured that out"):**
+  1. As soon as the man runs, one hiding place is marked: "Hide  17 m", corner by corner, and its door bangs in the wind. It is the nearest one whose way does not lead past him. The line at the top says what to do.
+  2. E shuts the door. Only then he comes, always to this one, seen or not. He tries the door once, it holds, and he listens for five seconds.
+  3. "Hold your breath", the Shift key and the air left are shown while he is near. Breathing for 1.9 seconds beside him is the only way to be found.
+  4. "He's leaving. Wait." Coming out is refused until it is safe. Then the door comes ajar, light falls in, and "He's gone. Come out."
+  5. The way home is marked the same way. For six seconds his back is turned.
+  New words, **Proposed**: the lines above, "He's coming. When he's at the door, don't breathe.", "Not now. He'd see me.", "Not yet."
+- He stands still while the mouth opens (now four seconds), then runs, before the first hiding no faster than the player, and slows down when he loses sight of the player.
 - His own front door is locked. The key takes time.
 
 ## The hospital (`rooms/trypano_things.gd`)
@@ -36,7 +42,15 @@ The point comes to his eye, the rest of it runs off at an angle. On one line wit
 
 ## The camera (`rooms/chest.gd`, every room that uses `room.gd` walking)
 
-Measured from the user's body camera footage: it rolls more than it nods, is knocked by each step, leans into turns, and never stands still. A rounder lens with dark corners, more blur in a turn, upright things lean in a fast turn, exposure and white drift a little. All of it follows the camera movement setting and is off with reduced motion.
+Measured from the user's body camera footage: it rolls more than it nods, is knocked by each step, leans into turns, and never stands still. Exposure and white drift a little. The leaning edge and the black corners are gone, and a turn blurs about an eighth as much (both asked for by the user). [Detailed notes](Claude-camera-notes.md). All of it follows the camera movement setting and is off with reduced motion.
+
+## The way in (`ui_in._eyes`, `real_eye.gdshader`)
+
+Every pip opens as a human eye: lids, lashes, veins, an iris of fibres, a window reflected in it. They look about, find the player, and the nearest comes closer until he goes in through the pupil. Somebody stands in the reflection. With reduced motion it only comes a little nearer and fades.
+
+## Hands (`cinema/arm_motion.gd`, all rooms on `worker.gd` and the boat)
+
+Measured, all fingers used to close within a twentieth of a second. Now the little finger goes first and the thumb last, knuckle before fingertip, over a quarter of a second. The wrist swings a little past and settles, fingers lag behind a moving hand, a holding hand shifts its grip every few seconds, and the elbow never stands still. Running in the street, his own arms swing into view.
 
 ## Tests
 
@@ -58,6 +72,24 @@ All run on 22 December, after the last change to what they check, unless it says
 | `room_speed`, 1920x1080, RX 9060 XT | Street 90 to 154 fps, hospital 106 to 269 fps |
 
 Bugs the tests found and that are fixed: all sound in the street stayed off after he was eaten, the man's and the nurse's arms crossed, the nurse's body wound up during the last needle, he could walk through the washing.
+
+### Second pass, same day
+
+Real eyes, readable hiding, looser hands, less blur.
+
+| Test | Result |
+|---|---|
+| `scopo_play` chase odd / robe / caught breathes / gentle. The player follows the mark and is not told anything else | Passed, after the last edit |
+| `hand_life_test` (new): order of the fingers, wrist, grip | Passed |
+| `way_in_look` SCOPO normal and gentle | Passed, pictures looked at |
+| `shaft_play` grips, `house_play`, `hall_fears_play` F002 and F065, `hall_safe_play` F071 and F094, `trypano_play` from=deep | Passed. They share the camera and the hands |
+| `parse_all`, `escape_test` SCOPO, `doors_test` SCOPO | Passed. `escape_test` and `doors_test` ran before small edits to the marker, the top line and the E key at a door |
+| `layers_test` SCOPO | The same one overlap on a far roof, left |
+| `mirror_play` F095 | Fails at once: it asks for a value (`DARK`) that room no longer has. The test is older than the room, `house_play` replaced it. Left alone |
+| `room_speed` SCOPO, 1920x1080 | 99 to 161 fps in the middle, on an RX 9060 XT |
+| `m032_checks`, `m032_clip` (the boat uses the same arms) | Passed, nothing clips. `m032_clip` and `m032_sheet` could not start since rooms are prepared out of sight, now they wait for it |
+
+Found on the way: at the edge of facing a door the prompt could show while E did nothing. Fixed in the street. The rooms other than the street ran before the blur was lowered a last time (two numbers in `seen.gd`).
 
 ## Not done
 

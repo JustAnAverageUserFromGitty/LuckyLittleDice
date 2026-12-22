@@ -7,9 +7,9 @@ extends Control
 ##   flights  the table is inside the table             shadows  five dice, six shadows
 ##   knocks   something knocks from behind the board    squeeze  the sides come in on the dice
 ##   flood    the table fills with water, and what is loose on it floats (the boat puts this one up itself)
-##   mirror   the other half is a reflection, and late  eyes     the pips look for you
+##   mirror   the other half is a reflection, and late  eyes     real eyes in the pips look for you
 ## Nothing flashes. With reduced motion the shaking is left out and the sounds are soft.
-const LONG:={"needles":4.0,"seats":4.7,"flights":4.6,"shadows":5.2,"knocks":4.8,"squeeze":4.4,"mirror":4.8,"eyes":4.6,"flood":60.}
+const LONG:={"needles":4.0,"seats":4.7,"flights":4.6,"shadows":5.2,"knocks":4.8,"squeeze":4.4,"mirror":4.8,"eyes":5.9,"flood":60.}
 const OUT:=.9
 var h
 var kind:=""
@@ -136,6 +136,9 @@ func _draw():
 	if over or h==null:return
 	gone=smoothstep(LONG[kind],LONG[kind]+OUT,s)
 	# By now it is black (or a bare wall, or open): only that is taken away, or one would see the table again through it.
+	if gone>0. and kind=="eyes":
+		for q in lids:q.node.hide()
+		night.hide()
 	if gone>0. and not kind in ["squeeze","shadows"]:draw_rect(FULL,Color(0,0,0,1.-gone))
 	else:call("_"+kind)
 
@@ -641,32 +644,96 @@ func _flood():
 	for i in 40:draw_colored_polygon(PackedVector2Array([skin[i],skin[i+1],skin[i+1]+Vector2(0,26),skin[i]+Vector2(0,26)]),Color(.12,.34,.44,.45))
 	draw_polyline(skin,Color(.86,.96,1.,.75),1.6,true)
 
+## Real eyes, one in every pip: they open one after another and look about, each for itself. Then all of them find him.
+## Then the nearest comes up to him, or he to it, until there is nothing but its pupil, and he goes in through that.
+const FOUND:=2.55
+var lids:=[]                                  # {node, mat, pip, wide, from, look, next, ...}
+var last_eye:Dictionary={}
 func _eyes():
+	if lids.is_empty():_open_eyes()
+	var seen_:=ramp(FOUND,FOUND+.10)
+	if once("turn",FOUND-.04):
+		snd("foley/cloth1",-10.)
+		snd("night/thud2",-16.,.6)
+	for i in 5:
+		if once("wet%d"%i,.72+i*.21):snd("foley/cloth%d"%(i%3),-25.,1.7)
+	# He is drawn to it: slowly, then all the way.
+	var near_:=clampf((s-2.95)/2.35,0.,1.)
+	var full:float=3.0 if h.mild else 78.
+	var zoom:=exp(log(full)*(near_*near_*(3.-2.*near_)))
+	var from_:Vector2=pips[last_eye.pip][0]
+	var at:=from_.lerp(Vector2(320,180),smoothstep(0.,.55,near_))
+	draw_set_transform(at-from_*zoom,0.,Vector2.ONE*zoom)
 	table()
-	dim(.80*ramp(2.4,3.6))
-	var open_:=ramp(.8,1.4)
-	if once("turn",2.3):snd("foley/cloth1",-10.)
-	# Everywhere else first. Then him, all at once.
-	var him:=ramp(2.3,2.5)
-	var blink:=1.-.96*(ramp(1.75,1.80)-ramp(1.86,1.95))
-	var shut:=1.-ramp(3.7,4.1)
-	for i in dice.size():
-		var r:Rect2=dice[i]
-		piece(r,r)
+	dim(.55*ramp(2.7,3.7))
+	draw_set_transform(Vector2.ZERO)
+	for q in lids:
+		var p:Vector2=pips[q.pip][0]
+		var mine:=is_same(q,last_eye)
+		var on:Vector2=at+(p-from_)*zoom
+		var big:float=q.wide*2.*1.7*zoom
+		var n:ColorRect=q.node
+		n.visible=s>q.from and (mine or Rect2(-big,-big,640.+2.*big,360.+2.*big).has_point(on))
+		if not n.visible:continue
+		n.size=Vector2.ONE*big
+		n.position=on-n.size*.5
+		# Eyes jump and rest. They never slide.
+		if s>q.next and seen_<=0.:
+			q.next=s+rng.randf_range(.16,.55)
+			q.look=Vector2(rng.randf_range(-1.,1.),rng.randf_range(-.7,.7))
+		var want:Vector2=(q.look as Vector2).lerp(((Vector2(320,430)-p)/Vector2(900,900)).limit_length(.28)*(1.-near_),ramp(FOUND+q.late,FOUND+q.late+.05))
+		q.at=(q.at as Vector2).lerp(want,.55)
+		var open_:=smoothstep(q.from,q.from+.42,s)*(.80+.20*seen_)
+		var bt:float=s-q.blink
+		if bt>0. and bt<.24:open_*=1.-smoothstep(0.,.07,bt)*(1.-smoothstep(.10,.24,bt))
+		if mine:open_+=.10*smoothstep(.3,.8,near_)
+		q.mat.set_shader_parameter("gaze",(q.at as Vector2)+Vector2(sin(s*13.+q.late*90.),cos(s*11.))*.008)
+		q.mat.set_shader_parameter("lid",open_)
+		q.mat.set_shader_parameter("light",1.-.55*ramp(2.7,3.7)+(.30*smoothstep(.45,.85,near_) if mine else 0.))
+		q.mat.set_shader_parameter("whole",smoothstep(q.from,q.from+.14,s))
+		# It takes him in: small at first, then as wide as it goes.
+		q.mat.set_shader_parameter("pupil",lerpf(.42,.20,seen_)+(.95*smoothstep(4.0,5.3,s) if mine else 0.))
+		q.mat.set_shader_parameter("somebody",smoothstep(3.1,3.5,s))
+	night.color.a=smoothstep(5.15,LONG.eyes-.1,s) if not h.mild else smoothstep(4.6,LONG.eyes-.2,s)
+	if near_>.05 and once("in",3.1):snd("foley/cloth2",-14.,.7)
+
+var night:=ColorRect.new()
+func _open_eyes():
+	var paint:Shader=load("res://scripts/rooms/real_eye.gdshader")
+	var middle:=Vector2(320,180)
+	var tones:=[[Color("2f3f42"),Color("8b9a8c")],[Color("3a2416"),Color("8a5a30")],[Color("28384a"),Color("8fa6b8")],[Color("33391f"),Color("8d8a55")]]
+	var turns:=range(pips.size())
 	for k in pips.size():
-		var p:Vector2=pips[k][0]
-		var wide:=6.4*open_
-		var high:=4.6*open_*blink*shut
-		if wide<.3:continue
-		draw_rect(Rect2(p-Vector2(2.6,2.6),Vector2(5.2,5.2)),tint(dice[pips[k][1]].position+dice[pips[k][1]].size*Vector2(.5,.14)))
-		var oval:=PackedVector2Array()
-		for i in 18:oval.append(p+Vector2(cos(TAU*i/18.)*wide,sin(TAU*i/18.)*maxf(high,.35)))
-		draw_colored_polygon(oval,Color("f4efe4"))
-		var where:=Vector2.from_angle(k*2.4+floorf(s*1.6)*1.7)*Vector2(3.2,1.9)
-		where=where.lerp((Vector2(320,250)-p).limit_length(1.)*1.4,him)
-		if high>1.1:draw_circle(p+where,lerpf(2.0,2.7,him)*minf(1.,high/2.4),Color("140e12"))
-		draw_polyline(oval+PackedVector2Array([oval[0]]),Color("3a2a30"),.8)
-	# And then his own.
-	var lid:=smoothstep(3.75,4.35,s)*182.
-	draw_rect(Rect2(0,0,640,lid),Color.BLACK)
-	draw_rect(Rect2(0,360-lid,640,lid),Color.BLACK)
+		var j:=rng.randi_range(k,pips.size()-1)
+		var swap=turns[k]
+		turns[k]=turns[j]
+		turns[j]=swap
+	for k in pips.size():
+		var die:Rect2=dice[pips[k][1]]
+		var room_:=die.size.x*.5
+		for o in pips.size():
+			if o!=k and pips[o][1]==pips[k][1]:room_=minf(room_,(pips[o][0] as Vector2).distance_to(pips[k][0]))
+		var mat:=ShaderMaterial.new()
+		mat.shader=paint
+		var n:=ColorRect.new()
+		n.material=mat
+		n.mouse_filter=Control.MOUSE_FILTER_IGNORE
+		n.hide()
+		add_child(n)
+		var pair:Array=tones[(pips[k][1] as int)%tones.size()]
+		var bone:=tint(die.position+die.size*Vector2(.5,.14))
+		mat.set_shader_parameter("skin",Vector3(bone.r,bone.g,bone.b))
+		mat.set_shader_parameter("iris_a",Vector3(pair[0].r,pair[0].g,pair[0].b))
+		mat.set_shader_parameter("iris_b",Vector3(pair[1].r,pair[1].g,pair[1].b))
+		mat.set_shader_parameter("side",1. if k%2==0 else -1.)
+		mat.set_shader_parameter("seed",3.7*k+1.)
+		var q:={"node":n,"mat":mat,"pip":k,"wide":clampf(room_*.52,4.,9.),"from":.75+1.15*turns[k]/maxf(1.,pips.size()),"look":Vector2.ZERO,"at":Vector2.ZERO,"next":0.,
+			"late":rng.randf_range(0.,.09),"blink":rng.randf_range(1.7,2.4)}
+		lids.append(q)
+		if last_eye.is_empty() or (pips[k][0] as Vector2).distance_to(middle)<(pips[last_eye.pip][0] as Vector2).distance_to(middle):last_eye=q
+	last_eye.from=.75
+	move_child(last_eye.node,-1)
+	night.color=Color(0,0,0,0)
+	night.size=FULL.size
+	night.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	add_child(night)

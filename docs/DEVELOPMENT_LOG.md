@@ -2,6 +2,14 @@
 
 Newest first. Add an entry after every session.
 
+## 2026-12-22 · Claude · Real eyes, readable hiding, looser hands (branch feature/phobias-round-2)
+
+Changed: no leaning black edge and about an eighth of the blur in all 3D rooms. Realistic eyes on the way into Scopophobia. Hiding shows where, when to hold the breath and when to come out, and the man always comes once the door is shut. Fingers and wrists move one after another. Arms swing when he runs. Longer notes on how body cameras behave.
+Files: hall_camera.gdshader, rooms/{seen,chest,guide,room,scopo,scopo_town,ui_in,worker}.gd, rooms/real_eye.gdshader (new), cinema/arm_motion.gd, tests/{scopo_play,m032_clip,m032_sheet,hand_life_test (new)}.gd, docs/core/Claude-camera-notes.md (new)
+Tests: [list and results](core/Claude-eaten-and-hospital.md#second-pass-same-day)
+Failed or untested: no human playtest, no headphones, one graphics card.
+Needs a decision: whether the result is approved. The new words are Proposed.
+
 ## 2026-12-22 · Claude · Eaten, hidden, and a real hospital (branch feature/phobias-round-2)
 
 Changed: the man in the street has a mouth and eats him, hiding in sheds and wardrobes, a bigger map, a locked front door. A furnished hospital with 17 more people. The last needle comes straight at his eye, he grabs it and loses. Needles crack the dice. Archive shelves close over the table before F071. The 3D camera moves like a body camera. New content warning lines.

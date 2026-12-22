@@ -1,7 +1,9 @@
 extends RefCounted
 ## Moves one of the father's arms (rooms/hands.gd) like a limb rather than a prop. aim() gives a
 ## target; step() follows it with a damped spring, lets the wrist trail the arm, and closes the
-## fingers one after another, little finger last to let go.
+## fingers one after another, little finger last to let go. The wrist is on a spring too: it arrives late and settles.
+## Every joint of a finger follows by itself, knuckle first. Fingers lag when the hand moves, and a hand that holds
+## something shifts its grip now and then. shape() asks for exact curls instead (a rope, a pen, a needle).
 const REST := Vector3(.31, -.74, -.12)      # hanging at his side, out of view
 const FINGERS := ["index", "middle", "ring", "little"]
 var arm
@@ -24,6 +26,14 @@ var pole_want := 0.                          # how far the elbow swings to keep 
 var pole_turn := 0.
 var _grasp := 0.
 var _shut := [0., 0., 0., 0., 0.]
+var _spin := Vector3.ZERO                    # how fast the wrist is turning
+var _joint := []                             # every joint, where it really is
+var _shape := Vector4.ZERO
+var _shape_thumb := 0.
+var _shape_spread := 0.
+var _shape_w := 0.
+var _closing := -9.                          # when he began to close his hand
+var _regrip := 2.                            # when he next shifts his grip
 var _bend := [[0., 0., 0.], [0., 0., 0.], [0., 0., 0.], [0., 0., 0.], [0., 0., 0.]]
 
 func close_on(bends: Array, w: float):
@@ -43,6 +53,14 @@ func rest():
 	_spread = 0.
 	_firm = 0.
 	_grasp = 0.
+	_shape_w = 0.
+
+## Exactly these curls, index to little finger, by w. Ask before step().
+func shape(curls: Vector4, thumb: float, spread: float, w: float):
+	_shape = curls
+	_shape_thumb = thumb
+	_shape_spread = spread
+	_shape_w = w
 
 ## Blend a pose over whatever was asked for before, by weight w (0..1). Positions and rotations are
 ## in the camera's space. firm 1 holds the hand exactly there (planted on something solid).
@@ -67,17 +85,25 @@ func step(t: float, dt: float):
 		left -= h
 		speed += ((_want-at)*210.-speed*21.)*h
 		at += speed*h
+		var off := _turn*turn.inverse()
+		if off.w < 0.: off = -off
+		var sine := Vector3(off.x, off.y, off.z)
+		var err := sine.normalized()*2.*atan2(sine.length(), off.w) if sine.length() > .00001 else Vector3.ZERO
+		_spin += (err*225.-_spin*20.5)*h
+		if _spin.length() > .0001: turn = (Quaternion(_spin.normalized(), _spin.length()*h)*turn).normalized()
 	# The hand trails its own travel: it droops behind as the arm leads and catches up after.
 	var drag := speed.limit_length(1.4)*(1.-_firm)
-	var trail := Basis.from_euler(Vector3(-drag.y*.3+drag.z*.16, -drag.x*.22, -drag.x*.16))
-	turn = turn.slerp(_turn, 1.-exp(-dt*13.))
+	var trail := Basis.from_euler(Vector3(-drag.y*.40+drag.z*.20, -drag.x*.28, -drag.x*.22))
 	for i in 5:
 		var pace: float = [15., 12.5, 10.5, 8.5, 11.][i]
 		curl[i] = lerpf(curl[i], _curl[i], 1.-exp(-dt*pace))
 	_open = lerpf(_open, _spread, 1.-exp(-dt*9.))
 	pole_turn = lerpf(pole_turn, pole_want, 1.-exp(-dt*7.))
+	if _grasp < .04: _closing = t
 	for i in 5:
-		_shut[i] = lerpf(_shut[i], _grasp, 1.-exp(-dt*[13., 15.5, 18., 20.5, 12.][i]))
+		# The little finger first, the first finger last, and the thumb over it.
+		var due: bool = t-_closing > [.15, .10, .05, 0., .19][i]
+		_shut[i] = lerpf(_shut[i], _grasp if due else minf(_grasp, _shut[i]), 1.-exp(-dt*[13., 15.5, 18., 20.5, 12.][i]))
 		if grasp.is_empty(): continue
 		for k in 3: _bend[i][k] = grasp[i][k] if _shut[i] < .03 else lerpf(_bend[i][k], grasp[i][k], 1.-exp(-dt*16.))
 	arm.visible = _weight > .0005 or at.y > -.6
@@ -85,20 +111,42 @@ func step(t: float, dt: float):
 	var place := at.lerp(_want, _firm)
 	# Small living movement, gone when the hand bears on something.
 	place += Vector3(sin(t*1.13+side), sin(t*1.61+side*2.), sin(t*.87))*.0022*(1.-_firm)
+	var how := trail*Basis(turn.slerp(_turn, _firm))
+	# Moved up, the fingers hang back and fold a little; moved down, they are left behind and open.
+	var blown := clampf((how.inverse()*speed).y*.11, -.11, .15)*(1.-_firm)
+	if t > _regrip+.75 or t < _regrip-9.: _regrip = t+2.2+3.6*absf(sin(t*12.9+side*4.1))
+	var fresh := _joint.is_empty()
+	if fresh: _joint = [[0., 0., 0.], [0., 0., 0.], [0., 0., 0.], [0., 0., 0.], [0., 0., 0.]]
+	var loosened := []
+	for i in 5:
+		# One finger after the other, from the little one: a moment's slack, and back on.
+		var u := t-_regrip-(.10*(3-i) if i < 4 else .16)
+		loosened.append(sin(PI*clampf(u/.30, 0., 1.)))
 	for i in 4:
-		var c: float = curl[i]+.016*sin(t*(1.3+.27*i)+i*1.9+side)
+		var c: float = curl[i]+.020*sin(t*(1.07+.23*i)+i*1.9+side)+.013*sin(t*(2.31-.31*i)+i*4.3+side*2.)+[.02, -.015, .01, .03][i]*side
+		c = maxf(c+blown*(.75+.13*i), 0.)
 		for part in 3:
 			# Outer joints close a little after the knuckle, as tendons pull them.
 			var joint: float = [1.35, 1.6, 1.][part]*lerpf(c, c*c*1.25, .25*part)
-			joint = lerpf(joint, _bend[i][part], _shut[i])
-			arm._turn(FINGERS[i]+str(part), -joint, _open*(i-1.5)*.12 if part == 0 else 0.)
+			joint = lerpf(joint, _bend[i][part]*(1.-.085*loosened[i]), _shut[i])
+			joint = lerpf(joint, [1.35, 1.6, 1.][part]*_shape[i]*[.92, 1., 1.04, 1.06][i]*(1.-.025*loosened[i]), _shape_w)
+			_follow(i, part, joint, dt, fresh)
+			arm._turn(FINGERS[i]+str(part), -_joint[i][part], lerpf(_open, _shape_spread, _shape_w)*(i-1.5)*.12 if part == 0 else 0.)
 	for part in 3:
-		arm._turn("thumb"+str(part), -lerpf([.55, .75, .95][part]*(curl[4]+.012*sin(t*1.1+side)), _bend[4][part], _shut[4]), 0)
-	var how := trail*Basis(turn.slerp(_turn, _firm))
+		var joint := lerpf([.55, .75, .95][part]*(curl[4]+.018*sin(t*1.1+side)+.010*sin(t*2.6+side*3.)), _bend[4][part]*(1.-.05*loosened[4]), _shut[4])
+		joint = lerpf(joint, [.55, .75, .95][part]*_shape_thumb, _shape_w)
+		_follow(4, part, joint, dt, fresh)
+		arm._turn("thumb"+str(part), -_joint[4][part], 0)
 	var shoulder := Vector3(.18*side, -.17, .05)
 	# Further than his arm is long: the shoulder goes after it, as it does when a body leans.
 	var far := place+how.z*.059-shoulder
 	shoulder += far.normalized()*clampf(far.length()-(arm.fore+arm.upper-.02), 0., .34)
 	var pole := Vector3(side, -.6-.25*clampf(place.y+.3, -.3, .3), .05)
-	if absf(pole_turn) > .001: pole = pole.rotated((shoulder-place).normalized(), pole_turn)
+	# The elbow is never quite still, even when the hand is.
+	pole = pole.rotated((shoulder-place).normalized(), pole_turn+.030*sin(t*1.55+side)+.018*sin(t*.71+side*2.))
 	arm.reach(Transform3D(how, place), shoulder, pole)
+
+## Knuckle first, fingertip last, and the little finger behind the first one.
+func _follow(i: int, part: int, to: float, dt: float, at_once: bool):
+	var rate: float = [24., 15., 10.][part]*[1.1, 1., .92, .84, 1.][i]*(1.+1.4*_shape_w)
+	_joint[i][part] = to if at_once else lerpf(_joint[i][part], to, 1.-exp(-dt*rate))

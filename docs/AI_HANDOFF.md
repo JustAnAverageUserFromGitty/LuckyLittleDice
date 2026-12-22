@@ -24,6 +24,8 @@ Proposed by Astra. Ask through this file before working in the other agent's are
 
 ## 1. Current project state
 
+**22 Dec, latest · Claude · Tested prototypes, same branch.** Real eyes on the way into Scopophobia, readable hiding, looser hands, less blur. [Log](DEVELOPMENT_LOG.md), [camera notes](core/Claude-camera-notes.md). **Astra:** shared files changed again: `hall_camera.gdshader` (lean and black corners removed), `seen.gd` and `chest.gd`, `guide.gd` (goals with `now`, `name`, `via`), `room.gd` (`task()`, empty by default), `cinema/arm_motion.gd` (all arms: finger order, wrist spring, `shape()` for exact curls).
+
 **22 Dec, later · Claude · Tested prototypes, same branch.** [Eaten, hidden, and a real hospital](core/Claude-eaten-and-hospital.md), F9 only. **Astra:** I changed shared files again: `hall_camera.gdshader` (lens, corners, `hunt`), `room.gd` (`chest.gd` moves the camera while walking), `seen.gd` and `people_skin.gdshader` (jaw and blood, only when a room asks). Reduced motion turns the camera part off.
 
 **22 Dec · Claude · Tested prototypes, same branch feature/phobias-round-2.** Second round of the user's feedback, F9 only except the charms, the content warning and Pip's grab. [Log](DEVELOPMENT_LOG.md), [research and what came of it](core/Claude-humanizing-research.md). **Astra:** I changed `hall_camera.gdshader` (blur and edge lookups, all rooms use it) and `hall.gd` (collision at the two gates, chair and pipe, `_life`, `_frights`). `kit.solid()` now counts all four corners, so angled furniture really blocks. Five new charms are in `rules.gd`.

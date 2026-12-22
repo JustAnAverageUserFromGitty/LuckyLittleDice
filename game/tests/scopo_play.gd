@@ -10,6 +10,7 @@ var result:=""
 var n_shot:=0
 var slowest:=0.
 var stuck:=0
+var shown_:=0
 
 func _init():
 	preload("res://scripts/rooms/fright.gd").off=true          # here only what is in the script may happen
@@ -151,7 +152,7 @@ func run():
 	r.done.connect(func(v):result=str(v))
 	while not r.visible:await process_frame
 	if args.has("chase"):                        # only from the man who turns
-		await wait(1.)
+		await wait(7.2)
 		r.speed_spot({"stage":"alone","at":Vector3(1.4,0,-92.),"to":r.town.stranger.head()})
 		r.controls_at=0.
 	else:
@@ -230,23 +231,46 @@ func run():
 		check(r.hits==1 and r.cam.position.distance_to(r.save_at)<.9,"back to the last quiet place")
 	else:
 		await wait(1.)
-		await go(Vector3(0,0,-86.),.7)
+		if args.has("robe") or gentle:await go(Vector3(0,0,-86.),.7)
 		await pause_here()
 	await shot("run")
 	# Out of the park and off the street, which is shut further up: behind the houses, and into something.
-	await go(Vector3(0,0,-66.5),.7)
-	await look(Vector3(0,1.4,-24),.35)
-	await shot("line")
+	if args.has("robe") or gentle:
+		await go(Vector3(0,0,-66.5),.7)
+		await look(Vector3(0,1.4,-24),.35)
+		await shot("line")
+	else:                                       # straight to where the mark points, as somebody would who has never been here
+		while alive() and r.refuge.is_empty() or r.finder.mark<.6:await process_frame
 	check(r.town.line.size()>=15,"they stand across the street, %d"%r.town.line.size())
 	check(not r._free(Vector2(0.,-23.9),.2),"and nobody gets through")
 	var robe:=args.has("robe")
-	var h:Dictionary=r.town.hides.filter(func(q):return q.kind=="robe" and q.home=="left" if robe else q.kind=="shed" and absf(q.at.x+23.4)<.6 and absf(q.at.z+45.6)<1.)[0]
+	# The one he is shown, by the mark. (robe: the wardrobe, which nobody has to find.)
+	if not gentle:
+		check(not r.refuge.is_empty() and r.finder.urgent and r.finder.mark>.5 and r.task().words.begins_with("Hide"),"he is shown where, mark %s"%r.finder.mark)
+	var h:Dictionary=r.town.hides.filter(func(q):return q.kind=="robe" and q.home=="left")[0] if robe else r.refuge if not gentle else r.town.hides[3]
+	print("REFUGE ",h.kind," ",h.at.snappedf(.1)," from ",r.cam.position.snappedf(.1))
+	var set_off:float=r.t
+	await go(h.at,1.6 if h.kind=="shed" else .3,null,func():
+		if r.t>set_off+1.6 and shown_<1:
+			shown_=1
+			shot("way1")
+		if r.t>set_off+4. and shown_<2:
+			shown_=2
+			shot("way2")
+		return false)
+	if not gentle and not robe:check(r.refuge==h,"and it stays the same one")
+	await shot("there")
 	await go(h.at,.3)
 	await offered("Hide",h.eye,6.)
 	check(not args.has("caught") or r.hits==1,"one so far")
 	key(KEY_E)
 	await wait(2.2)
 	check(not r.hid.is_empty(),"in there")
+	check(r.hunt.mode=="sweep" and r.hunt.stops==[h],"he comes, and to this one, seen or not: "+r.hunt.mode)
+	if args.has("odd"):                         # too early: he stays in there
+		key(KEY_E)
+		await wait(.4)
+		check(not r.hid.has("out") and r.offered!="Come out","not yet")
 	print("HIDES ",r.hunt.mode," far ",snappedf(r.town.stranger.global_position.distance_to(r.cam.position),.1)," hits ",r.hits)
 	await shot("hidden")
 	if args.has("breathes"):                    # he does not hold his breath
@@ -276,15 +300,25 @@ func run():
 			print("LISTENS at ",s.global_position.snappedf(.01)," door ",h.door.snappedf(.01)," eye ",h.eye.snappedf(.01)," yaw ",snappedf(r.yaw,.01)," of ",snappedf(h.yaw,.01))
 			await shot("listens%d"%pics)
 		await process_frame
+		if r.hunt.has("at_stop") and r.hunt.mode=="sweep" and r.t-r.hunt.at_stop<.03:print("AT THE DOOR after ",snappedf(r.t-r.hid.at,.1))
+		if not r.hid.is_empty() and r.hunt.mode=="sweep":check(r.offered!="Come out","not while he is there")
 		check(not r.hid.is_empty(),"he stays in there, stage %s mode %s"%[r.stage,r.hunt.mode])
 	hold(KEY_SHIFT,false)
 	print("SWEPT after ",snappedf(r.t-from,.1)," risk ",snappedf(r.hid.risk,.01)," air ",snappedf(r.hid.air,.01)," mode ",r.hunt.mode)
 	check(r.hunt.mode in ["away","rest"] and pics>0,"he came, listened, and went")
-	while alive() and r.town.stranger.global_position.distance_to(r.cam.position)<14.:await process_frame
-	check(r.offered=="Come out","may come out")
+	await shot("leaving")
+	var left_:float=r.t
+	while alive() and r.offered!="Come out" and r.t<left_+12.:await process_frame
+	check(r.offered=="Come out" and r.task().words.contains("Come out"),"may come out")
+	print("CLEAR after ",snappedf(r.t-left_,.1)," he is ",snappedf(r.town.stranger.global_position.distance_to(r.cam.position),.1))
+	await wait(1.2)
 	await shot("goes")
 	key(KEY_E)
 	while not r.hid.is_empty():await process_frame
+	await wait(.5)
+	check(r.finder.urgent and r.finder.named=="Home","and he is shown the way home")
+	check(r.offered!="Hide","not back in again")
+	await shot("home_way")
 	if robe:
 		await go(Vector3(-19.5,0,-29.),.45)
 	await go(Vector3(-23.3,0,-3.),.6)

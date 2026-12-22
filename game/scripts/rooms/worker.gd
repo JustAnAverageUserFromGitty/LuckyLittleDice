@@ -216,6 +216,7 @@ func hand(dt:float):
 		var arm=arms[side]
 		arm.rest()
 		if not plan.has(side) or plan[side].has("cam") or plan[side].has("pinch"):felt.erase(side)
+		if not plan.has(side):_pump(arm,side)
 		if plan.has(side):
 			var p:Dictionary=plan[side]
 			var palm:Basis
@@ -226,8 +227,8 @@ func hand(dt:float):
 				continue
 			if p.has("pinch"):
 				_pinched(arm,side,p,into)
-				arm.step(t,dt)
 				_fingers(arm,p)
+				arm.step(t,dt)
 				continue
 			if p.has("tips"):
 				var tips:Vector3=p.tips.normalized()
@@ -242,6 +243,7 @@ func hand(dt:float):
 			if p.has("curls"):
 				felt.erase(side)
 				arm.aim(p.raise,into*(place+Vector3(0,.06*sin(PI*p.raise),0)),into.basis*palm,p.get("fingers",.4),p.get("thumb",.4),.25*(1.-grip),grip)
+				arm.shape(p.curls,p.thumb,0.,p.raise)
 			else:
 				var f:=_settle_hand(side,p,Transform3D(palm,place))
 				# He brings it up in front of him first, comes at the thing from the open side of the hand, and opens it as he comes.
@@ -274,8 +276,19 @@ func hand(dt:float):
 				if f.has("bends"):arm.close_on(f.bends,smoothstep(.80,1.,p.raise)*(1.-.5*smoothstep(0.,.03,p.get("clear",0.))) if flat_ else grip)
 		arm.step(t,dt)
 		_elbow(side,arm)
-		if plan.has(side) and plan[side].has("curls"):
-			arm.arm.articulate(Vector4(arm.curl[0],arm.curl[1],arm.curl[2],arm.curl[3]).lerp(plan[side].curls,plan[side].raise),lerpf(arm.curl[4],plan[side].thumb,plan[side].raise),0.)
+
+## 0..1: he runs with his arms, and one sees them. A room that lets him run says so.
+func pumping()->float:return 0.
+
+## Each arm goes with the other foot: up in front of him with the elbow bent, back past his ribs.
+func _pump(arm,side:int):
+	var k:=pumping()
+	if k<=.01:return
+	var w:=sin(tread+(.35 if side>0 else .35+PI))
+	var fwd:=.5+.5*w
+	var place:=Vector3(side*lerpf(.31,.175,fwd),lerpf(-.47,-.205,fwd),lerpf(-.13,-.40,fwd))
+	var how:=Basis(Vector3.RIGHT,lerpf(-.15,.72,fwd))*Basis(Vector3.UP,side*.22*fwd)*Basis(Vector3.BACK,-side*(1.22+.16*w))
+	arm.aim(k,place,how,.60+.10*cos(tread*2.+side),.52,.10,0.)
 
 # Something thin, between the thumb and the first finger. Measured on the model (right hand, in the palm's space):
 # with these curls the two fingertips meet at MEET, and what they hold lies back over the first knuckle, at WEB.
@@ -298,5 +311,4 @@ func _pinched(arm,side:int,p:Dictionary,into:Transform3D):
 func _fingers(arm,p:Dictionary):
 	var open:=1.-smoothstep(0.,1.,p.grip)
 	var curls:=PINCH-Vector4(.20,.18,.12,.08)*open
-	var now:=Vector4(arm.curl[0],arm.curl[1],arm.curl[2],arm.curl[3]).lerp(curls,p.raise)
-	arm.arm.articulate(now,lerpf(arm.curl[4],lerpf(.42,.14,open),p.raise),.25*open*p.raise)
+	arm.shape(curls,lerpf(.42,.14,open),.25*open,p.raise)

@@ -1,5 +1,14 @@
 # Approved features and creative decisions
 
+## Camera, eyes and hiding · Asked for 2026-12-22
+
+- No black at the edge of the picture in the 3D rooms, nothing that leans when he turns, and little motion blur.
+- The eyes on the way into Scopophobia look real.
+- Hiding: clear where to go, the man comes once the door is shut, clear when to come out.
+- Hands in the 3D rooms must not move stiffly.
+
+The result still needs the user's approval.
+
 ## Eaten in the street, and the needle in his eye · Asked for 2026-12-22
 
 The user asked for both in chat. How they are built is a tested prototype, F9 only, and not approved yet.

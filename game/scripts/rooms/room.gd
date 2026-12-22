@@ -251,6 +251,9 @@ func say(words: String, seconds := 0.0) -> void:
 	line = words
 	line_until = t+(seconds if seconds>0 else 2.2+words.length()*.05)
 
+## What to do this very moment, for guide.gd: {"words": "Hold your breath", "key": "SHIFT", "bar": 0..1, "hot": 0..1} or {}.
+func task() -> Dictionary: return {}
+
 func said() -> String:
 	return line if t<line_until and not hushed() else ""
 

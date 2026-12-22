@@ -61,10 +61,8 @@ void fragment(){
 		float line=noise_at(vec2(cell.y,tick));
 		vec2 lens=(cell+.5)*px-.5;
 		vec2 jitter=(vec2(noise_at(vec2(tick,17.)),noise_at(vec2(6.,tick)))-.5)*px*.37;
-		vec2 at=.5+lens*mix(1.,.900+.268*r,amount)+jitter+vec2(tear+px.x*(line-.5)*.5,0.);
-		// A cheap sensor is read from the top down: turn quickly, and what stands upright leans.
-		at.x+=swing.x*(UV.y-.5)*1.1;
-		vec2 out_of=max(abs(at-.5)-.5,vec2(0.));
+		// The lens never reaches past the picture, not even in the corners: no black edge, and nothing leans (the user, 2026-12-22).
+		vec2 at=.5+lens*mix(1.,.868+.256*r,amount)+jitter+vec2(tear+px.x*(line-.5)*.5,0.);
 		float tracking=max(smoothstep(.965,.993,UV.y),vhs*smoothstep(.93,.985,UV.y));
 		at.x+=wear*px.x*(.47*sin(UV.y*47.+tick*.24)+tracking*(line-.44)*7.);
 		// Time-base error: every line wanders a little, the picture never sits quite still.
@@ -104,8 +102,6 @@ void fragment(){
 		rgb=rgb*vec3(.94,1.035,1.015)+vec3(.011,.018,.019);
 		rgb*=(1.+hunt.x)*vec3(1.+hunt.y,1.,1.-hunt.y);
 		rgb*=1.-edge*smoothstep(.086,.41,r);
-		// the lens is rounder than the picture: nothing in the last of the corners
-		rgb*=1.-smoothstep(0.,.006,out_of.x+out_of.y);
 		float grit=noise_at(cell+vec2(tick,tick*37.))-.5;
 		float chroma=noise_at(floor(cell/vec2(4.,2.))+tick)-.5;
 		rgb+=((.085-.043*smoothstep(.09,.65,y))*grit+.017*(line-.5))*(1.-.62*clean);

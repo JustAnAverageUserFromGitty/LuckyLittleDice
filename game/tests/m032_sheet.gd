@@ -27,7 +27,9 @@ func begin():
 	await process_frame
 	table.dive_armed=true
 	table._dive_shop(2.6)
-	for i in 6:await process_frame
+	for i in 600:                              # the room is prepared out of sight first
+		if is_instance_valid(table.dive_room) and table.dive_room.sequence!=null:break
+		await process_frame
 	room=table.dive_room
 	if not is_instance_valid(room) or not "take" in room:
 		print("M032 launch failure")
