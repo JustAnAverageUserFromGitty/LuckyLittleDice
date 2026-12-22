@@ -85,6 +85,11 @@ func gone(i: int) -> bool:
 	return fade[i] >= 3
 
 
+## Pip did it, on screen. That is for good: no Return, no coin, nothing brings this one back.
+func killed(i: int) -> bool:
+	return gone(i) and meta.has("died_%d" % i)
+
+
 func nib_gone() -> bool:
 	return fade[NIB] >= 3
 
@@ -139,7 +144,7 @@ func _target() -> int:
 func return_one() -> String:
 	for k in range(ledger.size() - 1, -1, -1):
 		var e: Dictionary = ledger[k]
-		if not e.get("back", false) and e.has("f"):
+		if not e.get("back", false) and e.has("f") and not killed(int(e["f"])):
 			e["back"] = true
 			last_back_f = int(e["f"])
 			replaced[last_back_f] = true  # it comes back. It isn't the same one.
@@ -154,7 +159,7 @@ func return_one() -> String:
 
 func latest_lost() -> String:
 	for k in range(ledger.size() - 1, -1, -1):
-		if not ledger[k].get("back", false) and ledger[k].has("f"):
+		if not ledger[k].get("back", false) and ledger[k].has("f") and not killed(int(ledger[k]["f"])):
 			return ledger[k]["t"]
 	return ""
 

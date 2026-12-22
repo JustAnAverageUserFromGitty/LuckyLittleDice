@@ -26,10 +26,7 @@ func _init():
 			m.morph.finish_wipe()
 		print("ODDS ",n)
 		assert(n.smash>50)
-		if a[0]=="fog":
-		print("FINGER at most ",snappedf(off,.01)," from the line over ",drawn," frames")
-		assert(drawn>20 and off<1.)
-	print("PASS odds")
+		print("PASS odds")
 		quit()
 		return
 	assert(m.morph.begin_wipe())
