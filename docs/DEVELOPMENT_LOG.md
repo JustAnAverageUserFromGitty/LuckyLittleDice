@@ -2,6 +2,14 @@
 
 Newest first. Add an entry after every session.
 
+## 2026-12-22 · Claude · The man at the door goes quiet (branch feature/phobias-round-2)
+
+Changed: in the middle of his attack he stops and listens at the hole. After he has left, his face comes back round the edge once. New quiet sounds. Holding costs no strength while he is silent.
+Files: rooms/{siege,scopo,scopo_town}.gd, tools/ear_sound.py (new), audio/shock/ear_*.wav (new), tests/scopo_play.gd
+Tests: [list and results](core/Claude-eaten-and-hospital.md#fourth-pass-same-day-creepier)
+Failed or untested: no human playtest, no headphones, one graphics card. All sounds are synthesised.
+Needs a decision: whether the result is approved.
+
 ## 2026-12-22 · Claude · The hand in the archive, and the man at the door (branch feature/phobias-round-2)
 
 Changed: in F071 he looks back at what has his foot, a hand with very long thin fingers, and a second one that climbs his leg. In Scopophobia the man screams while he runs, hammers on the hiding place, tears boards out of the door, reaches in and tries to break it in half. SHIFT holds it shut. Lines that said the obvious are gone. Notes on how fingers move.

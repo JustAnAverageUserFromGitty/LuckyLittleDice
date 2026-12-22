@@ -316,6 +316,9 @@ func run():
 			pics+=1
 			print("LISTENS at ",s.global_position.snappedf(.01)," door ",h.door.snappedf(.01)," eye ",h.eye.snappedf(.01)," yaw ",snappedf(r.yaw,.01)," of ",snappedf(h.yaw,.01))
 			await shot("siege%.1f"%SIEGE[pics-1])
+		if near_ and r.hunt.has("at_stop") and shown_quiet<QUIET.size() and r.t-r.hunt.at_stop>QUIET[shown_quiet]:
+			shown_quiet+=1
+			await shot("quiet%05.2f"%QUIET[shown_quiet-1])
 		await process_frame
 		if r.hunt.has("at_stop") and r.hunt.mode=="sweep" and r.t-r.hunt.at_stop<.03:print("AT THE DOOR after ",snappedf(r.t-r.hid.at,.1))
 		if not r.hid.is_empty() and r.hunt.mode=="sweep":check(r.offered!="Come out","not while he is there")
@@ -323,6 +326,10 @@ func run():
 	hold(KEY_SHIFT,false)
 	print("SWEPT after ",snappedf(r.t-from,.1)," risk ",snappedf(r.hid.risk,.01)," air ",snappedf(r.hid.air,.01)," mode ",r.hunt.mode)
 	check(r.hunt.mode in ["away","rest"] and pics>0,"he came, tried everything, and went")
+	if args.has("short"):
+		print("PASS scopo short")
+		quit()
+		return
 	if not gentle:check(r.siege.quiet,"and stopped by himself")
 	await shot("leaving")
 	var left_:float=r.t
@@ -395,6 +402,8 @@ func run():
 	if film:await create_timer(3.).timeout
 	await preload("res://tests/finish_audio.gd").drain(m)
 	quit()
+const QUIET:=[5.7,6.2,6.6,7.1,7.8,8.2,8.62,19.5,20.5,21.6,22.9,23.1,23.2,23.3,23.4,23.5,23.8,24.6,25.3,25.55,25.65,25.75,25.82,25.9,26.0]
+var shown_quiet:=0
 const SIEGE:=[.12,1.0,1.6,3.6,4.5,4.8,5.9,6.25,6.7,7.7,8.2,8.8,9.8,10.4,11.0,12.2,12.9,13.25,13.9,14.8]
 const Doors:=preload("res://scripts/rooms/doors.gd")
 var nearest_door:=9.

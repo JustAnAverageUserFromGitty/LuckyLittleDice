@@ -24,7 +24,9 @@ The jaw turns about a hinge in front of the ears, and the skin of the cheeks is 
   1. As soon as the man runs, one hiding place is marked: "Hide  17 m", corner by corner, and its door bangs in the wind. It is the nearest one whose way does not lead past him. The line at the top says what to do.
   2. E shuts the door. Only then he comes, always to this one, running and screaming.
   3. **The door (`rooms/siege.gd`), about 15 seconds.** He throws himself at it, hammers, shakes it, tears out three boards, screams through the hole, reaches in to the shoulder, and bends the door in half. SHIFT holds it shut, a bar shows his strength. Holding all the way through is enough. Letting go for 1.9 seconds in all while he is at it, and he is in.
+     **In the middle he goes quiet for 3.4 seconds.** He puts his face to the hole, tips his head in small jerks like a bird, sniffs, clicks in his throat, lays one finger after another round the board, and taps twice. Then all of him hits the door. This costs no strength.
   4. Then he stops, from one moment to the next, stands there with his head to one side, and walks off. All sound is gone for two seconds.
+     **He is not gone.** The birds come back, "...Is he gone?", and then his head comes round the edge of the hole, on its side, and stays for three seconds. After that there is nobody. Only the first time, and only where there is room beside the door, so not in the wardrobe tested. No prompt says it is over while it isn't.
   5. "Not yet." until it is safe, then "Now. Get out." and the way home is marked. For six seconds his back is turned.
   A second time in the same place there are no boards left, so it is shorter. In a wardrobe he tears out the slats. Gentle version: he tries the door once and listens, as before.
 - **He screams (`tools/rage_sound.py`):** three screeches, two screams, three shouts, every three to five seconds while he runs. At a shut front door he throws himself against it too.
@@ -116,5 +118,15 @@ No human playtest, no headphones, one graphics card.
 | `layers_test` SCOPO | **Fails** on the known 0.04 m2 on a far roof. Nothing new |
 | `hand_life_test`, `shaft_play` grips, `parse_all` | Passed |
 | Speed at 1080p on one PC | Street 94 to 139 frames a second, the look back 465 |
+
+Not tested: by a person, with headphones, on another graphics card.
+
+### Fourth pass, same day: creepier
+
+| Test | Result |
+|---|---|
+| `scopo_play` chase odd | Passed after the last change. 38% strength left |
+| `scopo_play` chase caught breathes, robe, gentle, heard, and `parse_all` | Passed. Only the level of five sounds changed afterwards |
+| Loudness in the film | Attack -20 dB, listening about -30, then half a second at -50, then the blow |
 
 Not tested: by a person, with headphones, on another graphics card.

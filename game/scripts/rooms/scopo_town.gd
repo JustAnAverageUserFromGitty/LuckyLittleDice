@@ -289,7 +289,7 @@ func _slats(leaf:Node3D,wide:float,high:float,out_:Material,in_:Material)->Dicti
 	for q in boards:q.set_meta("moves",true)
 	low.hide()
 	top.hide()
-	return {"whole":whole,"low":low,"top":top,"boards":boards,"at":[each*3.5,each*4.5,each*2.5],"mid":each*3.5,"edge":each*2.-.006,"far":each*5.+.006,"cut":CUT,"front":1.,"hand":1.}
+	return {"whole":whole,"low":low,"top":top,"boards":boards,"at":[each*3.5,each*4.5,each*2.5],"mid":each*3.5,"gap":each*4.-.052,"edge":each*2.-.006,"far":each*5.+.006,"cut":CUT,"front":1.,"hand":1.}
 
 ## The wardrobe in the bedroom of each open house: two louvred doors, and room for one between the coats.
 func _robe(q:Array):

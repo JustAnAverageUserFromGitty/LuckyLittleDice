@@ -1,6 +1,8 @@
 extends RefCounted
 ## The man at the door of the place where he hides (Scopophobia). He knows. He throws himself at it, hammers on it, tears boards out of it,
 ## puts his arm through the hole, and tries to break the door across the middle. And then, from one moment to the next, he stops.
+## What is worse is when he is quiet. In the middle of it he holds still, puts his face to the hole and listens. And when he has gone, he
+## has not gone: his face comes back round the edge, on its side, and stays there (the first time only, so that nobody can count on it).
 ## scopo.gd asks frame() while he stands there, with the seconds since he got to it. The door is made in pieces for this: scopo_town.gd, h.wreck.
 const SLAMS:=[.05,4.72]
 const FISTS:=[.80,1.08,1.33,1.55,1.75,1.94,2.12]
@@ -10,6 +12,11 @@ const ARM:=[9.30,11.55]                       # his arm comes in
 const BREAKS:=[11.75,13.15]                   # both hands on the upper half
 const STOPS:=13.35                            # nothing. Not a sound
 const LEAVES:=15.40
+const HUSH_AT:=5.28                           # he listens, and everything else waits for that long
+const LISTENS:=3.4
+const TURNS:=1.95                             # after STOPS: he goes away
+const PEEKS:=5.7                              # and is back
+const GONE:=9.9
 const AGAIN:=6.75                             # there are no boards left to tear the second time: this much is left out
 var room
 var h:={}
@@ -23,6 +30,11 @@ var t:=0.
 var skip:=false
 var hit:=0.                                   # the last blow, fading
 var stand:=.62
+var listening:=false
+var away:=false                               # he has turned his back, or so it looks
+var peeked:=false                             # this time
+var seen_:=false                              # ever
+var side_:=0.                                 # round which edge of the hole he looks. 0: there is no room for him there
 
 func _init(r):
 	room=r
@@ -35,6 +47,10 @@ func start(hide_:Dictionary):
 	open=0.
 	hit=0.
 	stand=.80
+	listening=false
+	away=false
+	peeked=false
+	side_=0.
 	skip=h.has("wreck") and h.wreck.boards.any(func(q):return not q.visible)
 
 func once(n:String)->bool:
@@ -51,7 +67,9 @@ func outward()->Vector3:
 
 func _sound(n:String,p:Vector3,db:float,pace:=1.):room.sound(n,p,db,pace*odds.randf_range(.96,1.04))
 
-func time(u:float)->float:return u+AGAIN if skip and u>2.35 else u
+func time(u:float)->float:
+	if skip:return u+AGAIN if u>2.35 else u
+	return u if u<HUSH_AT else maxf(HUSH_AT,u-LISTENS)
 
 ## How hard he is at it right now: 0 between two blows, 1 when only somebody holding on keeps it shut.
 func force(u:float)->float:
@@ -96,6 +114,8 @@ func frame(s,u:float,dt:float,held:bool):
 	var real:=u
 	u=time(u)
 	var o:=outward()
+	var still_:float=real-HUSH_AT if not skip and real>=HUSH_AT and real<HUSH_AT+LISTENS else -1.
+	listening=still_>=0.
 	var across:=((h.leaves[0][0] as Node3D).global_basis.z).normalized()
 	var mid:float=h.wreck.mid
 	var hand_:float=h.wreck.hand               # which way his left is along the door
@@ -107,6 +127,7 @@ func frame(s,u:float,dt:float,held:bool):
 	var lean:=.10
 	var pull:=0.
 	var mouth:=.34
+	var over:float=mid                         # where along the door he stands
 	s.hands.clear()
 	s.nod=s.nod.lerp(Vector3.ZERO,1.-exp(-dt*7.))
 	if u<STOPS:
@@ -153,6 +174,45 @@ func frame(s,u:float,dt:float,held:bool):
 			if once("rattle"):
 				_sound("rattle",from,6.)
 				_sound("strain",s.head(),2.)
+		# Nothing. He has heard something: his own breath, in there.
+		if still_>=0.:
+			var in_:=smoothstep(.10,1.05,still_)
+			var gap:float=h.wreck.get("gap",mid)
+			over=lerpf(mid,gap-.055*(1.-far_),in_)
+			near=lerpf(near,.23,in_)
+			lean=lerpf(lean,.30,in_)
+			# Not the way a head turns: a little, at once, and still again. As a bird does it.
+			var tip:=0.
+			for q in [1.25,1.62,2.42]:tip+=.26*smoothstep(q,q+.075,still_)
+			s.nod=Vector3(.06*in_,.10*smoothstep(2.42,2.5,still_),tip*hand_)
+			mouth=.03+.10*smoothstep(2.0,3.2,still_)
+			# One finger after the other comes round the edge and lies down, the little one first.
+			var on_:=smoothstep(.35,.62,still_)
+			_take(s,1,1 if h.wreck.has("whole") else 0,1.42,.0,on_)
+			var lie:=[]
+			for i in 4:lie.append(lerpf(.02,.52,smoothstep(.70+.165*(3-i),.79+.165*(3-i),still_)))
+			# and the first one taps, and waits for an answer
+			lie[0]-=.26*maxf(sin(PI*clampf((still_-2.62)/.16,0.,1.)),sin(PI*clampf((still_-2.86)/.16,0.,1.)))
+			s.hands[1].curl=lie+[.35]
+			if once("hush"):
+				room.shock.bus_to=-30.
+				room.shock.resume=-1.
+			if still_>.68 and once("nails"):room.shock.player("ear_nails",-11.)
+			if still_>.55 and once("sniff"):room.shock.player("ear_sniff",-9.)
+			if still_>1.72 and once("click"):room.shock.player("ear_clicks",-10.)
+			for i in 2:
+				if still_>2.70+.24*i and once("taps%d"%i):_sound("../foley/tap",spot(gap,1.42,.03),0.,1.3)
+			if still_>LISTENS-.16:                    # and all of him again
+				var hit_:=smoothstep(LISTENS-.16,LISTENS-.04,still_)
+				s.nod=s.nod.lerp(Vector3.ZERO,hit_)
+				mouth=lerpf(mouth,1.,hit_)
+				near=lerpf(near,.28,hit_)
+				if once("wakes"):
+					room.shock.release()
+					room.shock.bus_now=0.
+					_blow(1.,held)
+					_sound("slam1",from,10.)
+					_sound("scream1",s.head(),9.,1.06)
 		# Boards. His nails first, then his fingers behind the edge, then all his weight.
 		for i in 3:
 			var q:float=RIPS[i]
@@ -229,6 +289,11 @@ func frame(s,u:float,dt:float,held:bool):
 			room.shock.hush()
 			room.hid.risk=0.
 		var v:=u-STOPS
+		if v>TURNS and not skip and not seen_ and side_==0. and once("side"):side_=_room_beside(mid)
+		if v>TURNS and side_!=0.:
+			if h.wreck.has("top"):h.wreck.top.rotation.z=-h.wreck.front*bend
+			open=lerpf(open,0.,1.-exp(-dt*26.))
+			return _goodbye(s,v,dt,eye_)
 		near=lerpf(.42,.66,smoothstep(.2,1.2,v))
 		lean=.0
 		mouth=.05
@@ -245,13 +310,76 @@ func frame(s,u:float,dt:float,held:bool):
 	s.lean.x=lerpf(s.lean.x,lean,1.-exp(-dt*14.))
 	near+=.10*far_
 	stand=lerpf(stand,near,1.-exp(-dt*(20. if u<STOPS else 4.)))
-	var p:=spot(mid,0.,stand)
+	var p:=spot(over,0.,stand)
 	s.global_position=s.global_position.lerp(Vector3(p.x,0.,p.z),1.-exp(-dt*22.))
 	s.face(atan2(-o.x,-o.z),3.)
 	if room.maw!=null:
 		room.maw.rate=14.
 		room.maw.want=mouth
-	return real>=LEAVES-(AGAIN if skip else 0.)
+	return u>=LEAVES
+
+## Is there room for him beside the door? +1 or -1 along it, 0 no.
+func _room_beside(mid:float)->float:
+	for q in [1.,-1.]:
+		var z:float=(h.wreck.far if q>0. else h.wreck.edge)+q*1.15
+		var a:=spot(mid,0.,.62)
+		var b:=spot(z,0.,.70)
+		if room._clear(Vector2(a.x,a.z),Vector2(b.x,b.z),room.town.kit.solids,.12):return q
+	return 0.
+
+## He goes. One hears him go. Then there is nothing for a while, and then there is his face.
+func _goodbye(s,v:float,dt:float,eye_:Vector3)->bool:
+	var o:=outward()
+	var rim:float=h.wreck.far if side_>0. else h.wreck.edge
+	s.nod=s.nod.lerp(Vector3.ZERO,1.-exp(-dt*5.))
+	if v<PEEKS:
+		away=true
+		s.hands.clear()
+		s.watch=null
+		s.lean=s.lean.lerp(Vector3.ZERO,1.-exp(-dt*4.))
+		var to_:=spot(rim+side_*1.15,0.,.95)
+		s.walk_to(to_,1.05)
+		if v>TURNS+.9 and once("birds"):
+			room.shock.release()
+			room.shock.bus_to=-7.
+		if v>PEEKS-1.35 and once("asks"):room.say("...Is he gone?",1.5)
+		return false
+	# He never went further than round the corner.
+	if once("back"):
+		peeked=true
+		seen_=true
+		s.walk_to(s.global_position,1.)
+		s.velocity=0.
+		s.play("Idle",0.)
+		s.look.rest="Idle"
+		s.steps_.clear()
+		s.planted.clear()
+		s.rotation.y=atan2(-o.x,-o.z)
+		s.there=true
+	var k:=smoothstep(PEEKS+.15,PEEKS+1.45,v)*(1.-smoothstep(GONE-1.05,GONE-.25,v))
+	var p:=spot(rim+side_*lerpf(.95,.63,k),0.,.33)
+	s.global_position=Vector3(p.x,0.,p.z)
+	s.velocity=0.
+	s.watch=eye_
+	var way:float=side_*h.wreck.hand
+	var tip:=.62+.26*smoothstep(PEEKS+2.35,PEEKS+2.43,v)
+	s.rotation.z=.44*k*way                     # all of him leans, from the feet; his hand holds the weight
+	s.nod=Vector3(0,0,tip*k*way)
+	s.hands.clear()
+	if k>.45:
+		# The hand comes round from outside and goes back the same way, never through the wood.
+		var g:=smoothstep(.70,.93,k)
+		_hook(s,int(way),h.leaves[0][0],1.33,rim,-side_,.35*g,smoothstep(.45,.72,k))
+		s.hands[int(way)].at.origin+=o*.26*(1.-g)
+	if once("hush2"):
+		room.shock.bus_to=-60.
+		room.shock.resume=-1.
+	if v>PEEKS+1.05 and once("click2"):room.shock.player("ear_clicks2",-7.)
+	if v>PEEKS+2.45 and once("breath2"):room.shock.player("ear_breath",-7.)
+	if room.maw!=null:
+		room.maw.rate=3.
+		room.maw.want=.07+.30*smoothstep(PEEKS+2.45,PEEKS+3.1,v)*(1.-smoothstep(GONE-1.,GONE-.5,v))
+	return v>=GONE
 
 func _blow(k:float,held:bool):
 	hit=maxf(hit,k)
@@ -300,7 +428,10 @@ func fall(dt:float):
 				n.global_basis=Basis(Quaternion(y,y.slide(Vector3.UP).normalized()))*n.global_basis if y.slide(Vector3.UP).length()>.05 else n.global_basis
 
 func done(s):
+	listening=false
+	away=false
 	s.hands.clear()
+	s.rotation.z=0.
 	s.nod=Vector3.ZERO
 	s.lean=Vector3.ZERO
 	s.watch=null

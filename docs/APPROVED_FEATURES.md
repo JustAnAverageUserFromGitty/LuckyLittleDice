@@ -5,6 +5,7 @@
 - Claustrophobia: he looks back at the thing that holds him. It has very long thin fingers, and they move and grip as real fingers do.
 - Scopophobia: the man screeches and screams in the chase. At the shed he bangs on the door and tries to rip it in half, desperate to get at him.
 - Lines must not state the obvious.
+- The man at the door: "whatever makes him more creepy".
 
 The result still needs the user's approval.
 

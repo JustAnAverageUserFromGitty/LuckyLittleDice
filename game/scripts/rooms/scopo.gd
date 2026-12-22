@@ -675,6 +675,7 @@ func task()->Dictionary:
 	if hunt.mode in ["away","rest"]:return {"words":"Not yet."}
 	var s:Vector3=town.stranger.global_position
 	var d:=Vector2(s.x-hid.h.door.x,s.z-hid.h.door.z).length()
+	if siege!=null and siege.away:return {}         # nobody tells him that it is over, because it isn't
 	if siege!=null and siege.quiet and hunt.has("at_stop"):return {"words":"Don't make a sound."}
 	if hunt.has("at_stop") or d<6.:
 		return {"words":"Hold the door" if not hid.get("hold",false) else "Hold it!","key":"SHIFT","down":hid.get("hold",false),"bar":hid.air,"hot":clampf(hid.risk/BREATHS,0.,1.) if not hid.get("hold",false) else 0.}
@@ -753,7 +754,7 @@ func _hidden(dt:float):
 		if not hid.has("clear"):
 			hid.clear=t
 			_at(load("res://audio/night/door_creak_open.wav"),h.door,-20.,1.6)
-			say("...Is he gone?",2.4)
+			if not siege.peeked:say("...Is he gone?",2.4)
 		if not hid.has("out"):open_=maxf(open_,.17*smoothstep(0.,1.1,t-hid.clear))
 	if siege!=null:open_+=siege.open
 	_leaf(h,open_)
@@ -763,7 +764,7 @@ func _hidden(dt:float):
 		hid.hold=true
 		sound("gasp",cam.position,-24.,1.25)
 	if hid.get("hold",false):
-		hid.air-=dt/AIR if mild else dt/lerpf(36.,16.5,siege.force(t-hunt.get("at_stop",t)) if hunt.has("at_stop") else 0.)
+		hid.air-=dt/AIR if mild else 0. if siege.listening or siege.quiet else dt/lerpf(36.,16.5,siege.force(t-hunt.get("at_stop",t)) if hunt.has("at_stop") else 0.)
 		if not want or hid.air<=0.:
 			hid.hold=false
 			if hid.air<=0.:
@@ -885,6 +886,7 @@ func _break_in(s,u:float,dt:float):
 	if over_:
 		siege.done(s)
 		shock.release()
+		if siege.peeked:_put_him(20.,28.)            # and when one looks again, there is nobody
 		hunt.erase("at_stop")
 		hunt.stops.pop_front()
 		hunt.since=t
