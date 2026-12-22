@@ -400,7 +400,7 @@ func _s_alone(_dt:float):
 		save_at=Vector3(0,eye,-79.)
 		town.stranger.watch=cam.global_position
 		town.stranger.calm=.15
-		town.stranger.face(atan2(cam.position.x-s.x,cam.position.z-s.z),2.6 if not mild else 1.1)
+		town.stranger.face(atan2(cam.position.x-s.x,cam.position.z-s.z),1.9 if not mild else 1.1)
 
 func _s_turned(_dt:float):
 	town.stranger.watch=cam.global_position
@@ -968,7 +968,7 @@ func _fooled(dt:float):
 		s.walk_to(p,1.)
 		s.velocity=0.
 		s.look.rest="Idle"
-		s.face(atan2(k.eye.x-k.door.x,k.eye.z-k.door.z),4.)
+		s.face(atan2(k.eye.x-k.door.x,k.eye.z-k.door.z),2.6)
 	var u:float=t-hunt.there_at
 	s.watch=k.eye
 	var out:Vector3=((k.door-k.eye)*Vector3(1,0,1)).normalized()
@@ -1016,7 +1016,7 @@ func _fooled(dt:float):
 		s.nod=Vector3(0,.55*(smoothstep(5.7,5.8,u)-2.*smoothstep(6.15,6.25,u)+smoothstep(6.6,6.7,u)),.35*smoothstep(6.0,6.1,u)*(1.-smoothstep(6.7,6.8,u)))
 	if u>7.0 and not hunt.has("knows"):
 		hunt.knows=true
-		s.face(atan2(cam.position.x-p.x,cam.position.z-p.z),4.6)
+		s.face(atan2(cam.position.x-p.x,cam.position.z-p.z),2.6)
 		if not mild:
 			sound("screech1",s.head(),loud+4.,.92)
 			hunt.gape=t+2.2
@@ -1492,8 +1492,9 @@ func _hunt(dt:float):
 			# On the open grass he comes at full speed, and only near by no faster than the one he is after.
 			elif not hunt.has("hid") and hunt.lost<.8:v=lerpf(v if bearing.vel.length()>1. or hits>0 else 4.8,6.2,smoothstep(6.5,11.,far))
 			var off_:float=t-hunt.get("from",-9.)
-			if off_<1.4:s.lean.x=(.30 if not mild else 0.)*smoothstep(-.40,-.02,off_)*(1.-smoothstep(.45,1.3,off_))
 			if off_<0.:
+				if off_>-.52 and once("set"):s.ready_()      # one foot back, down, and over it
+				if off_>-.52:s.brace=(1. if not mild else .5)*smoothstep(-.50,-.12,off_)
 				s.walk_to(s.global_position,1.)
 				return
 			_send(hunt.seen,v,dt)

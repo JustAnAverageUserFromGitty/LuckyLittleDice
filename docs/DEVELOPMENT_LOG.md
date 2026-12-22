@@ -2,6 +2,14 @@
 
 Newest first. Add an entry after every session.
 
+## 2026-12-22 · Claude · How people turn and run (branch feature/phobias-round-2)
+
+Changed: people turn head first and with their feet after it. Before a run they set one foot back and lean. The run has working arms, turning hips, short quick first steps and a lean that follows the acceleration.
+Files: rooms/{people,scopo}.gd, tests/run_look.gd (new), docs/core/Claude-running-notes.md (new)
+Tests: [list and results](core/Claude-running-notes.md#tests)
+Failed or untested: no human playtest, one graphics card.
+Needs a decision: whether it looks right.
+
 ## 2026-12-22 · Claude · He sprints as soon as he has turned (branch feature/phobias-round-2)
 
 Changed: the man in the park stands farther away and turns at 12 m. The slow walk before the run is gone: he stands, then sprints. His footsteps are heard when a foot comes down, not every so many metres.
