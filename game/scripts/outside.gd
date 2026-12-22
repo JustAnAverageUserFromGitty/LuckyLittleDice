@@ -230,11 +230,24 @@ func _eyes_tick(delta: float) -> void:
 		if visitor.retreat < 0.0 and (eyes_life <= 0.55 or (visitor.elapsed > 0.45 and cursor.distance_to(visitor.center) < 26.0)):
 			visitor.retreat = 0.0
 		visitor.advance(delta, cursor)
-		eyes.mouse_passthrough_polygon = visitor.outline()
+		_cut_eyes()
 		if visitor.retreat >= 0.54:
 			_hide_eyes()
 	elif away and not visited and away_t >= 4.0 and eyes_cool <= 0.0:
 		peek(Vector2(DisplayServer.mouse_get_position()))
+
+
+var _cut_in := 0
+## Exactly Pip's own pixels, from the picture that is on the screen now.
+func _cut_eyes() -> void:
+	if _cut_in > 0:
+		_cut_in -= 1
+		return
+	var img := eyes.get_texture().get_image()
+	if img == null or img.is_empty():
+		return
+	var shape := preload("res://scripts/pixel_cut.gd").of(img, 2 if img.get_width() > 170 else 1)
+	eyes.mouse_passthrough_polygon = shape if not shape.is_empty() else PackedVector2Array([Vector2.ZERO, Vector2.RIGHT, Vector2.ONE])
 
 
 func peek(mouse: Vector2) -> void:
@@ -266,7 +279,8 @@ func peek(mouse: Vector2) -> void:
 	visitor.size = Vector2.ONE * span
 	visitor.setup(m.pip_tex, m.pip_changed() or m.arc_stage() >= 10 or m.meta.loss() >= 0.3, act() >= 3, side, eyes_shown, m.morph._paw(m.morph._hand_phase()), m.morph._hand_phase() > 0)
 	# The window is cut to Pip's shape. Before this it was a black square wherever the driver can't make it see-through.
-	eyes.mouse_passthrough_polygon = visitor.outline()
+	eyes.mouse_passthrough_polygon = PackedVector2Array([Vector2.ZERO, Vector2.RIGHT, Vector2.ONE])  # nothing, until there is a picture
+	_cut_in = 2
 	eyes_life = 6.5
 	eyes_shown += 1
 	eyes_cool = randf_range(38.0, 65.0)

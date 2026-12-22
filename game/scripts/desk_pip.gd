@@ -45,11 +45,26 @@ func _make() -> void:
 	win.add_child(tex)
 
 
-## The window is as round as Pip, so its corners can never show as a black square.
+## The window has exactly the shape of the picture in it, pixel for pixel, so nothing black can ever show round Pip.
+var _shapes := {}
+var _shape_now := ""
 func _cut() -> void:
-	var o := PackedVector2Array()
-	for i in 48: o.append(Vector2.ONE*size_px*.5+Vector2.from_angle(i*TAU/48.)*size_px*.485)
-	win.mouse_passthrough_polygon = o
+	if tex.texture == null:
+		return
+	var id := "%d/%d/%s" % [tex.texture.get_rid().get_id(), size_px, tex.flip_h]
+	if id == _shape_now:
+		return
+	_shape_now = id
+	if not _shapes.has(id):
+		var img := tex.texture.get_image().duplicate() as Image
+		if img.is_compressed():
+			img.decompress()
+		img.convert(Image.FORMAT_RGBA8)
+		img.resize(size_px, size_px, Image.INTERPOLATE_NEAREST)
+		if tex.flip_h:
+			img.flip_x()
+		_shapes[id] = preload("res://scripts/pixel_cut.gd").of(img)
+	win.mouse_passthrough_polygon = _shapes[id]
 
 
 ## Where Pip's picture inside the game is, on the real screen.
@@ -203,6 +218,7 @@ func _process(delta: float) -> void:
 				pos = Vector2(scr.end.x - size_px * 0.45, _floor() - 40.0)
 				tex.texture = m.pip_tex["normal"] if m.pip_changed() else m.U.face(m.PIP_PINK, 3, "normal", true, true, 1.0, 7)
 				tex.flip_h = true
+				_cut()
 				win.show()
 				_go("peek")
 		"peek":
@@ -213,6 +229,7 @@ func _process(delta: float) -> void:
 			if t > 3.0:
 				pos = Vector2(scr.end.x, _floor())
 				tex.flip_h = true
+				_cut()
 				win.show()
 				_go("home")
 		"home":  # walks back to the game window, then jumps into its corner
@@ -237,6 +254,7 @@ func _process(delta: float) -> void:
 			pos = pos.move_toward(x_btn, 900.0 * delta)
 			tex.texture = _face("normal")
 			tex.flip_h = false
+	_cut()
 	if win.position != Vector2i(pos): win.position = Vector2i(pos)
 
 

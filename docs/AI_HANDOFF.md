@@ -11,7 +11,7 @@ Add a row before editing and remove it when finished.
 | Agent | Task | Files being edited | Since |
 |---|---|---|---|
 | Claude | Hands in the 3D rooms: contact, grips, no clipping | `game/scripts/rooms/{worker,touch,loose,f002,f014,f065,f071,f094,f095,phone_home}.gd`, `game/scripts/cinema/arm_motion.gd`, their tests | 2026-12-21 |
-| Claude (second session) | Trypanophobia and Scopophobia, F9 only: people, hospital, neighbourhood | NEW `tools/build_people.py`, `game/assets/people/`, `game/scripts/rooms/{people,trypano,scopo}*.gd`, their shaders, sounds and tests, `game/scripts/fears/registry.gd` | 2026-12-21 |
+| Claude (second session) | Trypanophobia and Scopophobia, F9 only: people, hospital, neighbourhood | `game/scripts/{outside,desk_pip,pixel_cut}.gd`, `game/tests/edge_shape_test.gd`, NEW `tools/build_people.py`, `game/assets/people/`, `game/scripts/rooms/{people,trypano,scopo}*.gd`, their shaders, sounds and tests, `game/scripts/fears/registry.gd` | 2026-12-21 |
 | | | | |
 
 ### Usual areas
