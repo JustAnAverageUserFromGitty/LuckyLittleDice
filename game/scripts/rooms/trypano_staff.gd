@@ -123,16 +123,26 @@ func front(bone_:Array,x0:float,x1:float,y0:float,y1:float,or_:=0.)->float:
 	return z if z>-9. else or_
 
 ## A line round the head at one height, outside everything that is there.
-func _round(y:float,axis:Vector2,a0:float,a1:float,count:int,clear:=.006)->Array:
+func _round(y:float,axis:Vector2,a0:float,a1:float,count:int,clear:=.006,tight:=false)->Array:
+	# tight: a strap presses the hair flat. It lies a finger's breadth off the skull and goes under a bun, never round it.
 	var far:=[]
-	for i in count:far.append(.07)
+	var skull:=[]
+	for i in count:
+		far.append(.07)
+		skull.append(0.)
 	for q in body("Head"):
 		var v:Vector3=q[0]
 		if absf(v.y-y)>.016:continue
 		var d:=Vector2(v.x-axis.x,v.z-axis.y)
 		var k:=(atan2(d.x,d.y)-a0)/(a1-a0)*(count-1)
 		for i in [floori(k),ceili(k)]:
-			if i>=0 and i<count:far[i]=maxf(far[i],d.length())
+			if i>=0 and i<count:
+				far[i]=maxf(far[i],d.length())
+				if q[2]=="skin":skull[i]=maxf(skull[i],d.length())
+	if tight:
+		for i in count:
+			if skull[i]>.05:far[i]=minf(far[i],skull[i]+.016)
+			else:far[i]=minf(far[i],.105)
 	var out:=[]
 	for i in count:
 		var l:float=maxf(far[i],maxf(far[maxi(i-1,0)],far[mini(i+1,count-1)])*.985)+clear
@@ -146,7 +156,7 @@ func mask(which:int):
 	var n:=_on("Head")
 	var o_:Vector3=p.bones.get_bone_global_rest(p._id.Head).origin+Vector3(0,.075,0)
 	var axis:=Vector2(o_.x,o_.z+.012)
-	for y in [.060,-.030]:kit.rod(n,_round(o_.y+y,axis,-PI,PI,33),.0055,kit.chrome,6)
+	for y in ([.004] if which<3 else [-.006]):kit.rod(n,_round(o_.y+y,axis,-PI,PI,33,.004,true),.0075,kit.black,6)
 	var near_:=front(["Head"],o_.x-.06,o_.x+.06,o_.y-.075,o_.y+.075,o_.z+.12)
 	match which:
 		1:

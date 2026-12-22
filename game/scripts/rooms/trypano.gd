@@ -395,7 +395,7 @@ func _ward():
 			var x0:float=q[0]
 			var x1:float=q[1]
 			kit.box(n,Vector3((x0+x1)*.5,-.05,z),Vector3(x1-x0,.1,1.9),lino_)
-			kit.box(n,Vector3((x0+x1)*.5,2.2,z),Vector3(x1-x0,.1,1.9),kit.black)
+			kit.box(n,Vector3((x0+x1)*.5,2.2,z),Vector3(x1-x0,.1,1.9),kit.mat("ceiling","d9dbd4","808080",{"dirt":.35}))
 			kit.floors.append(Rect2(x0-.1,z-.95,x1-x0+.2,1.9))
 			for s in [-1,1]:
 				var a:=x0
@@ -464,7 +464,7 @@ func _gate(x:float,z:float,side:int):
 	var far:=x-side*3.4
 	var c:=(x+far)*.5-side*.03
 	var n:Node3D=kit.node(view,Vector3.ZERO)
-	for q in [[Vector3(c,2.24,z),Vector3(3.4,.06,1.9)],[Vector3(c,-.03,z),Vector3(3.4,.06,1.9)],[Vector3(c,1.1,z-.93),Vector3(3.4,2.3,.04)],[Vector3(c,1.1,z+.93),Vector3(3.4,2.3,.04)],[Vector3(far,1.1,z),Vector3(.04,2.3,1.9)]]:kit.box(n,q[0],q[1],kit.plain("050606",1.))
+	for q in [[Vector3(c,2.24,z),Vector3(3.4,.06,1.9)],[Vector3(c,-.03,z),Vector3(3.4,.06,1.9)],[Vector3(c,1.1,z-.93),Vector3(3.4,2.3,.04)],[Vector3(c,1.1,z+.93),Vector3(3.4,2.3,.04)],[Vector3(far,1.1,z),Vector3(.04,2.3,1.9)]]:kit.box(n,q[0],q[1],kit.mat("plaster","46534f","2c3633",{"dirt":.6}))
 	kit.bake(n)
 
 func _gates(dt:float):

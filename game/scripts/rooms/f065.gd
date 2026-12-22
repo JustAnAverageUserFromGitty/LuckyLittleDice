@@ -65,7 +65,7 @@ func _build():
 	for n in ["Living","Hall","Bathroom"]:piece(n).hide()
 	for n in ["hall","living","sconce","bath","moon"]:switch(n,false)
 	solid=solid.filter(func(r):return r!=Rect2(-1.5,.46,.8,.07))
-	bounds=Rect2(-4.2,.52,3.3,3.2)
+	bounds=Rect2(-4.2,.52,3.3,3.10)
 	switch("lamp",true)
 	lights.lamp.on=1.
 	_throw(1.)

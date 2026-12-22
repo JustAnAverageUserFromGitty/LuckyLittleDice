@@ -98,7 +98,7 @@ func build_house():
 	for r in [Rect2(-4.4,1.46,1.97,1.5),Rect2(-4.36,.98,.44,.44),Rect2(-3.4,.3,1.0,.46),Rect2(-1.2,3.25,.4,.45),Rect2(-.6,2.2,.3,.8),Rect2(.36,2.06,.24,1.),Rect2(-2.2,-2.6,.6,.47),Rect2(-1.25,-2.6,.46,.55),
 		Rect2(-3.03,-2.6,.5,.47),Rect2(-3.1,-1.6,.76,1.8),Rect2(1.8,-2.6,1.6,.5),Rect2(2.07,-.58,1.06,.56),Rect2(1.6,.80,2.,.95),Rect2(.7,1.7,.36,1.32),Rect2(4.3,-2.05,.3,.3),Rect2(4.25,2.4,.4,.4),
 		Rect2(-1.5,.46,.8,.07),Rect2(-1.45,-.97,.75,.07)]:solid.append(r)
-	bounds=Rect2(-4.2,-2.4,9.,6.1)
+	bounds=Rect2(-4.2,-2.4,9.,6.02)
 	piece("DoorBed").rotation.y=-1.52
 	piece("DoorBath").rotation.y=-1.50
 	for n in ["FrameOval","FrameTall","FrameWide","FrameSmall","FrameOld"]:piece(n).hide()

@@ -117,6 +117,8 @@ func run():
 		var p:=Vector3(at.x,y,at.y)
 		var f=ray(p-Vector3(0,.25,0),p-Vector3(0,3.2,0))
 		if f==null:f=ray(p+Vector3(.03,-.25,.02),p+Vector3(.03,-3.2,.02))          # exactly on the seam of two floors
+		# Indoors something has to be over his head too.
+		if id not in ["SCOPO","M008","F014"] and ray(p+Vector3(.013,.1,.017),p+Vector3(.013,9.,.017))==null:bad[["no ceiling",Vector2i(at.round())]]=at
 		if f==null:bad[["no floor",Vector2i(at.round())]]=at
 		for k in 8:
 			var a:=TAU*k/8.
