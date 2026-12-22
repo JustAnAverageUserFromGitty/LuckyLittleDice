@@ -2,6 +2,14 @@
 
 Newest first. Add an entry after every session.
 
+## 2026-12-21 · Claude · Cat song video for TikTok and Instagram
+
+Changed: **Prototype** sixth social video, showing the table tune built up one instrument at a time. No game file changed.
+Files: promo/social/cat_song.py, promo/social/cat-song/{stems.gd,stems.npz}, promo/social/POSTING.md
+Tests: the separate instruments add up to the game's own loop (correlation 0.9999999). Full decode, flash count, loudness and silences checked with a script, passed.
+Failed or untested: nobody has listened. Not posted. The user has not approved it yet.
+Needs a decision: none.
+
 ## 2026-12-21 · Claude · Two new fears, desktop Pip's black fringe, voice list
 
 Changed: Scopophobia and Trypanophobia play from start to end from F9. Desktop Pip has no black fringe. People turn with their feet first.

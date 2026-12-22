@@ -35,7 +35,16 @@ First comment: *who is still in the call?*
 
 First comment: *3:02. look at who's awake*
 
-Videos 4 and 5 go completely silent on purpose. **Don't add music over them in the app**, or the screams stop working.
+**6. `6-the-cat-song.mp4`** (30 s). How the game's song is made. No scream.
+> my dice game needed a song so I taught it to meow 🐱
+>
+> every note in this is the real song from the game
+
+First comment: *that wasn't the cat*
+
+Say "taught my game to meow", not "made in MeowSynth": the game makes the cat itself, after that kind of sound. If somebody asks, the first meow is a Pixabay recording by SOUND_GARAGE, and the cat is louder here than in the game.
+
+Videos 4 and 5 go completely silent on purpose. **Don't add music over them in the app** (or over 6, which has its own song), or the screams stop working.
 
 **Hashtags**, three to five at a time: `#indiegame #cozygames #horrorgame #psychologicalhorror #pixelart #gamedev #roguelike`
 
@@ -72,18 +81,19 @@ Videos 4 and 5 go completely silent on purpose. **Don't add music over them in t
 | 6 | | `post-waving` |
 | 7 | Reply to the best comment with a video | `post-pip-real` |
 | 8 | Video 4 | Video 4 as a Reel |
+| 9 | Video 6, a calm one between the loud ones | Video 6 as a Reel |
 | 10 | Video 5 | Video 5 as a Reel |
 
 ## Tips
 
 - Answer comments **as Pip**: sweet, a bit too interested. "you came back!" "I counted." Never explain the story and never say who is missing.
 - Post the video itself in each app, not one copied from TikTok with its logo on.
-- Pick a cover frame: all five friends (1), Pip waving (2), four sixes (3), Pip calling (4), the green bedroom (5).
+- Pick a cover frame: all five friends (1), Pip waving (2), four sixes (3), Pip calling (4), the green bedroom (5), the full song (6).
 - Both apps ask about AI-made content. Answer truthfully for whatever was made with AI in the game.
 - The videos say COMING TO ITCH.IO. Put the link in your bio when the page is public.
 - Listen once with headphones and once on a phone before posting.
 
 ## Making them again
 
-`python promo/social/social.py` and `python promo/social/posts.py`, from the project folder.
+`python promo/social/social.py`, `python promo/social/cat_song.py` and `python promo/social/posts.py`, from the project folder.
 Sound: the CC0 Game Jam Audio Kit, the game's own generated scream, a CC0 door creak, the game's table tune, Pip's own laugh, and tones made by the script.
