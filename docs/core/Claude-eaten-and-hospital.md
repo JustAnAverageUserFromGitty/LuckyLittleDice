@@ -45,8 +45,8 @@ All run on 22 December, after the last change to what they check, unless it says
 | Test | Result |
 |---|---|
 | `scopo_play` chase breathes (found, eaten, hides again, key, home), chase robe | Passed |
-| `scopo_play` chase caught / odd, walk | Passed, before three small collision fixes and a shorter search |
-| `scopo_play` chase gentle | Passed, before those changes. No mouth, nobody eaten |
+| `scopo_play` chase caught / odd, walk | Passed. Walk: before three small collision fixes |
+| `scopo_play` chase gentle | Passed. No mouth, nobody eaten |
 | `trypano_play` only (waiting room, corridor, needles) | Passed |
 | `trypano_play` from=ward, from=deep gentle | Passed, before the last needle was turned |
 | `trypano_play` from=deep odd (pauses in the middle) | Passed |

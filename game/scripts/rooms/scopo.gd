@@ -416,7 +416,7 @@ func _s_turned(_dt:float):
 		if loops.has("cello"):loops.cello.db=-21.
 		if not mild:shock.strike("grab",-6.)
 		# First it opens. He only starts to run when it is as wide as a mouth goes; that is what one has to get away in.
-		hunt={"mode":"run","seen":cam.position,"lost":0.,"path":[],"next":0.,"wait":0.,"run":0.,"from":t+2.3}
+		hunt={"mode":"run","seen":cam.position,"lost":0.,"path":[],"next":0.,"wait":0.,"run":0.,"from":t+3.1}
 		_across()
 		for q in doors:                              # and nobody can say who did this, either
 			if q.name.begins_with("mine") and q.name!="mine bedroom" and q.name!="mine kitchen":
