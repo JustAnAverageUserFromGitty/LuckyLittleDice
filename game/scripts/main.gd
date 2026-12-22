@@ -1072,6 +1072,7 @@ var _mus_t := 0.0
 func _pick_music() -> void:
 	if menus == null or sfx == null:
 		return
+	sfx.song_turn = round_n-1+maxi(0, played_runs()-1)
 	if menus.title.visible or phase == "over":
 		sfx.set_track("theme")
 	elif phase == "shop":

@@ -577,9 +577,15 @@ func _hands(_u: float, dt: float) -> void:
 		match now[4]:
 			"wave":
 				# From the elbow, with the wrist trailing behind.
-				var on := smoothstep(reach*.9, reach+.15, t)*(1.-smoothstep(1.35, 2., t))
-				mark = c+Vector2(33.+5.5*sin(t*10.)*on, -3.+absf(cos(t*10.))*on)
-				roll = .10+.30*sin(t*10.-.75)*on
+				# The elbow stays where it is and the forearm swings over it. The wrist follows a moment later, and the hand gives with it.
+				var on := smoothstep(reach*.8, reach+.2, t)*(1.-smoothstep(1.45, 2.05, t))
+				var from := c+Vector2(23., 21.)
+				var swing := .06+.25*sin(t*9.4)*on
+				var wrist := from+Vector2(sin(swing), -cos(swing))*q.size.y*1.06
+				roll = swing-.10+.34*sin(t*9.4-.95)*on
+				mark = wrist+Vector2(0., -.725*q.size.y).rotated(roll)
+				q.set_meta("elbow", from)
+				q.set_meta("tilt", Vector2(.10-.05*absf(sin(t*9.4))*on, -.30*sin(t*9.4-1.5)*on))
 				pose = "wave"
 			"rub":
 				var go := t*8.
@@ -647,7 +653,7 @@ func _hands(_u: float, dt: float) -> void:
 				held_at += held_v*dt*.25
 			mark = held_at
 		holding = held
-		q.position = mark-q.pivot_offset if gripping or held else q.position.lerp(_swing(side, mark, w)-q.pivot_offset, 1.-exp(-dt*24.))
+		q.position = mark-q.pivot_offset if gripping or held else q.position.lerp(_swing(side, mark, w)-q.pivot_offset, 1.-exp(-dt*(24. if now[4] != "wave" or w < .97 else 70.)))
 		q.rotation = lerp_angle(q.rotation, roll, 1.-exp(-dt*20.))
 		if held and m.cursor_grab.on and not m.cursor_grab.loose: m.cursor_grab.carry(q.position+q.pivot_offset+Vector2(-1.5, 3.).rotated(q.rotation), clampf(q.rotation*.6, -1.2, 1.2))
 		q.visible = w > .02
@@ -671,4 +677,5 @@ func _leave(dt: float) -> void:
 		q[0].position = _swing(q[5], q[4], 1.-smoothstep(0., 1., u))-q[0].pivot_offset
 		q[0].rotation = lerp_angle(q[0].rotation, q[5]*1.9, 1.-exp(-dt*14.))
 		q[2].frame(dt, "rest")
+		q[0].remove_meta("elbow")
 		q[1].follow(q[0], m.pip_rect.position+Vector2(34.+q[5]*19., 47.), q[5], false, q[6])

@@ -2463,6 +2463,8 @@ func _draw_blood() -> void:
 			_oval(Vector2(b[0] - b[1] * 0.4, fy - b[1] * 0.2), b[1] * 0.35, 0.5, shine)
 	# The flood, on the board: dark, almost opaque, with light along the top where it moves.
 	var lvl := flood() * FLOOD_MAX
+	if is_instance_valid(wipe):
+		lvl *= 1.0 - smoothstep(0.0, 0.7, wipe.elapsed)  # it runs off as Pip reaches in, line and all
 	if lvl > 0.5:
 		var poly := PackedVector2Array([Vector2(BOARD.position.x, BOARD.end.y)])
 		var top := PackedVector2Array()
@@ -2613,6 +2615,7 @@ func _fit_paw(paw: TextureRect, side: float, grip := false, level := -1, front :
 	if level < 0:
 		level = _hand_phase()
 	paw.texture = _paw(level, grip, front)
+	paw.set_meta("level", level)
 	paw.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	paw.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST if level == 0 else CanvasItem.TEXTURE_FILTER_LINEAR
 	paw.expand_mode = TextureRect.EXPAND_IGNORE_SIZE

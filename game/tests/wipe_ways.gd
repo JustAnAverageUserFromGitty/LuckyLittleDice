@@ -26,7 +26,10 @@ func _init():
 			m.morph.finish_wipe()
 		print("ODDS ",n)
 		assert(n.smash>50)
-		print("PASS odds")
+		if a[0]=="fog":
+		print("FINGER at most ",snappedf(off,.01)," from the line over ",drawn," frames")
+		assert(drawn>20 and off<1.)
+	print("PASS odds")
 		quit()
 		return
 	assert(m.morph.begin_wipe())
@@ -35,7 +38,16 @@ func _init():
 	if a[0]=="other":w.lines=["Many hands, light work.","Someone taught me that.","...","Both of mine are over here."]
 	var began:float=m.t_time
 	var k:=0
+	var off:=0.
+	var drawn:=0
 	while is_instance_valid(w) and w.active and k<1200:
+		if a[0]=="fog" and not w.arms.is_empty():                       # the fingertip is where the line is being drawn
+			var u:float=w.elapsed-1.9-4*w.SWEEP-1.65
+			if u>1.4 and u<3.7:
+				var ink:Array=w._ink(u)
+				if ink[1]<.02:
+					off=maxf(off,w.arms[0][1].tip.distance_to(w.spot+w._drawing(ink[0])))
+					drawn+=1
 		if k>=60 and k%28==0:
 			await RenderingServer.frame_post_draw
 			root.get_texture().get_image().save_jpg("user://way_%04d.jpg"%k)
@@ -43,5 +55,8 @@ func _init():
 		await process_frame
 	assert(not m.morph.busy and m.morph.blood()==0. and m.morph.flood()==0.)
 	for b in AudioServer.bus_count:assert(not AudioServer.is_bus_mute(b))
+	if a[0]=="fog":
+		print("FINGER at most ",snappedf(off,.01)," from the line over ",drawn," frames")
+		assert(drawn>20 and off<1.)
 	print("PASS ",a[0]," ",snappedf(m.t_time-began,.1)," s")
 	quit()

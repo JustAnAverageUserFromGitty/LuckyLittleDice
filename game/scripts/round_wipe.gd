@@ -1,5 +1,6 @@
 extends Node2D
-## One pass per strip of the board. Use canvas coordinates so window scale doesn't matter.
+## Pip wipes the board the way a person does: _plan() makes up a different set of strokes every time, and the blood comes off only where
+## the cloth has pressed (mask). Use canvas coordinates so window scale doesn't matter.
 var m
 var owner_fx
 var elapsed := 0.0
@@ -27,7 +28,9 @@ var bed := AudioStreamPlayer.new() # a quiet room with somebody breathing in it.
 var held := 0.0
 var other: TextureRect             # route "other": a hand that isn't Pip's
 var other_at := Vector2(700,190)
-var smears := []                   # route "palm": what the fingers left behind [from, to, width]
+const Smudge := preload("res://scripts/wipe_smudge.gd")
+var smudge                         # the tissue, and the blood it drags along
+var dirt := PackedByteArray()      # where there is blood
 var fog := 0.0
 var beat := -1
 
@@ -63,32 +66,33 @@ func start(morph) -> void:
 	var sh := Shader.new()
 	sh.code = """shader_type canvas_item;
 varying vec2 point;
-uniform float row;
-uniform float edge;
+uniform sampler2D rubbed:filter_linear;
+uniform float all=0.0;
 void vertex(){point = VERTEX;}
 void fragment(){
-	float band = clamp(floor((point.y - 82.0)/70.0),0.0,3.0);
-	float direction = mod(row,2.0)<0.5 ? 1.0 : -1.0;
-	float feather = 1.8*sin(point.y*0.9)+0.9*sin(point.y*3.2);
-	float clear = smoothstep(-6.0,6.0,(edge-point.x)*direction+feather);
-	if(band<row) clear = 1.0;
-	if(band>row) clear = 0.0;
-	COLOR.a *= 1.0 - clear;
+	float clean = texture(rubbed,point/vec2(640.0,360.0)).r;
+	COLOR.a *= (1.0-smoothstep(.25,.85,clean))*(1.0-all);
 }"""
 	shader_mat = ShaderMaterial.new()
 	shader_mat.shader = sh
+	mask.resize(MW*MH)
+	mask_tex = ImageTexture.create_from_image(Image.create_from_data(MW,MH,false,Image.FORMAT_L8,mask))
+	shader_mat.set_shader_parameter("rubbed",mask_tex)
+	_plan()
 	morph.fx.material = shader_mat
+	smudge = Smudge.new()
+	add_child(smudge)
+	_soil()
 	hand = TextureRect.new()
-	morph._fit_paw(hand, 1.0)
-	hand.size *= 1.7
+	_fit(hand, 1.0)
 	hand.rotation = -0.36
 	add_child(hand)
 	other = TextureRect.new()
-	morph._fit_paw(other, -1.0)
-	other.size *= 1.7
+	_fit(other, -1.0)
 	other.modulate = Color(.62,.56,.60)
 	other.hide()
 	add_child(other)
+	add_child(smudge.over)
 	lines = [
 		["How's the weather out there?", "And how are the kids?", "My kids...", "My parents..."],
 		["Did it rain where you live?", "June used to draw on the foggy windows.", "She drew us holding hands.", "I left that part alone."],
@@ -159,7 +163,7 @@ func _process(dt: float) -> void:
 		bed.volume_db = lerpf(bed.volume_db,-60.0,1.0-exp(-dt*30.0))
 		if held > 1.9:
 			_say("...Did you hear that?")
-		hand.position = cloth+Vector2(-17,-39)
+		_arms(dt)
 		if held >= STILL:
 			_say("No? Okay.",true)
 		queue_redraw()
@@ -172,39 +176,34 @@ func _process(dt: float) -> void:
 		level = -60.0                                              # the breath is held before the blow
 	bed.volume_db = lerpf(bed.volume_db,linear_to_db(maxf(.001,m.sfx.sfx_vol))+level,1.0-exp(-dt*(1.4 if level > -50.0 else 9.0)))
 	if t < 0:
-		cloth = Vector2(-58,365).lerp(Vector2(63,146),smoothstep(-1.9,-1.2,t))
-		cloth += Vector2(0,5*sin(t*10))
-		cloth = cloth.lerp(Vector2(-46,117),smoothstep(-.5,0,t))
+		var first: Vector2 = _stroke(0.0)[0]
+		var up := smoothstep(-1.75,-.42,t)
+		cloth = Vector2(first.x+150.0,440.0).lerp(first,up)+Vector2(-34.0*sin(PI*up),0)
+		pressure = .55*smoothstep(-.42,-.1,t)
 	elif after < 0:
 		var row := int(t/SWEEP)
 		if row != pass_index:
 			pass_index = row
 			_say(lines[row],row<2)
-			reach = -60
-			if route == "palm" and row >= 2:
-				_hear("palm",-9.0,randf_range(.9,1.05))
-			else:
-				_hear("squeak%d" % (row%3),-17.0,randf_range(.88,1.06))
-		var f := t/SWEEP-row
-		var u := .48*smoothstep(0,.39,f)+.07*smoothstep(.32,.68,f)+.45*smoothstep(.57,.96,f)
-		u += .019*sin(34*f+row+rhythm)*sin(PI*f)
-		var x := lerpf(-46,479,u)
-		reach = maxf(reach,x)
-		var turn := smoothstep(.92,1,f) if row<3 else 0.0
-		cloth = Vector2(433-x if row%2 else x,117+70*(row+turn)+4*sin(t*6)+1.2*sin(t*17+rhythm))
-		shader_mat.set_shader_parameter("edge",433-reach if row%2 else reach)
-		shader_mat.set_shader_parameter("row",float(row))
-		pressure = sin(PI*f)
-		if route == "palm" and row >= 2:
-			_palm(row,f)
+		var q := _stroke(t)
+		cloth = q[0]
+		pressure = q[1]
+		if q[2] != stroke_was:
+			stroke_was = q[2]
+			if pressure > .1 or strokes[stroke_was][0] != "move":
+				if route == "palm" and row >= 2: _hear("palm",-10.0+randf_range(-3.0,1.0),randf_range(.88,1.08))
+				else: _hear("squeak%d" % (randi()%3),-19.0+randf_range(-3.0,2.0),randf_range(.84,1.02) if strokes[stroke_was][0] in ["arc","back"] else randf_range(1.05,1.25))
+			if strokes[stroke_was][0] == "move": smudge.fold_again()
+		if route == "palm" and row >= 2: hand.set_meta("flat",true)
 		if route == "other" and row >= 1:
-			_other(dt,Vector2(433-cloth.x if row%2 else cloth.x,cloth.y)+Vector2(96,34+4*sin(t*5.1)))
+			_other(dt,Vector2(433-cloth.x,cloth.y)+Vector2(96,34+4*sin(t*5.1)))
 	else:
-		shader_mat.set_shader_parameter("row",4.0)
-		pressure = .6
+		if ended == Vector2.INF: ended = cloth
+		shader_mat.set_shader_parameter("all",smoothstep(.0,1.3,after))
+		pressure = .6+.25*sin(after*5.3)
 		var dab := Vector2(114,273)
-		cloth = Vector2(-46,327).lerp(dab,smoothstep(0,.58,after))
-		cloth += Vector2(14*sin(after*19),5*cos(after*17))
+		cloth = ended.lerp(dab,smoothstep(0,.58,after))
+		cloth += Vector2(15*sin(after*17+1.4*sin(after*3.0)),6*cos(after*13))*smoothstep(.40,.62,after)*(.65+.35*sin(after*4.1))
 		cloth = cloth.lerp(spot,smoothstep(.96,1.65,after))
 		var s := after-1.65
 		if route == "other":
@@ -214,7 +213,7 @@ func _process(dt: float) -> void:
 		if s >= 0 and route == "fog":
 			_fog(s)
 		elif s >= 0:
-			cloth = spot+Vector2(20*sin(16*s),7*sin(10*s))
+			cloth = spot+Vector2(20*sin(15*s+1.2*sin(4*s)),8*sin(9*s))*(.7+.3*sin(5*s+1))
 			if route in ["plain","palm","other","stop"]:
 				cloth = cloth.lerp(Vector2(230,430),smoothstep(.5,1.18,s))
 				if s >= 1.18:
@@ -222,13 +221,24 @@ func _process(dt: float) -> void:
 					return
 			elif s > .68:
 				_stubborn(s-.68)
+	# A hand has weight: it runs on a little past the end of a stroke and comes back.
+	if finger != Vector2.INF or striking or bottle >= 0.0:
+		run_at = cloth
+		run_v = Vector2.ZERO
+	else:
+		if run_at == Vector2.INF: run_at = cloth
+		for n in 4:
+			var h := minf(dt,.05)*.25
+			run_v += ((cloth-run_at)*620.0-run_v*37.0)*h
+			run_at += run_v*h
+		cloth = run_at
+		_rub(dt)
+	smudge.seen(1.0-smoothstep(.7,1.6,after))
 	_arms(dt)
-	hand.position = cloth + Vector2(-17,-39)
-	hand.rotation = -.36+.15*sin(elapsed*4)
-	hand.scale = Vector2.ONE*(1.0-.09*pressure)
-	if striking:
-		hand.scale *= .84+2.9*smoothstep(4.48,4.68,after-2.33)
-		hand.position = cloth-hand.size*hand.scale*.5
+	var paper: bool = not hand.get_meta("flat",false) and not (route == "fog" and after > 2.2)
+	smudge.tissue.visible = paper
+	if striking: smudge.place(spot+Vector2(55,40+410*smoothstep(3.1,3.65,after-2.33)),.23,0.0,dt)
+	else: smudge.place(cloth,hand.rotation*.6+.18-drag.x*.0004,pressure,dt,arms[0][1].tips,Vector2.UP.rotated(hand.rotation))
 	queue_redraw()
 
 func _stubborn(s: float) -> void:
@@ -256,7 +266,7 @@ func _stubborn(s: float) -> void:
 		_hear("heart",-9.0+3.0*beat)
 	if not striking:
 		striking = true
-		owner_fx._fit_paw(hand,1.0,true)
+		hand.set_meta("fist",true)
 	cloth = spot+Vector2(62+2*sin(35*s),42+32*smoothstep(3.1,4.42,s))*(1-smoothstep(4.48,4.68,s))
 	if s < 4.68:
 		return
@@ -276,17 +286,175 @@ func _stubborn(s: float) -> void:
 		_finish()
 
 ## The tissue has come apart. The rest is done with the hand, and a hand only moves it about.
-func _palm(row: int, f: float) -> void:
-	if hand.get_meta("flat",false) == false:
-		hand.set_meta("flat",true)
-		owner_fx._fit_paw(hand,1.0,false,-1,true)
-		hand.size *= 1.9
-	if smears.is_empty() or smears[-1][0] != row:
-		smears.append([row,PackedVector2Array()])
-	if f > .04 and f < .94: smears[-1][1].append(Vector2(minf(cloth.x+6.0,428.0),cloth.y-10.0))
+# ---------- how a person wipes ----------
+const MW := 160
+const MH := 90
+var mask := PackedByteArray()      # how clean every spot is
+var mask_tex: ImageTexture
+var strokes := []                  # [kind, from, to, how far it bows, how hard, how long, turns, starts at]
+var stroke_was := -1
+var ended := Vector2.INF
+var run_at := Vector2.INF
+var run_v := Vector2.ZERO
+var rubbed_at := Vector2.INF
 
-## Both of them reach up from under the edge of the glass.
+## Works its way down the board, but never in lines: long arcs from the shoulder, there and back again, small circles, a hard scrub where
+## it won't come off, a lift and a look in between. It adds up to the same time as before.
+func _plan() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.randomize()
+	var at := Vector2(rng.randf_range(40,90),rng.randf_range(132,146))
+	var way := 1.0
+	if rng.randf() < .35:
+		at.x = rng.randf_range(330,385)
+		way = -1.0
+	var ys := [138.0,198.0,258.0,318.0]
+	for b in 4:
+		var y: float = ys[b]
+		var far := rng.randf_range(388,426) if way > 0 else rng.randf_range(14,46)
+		var mid := lerpf(at.x,far,rng.randf_range(.34,.66))
+		match [0,1,2,3][(b+rng.randi()%4)%4]:
+			0:      # one long arc, a second thought, back over half of it
+				_add("arc",at,Vector2(far,y+rng.randf_range(-6,12)),rng.randf_range(-30,-14),rng.randf_range(.75,.95),rng.randf_range(.70,.92),0)
+				at = Vector2(far,y+8)
+				_add("back",at,Vector2(mid,y+rng.randf_range(12,24)),rng.randf_range(-16,-4),.8,rng.randf_range(.38,.55),0)
+				at = Vector2(mid,y+18)
+				_add("back",at,Vector2(far,y+rng.randf_range(16,28)),rng.randf_range(4,14),.7,rng.randf_range(.42,.6),0)
+				at = Vector2(far,y+22)
+			1:      # half way, a hard scrub, and on
+				_add("arc",at,Vector2(mid,y),rng.randf_range(-18,-6),.8,rng.randf_range(.42,.60),0)
+				_add("scrub",Vector2(mid,y),Vector2(mid+way*rng.randf_range(16,34),y+rng.randf_range(12,24)),rng.randf_range(20,30),1.0,rng.randf_range(.95,1.35),rng.randi_range(3,5))
+				at = Vector2(mid+way*24,y+18)
+				_add("arc",at,Vector2(far,y+rng.randf_range(4,20)),rng.randf_range(-22,-8),.7,rng.randf_range(.45,.62),0)
+				at = Vector2(far,y+12)
+			2:      # round and round across it
+				_add("loops",at,Vector2(far,y+rng.randf_range(4,14)),rng.randf_range(17,25),.85,rng.randf_range(1.7,2.2),rng.randi_range(4,6))
+				at = Vector2(far,y+10)
+			3:      # zigzag, each one shorter than the last
+				var x := at.x
+				for k in 4:
+					var to := Vector2(lerpf(at.x,far,[.55,.30,.88,1.0][k])+rng.randf_range(-12,12),y+[2,14,8,20][k]+rng.randf_range(-4,4))
+					_add("arc" if k == 0 else "back",Vector2(x,y+[0,2,14,8][k]),to,rng.randf_range(-14,-2),[.85,.7,.95,.75][k],rng.randf_range(.34,.56),0)
+					x = to.x
+				at = Vector2(far,y+20)
+		if b < 3:
+			# Off the glass. Sometimes just the turn of the hand, sometimes it goes back to look for what it missed.
+			way = -way
+			var next := Vector2(at.x+way*rng.randf_range(0,26),float(ys[b+1])+rng.randf_range(-8,6))
+			if rng.randf() < .3:
+				next.x = lerpf(at.x,36.0 if at.x > 220 else 392.0,rng.randf_range(.75,1.0))
+				way = 1.0 if next.x < 220 else -1.0
+			_add("move",at,next,rng.randf_range(-20,-8),0.0,rng.randf_range(.24,.34)+absf(next.x-at.x)*.0010,0)
+			if rng.randf() < .55: _add("look",next,next+Vector2(rng.randf_range(-4,4),3),0,.12,rng.randf_range(.22,.5),0)
+			at = next
+	var sum := 0.0
+	for q in strokes: sum += q[5]
+	var from := 0.0
+	for q in strokes:
+		q[5] *= 4.0*SWEEP/sum
+		q.append(from)
+		from += q[5]
+
+func _add(kind: String, from: Vector2, to: Vector2, bow: float, hard: float, long: float, turns: int) -> void:
+	if not strokes.is_empty(): from = strokes[-1][2]
+	strokes.append([kind,from,to,bow,hard,long,turns])
+
+## Where the cloth is wanted after t seconds, how hard it is pressed, and which stroke that is.
+func _stroke(t: float) -> Array:
+	var n := 0
+	while n < strokes.size()-1 and t >= strokes[n+1][7]: n += 1
+	var q: Array = strokes[n]
+	var u := clampf((t-q[7])/q[5],0.0,1.0)
+	# Off quickly, slower towards the end, and not twice the same
+	var k := pow(u,.86+.06*(n%4))
+	var e := k*k*(3.0-2.0*k)
+	var p: Vector2 = (q[1] as Vector2).lerp(q[2],e if q[0] not in ["loops","scrub"] else lerpf(u,e,.5))
+	var press: float = q[4]
+	match q[0]:
+		"scrub":
+			# A wrist, not a motor: every stroke has another length, and they get shorter as it gives way
+			var a: float = TAU*q[6]*(u+.035*sin(u*9.0+n))
+			var size: float = q[3]*(.72+.28*sin(u*7.0+n*1.7))*(1.0-.38*u)*smoothstep(0.0,.12,u)*(1.0-smoothstep(.90,1.0,u))
+			p += Vector2(sin(a),.38*sin(a-.5)+.16*sin(a*2.0))*size
+			press *= .86+.14*cos(a*2.0)
+		"loops":
+			var a: float = TAU*q[6]*(u+.03*sin(u*8.0+n))
+			var size: float = q[3]*(.78+.22*sin(u*5.0+n))*smoothstep(0.0,.10,u)*(1.0-smoothstep(.92,1.0,u))
+			p += Vector2(cos(a)*1.15,sin(a)*.85)*size
+			press *= .80+.20*sin(a)
+		"look": pass
+		_:
+			p.y += q[3]*sin(PI*e)
+			press *= .55+.45*sin(PI*clampf(.12+.80*u,0.0,1.0))
+	# A new stroke takes over the weight of the last one
+	if n > 0: press = lerpf(strokes[n-1][4]*.6,press,smoothstep(0.0,.10,t-q[7]))
+	return [p,press,n]
+
+## Where blood is now, 0 to 1.
+func _wet(p: Vector2) -> float:
+	var x := int(p.x*MW/640.0)
+	var y := int(p.y*MH/360.0)
+	if x < 0 or y < 0 or x >= MW or y >= MH: return 0.0
+	return dirt[y*MW+x]/255.0*(1.0-mask[y*MW+x]/255.0)
+
+func _soil() -> void:
+	dirt.resize(MW*MH)
+	for q in owner_fx.runs:
+		var trail: PackedVector2Array = q[0]
+		for i in trail.size(): _spill(trail[i],maxf(3.0,q[1]*1.6))
+	for q in owner_fx.pool:
+		_spill(Vector2(q[0],owner_fx._floor()),q[1]*1.4)
+		if owner_fx.blood() > .25:
+			for k in 12: _spill(Vector2(q[0],owner_fx.BOARD.position.y+k*8.0*owner_fx.blood()*2.0),4.0)
+	for q in owner_fx.splats: _spill(q[0],q[2]*1.3)
+	for i in owner_fx.dice_marks:
+		var rc: Rect2 = m.die_rects[i].get_global_rect()
+		for k in owner_fx.dice_marks[i]: _spill(rc.position+k[0]*rc.size,3.0)
+	for p in [Vector2(114,273),spot]: _spill(p,7.0)
+	var tide: float = owner_fx.flood()*owner_fx.FLOOD_MAX    # it ran off and left the board wet
+	if tide > .5:
+		for y in range(int((owner_fx.BOARD.end.y-tide)*MH/360.0),int(owner_fx.BOARD.end.y*MH/360.0)):
+			for x in range(int(owner_fx.BOARD.position.x*MW/640.0),int(owner_fx.BOARD.end.x*MW/640.0)):
+				dirt[y*MW+x] = maxi(dirt[y*MW+x],110)
+
+func _spill(p: Vector2, size: float) -> void:
+	var c := p*Vector2(MW/640.0,MH/360.0)
+	var n := maxi(1,ceili(size*.25))
+	for y in range(maxi(0,int(c.y)-n),mini(MH,int(c.y)+n+1)):
+		for x in range(maxi(0,int(c.x)-n),mini(MW,int(c.x)+n+1)): dirt[y*MW+x] = 255
+
+## What the cloth has been over is cleaner than it was. A quick light pass leaves streaks.
+func _rub(dt: float) -> void:
+	smudge.wipe(cloth,pressure,dt,_wet,hand.get_meta("flat",false))
+	if rubbed_at == Vector2.INF: rubbed_at = cloth
+	var steps := clampi(int(rubbed_at.distance_to(cloth)/9.0)+1,1,6)
+	if pressure > .18:
+		var wide := 19 if hand.get_meta("flat",false) == false else 15
+		for s in steps:
+			var c := rubbed_at.lerp(cloth,float(s+1)/steps)*Vector2(MW/640.0,MH/360.0)
+			for y in range(maxi(0,int(c.y)-10),mini(MH,int(c.y)+11)):
+				var line := .86+.16*sin(y*1.31+stroke_was*1.9)
+				for x in range(maxi(0,int(c.x)-wide/2),mini(MW,int(c.x)+wide/2+1)):
+					var i := y*MW+x
+					var to := minf(255.0,255.0*pressure*line*1.15)
+					if mask[i] < to: mask[i] = int(lerpf(mask[i],to,.55))
+					elif mask[i] < 250: mask[i] += 5
+		mask_tex.update(Image.create_from_data(MW,MH,false,Image.FORMAT_L8,mask))
+	rubbed_at = cloth
+
+## As big as a hand is beside a tissue. It is held by the middle of the palm.
+func _fit(h: TextureRect, side: float) -> void:
+	owner_fx._fit_paw(h,side)
+	h.size = Vector2.ONE*96.0
+	h.pivot_offset = h.size*Vector2(.45 if side > 0 else .55,.52)
+
+## Both of them reach up from under the edge of the glass. The palm is on the cloth, the wrist gives with every stroke, and the arm
+## comes after it from the elbow.
 var arms := []
+var last := Vector2.INF
+var drag := Vector2.ZERO
+var finger := Vector2.INF          # where the first fingertip is, when it writes
+var lifted := 0.0                  # off the glass
 func _arms(dt: float) -> void:
 	if arms.is_empty():
 		for h in [hand,other]:
@@ -296,29 +464,65 @@ func _arms(dt: float) -> void:
 			add_child(arm.upper)
 			move_child(arm.upper,h.get_index())
 			move_child(arm,h.get_index())
-			arms.append([h,arm,preload("res://scripts/paw_pose.gd").new(),null])
+			arms.append([h,arm,preload("res://scripts/paw_pose.gd").new(),null,Vector2(300,420)])
+	if last == Vector2.INF: last = cloth
+	drag = drag.lerp(((cloth-last)/maxf(dt,.004)).limit_length(460.0),1.0-exp(-dt*11.0))
+	last = cloth
 	for q in arms:
 		var h: TextureRect = q[0]
-		var palm: bool = h.get_meta("flat",false)
-		var grip: bool = striking and h == hand
-		if q[3] != h.texture:
-			q[3] = h.texture
-			q[2].dress(h,palm,grip)
-		if not grip: q[2].frame(dt,"flat" if palm else ("hush" if route == "fog" and beat in [1,2] else "cover"))
-		q[1].visible = h.visible and not striking
-		q[1].upper.visible = q[1].visible
+		q[1].visible = h.visible
+		q[1].upper.visible = h.visible
 		q[1].modulate = h.modulate
 		q[1].upper.modulate = h.modulate
-		if q[1].visible:
-			var side := 1.0 if h == hand else -1.0
-			q[1].follow(h,Vector2(h.position.x*.55+(190.0 if h == hand else 320.0),455),side,false,palm)
+		if not h.visible: continue
+		if q[3] != h.texture:
+			q[3] = h.texture
+			q[2].dress(h,false)
+		var mine := h == hand
+		var at := cloth+Vector2(3,3) if mine else other_at
+		if mine and finger != Vector2.INF: at = finger+Vector2(16,46)
+		# The shoulder is his side of the glass, below the picture, and comes along slower than the hand
+		var from := Vector2(at.x*.62+(178.0 if mine else -40.0),clampf(at.y+236.0,404.0,480.0))
+		if mine and finger != Vector2.INF: from = Vector2(spot.x*.62+190.0,clampf(spot.y+250.0,404.0,480.0))
+		q[4] = q[4].lerp(from,1.0-exp(-dt*7.0)) if elapsed > .1 else from
+		var line: float = (at-q[4]).angle()+PI*.5
+		var pose := "grab"
+		if mine:
+			h.rotation = lerp_angle(h.rotation,line*.62-.06-drag.x*.0011,1.0-exp(-dt*14.0))
+			h.set_meta("shade",Vector2(2.5,4.5)+Vector2(5,9)*(1.0-pressure))
+			h.scale = Vector2.ONE*(1.04-.05*pressure)
+			if h.get_meta("flat",false) or (route == "fog" and beat >= 3): pose = "flat"
+			elif finger != Vector2.INF: pose = "hush"
+			elif stroke_was >= 0 and strokes[stroke_was][0] == "scrub" and pass_index < 4 and ended == Vector2.INF: pose = "dig"   # harder, from the fingertips
+
+			h.set_meta("tilt",Vector2(.30-.10*(1.0-pressure)+drag.y*.0004,drag.x*.0009) if pose != "flat" else Vector2(-.04,drag.x*.0009))
+		else:
+			h.rotation = lerp_angle(h.rotation,line*.62+.05+.10*sin(elapsed*3.1+1.0),1.0-exp(-dt*9.0))
+			h.set_meta("shade",Vector2(3,6))
+			pose = "flat"
+		h.position = at-h.pivot_offset
+		if mine and finger != Vector2.INF:
+			h.set_meta("tip",finger+Vector2(1,-7)*lifted)
+			h.rotation = lerp_angle(h.rotation,-.30-(finger.x-spot.x)*.0035,1.0-exp(-dt*12.0)) if beat < 3 else h.rotation
+			h.set_meta("tilt",Vector2(.34-.16*lifted,-.10) if beat < 3 else Vector2(-.02,drag.x*.0008))
+			h.set_meta("shade",Vector2(2,3.5)+Vector2(6,10)*lifted)
+		elif h.has_meta("tip"): h.remove_meta("tip")
+		if mine and h.get_meta("fist",false):
+			# Drawn back first, small and turned away, and then the knuckles come at the glass
+			var s := elapsed-1.9-4*SWEEP-2.33
+			var blow := smoothstep(4.48,4.68,s)
+			pose = "fist"
+			h.scale = Vector2.ONE*(lerpf(1.0,.80,smoothstep(3.1,4.42,s))+2.3*blow)
+			h.set_meta("tilt",Vector2(lerpf(.0,-.95,smoothstep(3.1,4.6,s)),.0))
+			h.set_meta("deep",.10+.45*blow)
+			h.set_meta("shade",Vector2(6,14)*(1.0-blow))
+		q[2].frame(dt,pose)
+		q[1].follow(h,q[4],1.0 if mine else -1.0,false,false)
 
 ## Behind the cloth, a little late, comes another hand and does the same.
 func _other(dt: float, to: Vector2) -> void:
 	other.show()
 	other_at = other_at.lerp(to,1.0-exp(-dt*3.2))
-	other.position = other_at+Vector2(-17,-39)
-	other.rotation = .30+.12*sin(elapsed*3.1+1.0)
 
 ## Breath on the glass, and a finger in it.
 func _fog(s: float) -> void:
@@ -326,30 +530,44 @@ func _fog(s: float) -> void:
 		beat = 0
 		_hear("fog",-7.0)
 		_say("Hold still.")
-	fog = smoothstep(.0,1.1,s)*(1.0-smoothstep(4.6,5.3,s))
-	if s < 1.2:
-		cloth = Vector2(-90,420)
+	fog = smoothstep(.0,1.1,s)*(1.0-smoothstep(4.7,5.4,s))
+	if s < .8:
+		cloth = spot.lerp(Vector2(210,460),smoothstep(0.0,.55,s))
 	elif s < 4.0:
 		if beat == 0:
 			beat = 1
-			owner_fx._fit_paw(hand,1.0)
-			hand.size *= 1.7
-			_hear("finger",-14.0)
-		if s > 3.3 and beat == 1:
+		if s > 1.35 and s < 3.75 and int(s*20.0) == 27: _hear("finger",-14.0)
+		if s > 2.75 and beat == 1:
 			beat = 2
 			_hear("finger",-14.0,.84)
 			_say("That's you.",true)
-		cloth = spot+_drawing(clampf((s-1.35)/2.1,0.0,1.0))+Vector2(20,48)
+		var ink := _ink(s)
+		var begin := spot+_drawing(0.0)
+		finger = begin.lerp(begin+Vector2(96,235),1.0-smoothstep(.8,1.33,s)) if s < 1.35 else spot+_drawing(ink[0])
+		lifted = ink[1]
+		if s > 3.75:                                             # looks at it, a hand's breadth away
+			finger += Vector2(16,20)*smoothstep(3.75,4.0,s)
+		cloth = finger
 	else:
 		if beat == 2:
 			beat = 3
 			_hear("squeak1",-15.0)
 			_say("...There. Gone.")
-		cloth = spot+Vector2(46*sin(9*(s-4.0)),26*cos(7*(s-4.0)))*(1.0-smoothstep(4.9,5.3,s))
-	if s > 5.4:
-		cloth = cloth.lerp(Vector2(230,470),smoothstep(5.4,6.0,s))
+		lifted = 1.0-smoothstep(4.0,4.2,s)
+		var rub := spot+Vector2(44*sin(8.0*(s-4.0)),22*sin(4.0*(s-4.0)+.6))*(1.0-smoothstep(5.0,5.4,s))+Vector2(-10,-36)
+		finger = (spot+_drawing(1.0)+Vector2(16,20)).lerp(rub,smoothstep(4.0,4.3,s))
+		finger = finger.lerp(finger+Vector2(110,270),smoothstep(5.35,6.0,s))
+		cloth = finger
 	if s > 6.0:
 		_finish()
+
+## How much of the drawing is there, and how far the finger is off the glass: it slows down at both ends of a line, and it is lifted between.
+func _ink(s: float) -> Array:
+	for q in [[1.35,1.72,.0,.16],[1.72,2.0,.16,.24],[2.0,2.36,.24,.40],[2.36,2.68,.40,.50],[2.68,3.75,.50,1.0]]:
+		if s < q[1]:
+			var k := clampf((s-q[0])/(q[1]-q[0]),0.0,1.0)
+			return [lerpf(q[2],q[3],k*k*(3.0-2.0*k)),sin(PI*k) if q[2] in [.16,.40] else (1.0-smoothstep(.8,1.35,s) if s < 1.35 else 0.0)]
+	return [1.0,smoothstep(3.75,3.95,s)]
 
 ## Where the finger is: two eyes, then a mouth that goes the wrong way at the end.
 func _drawing(u: float) -> Vector2:
@@ -392,19 +610,8 @@ func _draw() -> void:
 	# Missed spots are present before the first pass and only fade under the cloth.
 	_dot(Vector2(114,273),1-smoothstep(.43,.58,t))
 	_dot(spot,1-smoothstep(1.6,2.3,bottle) if route in ["spray","smash"] else 1-(smoothstep(5.7,6.1,t) if route=="fog" else smoothstep(1.51,1.83,t)))
-	for q in smears:
-		var line: PackedVector2Array = q[1]
-		if line.size() < 3: continue
-		var gone := smoothstep(.2,1.5,t)
-		for k in 4:
-			var streak := PackedVector2Array()
-			var tone := PackedColorArray()
-			for i in range(0,line.size(),2):
-				streak.append(line[i]+Vector2(0,-19+k*11+2.0*sin(i*.31+k*2.0)))
-				tone.append(Color(.40,.02,.04,(.50-.09*k)*(1.0-gone)*(.55+.45*sin(i*.23+k*1.7))*(1.0-.75*float(i)/300.0)))
-			if streak.size() > 1: draw_polyline_colors(streak,tone,7.5-k*1.1,true)
 	if fog > 0:
-		var seen := clampf((t-1.65-1.35)/2.1,0.0,1.0)
+		var seen: float = _ink(t-1.65)[0] if t-1.65 > 1.35 else -1.0
 		for k in 7: draw_circle(spot,82.0-k*9.0,Color(.90,.93,.95,.17*fog),true,-1,true)
 		var last := Vector2.ZERO
 		for i in 96:
@@ -417,24 +624,7 @@ func _draw() -> void:
 			for k in 3:
 				var from: Vector2 = spot+[Vector2(-20,-4),Vector2(18,-6),Vector2(27,23)][k]
 				draw_line(from,from+Vector2(0,(9+7*k)*smoothstep(3.3,4.6,t-1.65)),Color(.22,.13,.15,.5*fog),2.0,true)
-	if striking:
-		draw_set_transform(spot+Vector2(55,40+410*smoothstep(3.1,3.65,t-2.33)),.23)
-	elif bottle >= 0 and bottle < 1.52:
-		_draw_bottle()
-	if not striking:
-		draw_set_transform(cloth,.11*sin(elapsed*4),Vector2(1+.07*pressure,1-.06*pressure))
-	if (route == "palm" and pass_index >= 2) or (route == "fog" and t > 1.5 and t < 5.6):
-		return                                                   # a bare hand
-	var shape := PackedVector2Array([Vector2(-37,-37),Vector2(-6,-41),Vector2(32,-36),Vector2(38,-7),Vector2(32,39),Vector2(-17,38),Vector2(-37,32),Vector2(-33,5)])
-	draw_colored_polygon(shape, Color("d3ddd7"))
-	draw_polyline(shape, Color("778c88"), 1.2, true)
-	draw_colored_polygon(PackedVector2Array([Vector2(-35,-35),Vector2(-4,-39),Vector2(31,-34),Vector2(34,27),Vector2(-22,33),Vector2(-31,23)]), Color("fffdf5"))
-	for i in 13:
-		var x := -29.0 + i * 4.5
-		draw_line(Vector2(x, -26), Vector2(x + 2 * sin(i), 27), Color("bed4d453"), 0.65, true)
-	draw_line(Vector2(-29,25), Vector2(32,19), Color("b5ccc5"), 1.2, true)
-	for i in 6:
-		draw_circle(Vector2(-24 + i * 8, 27 + sin(i) * 2), 2 + i % 3, Color(0.4,0.12,0.08, minf(0.32,elapsed * 0.04)), true, -1, true)
+	if not striking and bottle >= 0 and bottle < 1.52: _draw_bottle()
 
 func _dot(p: Vector2, a: float) -> void:
 	draw_circle(p,5,Color(.44,.08,.03,.18*a),true,-1,true)

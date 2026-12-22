@@ -60,6 +60,26 @@ func _init():
 	s.set_absences(0)
 	await until(func():return s.music.stream==cat,"cats again")
 	check(s.playing_trim==0.,"level as before")
+	# The cat's own songs: a turn each, the original first, and none of them once it sings less.
+	var heard:=[]
+	for r in 4:
+		for t in ["jazz","shop"]:
+			m.phase="shop" if t=="shop" else "play"
+			m.round_n=r+1 if t=="jazz" else mini(r+1,3)
+			m._pick_music()
+			var name_:String=s.CAT_SONGS[t][(m.round_n-1+maxi(0,m.played_runs()-1))%3]
+			var key:String="cat_"+t if name_=="" else "meow_"+name_
+			await until(func():return s.tracks.has(key) and s.music.stream==s.tracks[key] and s.music.playing,"round %d: %s"%[r+1,key])
+			if key not in heard:heard.append(key)
+	check(heard.size()==6,"six cat tunes in a run: %s"%[heard])
+	for n in ["paws","fence","sill","nap"]:
+		var song:AudioStreamOggVorbis=s.tracks["meow_"+n]
+		check(song.loop and song.get_length()>55.,"%s loops, %.2f s"%[n,song.get_length()])
+	m.phase="play";m.round_n=2
+	s.cat_try=2;m._pick_music();s.set_track(s.want)
+	await until(func():return s.music.stream==s.tracks["cat_jazz_2"],"its own songs go first")
+	s.cat_try=0;s.set_track(s.want)
+	await until(func():return s.music.stream==s.tracks["jazz"],"and with it gone there is only the original")
 	print("PASS cat music")
 	await preload("res://tests/finish_audio.gd").drain(m)
 	quit()

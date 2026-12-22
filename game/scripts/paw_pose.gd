@@ -17,6 +17,9 @@ const POSES := {
 	"guard": [.12, .14, .10, .16, .24, .02],
 	"reach": [.05, .12, .04, .10, .18, .06],
 	"close": [.55, .72, .76, .78, .80, -.03],
+	"grab": [.34, .27, .24, .28, .35, .03],       # round a wad of paper
+	"dig": [.33, .34, .31, .35, .42, .01],        # the same, harder
+	"fist": [.85, 1., 1., 1., 1., -.03],
 	"hook": [.70, .30, .24, .28, .36, .015]}
 static var CUT := ShaderMaterial.new()
 var paw: TextureRect
@@ -30,6 +33,7 @@ var gap := 0.                      # index and middle apart, to look through
 func dress(q: TextureRect, palm: bool, grip := false) -> void:
 	paw = q
 	front = palm
+	q.set_meta("fingers", self)               # paw_arm.gd bends the real ones the same way
 	if grip:
 		if CUT.shader == null:                                 # drawn closed already. Only its own end of the wrist goes
 			CUT.shader = Shader.new()
@@ -48,6 +52,13 @@ func dress(q: TextureRect, palm: bool, grip := false) -> void:
 	skin.set_shader_parameter("tip", b)
 	q.material = skin
 	frame(0., "")
+
+## As they are right now: thumb, index, middle, ring, little, and how far apart. Never quite still.
+func living() -> Array:
+	var o := []
+	for i in 5: o.append(clampf(now[i]+.028*sin(t*(1.1+.23*i)+i*1.9)+.018*sin(t*2.7-i), 0., 1.))
+	o.append(now[5]+gap*.4)
+	return o
 
 func frame(dt: float, pose: String) -> void:
 	if skin == null: return

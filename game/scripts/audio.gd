@@ -168,6 +168,11 @@ func _band_levels(dt:float):
 ## Once a friend's instrument is missing (set_absences) there is none either.
 ## Nothing in here brings it back: not the shop, not a lighter mood, not another tune.
 const CAT_TUNES:={"jazz":"cat_jazz","shop":"cat_shop"}
+## The cat's own songs (tools/cat_songs.py): it sings the whole tune. They take turns with the original from round to round, only while
+## the cat is as it was at the start. They are the first thing to go when it sings less.
+const CAT_SONGS:={"jazz":["","paws","fence"],"shop":["","sill","nap"]}
+var song_turn:=0                                   # main.gd counts it up every round
+var song_try:=""                                   # F9 only: one song, whatever is asked for
 var cat_left:=0
 var cat_try:=-1                                    # F9 only: listen to one amount, saved nowhere
 
@@ -185,7 +190,21 @@ func _base(t:String)->String:
 	t=t.get_slice("@",0).trim_suffix("~")
 	return t.trim_prefix("cat_").get_slice("_",0) if t.begins_with("cat_") else t
 
+## The song whose turn it is, or "" for the original tune.
+func cat_song(t:String)->String:
+	if t not in CAT_SONGS or cat_here()<3:return ""
+	var n:String=song_try if song_try!="" else CAT_SONGS[t][posmod(song_turn,CAT_SONGS[t].size())]
+	if n=="":return ""
+	var key:="meow_"+n
+	if not tracks.has(key):
+		var song:=load("res://audio/meow/%s.ogg"%n) as AudioStreamOggVorbis
+		if song==null:return ""
+		song.loop=true
+		tracks[key]=song
+	return key
+
 func _arrangement(t:String)->String:
+	if cat_song(t)!="":return cat_song(t)
 	if cat_here()>0 and t in CAT_TUNES and tracks.has(t):
 		var made:=cat_tune(t)
 		if tracks.has(made):return made
