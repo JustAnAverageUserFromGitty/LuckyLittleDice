@@ -292,7 +292,7 @@ func run():
 		return
 	if args.has("breathes"):                    # he does not hold his breath
 		var was:int=r.hits
-		while alive() and r.stage!="caught" and r.hunt.mode!="away":
+		while alive() and r.stage!="caught" and r.hunt.mode!="fooled":
 			await process_frame
 		check(r.stage=="caught" and r.hits==was+1,"he is heard, got %s"%r.hunt.mode)
 		for q in [.12,.5,.8,1.1,1.4,1.7,1.88,1.96]:
@@ -325,7 +325,60 @@ func run():
 		check(not r.hid.is_empty(),"he stays in there, stage %s mode %s"%[r.stage,r.hunt.mode])
 	hold(KEY_SHIFT,false)
 	print("SWEPT after ",snappedf(r.t-from,.1)," risk ",snappedf(r.hid.risk,.01)," air ",snappedf(r.hid.air,.01)," mode ",r.hunt.mode)
-	check(r.hunt.mode in ["away","rest"] and pics>0,"he came, tried everything, and went")
+	check(r.hunt.mode=="fooled" and pics>0,"he came, tried everything, and went")
+	check(r.hunt.has("decoy") and r.hunt.decoy!=r.hid.h,"and why")
+	for h_ in r.town.hides:                     # every hiding place, and where he would be sent from there
+		var hm:PackedVector2Array=r.grid.get_point_path(r._cell(h_.door),r._cell(r.DOOR),true)
+		var line_:=[]
+		for q in r.town.hides:
+			if q==h_ or q.kind!="shed":continue
+			var w_:PackedVector2Array=r.grid.get_point_path(r._cell(h_.door),r._cell(q.door),true)
+			var nr:=99.
+			for i in range(8,hm.size(),2):nr=minf(nr,hm[i].distance_to(Vector2(q.door.x,q.door.z)))
+			line_.append("%s way %d end %.1f near home way %d"%[q.at.snappedf(1.),w_.size()*r.CELL,w_[-1].distance_to(Vector2(q.door.x,q.door.z)) if not w_.is_empty() else -1.,nr])
+		print("DECOY ",h_.kind,h_.at.snappedf(1.)," home ",hm.size()*r.CELL,"  ","; ".join(line_))
+	print("FOOLED by ",r.hunt.decoy.at.snappedf(.1)," ",snappedf(r.hunt.decoy.at.distance_to(r.cam.position),.1)," m away")
+	if args.has("stays"):                       # and does not use it
+		while alive() and r.hunt.mode=="fooled":await process_frame
+		check(r.hunt.mode=="sweep" and not r.hid.is_empty(),"he comes back to him, got "+r.hunt.mode)
+		var again:float=r.t
+		while alive() and r.hunt.mode in ["sweep","open"] and r.t-again<60.:
+			hold(KEY_SHIFT,r.hunt.has("at_stop") or r.town.stranger.global_position.distance_to(h.door)<3.)
+			await process_frame
+		hold(KEY_SHIFT,false)
+		check(r.hunt.mode=="fooled" and r.hits==0,"and he can hold it once more, got %s hits %d"%[r.hunt.mode,r.hits])
+		print("AGAIN after ",snappedf(r.t-again,.1)," air ",snappedf(r.hid.air,.01))
+		print("PASS scopo stays")
+		quit()
+		return
+	if args.has("fool"):                        # he gets out and watches it from there
+		while alive() and r.offered!="Come out":await process_frame
+		key(KEY_E)
+		while alive() and not r.hid.is_empty():await process_frame
+		print("OUT after ",snappedf(r.t-r.hunt.left,.1))
+		var n_:=0
+		var k_:Dictionary=r.hunt.decoy             # somebody who looks on from near by
+		var o_:Vector3=((k_.door-k_.eye)*Vector3(1,0,1)).normalized()
+		while alive() and r.hunt.mode=="fooled":
+			turn(r.town.stranger.head()-Vector3(0,.3,0),.4)
+			if r.hunt.has("there_at") and n_==0 and not film:   # six metres back along the way he came
+				r.cam.position=k_.door+o_.cross(Vector3.UP)*(4.9 if not args.has("other") else -4.9)+o_*.5
+				r.cam.position.y=r.eye
+				r.cam.position=Vector3(r._cell(r.cam.position).x*r.CELL+r.bounds.position.x,r.eye,r._cell(r.cam.position).y*r.CELL+r.bounds.position.y)
+				r.save_at=r.cam.position
+				turn(k_.eye,1.)
+				await process_frame
+				await process_frame
+			if r.hunt.has("there_at") and r.t-r.hunt.there_at>[.08,.6,.8,1.6,3.,4.1,4.45,4.65,4.9,5.3,5.8,6.35,7.2,7.6,99.][n_]:
+				await shot("fool%02d"%n_)
+				n_+=1
+			elif not r.hunt.has("there_at") and n_==0 and fposmod(r.t,1.)<.034:await shot("runs%.0f"%(r.t-r.hunt.left))
+			await process_frame
+		print("KNOWS after ",snappedf(r.t-r.hunt.left,.1)," mode ",r.hunt.mode," he is ",snappedf(r.town.stranger.global_position.distance_to(r.cam.position),.1))
+		check(r.hunt.mode=="run","and then he is after him again")
+		print("PASS scopo fool")
+		quit()
+		return
 	if args.has("short"):
 		print("PASS scopo short")
 		quit()
@@ -346,8 +399,14 @@ func run():
 	await shot("home_way")
 	if robe:
 		await go(Vector3(-19.5,0,-29.),.45)
-	await go(Vector3(-23.3,0,-3.),.6)
+	# Home, the way he is shown, corner by corner.
+	var off_:float=r.t
+	while alive() and r.stage=="chase" and Vector2(r.cam.position.x-r.DOOR.x,r.cam.position.z-r.DOOR.z).length()>7. and r.t-off_<90.:
+		var to_:Vector3=r._via(r.DOOR)
+		await go(to_,.5,null,func():return r.route.distance_to(to_)>.4)
+		await process_frame
 	await go(Vector3(-7.,0,-1.6),.7)
+	print("HOME after ",snappedf(r.t-off_,.1)," he is ",r.hunt.mode," ",snappedf(r.town.stranger.global_position.distance_to(r.cam.position),.1)," hits ",r.hits)
 	await go(Vector3(-11.7,0,6.),.45)
 	await offered("Open the door",r.DOOR)
 	key(KEY_E)

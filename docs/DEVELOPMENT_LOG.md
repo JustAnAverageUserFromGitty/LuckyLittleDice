@@ -2,6 +2,14 @@
 
 Newest first. Add an entry after every session.
 
+## 2026-12-22 · Claude · Why the man leaves the shed (branch feature/phobias-round-2)
+
+Changed: he leaves because another shed's door bangs in the wind and he thinks the player is in there. He tears at that one, finds it empty, runs back, and hunts again. Before, he simply walked off. When he loses the player in the chase he now searches in a hurry and is heard doing it.
+Files: rooms/{scopo,siege}.gd, tests/scopo_play.gd
+Tests: [list and results](core/Claude-eaten-and-hospital.md#fifth-pass-same-day-why-he-leaves)
+Failed or untested: no human playtest, no headphones, one graphics card.
+Needs a decision: whether the result is approved. "He thinks I'm in there." and "He knows." are Proposed.
+
 ## 2026-12-22 · Claude · The man at the door goes quiet (branch feature/phobias-round-2)
 
 Changed: in the middle of his attack he stops and listens at the hole. After he has left, his face comes back round the edge once. New quiet sounds. Holding costs no strength while he is silent.

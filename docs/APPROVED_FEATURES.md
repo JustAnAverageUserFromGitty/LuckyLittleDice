@@ -6,6 +6,7 @@
 - Scopophobia: the man screeches and screams in the chase. At the shed he bangs on the door and tries to rip it in half, desperate to get at him.
 - Lines must not state the obvious.
 - The man at the door: "whatever makes him more creepy".
+- He needs a reason to leave the player alone for a while so that they can get out, and he must not stop chasing and walk away without an explanation.
 
 The result still needs the user's approval.
 

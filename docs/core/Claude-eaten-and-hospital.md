@@ -25,13 +25,14 @@ The jaw turns about a hinge in front of the ears, and the skin of the cheeks is 
   2. E shuts the door. Only then he comes, always to this one, running and screaming.
   3. **The door (`rooms/siege.gd`), about 15 seconds.** He throws himself at it, hammers, shakes it, tears out three boards, screams through the hole, reaches in to the shoulder, and bends the door in half. SHIFT holds it shut, a bar shows his strength. Holding all the way through is enough. Letting go for 1.9 seconds in all while he is at it, and he is in.
      **In the middle he goes quiet for 3.4 seconds.** He puts his face to the hole, tips his head in small jerks like a bird, sniffs, clicks in his throat, lays one finger after another round the board, and taps twice. Then all of him hits the door. This costs no strength.
-  4. Then he stops, from one moment to the next, stands there with his head to one side, and walks off. All sound is gone for two seconds.
-     **He is not gone.** The birds come back, "...Is he gone?", and then his head comes round the edge of the hole, on its side, and stays for three seconds. After that there is nobody. Only the first time, and only where there is room beside the door, so not in the wardrobe tested. No prompt says it is over while it isn't.
+  4. **Why he leaves: another shed's door bangs in the wind, and he thinks somebody is in there.** He stops from one moment to the next, his head goes round to it, and he walks off that way.
+     **He doesn't quite believe it.** The birds come back, "...Is he gone?", and his head comes round the edge of the hole, on its side. Then the other door bangs again, his head flies round, and he runs there screaming. The face comes only the first time, and only where there is room beside the door.
+     At the wrong shed he hammers, pulls the door open, steps out of its way and looks into both corners. All of that can be heard from far off, and it is the time the player has to get out. When he finds nobody he screeches, runs back to the first shed, finds that empty too, and then searches the street. If he sees the player on the way he comes at once. Whoever stays in the shed gets him again.
   5. "Not yet." until it is safe, then "Now. Get out." and the way home is marked. For six seconds his back is turned.
-  A second time in the same place there are no boards left, so it is shorter. In a wardrobe he tears out the slats. Gentle version: he tries the door once and listens, as before.
+  A second time in the same place there are no boards left, so it is shorter. In a wardrobe he tears out the slats. Gentle version: he tries the door once and listens, then walks over to the other door and opens it, without screaming.
 - **He screams (`tools/rage_sound.py`):** three screeches, two screams, three shouts, every three to five seconds while he runs. At a shut front door he throws himself against it too.
-- New words, **Proposed**: "Hide.", "Hold the door", "Hold it!", "Don't make a sound.", "Not yet.", "Now. Get out.", "No. No, no, no!", "Please. Please don't.", "What are you doing? MOVE!", "...Is he gone?" They replace the lines that said what one can see.
-- He stands still while the mouth opens (now four seconds), then runs, before the first hiding no faster than the player, and slows down when he loses sight of the player.
+- New words, **Proposed**: "Hide.", "Hold the door", "Hold it!", "Don't make a sound.", "Not yet.", "Now. Get out.", "No. No, no, no!", "Please. Please don't.", "What are you doing? MOVE!", "...Is he gone?", "He thinks I'm in there.", "He knows." They replace the lines that said what one can see.
+- He stands still while the mouth opens (now four seconds), then runs, before the first hiding no faster than the player, and slows down when he loses sight of the player. He no longer strolls away: when he has lost him he sniffs or screams, hurries from place to place, and goes on. On the last metres he can't close in on somebody who runs or stands at the lock.
 - His own front door is locked. The key takes time.
 
 ## The hospital (`rooms/trypano_things.gd`)
@@ -128,5 +129,17 @@ Not tested: by a person, with headphones, on another graphics card.
 | `scopo_play` chase odd | Passed after the last change. 38% strength left |
 | `scopo_play` chase caught breathes, robe, gentle, heard, and `parse_all` | Passed. Only the level of five sounds changed afterwards |
 | Loudness in the film | Attack -20 dB, listening about -30, then half a second at -50, then the blow |
+
+Not tested: by a person, with headphones, on another graphics card.
+
+### Fifth pass, same day: why he leaves
+
+| Test | Result |
+|---|---|
+| `scopo_play` chase odd, robe, gentle, heard, caught breathes, and `parse_all` | Passed after the last change |
+| `scopo_play` chase fool (new) | Passed. From leaving to finding it empty: 22 seconds when the other shed is 50 m away. The player can get out after 4 |
+| `scopo_play` chase stays (new) | Passed. Whoever stays in the shed is attacked again and can hold the door once more |
+| Distance when the key goes in | 16 to 29 m in four runs home |
+| Loudness in the film | The other door bangs at about -20 dB, with near silence after it |
 
 Not tested: by a person, with headphones, on another graphics card.

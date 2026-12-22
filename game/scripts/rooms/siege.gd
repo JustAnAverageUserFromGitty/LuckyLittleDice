@@ -1,6 +1,7 @@
 extends RefCounted
 ## The man at the door of the place where he hides (Scopophobia). He knows. He throws himself at it, hammers on it, tears boards out of it,
 ## puts his arm through the hole, and tries to break the door across the middle. And then, from one moment to the next, he stops.
+## Why he stops: another shed's door bangs in the wind, and he thinks that somebody is in there (scopo._fooled).
 ## What is worse is when he is quiet. In the middle of it he holds still, puts his face to the hole and listens. And when he has gone, he
 ## has not gone: his face comes back round the edge, on its side, and stays there (the first time only, so that nobody can count on it).
 ## scopo.gd asks frame() while he stands there, with the seconds since he got to it. The door is made in pieces for this: scopo_town.gd, h.wreck.
@@ -16,7 +17,8 @@ const HUSH_AT:=5.28                           # he listens, and everything else 
 const LISTENS:=3.4
 const TURNS:=1.95                             # after STOPS: he goes away
 const PEEKS:=5.7                              # and is back
-const GONE:=9.9
+const SNAP:=9.3                               # the other door again, and now he believes it
+const GONE:=10.05
 const AGAIN:=6.75                             # there are no boards left to tear the second time: this much is left out
 var room
 var h:={}
@@ -286,6 +288,7 @@ func frame(s,u:float,dt:float,held:bool):
 		# He has stopped. His arms hang down. He stands there as if somebody had called him, and looks at nothing.
 		if once("quiet"):
 			quiet=true
+			room._wind()
 			room.shock.hush()
 			room.hid.risk=0.
 		var v:=u-STOPS
@@ -297,7 +300,9 @@ func frame(s,u:float,dt:float,held:bool):
 		near=lerpf(.42,.66,smoothstep(.2,1.2,v))
 		lean=.0
 		mouth=.05
-		s.watch=null if v>.35 else eye_
+		# There. Something else has made a noise.
+		if v>1.0 and once("wind2"):room._wind()
+		s.watch=eye_ if v<.35 else room.wind_at()
 		s.nod=Vector3(-.16,0,.24*smoothstep(.55,.95,v))
 		bend=lerpf(bend,.07,1.-exp(-dt*3.))
 	# His jaw needs room: the head goes back as it opens, or it would go into his collar.
@@ -356,15 +361,17 @@ func _goodbye(s,v:float,dt:float,eye_:Vector3)->bool:
 		s.planted.clear()
 		s.rotation.y=atan2(-o.x,-o.z)
 		s.there=true
-	var k:=smoothstep(PEEKS+.15,PEEKS+1.45,v)*(1.-smoothstep(GONE-1.05,GONE-.25,v))
+	var k:=smoothstep(PEEKS+.15,PEEKS+1.45,v)*(1.-smoothstep(SNAP+.26,GONE-.08,v))
 	var p:=spot(rim+side_*lerpf(.95,.63,k),0.,.33)
 	s.global_position=Vector3(p.x,0.,p.z)
 	s.velocity=0.
-	s.watch=eye_
+	var heard:=smoothstep(SNAP+.06,SNAP+.17,v)   # his head flies round to it
+	if v>SNAP and once("wind3"):room._wind()
+	s.watch=eye_ if v<SNAP+.05 else room.wind_at()
 	var way:float=side_*h.wreck.hand
 	var tip:=.62+.26*smoothstep(PEEKS+2.35,PEEKS+2.43,v)
 	s.rotation.z=.44*k*way                     # all of him leans, from the feet; his hand holds the weight
-	s.nod=Vector3(0,0,tip*k*way)
+	s.nod=Vector3(0,0,tip*k*way*(1.-.75*heard))
 	s.hands.clear()
 	if k>.45:
 		# The hand comes round from outside and goes back the same way, never through the wood.
@@ -375,10 +382,11 @@ func _goodbye(s,v:float,dt:float,eye_:Vector3)->bool:
 		room.shock.bus_to=-60.
 		room.shock.resume=-1.
 	if v>PEEKS+1.05 and once("click2"):room.shock.player("ear_clicks2",-7.)
-	if v>PEEKS+2.45 and once("breath2"):room.shock.player("ear_breath",-7.)
+	if v>PEEKS+1.75 and once("breath2"):room.shock.player("ear_breath",-7.)
 	if room.maw!=null:
 		room.maw.rate=3.
-		room.maw.want=.07+.30*smoothstep(PEEKS+2.45,PEEKS+3.1,v)*(1.-smoothstep(GONE-1.,GONE-.5,v))
+		room.maw.want=.07+.30*smoothstep(PEEKS+1.75,PEEKS+2.6,v)*(1.-smoothstep(SNAP,SNAP+.1,v))+.8*heard
+	if v>=GONE:s.global_position=spot(rim+side_*1.15,0.,.95)*Vector3(1,0,1)
 	return v>=GONE
 
 func _blow(k:float,held:bool):
