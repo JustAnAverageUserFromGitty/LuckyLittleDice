@@ -37,13 +37,15 @@ var crack:OmniLight3D
 var cord:Node3D
 var things:=[]
 var outlines:=[]
-var own_raise:=0.
-var own_look:=0.
-var own_grab:=0.
+var leaper:Node3D                          # the only time any of it is really there: black, and in front of him
+var leap_box:Node3D
+var leapt:=0.
 var own_at:=Vector3.ZERO
 var ended:=false
 var log_lines:=[]
 var crowd:=[]                                # shadows with nobody to throw them: [person, where to, when]
+
+func _way_in()->String:return "shadows"
 
 func _title()->Array:return ["Sciophobia","Fear of shadows"]
 
@@ -82,6 +84,20 @@ func _build():
 	it_box=it.get_parent()
 	it_box.hide()
 	_chalk()
+	leap_box=Node3D.new()
+	view.add_child(leap_box)
+	leaper=Maker.new()
+	leaper.body=BLANK
+	leap_box.add_child(leaper)
+	var ink:=StandardMaterial3D.new()
+	ink.albedo_color=Color("020202")
+	ink.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+	ink.cull_mode=BaseMaterial3D.CULL_DISABLED
+	for part in leaper.find_children("*","MeshInstance3D",true,false):
+		part.material_override=ink
+		part.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		part.extra_cull_margin=4.
+	leap_box.hide()
 	cam.position=Vector3(.9,eye,-.1)
 	yaw=.15
 	pitch=-.06
@@ -448,32 +464,15 @@ func _bodies(dt:float):
 	if scare<0.:own_at=cam.position
 	var will:={}
 	if not job.is_empty() and job.raise>.05:will={"aim":job.aim,"hand":job.side,"raise":job.raise,"grip":job.grip}
-	if own_raise>0.:
-		var r:=Basis(Vector3.UP,yaw)
-		will={"look":own_at+r*Vector3(1.2,.25,-.3),"turn":own_look,"hands":{}}
-		for s in [-1,1]:
-			# Out, and up, and open. Then in, round the lamp.
-			var way:=(r*Vector3(s*lerpf(.92,.55,own_grab),lerpf(-.25,.62,own_raise),lerpf(-.12,.55,own_grab))).normalized()
-			var top_:=(r*Vector3(0,.3,-1.)).slide(way).normalized()
-			var c:=lerpf(.34,.55,own_grab)
-			will.hands[s]={"place":Transform3D(Basis(top_.cross(-way),top_,-way),own_at+r*Vector3(s*.19,-.21,.02)+way*.55),"raise":smoothstep(0.,.55,own_raise),"curls":[c*.6,c*.8,c,c*1.1,.05]}
-	elif own_look>0.:will={"look":own_at+Basis(Vector3.UP,yaw)*Vector3(1.4,.2,-.2),"turn":own_look}
 	mine.step(dt,own_at,yaw,cam.rotation.x if scare<0. else 0.,will)
 	if not it_box.visible:return
 	var into:=Vector3.ONE/it_box.scale
 	var plan:={"tilt":.16*sin(t*.31)+.12*stage,"watch":cam.position*into}
 	if stage>=1:plan.merge({"look":(cam.position-Vector3(0,.1,0))*into,"turn":smoothstep(1.2,3.8,seen_for) if stage<3 else 1.})
 	if stage==3:
-		# A hand over his head. It takes its time, and it doesn't touch.
-		var up:=smoothstep(.4,4.4,t-done_.get("behind",t))
-		var over:=it_at.lerp(cam.position*Vector3(1,0,1),.62)+Vector3(0,lerpf(1.2,1.93+.02*sin(t*1.1),up),0)
-		var tips:=((cam.position-it_at)*Vector3(1,0,1)).normalized().lerp(Vector3.DOWN,.35).normalized()
-		var top:=Vector3.UP.slide(tips).normalized()
-		plan.hands={-1 if it_yaw_side()<0. else 1:{"place":Transform3D(Basis(top.cross(-tips),top,-tips),over*into),"raise":up,"grip":0.,"curls":[.22,.30,.26,.34,.1]}}
+		# It has no need to do anything. It stands there, too close, and that is all.
+		plan.tilt=0.
 	it.step(dt,Vector3(it_at.x,it_low+.004*sin(t*.9),it_at.z)*into,it_yaw,-.05*stage,plan)
-
-## Which of its sides he is on.
-func it_yaw_side()->float:return (cam.position-it_at).dot(Basis(Vector3.UP,it_yaw)*Vector3.RIGHT)+.05
 
 func _slide(u:float,_dt:float):
 	if once("s1",4.9):say("Somebody's chalked round the shadows.",3.)
@@ -528,7 +527,7 @@ func _arrive():
 	to("with")
 
 # Where, how high its eyes are, and its size. It is tallest when it is furthest away; close to the lamp it has to stoop.
-const PLACES:=[[Vector3(1.45,0,-1.72),2.02,THIN],[Vector3(1.05,0,-.95),1.83,Vector3(.84,1.17,.90)],[Vector3(.66,0,-.25),1.72,Vector3(.88,1.09,.95)],[Vector3.ZERO,1.74,Vector3(.92,1.07,1.)]]
+const PLACES:=[[Vector3(1.45,0,-1.72),2.02,THIN],[Vector3(1.05,0,-.95),1.83,Vector3(.84,1.17,.90)],[Vector3(.66,0,-.25),1.72,Vector3(.88,1.09,.95)],[Vector3(.10,0,-.12),1.50,Vector3(.92,1.0,1.)]]
 
 func _with(u:float,dt:float):
 	if facing_wall():
@@ -628,7 +627,6 @@ func _again(u:float,_dt:float):
 func _alone(_u:float,_dt:float):pass
 
 const COME:=2.7
-const STAY:=5.2
 const GUESTS:=[["woman_dress",-1,-1.75,-1.1],["man_shirt",1,1.85,-1.5],["girl",-1,-1.05,-1.9],["man_coat",1,1.25,-.7],["woman_old",-1,-2.35,-1.7],["boy",1,.72,-2.1],["man_gown",-1,-1.45,.0],["woman_blouse",1,2.3,-1.0]]
 
 func _gather(u:float,dt:float):
@@ -659,39 +657,66 @@ func _gather(u:float,dt:float):
 		done_.more=t
 		say("...No. No, there were five.",2.6)
 
+const STILL:=8.9                             # they have all come in, and nobody moves
+const LEAP:=11.4
+const FLIGHT:=.24
+
+## They come in, one after another, from both sides of the light. They stand. He stands. Nothing happens for as long as one can bear.
+## Then one of them isn't on the wall any more.
 func _end(dt:float):
 	scare+=dt
-	# First they come in, one after another, from both sides of the light. Then what was going to happen happens.
-	var u:=scare if scare<COME else maxf(COME,scare-STAY)
-	_gather(clampf(scare-COME,0.,99.),dt)
+	var u:=scare
+	_gather(clampf(u-COME,0.,99.),dt)
 	var from:Array=done_.from
-	yaw=lerp_angle(from[1],.10,smoothstep(0.,.7,u))
-	pitch=lerpf(from[2],.04,smoothstep(0.,.7,u))
+	var k:=smoothstep(0.,.7,u)
+	yaw=lerp_angle(from[1],-.10,k)
+	pitch=lerpf(from[2],.04,k)
 	cam.position=Vector3(from[0].x,eye+.004*sin(t*2.4),from[0].z)
 	cam.rotation=Vector3(pitch,yaw,.004*sin(t*1.1))
 	own_at=cam.position
 	if once("a1",.9):say("Five. Just the five of us.",2.4)
-	# He isn't doing this.
-	own_look=smoothstep(3.0,4.2,u)
-	own_raise=smoothstep(3.9,5.2,u)*.999 if u>3.9 else 0.
 	if soft:
-		if once("sa",5.6):shock.strike("soft")
-		glow_to=1.-smoothstep(5.5,7.,u)
-		if u>7.6:_over()
+		if once("sa",STILL):shock.strike("soft")
+		glow_to=1.-smoothstep(STILL,STILL+1.6,u)
+		if u>STILL+2.4:_over()
 		return
-	if once("hush",4.7):shock.hush()
-	if u>5.45:
-		var k:=clampf((u-5.45)/.34,0.,1.)
-		if once("hit",5.45):shock.strike("shade")
-		# It lets go of his feet and goes for the lamp.
-		own_grab=smoothstep(0.,.8,k)
-		own_at=cam.position.lerp(Vector3(stand.position.x,LAMP_Y+.12,LAMP_Z-.22),pow(k,1.6))
-		if k>=1.:
-			glow_to=0.
-			glow=0.
-			veil.modulate.a=1.
-			move_child(veil,-1)
-	if u>5.45+.34+BLACK:_over()
+	if once("hush",STILL):
+		shock.hush()
+		# The sixth outline has somebody in it again. It isn't said, and it doesn't move.
+		stage=0
+		it_at=PLACES[0][0]
+		it_low=PLACES[0][1]
+		it_box.scale=PLACES[0][2]
+		it_yaw=0.
+		it_box.show()
+		it.place()
+	if u<LEAP:return
+	if once("hit",LEAP):
+		it_box.hide()
+		leap_box.show()
+		leaper.place()
+		shock.strike("shade",2.,true)
+	leapt=u-LEAP
+	var q:=clampf(leapt/FLIGHT,0.,1.)
+	var start:=Vector3(thrown(PLACES[0][0]).x*.72,0,WALL_Z+.25)
+	var d:=(cam.position-start)*Vector3(1,0,1)
+	var end_:=cam.position*Vector3(1,0,1)-d.normalized()*.27
+	leap_box.position=start.lerp(end_,pow(q,1.7))+Vector3(0,.10*sin(q*PI)-.10*q,0)
+	var way:=-d.normalized()
+	leap_box.rotation.y=atan2(way.x,way.z)
+	leap_box.scale=Vector3(1.02,1.05,1.02)
+	var hands_:={}
+	for s in [-1,1]:
+		var out:=Vector3(s*lerpf(.10,.46,q),lerpf(-.35,.10,q),-1.).normalized()
+		var top_:=Vector3.UP.slide(out).normalized()
+		hands_[s]={"place":Transform3D(Basis(top_.cross(-out),top_,-out),Vector3(s*.19,1.45,0)+out*.60),"raise":smoothstep(0.,.45,q),"curls":[.35,.40,.45,.5,.3]}
+	leaper.step(dt,Vector3(0,eye,0),0.,.12,{"hands":hands_})
+	if leapt>FLIGHT+.13:
+		glow_to=0.
+		glow=0.
+		veil.modulate.a=1.
+		move_child(veil,-1)
+	if leapt>FLIGHT+.13+BLACK:_over()
 
 func _over():
 	if ended:return
@@ -726,3 +751,12 @@ func _loose_things():
 	loose.put("tile",Vector3(-2.15,.03,.75),1.2)
 	loose.put("carton",Vector3(2.1,.15,.55),.35)
 	loose.put("paper",Vector3(1.75,.05,1.4))
+
+## A street outside, water in the wall, the building settling.
+func _life()->Array:
+	return [{"s":["res://audio/place/car_pass.wav"],"at":[Vector3(-9,0.6,-6),Vector3(9,0.6,-7)],"every":[16.0, 38.0],"db":-13.0,"pace":0.06},
+		{"s":["res://audio/place/pipe0.wav","res://audio/place/pipe1.wav","res://audio/place/pipe2.wav"],"at":[Vector3(-2.3,2.3,-2.1),Vector3(2.3,2.2,0.8)],"every":[13.0, 30.0],"db":-17.0,"pace":0.06},
+		{"s":["res://audio/place/dog0.wav","res://audio/place/dog1.wav"],"at":[Vector3(14,0.6,-16)],"every":[28.0, 70.0],"db":-17.0,"pace":0.06},
+		{"s":["res://audio/foley/creak1.wav","res://audio/foley/creak4.wav"],"at":[Vector3(1.8,2.5,-2),Vector3(-2.1,2.5,1.2)],"every":[11.0, 27.0],"db":-20.0,"pace":0.06}]
+
+func _frights()->Dictionary:return {"kinds":["face","face","slam","ear"],"who":"man_still","may":func():return phase in ["with","count","fits","alone"]}

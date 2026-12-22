@@ -30,6 +30,8 @@ var ended:=false
 var log_lines:=[]
 var hung:=[]                                 # pictures on that wall: {n, a, v, down}
 
+func _way_in()->String:return "knocks"
+
 func _title()->Array:return ["Phonophobia","Fear of sounds"]
 
 func _build():
@@ -512,7 +514,7 @@ func _end(dt:float):
 	if u>HIT:
 		var v:=u-HIT
 		if once("hit",HIT):
-			shock.strike("wall")
+			shock.strike("wall",0.,true)
 			cover.show()
 			cover.material_override.vertex_color_use_as_albedo=true
 			shade.position=Vector3(-.09,-.13,-.02)
@@ -572,3 +574,9 @@ func _loose_things():
 	loose.put("block",Vector3(-1.2,.05,1.5),1.2,"5d6f73")
 	loose.put("carton",Vector3(-3.7,.15,3.5),.2)
 	loose.put("paper",Vector3(-2.1,.06,.95))
+
+## The night outside. Never a knock: that one is his.
+func _life()->Array:
+	return [{"s":["res://audio/place/car_pass.wav"],"at":[Vector3(-14,0.6,8),Vector3(10,0.6,-9)],"every":[20.0, 46.0],"db":-16.0,"pace":0.06,"if":func():return phase=="quiet" or t<30.},
+		{"s":["res://audio/place/dog0.wav","res://audio/place/dog1.wav"],"at":[Vector3(-18,0.6,14)],"every":[30.0, 75.0],"db":-19.0,"pace":0.06,"if":func():return phase=="quiet" or t<30.},
+		{"s":["res://audio/place/gust.wav"],"at":[Vector3(-4,3,6)],"every":[22.0, 50.0],"db":-19.0,"pace":0.06}]

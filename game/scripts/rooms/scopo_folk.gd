@@ -126,7 +126,8 @@ func _go(d:float,speed:float):
 		return
 	pause-=d
 	if pause>0.:return
-	if p.there or not extra.has("off"):
+	# Children who run about cut their corners; nobody stops on a point.
+	if p.there or not extra.has("off") or o.has("chase") and p.velocity>.5 and Vector2(p.global_position.x-o.route[leg].x,p.global_position.z-o.route[leg].z).length()<1.1:
 		if extra.has("off"):
 			leg+=1
 			if o.get("wait",0.)>0.:

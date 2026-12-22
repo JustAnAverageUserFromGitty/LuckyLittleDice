@@ -13,7 +13,16 @@ var way := ""                      # throw, eat, bend, stain, keep
 var toy := TextureRect.new()
 var at := Vector2.ZERO             # the tip, in game pixels
 var speed := Vector2.ZERO
-var spin := 0.
+var limp := Control.new()          # the thrown one: it has no bones
+var rag := []                      # its spine, from the tip down: where each joint is
+var rag_was := []                  # and where it was a moment ago
+var link := 3.
+var left := 0.                     # time not simulated yet
+var knock := 0.
+var stand := []                    # lying still, on its way back up
+const JOINTS := 5
+const STEP := 1./120.
+const ROOM := Rect2(5., 5., 630., 347.)
 var loose := false                 # out of the hand, in the air
 var bounces := 0
 var rest := 0.
@@ -35,7 +44,13 @@ func _ready() -> void:
 	paint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	paint.set_anchors_preset(Control.PRESET_FULL_RECT)
 	paint.draw.connect(_draw_drops)
+	limp.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	limp.set_anchors_preset(Control.PRESET_FULL_RECT)
+	limp.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	limp.draw.connect(_draw_limp)
+	limp.hide()
 	add_child(toy)
+	add_child(limp)
 	add_child(paint)
 
 func mouse() -> Vector2: return m.touch.mouse
@@ -52,7 +67,6 @@ func take(kind: String) -> void:
 	way = kind
 	bounces = 0
 	rest = 0.
-	spin = 0.
 	from = mouse()
 	at = from
 	last_at = m.t_time
@@ -80,12 +94,25 @@ func _hear(id: String, db := -8., pitch := 1.) -> void:
 func carry(hand: Vector2, turn: float) -> void:
 	at = hand
 	toy.rotation = turn
+	toy.position = at-Vector2.ONE       # now, not next frame: a frame late it trembles in the hand
 
 func throw_it(v: Vector2) -> void:
 	loose = true
 	rest = 0.
 	speed = v
-	spin = signf(v.x)*randf_range(9., 14.)
+	left = 0.
+	stand = []
+	# Pip let go of the top of it. The rest has to catch up, so it whips round.
+	rag = []
+	rag_was = []
+	link = (toy.size.y-2.)/(JOINTS-1)
+	var down := Vector2.DOWN.rotated(toy.rotation)
+	var round_ := down.orthogonal()*signf(v.x)*randf_range(150., 230.)
+	for k in JOINTS:
+		rag.append(at+down*link*k)
+		rag_was.append(rag[k]-(v+round_*(k/float(JOINTS-1)))*STEP)
+	toy.hide()
+	limp.show()
 	_hear("throw", -8.)
 
 ## You get it back: at the place the drawing is now, or where your hand has been all the time.
@@ -93,6 +120,8 @@ func give(here := true) -> void:
 	if not on: return
 	on = false
 	loose = false
+	rag = []
+	limp.hide()
 	toy.hide()
 	m.hide_cursor(false)
 	if here and not leave_mouse and DisplayServer.window_is_focused():
@@ -141,33 +170,83 @@ func _process(dt: float) -> void:
 		give(false)
 		return
 	if loose:
-		# It has weight: it falls, turns over, knocks against the edges of the window and comes to lie.
-		speed.y += 760.*dt
-		at += speed*dt
-		toy.rotation += spin*dt
-		var hit := 0.
-		if at.x < 8. or at.x > 628.:
-			hit = absf(speed.x)
-			at.x = clampf(at.x, 8., 628.)
-			speed.x *= -.52
-			spin *= -.6
-		if at.y < 8.:
-			at.y = 8.
-			speed.y = absf(speed.y)*.4
-		if at.y > 338.:
-			hit = maxf(hit, absf(speed.y))
-			at.y = 338.
-			speed.y = -absf(speed.y)*.46 if absf(speed.y) > 70. else 0.
-			speed.x *= .66
-			spin = speed.x*.06
-		if hit > 55.:
-			bounces += 1
-			_hear("land", lerpf(-22., -6., clampf(hit/420., 0., 1.)), randf_range(.85, 1.1))
-		if speed.length() < 26. and at.y > 336.:
-			rest += dt
-			toy.rotation = lerp_angle(toy.rotation, 0., 1.-exp(-dt*9.))      # it picks itself up
-			if rest > .34: give()
+		_flop(dt)
+		return
 	toy.position = at-Vector2.ONE
+
+## Thrown away: no bones in it at all. It turns over, slaps against the edges, folds, slides and lies there. Then it gets up again.
+func _flop(dt: float) -> void:
+	knock -= dt
+	if not stand.is_empty():
+		rest += dt
+		var u := smoothstep(0., .34, rest)
+		for k in JOINTS: rag[k] = (stand[k] as Vector2).lerp((stand[JOINTS-1] as Vector2)+Vector2(0, -link*(JOINTS-1-k)), u)
+		at = rag[0]
+		limp.queue_redraw()
+		if rest > .42: give()
+		return
+	left = minf(left+dt, .1)
+	var hit := 0.
+	while left >= STEP:
+		left -= STEP
+		for k in JOINTS:
+			var p: Vector2 = rag[k]
+			var v: Vector2 = (p-rag_was[k])*.9985
+			rag_was[k] = p
+			rag[k] = p+v+Vector2(0., 760.)*STEP*STEP
+		for n in 5:
+			for k in JOINTS-1: _tie(k, k+1, link, 1., false)
+			for k in JOINTS-2: _tie(k, k+2, link*1.25, .35, true)       # it bends, but not flat onto itself
+		for k in JOINTS:
+			var p: Vector2 = rag[k]
+			var v: Vector2 = p-rag_was[k]
+			if p.x < ROOM.position.x or p.x > ROOM.end.x:
+				hit = maxf(hit, absf(v.x)/STEP)
+				p.x = clampf(p.x, ROOM.position.x, ROOM.end.x)
+				v = Vector2(-v.x*.45, v.y*.9)
+			if p.y < ROOM.position.y or p.y > ROOM.end.y:
+				hit = maxf(hit, absf(v.y)/STEP)
+				p.y = clampf(p.y, ROOM.position.y, ROOM.end.y)
+				v = Vector2(v.x*.93, -v.y*.42 if absf(v.y)/STEP > 40. else 0.)
+			rag[k] = p
+			rag_was[k] = p-v
+	at = rag[0]
+	limp.queue_redraw()
+	if hit > 70. and knock <= 0.:
+		knock = .09
+		bounces += 1
+		_hear("land", lerpf(-22., -6., clampf(hit/460., 0., 1.)), randf_range(.8, 1.1))
+	var fast := 0.
+	for k in JOINTS: fast = maxf(fast, (rag[k]-rag_was[k]).length()/STEP)
+	rest = rest+dt if fast < 24. else 0.
+	if rest > .55:                        # long enough to look really dead
+		stand = rag.duplicate()
+		rest = 0.
+
+func _tie(a: int, b: int, long_: float, k: float, only_push: bool) -> void:
+	var d: Vector2 = rag[b]-rag[a]
+	var l := maxf(d.length(), .001)
+	if only_push and l >= long_: return
+	var fix := d*(l-long_)/l*.5*k
+	rag[a] += fix
+	rag[b] -= fix
+
+## The same drawing, bent along its spine.
+func _draw_limp() -> void:
+	if rag.size() < JOINTS or toy.texture == null: return
+	var w: float = toy.size.x
+	var l := []
+	var r := []
+	for k in JOINTS:
+		var way: Vector2 = (rag[mini(k+1, JOINTS-1)]-rag[maxi(k-1, 0)]).normalized()
+		var side := Vector2(way.y, -way.x)
+		var add := way*(-1. if k == 0 else 1. if k == JOINTS-1 else 0.)
+		l.append(rag[k]-side*1.+add)                # the tip is one pixel in from the left
+		r.append(rag[k]+side*(w-1.)+add)
+	for k in JOINTS-1:
+		var a := k/float(JOINTS-1)
+		var b := (k+1)/float(JOINTS-1)
+		limp.draw_polygon(PackedVector2Array([l[k], r[k], r[k+1], l[k+1]]), PackedColorArray([Color.WHITE]), PackedVector2Array([Vector2(0, a), Vector2(1, a), Vector2(1, b), Vector2(0, b)]), toy.texture)
 
 func spray(p: Vector2, v: Vector2, red := false) -> void:
 	for k in 9: drops.append([p, v*randf_range(.2, .8)+Vector2(randf_range(-40, 40), randf_range(-60, 10)), randf_range(.25, .5), red])

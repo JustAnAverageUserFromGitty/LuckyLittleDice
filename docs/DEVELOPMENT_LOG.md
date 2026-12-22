@@ -2,6 +2,14 @@
 
 Newest first. Add an entry after every session.
 
+## 2026-12-21 · Claude · Ways in from the table, and the hits (branch feature/phobias-round-2)
+
+Changed: nine new ways into the 3D rooms, all made of the dice table's own interface. Needles hold him still instead of blocking him, loom by blur and distance, and have a new ending. Hits in F002, F051, F071 and F094. Theatre rows slam. F9 only, except the boat's flood, which belongs to its own intro.
+Files: rooms/ui_in.gd (new), rooms/{room,trypano,f002,f051,f065,f071,f094,f095,scopo}.gd, cinema/boat_take.gd, core/room_prep.gd, tests/{way_in_look (new),trypano_play,alpha_test,hall_fears_play,hall_safe_play,tour_film}.gd, tools/slam_sound.py (new), audio/shock/{needle,lamp_out,shelves}.wav, audio/theatre/slam0-2.wav
+Tests: [list and results](core/Claude-ways-in-and-hits.md)
+Failed or untested: no human playtest, no headphones, one graphics card.
+Needs a decision: whether any of it is approved.
+
 ## 2026-12-21 · Claude · Every phobia, second pass (branch feature/phobias-round-2)
 
 Changed: about 27,800 needles in Trypanophobia. Marco's arcade built in place of the boxes. The stairs rebuilt around someone ahead of him. A new moment in F001, F002, F065, F071, F094, F095, M008 and Scopophobia. F014 left alone. F9 only.

@@ -67,12 +67,18 @@ func run():
 	quit()
 
 func tour_F051():
-	await wait(5.5)
+	await wait(8.6)
 	for i in 3:
 		await turn(0.,-.18)
 		hold(KEY_W,true)
 		var to:float=r.t+16.
-		while alive() and not r.pending_mark and r.t<to:
+		while alive() and (not r.pending_mark or r.run_>=0. or absf(r.cam.position.z-r.RESET_Z)>.12) and r.t<to:
+			if i==0 and r.run_>1.2 and r.run_<6.6:            # stops, to look down
+				hold(KEY_W,false)
+				r.pitch=lerpf(r.pitch,-.24,.05)
+				await process_frame
+				continue
+			hold(KEY_W,true)
 			r.cam.position.x=lerpf(r.cam.position.x,0.,.03)
 			await process_frame
 			if i==2 and r.t>to-13.2 and r.t<to-11.4:
@@ -85,6 +91,8 @@ func tour_F051():
 		hold(KEY_W,false)
 		await wait(.7)
 		await turn(PI,.12)
+		while not r.held_at.is_empty():await process_frame
+		await turn(PI,.12)
 		await wait(1.1)
 		var way:float=r.chalk*.73
 		while absf(r.cam.position.x-way)>.02:
@@ -93,8 +101,12 @@ func tour_F051():
 		await wait(.7)
 		press(KEY_E)
 		await wait(1.)
+	await wait(1.6)
 	await turn(0.,-.12)
-	await wait(1.8)
+	while alive() and r.horde_state<3:await process_frame
+	await wait(1.4)
+	await turn(PI,0.)
+	await go(Vector2(0,-.95),.12,3.)
 	await turn(PI,0.)
 	await wait(.8)
 	press(KEY_E)

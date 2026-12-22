@@ -16,12 +16,41 @@ uniform float abyss = 0.;
 uniform float clean = 0.;
 // How dark the corners get. The shaft turns it down: there, the corners are what you came to see.
 uniform float edge = .88;
+// scripts/rooms/seen.gd: how far the picture moved while the shutter was open; the second picture of the other eye; soft all over.
+uniform vec2 swing = vec2(0.);
+uniform vec2 twin = vec2(0.);
+uniform float blear = 0.;
+// The lens bends the corners outwards, past the edge of the picture. There is only black there: stay inside.
+vec4 take(vec2 at){vec2 rim=3./vec2(textureSize(frame,0));return texture(frame,clamp(at,rim,1.-rim));}
 float noise_at(vec2 p){
 	vec3 p3=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973));
 	p3+=dot(p3,p3.yzx+33.33);
 	return fract((p3.x+p3.y)*p3.z);
 }
 float lum(vec3 v){return dot(v,vec3(.299,.587,.114));}
+vec3 seen(vec2 at){
+	vec3 c=vec3(0.);
+	// Every point starts its row of looks somewhere else, so a fast turn smears instead of showing nine pictures.
+	float grain=fract(52.9829189*fract(dot(floor(at*vec2(1280.,720.)),vec2(.06711056,.00583715))));
+	for(int i=0;i<12;i++)c+=take(at+swing*((float(i)+grain)/12.-.5)).rgb;
+	c/=12.;
+	if(blear>0.){
+		float far=blear*(.35+2.6*dot(at-.5,at-.5));
+		vec3 b=vec3(0.);
+		for(int i=0;i<10;i++){
+			float a=float(i)*2.39996;
+			b+=take(at+vec2(cos(a),sin(a)*1.78)*far*sqrt((float(i)+.5)/10.)).rgb;
+		}
+		c=mix(c,b/10.,.85);
+		vec3 o=vec3(0.);
+		for(int i=0;i<6;i++){
+			float a=float(i)*2.39996;
+			o+=take(at+twin+vec2(cos(a),sin(a)*1.78)*far*.8*sqrt((float(i)+.5)/6.)).rgb;
+		}
+		c=mix(c,o/6.,.44);
+	}
+	return c;
+}
 void fragment(){
 	vec2 d=UV-.5;
 	float r=dot(d,d);
@@ -51,19 +80,28 @@ void fragment(){
 		vec2 dx=vec2(px.x,0.);
 		vec2 dy=vec2(0.,px.y);
 		vec2 shift=dx*(1.46+wear*1.22+vhs*1.9)+px*d*(1.3+6.*r);
-		vec3 center=texture(frame,at).rgb;
-		vec3 soft=.32*center+.17*(texture(frame,at+dx).rgb+texture(frame,at-dx).rgb+
-			texture(frame,at+dy+lag).rgb+texture(frame,at-dy-lag).rgb);
+		vec3 center=take(at).rgb;
+		vec3 soft=.32*center+.17*(take(at+dx).rgb+take(at-dx).rgb+
+			take(at+dy+lag).rgb+take(at-dy-lag).rgb);
+		vec3 early=take(at-shift).rgb;
+		vec3 late=take(at+shift+vec2(.01*fault,0.)).rgb;
+		// While he turns, or can't focus, the picture is already soft when it reaches the tape.
+		float loose=max(clamp(length(swing)*70.,0.,1.),step(.00001,blear));
+		if(loose>0.){
+			vec3 s=seen(at);
+			center=mix(center,s,loose);
+			soft=mix(soft,s,loose);
+			early=mix(early,s,loose*.85);
+			late=mix(late,s,loose*.85);
+		}
 		// The chroma signal has less horizontal bandwidth than luma.
-		vec3 early=texture(frame,at-shift).rgb;
-		vec3 late=texture(frame,at+shift+vec2(.01*fault,0.)).rgb;
 		vec3 color=.45*soft+.26*early+.29*late;
 		float y=lum(soft)*.78+lum(center)*.22;
 		rgb=vec3(y)+(color-lum(color))*.74;
 		rgb.r+=.23*(late.r-early.r);
 		rgb.b+=.29*(early.b-late.b);
-		vec3 haze=.25*(texture(frame,at+dx*4.).rgb+texture(frame,at-dx*4.).rgb+
-			texture(frame,at+dy*3.).rgb+texture(frame,at-dy*3.).rgb);
+		vec3 haze=.25*(take(at+dx*4.).rgb+take(at-dx*4.).rgb+
+			take(at+dy*3.).rgb+take(at-dy*3.).rgb);
 		rgb+=max(haze-.49,vec3(0.))*(.32+.34*wear);
 		rgb=max(vec3(.0),rgb*gain*1.16-.033);
 		rgb=rgb*vec3(.94,1.035,1.015)+vec3(.011,.018,.019);
@@ -83,8 +121,8 @@ void fragment(){
 		rgb+=wear*((.039+tracking*.12)*grit+.013*(line-.5));
 		rgb=mix(rgb,vec3(lum(rgb))*vec3(.91,1.06,1.01),.19*wear);
 	}else{
-		rgb=texture(frame,src).rgb;
-		rgb.r=texture(frame,src+vec2(.009*fault,0.)).r;
+		rgb=length(swing)+blear>.0001 ? seen(src) : take(src).rgb;
+		rgb.r=take(src+vec2(.009*fault,0.)).r;
 		rgb*=1.-.79*smoothstep(.09,.44,r);
 		rgb=mix(rgb,vec3(lum(rgb)),.14);
 	}

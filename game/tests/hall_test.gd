@@ -8,6 +8,7 @@ func snap(name: String) -> void:
 	picture.save_png("user://"+name+".png")
 
 func _init() -> void:
+	preload("res://scripts/rooms/fright.gd").off=true          # here only what is in the script may happen
 	if not OS.get_user_data_dir().replace("\\","/").contains("/.wipe-check/"):
 		quit(1)
 		return

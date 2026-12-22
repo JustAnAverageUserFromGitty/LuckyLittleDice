@@ -8,7 +8,7 @@ func _init():
 	for c in R.CHARMS:out.append([snappedf(_mean([c.id],1)/base,.01),c.id,c.c])
 	out.sort()
 	print("BASE ",snappedf(base,.1))
-	for q in out:print("  x%.2f  %-10s %d coins%s"%[q[0],q[1],q[2],"   NEW" if q[1] in ["middle","bookends","ladder","lonely","heavy","lastlight","thirteen","parrot","nightlight"] else ""])
+	for q in out:print("  x%.2f  %-10s %d coins%s"%[q[0],q[1],q[2],"   NEW" if q[1] in ["middle","bookends","ladder","lonely","heavy","lastlight","thirteen","parrot","nightlight","glass","stub","frame","button","tag"] else ""])
 	quit()
 func _mean(charms:Array,seed_:int)->float:
 	var g:=RandomNumberGenerator.new()

@@ -11,6 +11,7 @@ var result:=""
 var n_shot:=0
 
 func _init():
+	preload("res://scripts/rooms/fright.gd").off=true          # here only what is in the script may happen
 	if not OS.get_user_data_dir().replace("\\","/").contains("/.wipe-check/core/"):
 		print("Needs a disposable profile.")
 		quit(2)

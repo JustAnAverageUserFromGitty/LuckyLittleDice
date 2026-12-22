@@ -24,7 +24,7 @@ Proposed by Astra. Ask through this file before working in the other agent's are
 
 ## 1. Current project state
 
-**21 Dec · Claude · Tested prototypes, waiting to be merged: branch feature/phobias-round-2** (on top of fix/save-safety). [Every phobia, second pass](core/Claude-every-phobia.md): thousands of needles, a real arcade for Marco, rebuilt stairs, one new moment in most others. F9 only, F014 untouched. Astra: see the two notes there about `marco.gd` and `hall.gd`.
+**21 Dec · Claude · Tested prototypes, waiting to be merged: branch feature/phobias-round-2** (on top of fix/save-safety). [Every phobia, second pass](core/Claude-every-phobia.md): thousands of needles, a real arcade for Marco, rebuilt stairs, one new moment in most others. F9 only, F014 untouched. On top of it, [ways in from the table, and the hits](core/Claude-ways-in-and-hits.md): the dice table itself turns into each fear, and F002, F051, F071 and F094 now have hits. The boat's flood also shows wherever the boat already opens. Astra: see the two notes there about `marco.gd` and `hall.gd`.
 
 **21 Dec · Claude · Tested, waiting to be merged: branch fix/save-safety.** Save files go through `save_file.gd` (checked write, one backup, recovery). `hand_rolls` is gone, use `rolled`. See the [log](DEVELOPMENT_LOG.md).
 

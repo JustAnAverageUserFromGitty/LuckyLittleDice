@@ -1,7 +1,7 @@
 extends "res://scripts/rooms/worker.gd"
 ## F071, Room to Breathe. Moving archive shelves: tons of paper on rails, and a wheel at the end of each to push them together.
 ## Somebody turns the wheel while he is between two of them. Then they turn it back, and he thanks them. That is the safe part.
-## What scares here is the space itself. Nothing jumps out and nobody is ever seen. docs/core/Claude-false-security.md
+## What scares here is the space itself. Then it comes down in front of him, and the only way is under it. docs/core/Claude-false-security.md
 const Shock:=preload("res://scripts/rooms/shock.gd")
 const Forms:=preload("res://scripts/rooms/forms.gd")
 const LONG:=6.4                             # the aisle runs from z 0 to -LONG
@@ -49,6 +49,21 @@ var hand_z:=0.
 var lifted:=0.
 var heart_at:=0.
 var narrowest:=9.
+const FROM:=-4.92                           # the fallen shelves lie from here
+const UPTO:=-3.05                           # to here, and there is just room to lie down under them
+var wreck:Node3D
+var spill:Node3D                            # what came down first, behind his back
+var box_body:Mesh
+var box_mat:ShaderMaterial
+var low:=0.                                 # 1 on hands and knees
+var crept:=0.                               # how far he has crawled
+var tugged:=-1.                             # something has his foot, seconds
+var tug_from:=0.
+var fell:=-1.
+var hole:=[]                                # the boxes in front of his face: [multimesh, index, where]
+var other                                   # who pulled them out
+
+func _way_in()->String:return "squeeze"
 
 func _title()->Array:return ["Claustrophobia","Fear of tight spaces"]
 
@@ -87,6 +102,8 @@ func _build():
 	for side in [-1,1]:
 		for rank in 3:_unit(side,rank)
 	_room_71()
+	_wreckage()
+	_traces()
 	make_arms()
 	shock=Shock.new(self)
 	_set_gap()
@@ -232,10 +249,12 @@ func _fill(n:Node3D,facing:int,much:=1.):
 	one.size=Vector3(1.022,.26,1.022)
 	st.append_from(one,0,Transform3D(Basis(),Vector3(0,.37,0)))
 	body=st.commit()
+	box_body=body
 	var plain:=BoxMesh.new()
 	var mat:=ShaderMaterial.new()
 	mat.shader=preload("res://scripts/rooms/f071.gdshader")
 	mat.set_shader_parameter("grain",grain)
+	box_mat=mat
 	var kinds:=[[],[]]
 	for si in SHELVES.size():
 		var y:float=SHELVES[si]+.012
@@ -282,6 +301,7 @@ func _fill(n:Node3D,facing:int,much:=1.):
 		mi.multimesh=mm
 		mi.material_override=mat
 		n.add_child(mi)
+		if much>=1. and facing<0 and n.get_parent()==view and n.position.z==0.:n.set_meta("m%d"%k,mm)
 
 func _room_71():
 	# At the very end, on a shelf by itself.
@@ -317,6 +337,96 @@ func _room_71():
 	view.add_child(behind)
 	behind.position=Vector3(-1.45,0,2.44)
 	behind.hide()
+
+## A bay that has come off its posts, and everything that stood on it. Built once, shown when it falls.
+func _wreckage():
+	wreck=Node3D.new()
+	view.add_child(wreck)
+	spill=Node3D.new()
+	view.add_child(spill)
+	var paint:=_enamel("6f8076")
+	var dark:=_enamel("4c5952")
+	var long:=UPTO-FROM
+	var mid:=(UPTO+FROM)*.5
+	for q in [[Vector3(-.30,.60,mid+.10),Vector3(.70,.024,long-.10),Vector3(.02,.05,-.05)],[Vector3(.33,.575,mid-.06),Vector3(.68,.024,long-.16),Vector3(-.02,-.07,.06)]]:
+		var b:=Forms.put(wreck,Forms.block(q[1],.004,1),dark,q[0])
+		b.rotation=q[2]
+	for q in [[Vector3(-.50,.30,FROM+.12),Vector3(.034,.62,.034),Vector3(.10,0,.14)],[Vector3(.52,.29,FROM+.20),Vector3(.034,.60,.034),Vector3(-.12,0,-.10)],[Vector3(-.53,.29,UPTO-.14),Vector3(.034,.60,.034),Vector3(-.16,0,.06)],[Vector3(.50,.30,UPTO-.10),Vector3(.034,.62,.034),Vector3(.08,0,-.16)],[Vector3(.05,.545,mid-.25),Vector3(1.24,.034,.034),Vector3(0,.16,.03)],[Vector3(-.02,.555,mid+.52),Vector3(1.24,.034,.034),Vector3(0,-.20,-.02)],[Vector3(.10,1.25,UPTO+.02),Vector3(.034,1.7,.034),Vector3(.16,0,.52)],[Vector3(-.16,1.2,FROM-.02),Vector3(.034,1.7,.034),Vector3(-.12,0,-.60)]]:
+		var b:=Forms.put(wreck,Forms.block(q[1],.004,2),paint,q[0])
+		b.rotation=q[2]
+	var rng:=RandomNumberGenerator.new()
+	rng.seed=4
+	var heap:=[]
+	for layer in 6:
+		for i in 7:
+			for j in 4:
+				if layer>3 and rng.randf()<.25*(layer-3):continue
+				heap.append([Vector3(-.50+j*.335+rng.randf_range(-.03,.03),.78+layer*.262+rng.randf_range(-.02,.02),FROM+.10+i*(long-.18)/6.+rng.randf_range(-.03,.03)),Vector3(rng.randf_range(-.13,.13),rng.randf_range(-.6,.6),rng.randf_range(-.16,.16))])
+	for i in 5:                                 # and on the floor on both sides, so that it is a tunnel
+		for s in [-1,1]:heap.append([Vector3(s*rng.randf_range(.60,.66),.15,FROM+.22+i*.37),Vector3(0,rng.randf_range(-.25,.25),0)])
+	_boxes(wreck,heap,rng)
+	var few:=[]
+	for q in [[-.45,.15,-4.62,.3],[-.05,.15,-4.70,-.4],[.38,.15,-4.60,.15],[-.25,.44,-4.66,.7],[.18,.43,-4.58,-.2],[.05,.15,-4.28,.5],[-.42,.15,-4.24,-.2],[.44,.15,-4.22,1.1],[-.02,.72,-4.62,.35]]:few.append([Vector3(q[0],q[1],q[2]),Vector3(rng.randf_range(-.06,.06),q[3],rng.randf_range(-.06,.06))])
+	_boxes(spill,few,rng)
+	for i in 9:
+		var leaf:=Forms.put(spill,Forms.block(Vector3(.21,.0012,.297),.0002,1),Forms.stuff("cfc8b2",.95),Vector3(rng.randf_range(-.5,.5),.008+.001*i,rng.randf_range(-5.0,-4.0)))
+		leaf.rotation.y=rng.randf_range(-2.,2.)
+	wreck.hide()
+	spill.hide()
+
+func _boxes(to_:Node3D,list:Array,rng:RandomNumberGenerator):
+	var mm:=MultiMesh.new()
+	mm.transform_format=MultiMesh.TRANSFORM_3D
+	mm.use_colors=true
+	mm.use_custom_data=true
+	mm.mesh=box_body
+	mm.instance_count=list.size()
+	for i in list.size():
+		var b:=Basis.from_euler(list[i][1])*Basis.from_scale(Vector3(.36,.285,.30)*rng.randf_range(.92,1.03))
+		mm.set_instance_transform(i,Transform3D(b,list[i][0]))
+		mm.set_instance_color(i,(Color(["a88556","9a7b52","b0946a"][rng.randi()%3])*rng.randf_range(.68,1.)).srgb_to_linear())
+		mm.set_instance_custom_data(i,Color(rng.randf(),0.,rng.randf(),-1. if rng.randf()<.5 else 1.))
+	var mi:=MultiMeshInstance3D.new()
+	mi.multimesh=mm
+	mi.material_override=box_mat
+	to_.add_child(mi)
+
+## What others have left in here: the rule at the end of each aisle, and further in, at the height of a mouth, the only advice there is.
+func _traces():
+	for u in units:
+		if u.rank>0:continue
+		Forms.put(u.node,Forms.block(Vector3(.30,.13,.004),.001,1),Forms.stuff("b8482f",.6),Vector3(0,1.46,.029))
+		var l:=sign_at(Vector3.ZERO,"MAKE SURE THE AISLE\nIS EMPTY FIRST",.00042)
+		l.reparent(u.node,false)
+		l.position=Vector3(0,1.46,.0325)
+		l.outline_size=0
+		l.modulate=Color("f1e6cf")
+		if u.side<0:continue
+		for q in [[-2.62,"breathe out"],[-2.05,"it doesn't give it back"],[-1.42,"don't call them"]]:
+			# In pencil, by hand, small: every letter sits a little differently, and it is half rubbed away.
+			var along:=0.
+			var hand:=RandomNumberGenerator.new()
+			hand.seed=hash(q[1])
+			for c in q[1]:
+				var wide:=.0052 if c in "ilt' " else (.0098 if c in "mw" else .0076)
+				if c!=" ":
+					var w:=sign_at(Vector3.ZERO,c,.00021*hand.randf_range(.92,1.1))
+					w.reparent(u.node,false)
+					w.position=Vector3(-DEEP*.5-.0045,1.688+hand.randf_range(-.0012,.0012)-along*.04,q[0]+along)
+					w.rotation=Vector3(0,-PI*.5,hand.randf_range(-.13,.13)-.06)
+					w.outline_size=0
+					w.modulate=Color("23211f",hand.randf_range(.42,.72))
+				along+=wide*hand.randf_range(.94,1.12)
+	# A step to reach the top shelf, and somebody's coat, still on it.
+	var steel:=_enamel("7d4a35",2.)
+	var stool:=Node3D.new()
+	view.add_child(stool)
+	stool.position=Vector3(2.55,0,.95)
+	stool.rotation.y=.5
+	for q in [[.22,.16],[.44,-.10]]:Forms.put(stool,Forms.block(Vector3(.42,.03,.26),.006,1),steel,Vector3(0,q[0],q[1]))
+	for sx in [-1,1]:
+		Forms.put(stool,Forms.block(Vector3(.022,.24,.30),.004,1),steel,Vector3(sx*.20,.11,.14))
+		Forms.put(stool,Forms.block(Vector3(.022,.46,.24),.004,1),steel,Vector3(sx*.20,.22,-.11))
 
 ## Everything hangs on one number.
 func _set_gap():
@@ -429,9 +539,10 @@ func _frame(dt:float):
 	elif t>=controls_at:walk(dt)
 	else:cam.rotation=Vector3(pitch,yaw,0)
 	if closed:return
+	_fall(dt)
 	if job.is_empty() or phase=="end":call("_"+phase,t-since,dt)
 	hand(dt)
-	if figure_below:figure_below.visible=side_on<.2
+	if figure_below:figure_below.visible=side_on<.2 and low<.15
 	shock.frame(dt)
 
 func _collide(prev:Vector3,to_:Vector2)->Vector2:
@@ -441,7 +552,13 @@ func _collide(prev:Vector3,to_:Vector2)->Vector2:
 	if to_.y<.30:
 		if prev.z>=.295 and absf(to_.x)>half:to_.y=.30                       # against the ends
 		else:to_.x=clampf(to_.x,-maxf(half,0.),maxf(half,0.))
-		if phase in ["shut_in","thanks"]:to_.y=minf(to_.y,-.9)
+		if phase in ["shut_in","thanks"]:to_.y=minf(to_.y,-5.06)              # what fell lies in the way
+		if phase=="back":
+			var in_:=smoothstep(FROM-.12,FROM+.08,to_.y)*(1.-smoothstep(UPTO-.05,UPTO+.10,to_.y))
+			to_.x=clampf(to_.x,lerpf(-half,-.13,in_),lerpf(half,.13,in_))
+			if low<.93 and prev.z<FROM-.10:to_.y=minf(to_.y,FROM-.11)
+			if tugged>=0.:to_=Vector2(prev.x,prev.z)
+		elif phase=="again":to_.y=maxf(to_.y,UPTO+.12)
 		if phase=="again" and gap<.9:to_.y=minf(to_.y,-1.9)
 	return to_
 
@@ -463,10 +580,23 @@ func _lights_on():
 func _wait(_u:float,_dt:float):pass
 
 func _fetch(_u:float,_dt:float):
+	if cam.position.z<-2.7 and once("drops",0.):
+		# Off the top shelf, a few steps behind him. They do that.
+		loose.put("carton",Vector3(.12,2.05,cam.position.z+1.75),.5)
+		_at(load("res://audio/archive/scrape1.wav"),Vector3(.3,2.1,cam.position.z+1.7),-8.)
+		if not soft:_later(.72,bearing.startle.bind(.35))
+		_later(1.7,say.bind("...Who stacks these?",2.4))
 	if cam.position.z<-LONG+1.45 and _sees(BOX,.75):offer("Look in box 71")
 
 func _look_in():
 	to("wait")
+	# Behind his back, while he has his nose in a box.
+	_later(2.6,func():
+		spill.show()
+		var p:=Vector3(0,.4,-4.5)
+		_at(load("res://audio/archive/stop.wav"),p,-3.,.72)
+		for i in 5:_later(.07*i*i*.5+.03,func():_at(steps.pick("res://audio/steps/carpet/"),p+Vector3(0,.3,0),1.-i,.7))
+		if not soft:bearing.startle(.45))
 	# Fingers over the lid, the thumb under its edge.
 	reach_for(1,Vector3(.15,1.510,-LONG-.01),Vector3(-.03,eye-.02,-LONG+.60),{"hold":2.3,"with":lid_,"look":BOX+Vector3(-.03,0,.0),"face":.0,"rise":-.2,"shape":{"fingers":.28,"thumb":.75,"back":.030,"over":.030,"tips":Vector3(-.40,-.12,-.90),"top":Vector3(.10,.98,-.15)},
 		"watch":func(u):return BOX+Vector3(-.03,.02*smoothstep(0.,.8,u),0),
@@ -484,9 +614,10 @@ func _look_in():
 
 ## The first time. It could be a mistake.
 func _shut_in(u:float,_dt:float):
-	if once("first",1.3):
+	if once("spilt",.35):say("...What was that?",1.6)
+	if once("first",2.1):
 		_at(load("res://audio/archive/ratchet1.wav"),Vector3(.6,1.1,.1),-6.)
-	if once("go",2.3):shove(.72,.085)
+	if once("go",2.9):shove(.72,.085)
 	if once("hey",3.7):say("Hey. Hey! There's somebody in here!",2.6)
 	if once("hey2",5.6):say("STOP!",1.4)
 	if u>5.9 and gap<=.73:to("thanks")
@@ -496,19 +627,116 @@ func _thanks(_u:float,_dt:float):
 	if once("open",3.2):shove(1.34,.17)
 	if once("breath",3.6):breath("out0",-17.)
 	if once("ty",6.9):say("...Thank you!",2.4)
-	if once("who",10.6):
+	# It was only the posts that still held, and they have just been pushed twice.
+	if once("groan",9.3):_at(load("res://audio/archive/groan0.wav"),Vector3(.3,1.9,-4.),-4.,.9)
+	if once("up",10.3):say("What's...",1.)
+	if once("fall",11.):fell=0.
+	if once("who",13.2):
 		say("Hello?",1.8)
 		to("back")
 
-func _back(u:float,_dt:float):
-	if once("go",3.):say("Okay. I'm coming out.",2.6)
-	if cam.position.z>-3.7 and u>1.5:
+func _fall(dt:float):
+	if fell<0. or fell>9.:return
+	var was:=fell
+	fell+=dt
+	const HITS:=.30
+	wreck.show()
+	wreck.position.y=1.55*(1.-pow(clampf(fell/HITS,0.,1.),2.))
+	if was<HITS and fell>=HITS:
+		spill.hide()
+		light(2,false,false)
+		_later(.45,light.bind(2,true,false))
+		if soft:_at(load("res://audio/archive/stop.wav"),Vector3(0,.5,-4.4),-8.,.7)
+		else:
+			shock.strike("shelves",-2.)
+			_later(1.1,shock.release)
+		for i in 4:loose.put("paper",Vector3(ear.randf_range(-.4,.4),1.2+.2*i,-5.05-.1*i))
+	if fell>9.:wreck.position.y=0.
+
+## Not over it. Not round it. He gets down on his hands and knees, and it is just high enough.
+func _back(u:float,dt:float):
+	if once("go",2.2):say("Under. There's a gap under it.",3.)
+	var z:=cam.position.z
+	var want:=smoothstep(FROM-.62,FROM-.20,z)*(1.-smoothstep(UPTO+.02,UPTO+.34,z)) if u>1.8 else 0.
+	low=move_toward(low,want,dt*(1.15 if want>low else .85))
+	var k:=smoothstep(0.,1.,low)
+	eye=lerpf(1.62,.405,k)
+	speed=lerpf(1.35,.46 if tugged<0. and not done_.has("free") else .74,k)
+	if low>.5:pitch=clampf(pitch,-.7,.30)
+	var gone:float=maxf(0.,z-done_.get("z",z)) if tugged<0. else 0.
+	done_.z=z
+	crept+=gone
+	_paws(k)
+	if low>.4 and once("lit",0.):
+		torch.light_energy=1.0
+		torch.spot_angle=48.
+		torch.spot_range=5.
+		torch.light_color=Color("ffe2b4")
+		_foley("switch_on",cam.position,-22.)
+	var p:=(z-FROM)/(UPTO-FROM)
+	if p>.06 and once("p1",0.):breath("in1",-13.)
+	if p>.14 and once("p2",0.):say("Don't think about what's on top.",3.)
+	if p>.32 and once("sink",0.):
+		# It isn't finished falling.
+		_at(load("res://audio/archive/groan1.wav"),cam.position+Vector3(.1,.4,.3),-3.,.85)
+		var from:=wreck.position.y
+		_move(.5,func(q):wreck.position.y=from-.045*smoothstep(0.,1.,q))
+		if not soft:
+			bearing.startle(.4)
+			boot_hum=maxf(boot_hum,.6)
+		_later(.7,func():breath("in2",-8.,1.2))
+	if p>.46 and once("behind",0.):
+		light(2,false)
+		_later(.9,func():_at(load("res://audio/shock/drag.wav"),cam.position+Vector3(0,-.2,-2.1),-11.,.8))
+	if p>.52 and once("who2",0.):say("...Is somebody there?",2.)
+	if p>.66 and tugged<0. and once("foot",0.):
+		tugged=0.
+		tug_from=z
+		if soft:say("My foot's caught.",2.)
+		else:shock.strike("grab")
+	if tugged>=0.:
+		tugged+=dt
+		# By the ankle. Back the way he came, once hard, and once more.
+		var back:=(.46*smoothstep(0.,.17,tugged)+.22*smoothstep(1.15,1.36,tugged)) if not soft else 0.
+		cam.position.z=tug_from-back
+		if not soft:
+			pitch=lerpf(pitch,-.22,1.-exp(-dt*9.))
+
+			if tugged>.75 and once("let",0.):
+				shock.release()
+				say("Let go! LET GO!",1.7)
+			if tugged>1.15 and once("again2",0.):
+				_at(load("res://audio/shock/drag.wav"),cam.position+Vector3(0,-.2,-1.2),2.)
+				bearing.startle(.6)
+		if tugged>(2.5 if not soft else 1.6):
+			tugged=-1.
+			done_.free=true
+			done_.z=cam.position.z
+			breath("in2",-6.,1.25)
+	if z>UPTO+.10 and low<.12 and u>3.:
+		low=0.
+		eye=1.62
+		speed=1.35
+		_paws(0.)
+		if not soft:_later(.2,say.bind("Something had my foot.",2.))
 		to("again")
-		for n in [2,1,0]:_later((2-n)*.30,light.bind(n,false))
-	elif u>25. and once("late",25.):say("The way out is right there.",3.)
+		for n in [2,1,0]:_later(1.0+(2-n)*.30,light.bind(n,false))
+	elif u>30. and once("late",30.):say("I have to go under it.",3.)
+
+## His hands on the floor in front of him. One stays where it is while the other goes on ahead.
+func _paws(k:float):
+	if k<.45 or phase!="back":
+		holds.erase(1)
+		holds.erase(-1)
+		return
+	for s in [-1,1]:
+		var a:=fposmod(crept/.42+(.5 if s>0 else 0.),1.)
+		var ahead:=.60-.42*a if a<.66 else lerpf(.323,.60,smoothstep(.66,1.,a))
+		var up:=.05*sin(PI*clampf((a-.66)/.34,0.,1.))
+		holds[s]={"aim":Vector3(cam.position.x+s*.17,.004,cam.position.z+ahead),"raise":smoothstep(.45,.95,k),"clear":up,"grip":.0,"fingers":.07,"thumb":.15,"spread":.35,"back":.012,"over":.018,"tips":Vector3(-s*.12,-.02,.99),"top":Vector3(0,1.,.02)}
 
 func _again(_u:float,_dt:float):
-	if once("torch",1.1):
+	if once("torch",2.0):
 		torch.light_energy=1.15
 		torch.spot_angle=46.
 		torch.spot_range=6.
@@ -516,8 +744,8 @@ func _again(_u:float,_dt:float):
 		shade.omni_range=.9
 		shade.light_energy=.05
 		_foley("switch_on",cam.position,-22.)
-	if once("no",1.9):say("No. No, no.",2.)
-	if once("shove",2.2):shove(TIGHT,.26)
+	if once("no",3.0):say("No. No, no.",2.)
+	if once("shove",3.3):shove(TIGHT,.26)
 	if gap<.60:
 		pinned_x=cam.position.x
 		done_.from=[cam.position,yaw,pitch]
@@ -596,7 +824,7 @@ func _sideways(dt:float):
 	if heart_at<=0. and phase!="let_go":
 		heart_at=lerpf(.74,.52,clampf(breaths/7.,0.,1.)) if phase=="squeeze" else .62+.09*(t-since)
 		breath("heart",-19.+5.*clampf(breaths/6.,0.,1.),1.)
-	dusk=lerpf(dusk,(.0 if phase=="let_go" else .20*(1.-lungs)*k+(.62*smoothstep(3.,8.5,t-since) if phase=="stuck" else 0.)),1.-exp(-dt*3.))
+	dusk=lerpf(dusk,(.0 if phase=="let_go" else .20*(1.-lungs)*k+(.62*smoothstep(2.,5.5,t-since)*(1.-.85*smoothstep(6.,7.2,t-since)) if phase=="stuck" else 0.)),1.-exp(-dt*3.))
 	veil.modulate.a=dusk
 
 ## Somebody is in the next aisle with a torch. It comes along the shelves on the other side, stops where he is, and goes on.
@@ -643,18 +871,73 @@ func _squeeze(u:float,_dt:float):
 		shove(maxf(.30,gap-.03),.03)
 
 ## Nearly out. He can see the end of the shelves. And he can't move at all.
-func _stuck(u:float,_dt:float):
+func _stuck(u:float,dt:float):
 	if once("k1",.6):_at(load("res://audio/archive/stop.wav"),cam.position+Vector3(0,-.6,.3),-8.)
-	if once("k2",1.2):say("I can't",1.2)
+	if once("k2",1.2):say("I can't move.",1.4)
 	if once("k3",3.1):breath("in1",-14.,1.15)
 	if once("k4",4.2):breath("in1",-16.,1.2)
-	if once("k5",5.2):say("please",1.4)
-	if once("k6",6.6):shock.hush()
-	if u>10.2:
-		shock.release()
-		to("let_go")
-		shove(4.7,1.35)
-		done_.from=[cam.position,yaw,pitch]
+	if once("k5",5.0):say("Please. Somebody.",1.6)
+	if soft:
+		if once("k6",6.6):shock.hush()
+		if u>10.2:_lets_go()
+		return
+	# Somebody has heard him. The box in front of his face goes away from him, by itself, a hand's breadth at a time.
+	if once("find",6.2):
+		_find_hole()
+		breath("in0",-15.)
+	if u>6.2:
+		yaw=lerp_angle(yaw,-PI*.5,1.-exp(-dt*3.))
+		pitch=lerpf(pitch,-.13,1.-exp(-dt*3.))
+	var out:=.0
+	for q in [[6.6,.10],[7.5,.14],[8.3,.62]]:out+=q[1]*smoothstep(q[0],q[0]+(.35 if q[1]<.5 else .9),u)
+	for q in [[6.6,.95],[7.5,.9],[8.3,.8]]:
+		if once("pull%s"%q[0],q[0]):_at(load("res://audio/archive/scrape%d.wav"%(int(q[0])%3)),cam.position+Vector3(.4,-.1,0),-3.,q[1])
+	for h in hole:
+		var at:Transform3D=h[2]
+		at.origin.x+=out
+		if u>9.3:at=at.scaled_local(Vector3.ONE*.001)
+		h[0].set_instance_transform(h[1],at)
+	if once("yes",7.0):say("Yes! Yes, here! I'm here!",2.2)
+	if once("hush2",9.7):shock.hush()
+	if once("there",10.2):say("...Hello?",1.4)
+	if u>11.2 and other==null:
+		other=preload("res://scripts/rooms/people.gd").new()
+		view.add_child(other)
+		other.make("man_still",{"seed":71,"top":"#3a3a36","bottom":"#23262b"})
+		other.turning=false
+		other.play("Idle",0.)
+		other.rotation.y=-PI*.5
+		other.hide()
+	if u>12.1:
+		if once("face",12.1):
+			other.show()
+			shock.strike("shade",2.)
+		var k:=clampf((u-12.1)/.13,0.,1.)
+		other.position=Vector3(gap*.5+lerpf(.80,.21,k*k),-.15,cam.position.z)
+		other.lean=Vector3(.10+.22*k,0,.10)
+		other.watch=cam.position
+		other.step(dt,false)
+	if u>12.62:veil.modulate.a=1.
+	if once("away",12.7):other.hide()
+	if u>14.4:_lets_go()
+
+func _lets_go():
+	shock.release()
+	wreck.hide()
+	for i in 3:loose.put("carton",Vector3(-.6+.5*i,.16,-3.6-.4*i),.4*i)
+	to("let_go")
+	shove(4.7,1.35)
+	done_.from=[cam.position,yaw,pitch]
+
+func _find_hole():
+	for u in units:
+		if u.side<0 or u.rank>0:continue
+		for k in 2:
+			if not u.node.has_meta("m%d"%k):continue
+			var mm:MultiMesh=u.node.get_meta("m%d"%k)
+			for i in mm.instance_count:
+				var at:=mm.get_instance_transform(i)
+				if at.origin.y>1.30 and at.origin.y<1.70 and absf(at.origin.z-cam.position.z)<.10+at.basis.z.length()*.5:hole.append([mm,i,at])
 
 ## It opens. All of it.
 func _let_go(u:float,_dt:float):
@@ -680,7 +963,7 @@ func _open_door():
 	to("end")
 	if not soft:_behind_the_door()
 	# Over the lever, fingers behind it, down, and then the door comes with it.
-	reach_for(1,Vector3(-1.185,1.05,2.045),Vector3(-1.12,eye-.03,1.42),{"hold":1.1,"with":lever,"look":Vector3(-1.3,1.25,2.1),"face":PI,"rise":-.02,"shape":{"fingers":.8,"thumb":.55,"back":.050,"over":.024,"tips":Vector3(.10,-.30,.94),"top":Vector3(-.12,.94,.30)},
+	reach_for(1,Vector3(-1.185,1.05,2.045),Vector3(-.82,eye-.03,1.42),{"hold":1.1,"with":lever,"look":Vector3(-1.3,1.25,2.1),"face":PI-.60,"rise":-.02,"shape":{"fingers":.8,"thumb":.55,"back":.050,"over":.024,"tips":Vector3(.10,-.30,.94),"top":Vector3(-.12,.94,.30)},
 		"on":func():
 			_later(.16,_foley.bind("door_creak_open",DOOR,-13.))
 			_move(.16,func(k):lever.rotation.z=.55*smoothstep(0.,1.,k))
@@ -708,19 +991,26 @@ func _end(u:float,_dt:float):
 	if once("d2",4.):light(2,false)
 	if once("d1",5.3):light(1,false)
 	if once("d0",6.7):light(0,false)
-	if once("wheels",8.0):shove(.30,.62)
-	if once("breathe",8.8):breath("in2",-9.)
+	# One long breath in the dark. And all of it at once, from both sides, as hard as it goes.
+	if once("breathe",8.2):breath("in2",-9.)
+	if once("quiet",9.2):shock.hush()
+	# The little lamp comes back, and for a moment it only shows him what is standing in the door.
+	if once("see",10.3):
+		emergency.visible=true
+		done_.stood=behind.position.z
+	if once("wheels",11.25):shock.strike("shelves",2.,true)
+	if u>11.25:behind.position.z=done_.stood-.47*pow(clampf((u-11.25)/.13,0.,1.),2.)
 	if once("em",7.4):
 		_at(load("res://audio/archive/relay.wav"),emergency.position,-6.,.8)
 		emergency.visible=false
-	if u>7.2:
+	if u>7.2 and u<10.3:
 		shade.light_energy=.04
 		shade.omni_range=1.6
-	if u>10.1:
+	if u>11.62:
 		veil.modulate.a=1.
 		move_child(veil,-1)
 		shock.hush()
-	if u>11.3:_over()
+	if u>13.3:_over()
 
 func _over():
 	if ended:return
@@ -742,7 +1032,7 @@ func goal()->Dictionary:
 	match phase:
 		"timer":return {"at":KNOB,"say":"There's a switch on the wall behind me."}
 		"fetch":return {"at":BOX+Vector3(0,.05,.1),"say":"Seventy-one. At the far end."}
-		"back":return {"at":Vector3(0,1.3,.9),"say":"Out. The way I came."} if t-since>4. else {}
+		"back":return {"at":Vector3(0,.35 if cam.position.z<UPTO else 1.3,-3.6 if cam.position.z<FROM+.2 else -2.),"say":"Under it. There's a gap by the floor."} if t-since>4. else {}
 		"wide":return {"at":DOOR+Vector3(.28,0,-.05),"say":"The door."} if t-since>3.5 else {}
 	return {}
 
@@ -756,3 +1046,10 @@ func _loose_things():
 	loose.put("paper",Vector3(.1,.06,-2.2))
 	loose.put("paper",Vector3(-.2,.06,-3.4))
 	loose.put("bucket",Vector3(3.3,.14,1.5))
+
+## A cellar full of paper: pipes along the ceiling, a door upstairs, somebody walking on the floor above.
+func _life()->Array:
+	return [{"s":["res://audio/place/pipe0.wav","res://audio/place/pipe1.wav","res://audio/place/pipe2.wav"],"at":[Vector3(-3.6,2.6,-1),Vector3(3.7,2.6,-4)],"every":[9.0, 23.0],"db":-12.0,"pace":0.06},
+		{"s":["res://audio/place/door0.wav","res://audio/place/door1.wav","res://audio/place/door2.wav"],"at":[Vector3(-3,6.0,2),Vector3(4,6.0,-6)],"every":[18.0, 42.0],"db":-11.0,"pace":0.08},
+		{"s":["res://audio/foley/creak2.wav","res://audio/foley/creak5.wav","res://audio/foley/creak7.wav"],"at":[Vector3(-1.5,2.8,-3),Vector3(2.2,2.8,-1),Vector3(0,2.8,-5)],"every":[10.0, 24.0],"db":-15.0,"pace":0.12},
+		{"s":["res://audio/place/lift.wav"],"at":[Vector3(-9,1,3)],"every":[34.0, 70.0],"db":-14.0,"pace":0.06}]

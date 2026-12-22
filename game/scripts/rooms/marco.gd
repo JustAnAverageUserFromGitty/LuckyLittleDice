@@ -502,3 +502,13 @@ func _loose_things() -> void:
 	loose.fence(bounds.grow(.2))
 	for p in [["ball",Vector3(-1.2,.12,-3.4),"7c2f2a"],["ball",Vector3(5.8,.12,-9.),"35605c"],["ball",Vector3(-6.2,.12,-13.2),"8a7440"],["can",Vector3(1.6,.07,-6.2),""],["can",Vector3(-7.4,.07,-7.6),"47543e"],["bucket",Vector3(7.9,.14,-16.8),""],["carton",Vector3(-8.1,.15,-10.4),""],["carton",Vector3(8.1,.15,-4.2),""],["paper",Vector3(.4,.05,-10.),""]]:
 		loose.put(p[0],p[1],.4,p[2])
+
+## A hall as big as this one works in the wind.
+func _life()->Array:
+	return [{"s":["res://audio/place/gust.wav"],"at":[Vector3(0,8,-10)],"every":[16.0, 38.0],"db":-10.0,"pace":0.06},
+		{"s":["res://audio/foley/rope_creak1.wav","res://audio/foley/rope_creak4.wav","res://audio/foley/rope_creak7.wav"],"at":[Vector3(-7,5,-6),Vector3(7,5,-13),Vector3(0,6,-17)],"every":[9.0, 23.0],"db":-9.0,"pace":0.1},
+		{"s":["res://audio/place/door0.wav","res://audio/place/door1.wav","res://audio/place/door2.wav"],"at":[Vector3(-12,1.4,-20),Vector3(12,1.4,-3)],"every":[24.0, 55.0],"db":-11.0,"pace":0.06},
+		{"s":["res://audio/place/pipe0.wav","res://audio/place/pipe1.wav","res://audio/place/pipe2.wav"],"at":[Vector3(8,3,-9),Vector3(-8,3,-15)],"every":[14.0, 33.0],"db":-12.0,"pace":0.06}]
+
+## Only something falling: he has to be able to trust what he hears of the mannequin.
+func _frights()->Dictionary:return {"kinds":["slam"],"may":func():return running and taken<0. and echo_until<t}

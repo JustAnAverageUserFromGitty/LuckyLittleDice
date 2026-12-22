@@ -4,6 +4,7 @@ extends RefCounted
 ##   shock.build(7.)            the floor starts to go, for up to seven seconds
 ##   shock.hush(.6)             everything stops. Wait about half a second, longer than is comfortable
 ##   shock.strike("shade")      audio/shock/shade.wav, both ears, and it goes through his body
+##                              The room comes back by itself after a second, unless it is the last thing that happens: strike("shade",0.,true)
 ##   shock.before()             first thing every frame, before the room touches the camera
 ##   shock.frame(dt)            last thing every frame
 ## Gentler version and reduced effects: one soft low note, no jolt. The game's sound slider always applies, and pausing holds it.
@@ -17,6 +18,7 @@ var age:=9.
 var fov:=0.
 var given:=Transform3D.IDENTITY
 var struck:=0
+var resume:=-1.               # seconds until the room can be heard again
 
 func _init(r):
 	room=r
@@ -41,15 +43,19 @@ func build(seconds:=7.):
 
 func hush(_seconds:=.6):
 	bus_to=-60.
+	resume=-1.
 	if is_instance_valid(under):
 		under.stop()
 		under.queue_free()
 
-func release():bus_to=0.
+func release():
+	bus_to=0.
+	resume=-1.
 
-func strike(kind:String,gain:=0.):
+func strike(kind:String,gain:=0.,last:=false):
 	struck+=1
 	hush()
+	if not last:resume=1.
 	if calm():
 		player("soft",-10.+gain)
 		room.bearing.startle(.3)
@@ -67,6 +73,9 @@ func before():
 		given=Transform3D.IDENTITY
 
 func frame(dt:float):
+	if resume>0.:
+		resume-=dt
+		if resume<=0.:release()
 	bus_now=move_toward(bus_now,bus_to,dt*(520. if bus_to<bus_now else 70.))
 	var i:=AudioServer.get_bus_index(room.sound_bus)
 	if i>0:AudioServer.set_bus_volume_db(i,bus_now)

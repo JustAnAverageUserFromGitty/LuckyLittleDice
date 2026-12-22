@@ -23,6 +23,7 @@ var rider
 var bike:Dictionary
 var ball:Dictionary
 var swing_set:Dictionary
+var plank:={}
 var sprinklers:=[]
 var tall:=[]                                # Rect2: what one can't see through
 var home:Node3D
@@ -68,7 +69,7 @@ func _ground():
 
 func _houses():
 	var n0:=0
-	home=kit.home(HOME,0.,{"name":"mine","tone":"dcd8c6","door":"2f4f4a"})
+	home=kit.home(HOME,0.,{"name":"mine","tone":"dcd8c6","door":"2f4f4a","blind":true})
 	var left:Node3D=kit.home(Vector3(-13.5,0,-32),0.,{"name":"left","tone":"c8d2c2","door":"6d3a2c","sofa":"7a5a4c","carpet":"76806e","quilt":"9a6a5a","inside":"cdd2c4"})
 	var right:Node3D=kit.home(Vector3(13.5,0,-29),PI,{"name":"right","tone":"d9c9b2","door":"34465a","sofa":"58664c","carpet":"86766a","quilt":"6a7a5c","roof":"474a50"})
 	var big:=[kit.big_house(Vector3(-13.5,0,-14),0.,{"tone":"b9c6cf"}),kit.big_house(Vector3(-13.5,0,-50),0.,{"wall":"brick","tone":"8a4a3c","shutter":"26352c"}),
@@ -201,8 +202,8 @@ func populate():
 	swing_set.seats[0].a=.4
 	swing_set.seats[2].a=-.35
 	swing_set.seats[1].a=.10
-	var s:Dictionary=things.seesaw(Vector3(-6.6,0,-87.),.35)
-	for e in [1,-1]:add("boy" if e>0 else "girl","seesaw",Vector3.ZERO,0.,{"on":s,"end":e,"when":-83.,"near":40.,"late":.8 if e>0 else 2.},{"top":"#a84f4a" if e>0 else "#7aa884","top_how":{}})
+	plank=things.seesaw(Vector3(-6.6,0,-87.),.35)
+	for e in [1,-1]:add("boy" if e>0 else "girl","seesaw",Vector3.ZERO,0.,{"on":plank,"end":e,"when":-83.,"near":40.,"late":.8 if e>0 else 2.},{"top":"#a84f4a" if e>0 else "#7aa884","top_how":{}})
 	ball={"node":things.ball(view),"mode":"held","wait":1.6}
 	ball.node.set_meta("moves",true)
 	var g=add("girl","throw",Vector3(7.8,0,-79.5),PI*.25,{"first":true,"ball":ball,"when":-83.,"near":40.,"late":1.1},{"top":"#8c6fa8","hair":"#2a1a10","skin":"#a8714f"})
@@ -225,6 +226,38 @@ func populate():
 	b=add("man_shirt","talk",Vector3(-13.6,.05,-84.9),-1.2,{"part":1,"when":-83.,"near":40.,"late":1.9},{"top":"#9a6a4a","top_how":{}})
 	a.o.with=b.p
 	b.o.with=a.p
+	# --- more of them, everywhere: the user, 2026-12-22. None of them matters, and every one of them stops.
+	# two children who have the front lawn opposite to themselves
+	for i in 2:add(["boy","girl"][i],"jog",Vector3.ZERO,0.,{"route":[Vector3(8.2,0,5.6),Vector3(10.5,0,6.4),Vector3(10.3,0,11.6),Vector3(8.4,0,12.2)],"round":true,"chase":true,"speed":2.35,"along":.1+.75*i,"when":-3.,"near":11.,"late":.6*i},{"top":["#3f6fa0","#d07a8a"][i],"top_how":{},"hair":["#5a3c22","#2a1a10"][i]})
+	# neighbours over the fence
+	a=add("man_still","talk",Vector3(-8.9,0,-24.9),1.1,{"part":0,"when":-14.,"near":11.},{"top":"#7a4f3c","hair":"#4a4038"})
+	b=add("woman_blouse","talk",Vector3(-7.9,0,-24.4),-2.0,{"part":1,"when":-14.,"near":11.,"late":.7},{"top":"#c8b87a","hair":"#6b3a22","skin":"#d9ad90"})
+	a.o.with=b.p
+	b.o.with=a.p
+	a=add("woman_old","talk",Vector3(8.0,0,-36.6),.4,{"part":1,"when":-27.,"near":12.},{"top":"#5f6f8c","hair":"#c8c2ba"})
+	b=add("woman_dress","talk",Vector3(8.6,0,-35.7),-2.6,{"part":0,"when":-27.,"near":12.,"late":.8},{"top":"#8f9f5a","top_how":{},"hair":"#c09a5a"})
+	a.o.with=b.p
+	b.o.with=a.p
+	kit.bench(Vector3(9.2,0,-4.6),-PI*.5)
+	add("man_shirt","read",Vector3.ZERO,0.,{"seat":Vector3(9.24,.555,-4.25),"yaw":-PI*.5,"when":-1.,"near":10.,"slow":.4,"over":2.2},{"top":"#8a5a4a","top_how":{"buttons":1.},"hair":"#3a2c22"})
+	add("woman_old","sit",Vector3.ZERO,0.,{"seat":Vector3(9.24,.555,-4.95),"yaw":-PI*.5,"when":-1.,"near":10.,"late":1.4},{"top":"#6f5f86","hair":"#d0cac2"})
+	# the park: a game of tag, three who only came to talk, people on the benches, on the path, on the grass
+	for i in 3:add(["girl","boy","boy"][i],"jog",Vector3.ZERO,0.,{"route":[Vector3(12.6,0,-81.6),Vector3(16.4,0,-82.4),Vector3(16.8,0,-86.4),Vector3(13.2,0,-86.8)],"round":true,"chase":true,"speed":2.65,"along":.05+.45*i,"when":-83.,"near":40.,"late":.5*i},{"top":["#e8d04a","#4a8a5a","#c24a3a"][i],"top_how":{},"hair":["#1d140f","#a07a4a","#33211a"][i],"skin":["#8a5c40","#d9ad90","#c99a7c"][i]})
+	var three:=[]
+	for i in 3:
+		var an:=TAU*i/3.+.4
+		three.append(add(["man_jog","woman_blouse","man_tee"][i],"talk",Vector3(15.6+cos(an)*.72,0,-78.4+sin(an)*.72),atan2(-cos(an),-sin(an)),{"part":i%2,"when":-83.,"near":40.,"late":.6*i},{"top":["#394a63","#b85f4a","#d8d4c8"][i],"top_how":{},"hair":["#171210","#8a5a2c","#2c2018"][i]}))
+	for i in 3:three[i].o.with=three[(i+1)%3].p
+	add("woman_blouse","sit",Vector3.ZERO,0.,{"seat":Vector3(2.64,.585,-86.88),"yaw":-PI*.5,"floor":.03,"when":-83.,"near":40.,"late":2.9},{"top":"#a05a6a","top_how":{},"hair":"#1d1512","skin":"#7a5038"})
+	add("man_jog","sit",Vector3.ZERO,0.,{"seat":Vector3(-2.64,.585,-81.15),"yaw":PI*.5,"floor":.03,"when":-83.,"near":40.,"late":1.6},{"top":"#4a6a5a","hair":"#5a4a3a"})
+	add("woman_old","phone",Vector3(-5.2,0,-97.),.6,{"when":-83.,"near":40.,"late":2.},{"top":"#c0a080"})
+	add("woman_dress","walk",Vector3.ZERO,0.,{"route":[Vector3(-.62,.035,-78.5),Vector3(-.62,.035,-99.)],"speed":1.0,"wait":3.,"when":-83.,"near":40.,"late":1.},{"top":"#5a7a9a","top_how":{},"hair":"#7a4a2a"})
+	c=Vector3(12.6,0,-95.6)
+	things.blanket(c,.5,"9a5a4a")
+	var fam:=[]
+	for q in [["woman_dress",Vector3(-.75,.125,-.35),1.0,1.8,false,"#e0c8a0"],["man_tee",Vector3(.72,.135,-.45),-1.05,2.6,false,"#4a5a4a"],["girl",Vector3(.05,.105,.72),PI,3.2,true,"#d08a5a"]]:
+		fam.append(add(q[0],"eat",c,0.,{"seat":c+q[1],"yaw":q[2],"late":q[3],"cross":q[4],"when":-83.,"near":40.},{"top":q[5],"top_how":{}}))
+	for i in 3:fam[i].o.with=fam[(i+1)%3].p
 	# the cyclist
 	rider=person("man_tee",Vector3.ZERO,0.,{"top":"#2f6f5a","seed":5})
 	rider.pose="saddle"

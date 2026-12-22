@@ -2,6 +2,7 @@ extends SceneTree
 ## Stills of a room from given places: -s tests/hall_rooms_look.gd -- ID "x,y,z,yaw,pitch" ...
 var m
 func _init():
+	preload("res://scripts/rooms/fright.gd").off=true          # here only what is in the script may happen
 	if not OS.get_user_data_dir().replace("\\","/").contains("/.wipe-check/core/"):
 		quit(2)
 		return

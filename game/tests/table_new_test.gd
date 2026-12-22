@@ -109,25 +109,51 @@ func t_items():
 	m.dares.begin("straight")
 	check(m.dares.pays == 12 and not m.treat.sugar, "sugar doubles one dare")
 	m.dares.clear()
+	check(e.call([2,5,1,5,2], ["glass"]).mx == 3. and e.call([2,5,1,5,3], ["glass"]).mx == 1., "hand mirror")
+	check(e.call([6,6,5,4,2], ["stub"], {"played": 0}).mx == 2. and e.call([6,6,5,4,2], ["stub"], {"played": 1}).mx == 1., "candle stub")
+	check(e.call([6,6,5,4,2], ["frame"]).mult == 10 and e.call([6,6,5,4,2], ["frame","a","b","c","d"]).mult == 2, "empty frame")
+	check(e.call([6,6,5,5,2], ["button"]).points-e.call([6,6,5,5,2], []).points == 40 and e.call([6,6,5,4,2], ["button"]).points == e.call([6,6,5,4,2], []).points, "loose button")
+	check(e.call([1,2,5,5,6], ["tag"]).mult == e.call([1,2,5,5,6], []).mult+4, "name tag")
 	m.phase = "shop"
 	var ids := []
 	for q in R.CHARMS: ids.append({"k": "c", "id": q.id})
 	for q in R.FACES: ids.append({"k": "f", "id": q})
 	for q in R.ITEMS: ids.append({"k": "i", "id": q})
 	ids.append({"k": "b", "id": "box"})
-	var fresh := ids.filter(func(q): return q.id in ["middle","bookends","ladder","lonely","heavy","lastlight","thirteen","parrot","nightlight","moon","heart","shy","tea","marble","sugar","box"])
+	var fresh := ids.filter(func(q): return q.id in ["middle","bookends","ladder","lonely","heavy","lastlight","thirteen","parrot","nightlight","glass","stub","frame","button","tag","moon","heart","shy","tea","marble","sugar","box"])
 	for n in range(1,6):                       # some fears take dice away
 		var few:=range(n).map(func(k):return {"v":k+1,"mod":""})
-		var r_:Dictionary=preload("res://scripts/rules.gd").evaluate(few,["middle","bookends","ladder","lonely","heavy","lastlight","thirteen","parrot","nightlight"],0,0,{},0,{"left":1})
+		var r_:Dictionary=preload("res://scripts/rules.gd").evaluate(few,["middle","bookends","ladder","lonely","heavy","lastlight","thirteen","parrot","nightlight","glass","stub","frame","button","tag"],0,0,{},0,{"left":1})
 		assert(r_.has("total"),"%d dice"%n)
 		if not r_.has("total"):quit(1)
-	check(fresh.size() == 16, "sixteen new things")
-	for k in 4:
+	check(fresh.size() == 21, "twenty-one new things")
+	for k in 6:
 		m.shop = fresh.slice(k*4, k*4+4)
 		m._build_shop()
 		m.refresh()
 		await secs(.25)
 		await snap("shop")
+	# the ones Pip would rather not see: bought, picked up, picked up again, sold
+	m.coins = 99
+	m.charms.clear()
+	var U = preload("res://scripts/uneasy.gd")
+	for id in U.LINES:
+		m.round_n = 3
+		m.shop = [{"k": "c", "id": id}]
+		m._build_shop()
+		m.buy(0)
+		check(m.charms == [id] and m.last_line == U.LINES[id][0] if "last_line" in m else m.charms == [id], id+" bought")
+		for k in 2:
+			m.sel_charm = ""
+			m.round_n = 4+k
+			m._charm_clicked(id)
+			check(m.sel_charm == id, id+" picked up")
+			if k == 0 and id in ["glass", "tag"]:
+				await secs(1.2)
+				await snap("uneasy_"+id)
+		m.sell_charm(id)
+		check(m.charms.is_empty(), id+" sold")
+	m.round_n = 3
 	m.coins = 99
 	m.shop = [{"k": "f", "id": "moon"}]
 	m._build_shop()

@@ -9,6 +9,7 @@ const SPOTS:={"SCOPO":[["house",Vector3(-16,1.66,6),Vector3(-13.5,1.4,3.1),"hous
 var m
 var r
 func _init():
+	preload("res://scripts/rooms/fright.gd").off=true          # here only what is in the script may happen
 	if not OS.get_user_data_dir().replace("\\","/").contains("/.wipe-check/core/"):
 		quit(2)
 		return

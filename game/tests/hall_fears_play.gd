@@ -12,6 +12,7 @@ var hits:=[]
 var due:=1                                    # how many hits the room may have
 
 func _init():
+	preload("res://scripts/rooms/fright.gd").off=true          # here only what is in the script may happen
 	if not OS.get_user_data_dir().replace("\\","/").contains("/.wipe-check/core/"):
 		quit(2)
 		return
@@ -131,6 +132,7 @@ func run():
 	await preload("res://tests/finish_audio.gd").drain(m)
 	quit()
 
+func gentle_()->bool:return args.has("gentle")
 func ending(marks:Array):
 	await until(func():return r.scare>=0.,30.,"the end")
 	for q in marks:
@@ -199,7 +201,7 @@ func shadows():
 	await until(free_,8.,"his hand back")
 	await wait(1.6 if film else .2)
 	await use("Pull the cord")
-	await ending([[1.6,"alone"],[4.0,"turns"],[5.2,"arms"],[5.58,"hit"],[5.70,"hit2"]] if not r.soft else [[5.0,"arms"],[6.2,"fades"]])
+	await ending([[4.2,"walkin"],[7.5,"standing"],[10.6,"nothing"]]+([] if gentle_() else [[11.5,"hit"],[11.62,"leap"]]))
 
 func wall():
 	await look(r.SPOT)

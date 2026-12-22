@@ -270,7 +270,7 @@ func start(r: Array, mute := false) -> void:
 		gesture_length = 3.3
 		long = maxf(long, 3.2)
 		took = 0
-		plan = {"A": ["throw", "throw", "eat", "bend"], "B": ["throw", "eat", "bend", "keep"], "C": ["keep", "stain", "throw"], "D": ["keep", "stain"]}[stage()].filter(func(x): return x != plan).pick_random()
+		plan = {"A": ["throw", "throw", "throw", "throw", "eat", "bend"], "B": ["throw", "eat", "bend", "keep"], "C": ["keep", "stain", "throw"], "D": ["keep", "stain", "throw"]}[stage()].filter(func(x): return x != plan).pick_random()
 	_paws(r[4])
 
 func stop() -> void:
@@ -423,6 +423,9 @@ func _clear_paws() -> void:
 	was_front = []
 
 var palm := false
+var holding := false              # your cursor is in the hand, which has its own weight
+var held_at := Vector2.ZERO
+var held_v := Vector2.ZERO
 var plan := ""                    # what is going to happen to your cursor
 var took := 0                     # 0 reaching, 1 has it, 2 let go of it, 3 missed
 
@@ -430,6 +433,8 @@ var took := 0                     # 0 reaching, 1 has it, 2 let go of it, 3 miss
 func _grab(c: Vector2, q: TextureRect, reach: float) -> Array:
 	var g = m.cursor_grab
 	var point: Vector2 = m.pip_rect.get_parent().get_global_transform_with_canvas().affine_inverse()*mouse
+	# Once it is taken, the place it was taken from doesn't move with your hand any more.
+	if took == 1 and g.on: point = m.pip_rect.get_parent().get_global_transform_with_canvas().affine_inverse()*(g.from as Vector2)
 	var toward := point-c
 	var near := c+toward.limit_length(52.)
 	var u := t-reach
@@ -450,7 +455,7 @@ func _grab(c: Vector2, q: TextureRect, reach: float) -> Array:
 	if took == 2: return [c+Vector2(30, 8), .5, "open"]
 	# It has it. First it is pulled in, against your hand, and looked at.
 	var tug: Vector2 = (mouse-g.from).limit_length(9.)
-	var hold: Vector2 = near.lerp(c+Vector2(27, -2), smoothstep(.05, .55, u))+tug+Vector2(sin(t*31.), cos(t*27.))*.5*minf(1., tug.length()/4.)
+	var hold: Vector2 = near.lerp(c+Vector2(27, -2), smoothstep(.05, .55, u))+tug
 	var roll := lerpf((near-(c+Vector2(20, 14))).angle()+PI*.5, .35, smoothstep(.05, .55, u))
 	var pose := "close"
 	match g.way:
@@ -463,7 +468,7 @@ func _grab(c: Vector2, q: TextureRect, reach: float) -> Array:
 			if u > 1.45:
 				took = 2
 				pose = "open"
-				g.throw_it(Vector2(rng.randf_range(300., 460.), rng.randf_range(-330., -190.)))
+				g.throw_it(Vector2(rng.randf_range(330., 520.), rng.randf_range(-360., -220.)))
 		"eat":
 			hold = hold.lerp(c+Vector2(4, 13), smoothstep(.75, 1.1, u))
 			roll = lerpf(roll, -.7, smoothstep(.75, 1.1, u))
@@ -505,7 +510,6 @@ func _grab(c: Vector2, q: TextureRect, reach: float) -> Array:
 				took = 2
 				g.at = near
 				g.give()
-	if took == 1: g.carry(q.position+q.pivot_offset+Vector2(-1.5, 3.).rotated(q.rotation), clampf(q.rotation*.6, -1.2, 1.2))
 	return [hold, roll, pose]
 
 var was_front := []
@@ -632,8 +636,20 @@ func _hands(_u: float, dt: float) -> void:
 		if w < .97:                                             # on the way: fingers trail behind the wrist
 			roll = lerp_angle(side*1.9, roll, smoothstep(.25, .95, w))
 			if w < .72: pose = "rest"
-		q.position = mark-q.pivot_offset if gripping or (now[4] == "grab" and took == 1) else q.position.lerp(_swing(side, mark, w)-q.pivot_offset, 1.-exp(-dt*24.))
+		var held: bool = now[4] == "grab" and took == 1
+		if held:
+			# An arm with a weight in it: it follows, it never jumps.
+			if not holding:
+				held_at = q.position+q.pivot_offset
+				held_v = Vector2.ZERO
+			for n in 4:
+				held_v += ((mark-held_at)*1150.-held_v*66.)*dt*.25
+				held_at += held_v*dt*.25
+			mark = held_at
+		holding = held
+		q.position = mark-q.pivot_offset if gripping or held else q.position.lerp(_swing(side, mark, w)-q.pivot_offset, 1.-exp(-dt*24.))
 		q.rotation = lerp_angle(q.rotation, roll, 1.-exp(-dt*20.))
+		if held and m.cursor_grab.on and not m.cursor_grab.loose: m.cursor_grab.carry(q.position+q.pivot_offset+Vector2(-1.5, 3.).rotated(q.rotation), clampf(q.rotation*.6, -1.2, 1.2))
 		q.visible = w > .02
 		arms[k].visible = q.visible
 		arms[k].upper.visible = q.visible

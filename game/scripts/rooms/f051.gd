@@ -34,6 +34,21 @@ var went:=0.                                 # since the door was opened
 var from_:=Transform3D.IDENTITY
 var beyond:Node3D
 var shock
+var lamps_:=[]                               # one for each flight: {l:[lights], m:the tube, on, to, full}
+var run_:=-1.                                # the lamps going out from far below, seconds
+var ran:=false
+var gone_at:=-1.                             # when he wasn't there any more
+var caught:=0.                               # he has turned round, and it is standing there
+var caught_done:=false
+var horde:=[]                                # all of them
+var horde_s:=-1.
+var horde_state:=0                           # 1 they are there, 2 he has seen them, 3 over
+var held_at:={}
+var done_:={}
+var light_there:OmniLight3D
+var soon:=[]                                 # [when, what]
+
+func _way_in()->String:return "flights"
 
 func _title()->Array:return ["Apeirophobia","Almost There"]
 
@@ -183,11 +198,31 @@ func flight(j:int,bare:=false):
 	if into!=beyond:plaques.append(sign_at(a+Vector3(0,0,.05),"04",.0034))
 	var tone:="e4b080" if j%2==0 else "a4c2bc"
 	if bare:
-		block(Vector3(.4,y+2.72,z-2.48),Vector3(.42,.044,.09),tone,"",2.)
-		if j<8 and into!=beyond:_lamp(Vector3(.4,y+2.5,z-2.36),tone,4.2,1.1)
+		if into==beyond:block(Vector3(.4,y+2.72,z-2.48),Vector3(.42,.044,.09),tone,"",2.)
+		else:_strip(Vector3(.4,y+2.72,z-2.48),tone,[_lamp(Vector3(.4,y+2.5,z-2.36),tone,4.2,1.1)] if j<8 else [])
 		return
-	fixture(Vector3(.4,y+2.72,z-2.48),tone,2.)
-	_lamp(Vector3(-1.17,y-height+1.73,z-3.72),"accbbb",2.4,1.)
+	_strip(Vector3(.4,y+2.72,z-2.48),tone,[_lamp(Vector3(.4,y+2.60,z-2.36),tone,5.,2.),_lamp(Vector3(-1.17,y-height+1.73,z-3.72),"accbbb",2.4,1.)])
+
+## A tube of its own, so that it can go out.
+func _strip(p:Vector3,tone:String,lights:Array):
+	var n:=block(p,Vector3(.42,.044,.09),tone,"",2.,view)
+	n.material_override=n.material_override.duplicate()
+	lamps_.append({"l":lights,"m":n.material_override,"on":1.,"to":1.,"full":lights.map(func(q):return q.light_energy),"at":p})
+
+func _tubes(dt:float):
+	for q in lamps_:
+		if q.on==q.to:continue
+		q.on=move_toward(q.on,q.to,dt*(22. if q.to<q.on else 5.))
+		q.m.emission_energy_multiplier=2.*q.on
+		for i in q.l.size():
+			q.l[i].light_energy=q.full[i]*q.on
+			q.l[i].visible=q.on>.01
+
+func tube(j:int,on:bool,loud:=true):
+	var q:Dictionary=lamps_[j]
+	if q.to==float(on):return
+	q.to=float(on)
+	if loud:_at(load("res://audio/shock/lamp_out.wav"),q.at,(5.-j*.8) if not soft else -16.,1.-.02*j)
 
 func redraw_marks():
 	for i in 2:arrows[i].text=("///" if i==1 else "|||") if pending_mark else ""
@@ -211,11 +246,202 @@ func repeat_flight():
 	elif marks<3:say("I keep walking past it. Turn around.")
 	else:say("I can leave. The door is behind me.")
 
+func _frame(dt:float):
+	if exiting>=0:return
+	shock.before()
+	_due()
+	_tubes(dt)
+	if t<controls_at:
+		cam.rotation=Vector3(pitch,yaw,0)
+		return
+	_expose(1.07,dt)
+	if held_at.is_empty():walk(dt)
+	else:
+		# He can't move while it is in front of him.
+		cam.position=held_at.at+Vector3(0,.003*sin(t*3.),0)
+		yaw=lerp_angle(yaw,held_at.yaw,1.-exp(-dt*14.))
+		pitch=lerpf(pitch,held_at.pitch,1.-exp(-dt*14.))
+		cam.rotation=Vector3(pitch,yaw,0)
+		last_view=Vector2(pitch,yaw)
+	play(dt)
+	shock.frame(dt)
+
+func _later(seconds:float,what:Callable):soon.append([t+seconds,what])
+func _due():
+	for q in soon.duplicate():
+		if t>=q[0]:
+			soon.erase(q)
+			q[1].call()
+
+## His eyes. While a frame is being made the camera is still as high as it was at the top (see play).
+func _eyes_()->Vector3:return Vector3(cam.position.x,floor_at(cam.position.z)+eye,cam.position.z)
+
+func once(id:String)->bool:
+	if done_.has(id):return false
+	done_[id]=t
+	return true
+
+# ---------------------------------------------------------------- what is on the stairs
+
+## The first time down: far below a lamp is thrown off. Then the one above it. It comes up the stairs as fast as somebody running.
+func _lamps_go(dt:float):
+	if not ran and marks==0 and not pending_mark and loops==0 and cam.position.z<-1.5:
+		ran=true
+		run_=0.
+	if run_<0.:return
+	run_+=dt
+	var u:=run_
+	for j in range(DEEP-1,0,-1):
+		if u>(DEEP-1-j)*.25:tube(j,false)
+	if u>3.2 and once("dark"):say("...Hello?",1.8)
+	# One comes on again, a long way down. There is somebody under it.
+	if u>4.4 and once("one"):
+		tube(4,true,false)
+		if not soft:
+			man.show()
+			man.play("Idle",0.)
+			man.velocity=0.
+	if u>4.4 and u<6.2 and man.visible and not soft:
+		var z:=lamps_[4].at.z+.5 as float
+		man.position=Vector3(.1,floor_at(z),z)
+		man.rotation.y=0.
+		man.step(dt,false)
+	if u>6.2 and once("one_off"):
+		tube(4,false)
+		man.hide()
+	if u>7.3:
+		for j in range(1,DEEP):tube(j,true,false)
+		run_=-1.
+
+## The third time: a blink of the lamps, and he isn't in front of him any more. He is where one would never look.
+func _he_goes(dt:float):
+	if soft or marks!=2 or caught_done:return
+	if gone_at<0. and not pending_mark and cam.position.z<-2.3 and cos(yaw)>.2:
+		gone_at=t
+		for j in DEEP:tube(j,false,j==0)
+		man.hide()
+		_later(1.0,func():for j in DEEP:tube(j,true,false))
+		_later(1.7,func():say("Where did he go?",2.2))
+	if gone_at<0. or not pending_mark:return
+	if caught==0. and cos(yaw)<-.25:
+		# Right behind him, the whole time.
+		caught=.001
+		var to_door:=Vector3(0,0,1)
+		held_at={"at":cam.position,"yaw":PI,"pitch":.05}
+		man.show()
+		man.play("Idle",0.)
+		man.velocity=0.
+		man.position=Vector3(cam.position.x*.6,0,cam.position.z+.62)
+		man.position.y=floor_at(cam.position.z)-.30
+		man.rotation.y=PI
+		man.planted.clear()
+		man.watch=_eyes_()
+		man.heed=1.
+		shock.strike("shade",1.)
+	elif caught>0.:
+		caught+=dt
+		var k:=clampf(caught/.22,0.,1.)
+		man.position.z=held_at.at.z+lerpf(.95,.44,k*k)
+		man.lean=Vector3(.30*k,0,0)
+		man.watch=_eyes_()
+		man.step(dt,false)
+		if caught>.62 and once("away"):
+			for j in DEEP:tube(j,false,j==0)
+			man.hide()
+			man.lean=Vector3.ZERO
+			shock.release()
+		if caught>1.9 and once("back"):
+			for j in DEEP:tube(j,true,false)
+			_later(.4,func():say("No. No. He was...",2.))
+		if caught>2.1:
+			held_at={}
+			caught_done=true
+
+## The chalk is right, the door is open, and he has only to turn round once more. All the way down, on every flight, there he is.
+func _all_of_them(dt:float):
+	if marks<3 or horde_state==3 or opening:return
+	horde_s=maxf(horde_s,0.)+dt
+	var u:=horde_s
+	if horde_state==0 and u>1.1:
+		horde_state=1
+		for i in 4:_later(i*.09,func():_at(SOLES[i%SOLES.size()],cam.position+Vector3(ear.randf_range(-.8,.8),-1.4,-2.2-i),-3.,.8))
+		_make_horde()
+		_later(.9,func():say("...What was that? Behind me.",2.4))
+	if horde_state>=1:
+		for q in horde:
+			q.watch=_eyes_() if horde_state==2 else null
+			q.heed=1.
+			q.step(dt,false)
+	if horde_state==1 and (cos(yaw)>.45 and u>1.4 or u>13.):
+		horde_state=2
+		done_.saw=t
+		if cos(yaw)>.45:held_at={"at":cam.position,"yaw":0.,"pitch":-.16}
+		shock.build(5.)
+	if horde_state==2:
+		var w:float=t-done_.saw
+		# They have all seen him now. The lamps go, from the bottom up, and what they stood under is dark.
+		for j in range(DEEP-1,0,-1):
+			if w>1.7+(DEEP-1-j)*.16:tube(j,false,j<7)
+		if w>3.6 and once("last"):
+			tube(0,false)
+			shock.hush()
+			if not soft:
+				# In the dark they come up.
+				for i in horde.size():
+					var q=horde[i]
+					var row:=i/3
+					var z:float=cam.position.z-.92-row*.62
+					q.position=Vector3([0.,-.62,.62][i%3]+.06*sin(i*5.),floor_at(z) if row>0 else floor_at(cam.position.z)-.34,z)
+					q.lean=Vector3(.10,0,.05*sin(i*3.))
+		# Not a thing to be seen. For as long as it takes to come up the stairs.
+		if not soft and w>3.6:
+			veil.modulate.a=float(w<5.1)
+			held_at.pitch=.02
+		if soft and w>4.2:
+			_clear_horde()
+		elif w>5.1 and once("there"):
+			for j in 2:tube(j,true,false)
+			shock.strike("grab",2.)
+		if w>5.1 and w<5.75 and not soft and not horde.is_empty():
+			var k:=clampf((w-5.1)/.35,0.,1.)
+			horde[0].position.z=lerpf(cam.position.z-.92,cam.position.z-.46,k*k)
+			horde[0].lean=Vector3(.10+.30*k,0,0)
+		if w>5.75 and once("gone"):
+			for j in 2:tube(j,false,j==0)
+			_clear_horde()
+			_later(.9,func():
+				for j in DEEP:tube(j,true,false)
+				say("The door. Now.",2.))
+
+func _make_horde():
+	for i in 12:
+		var p=People.new()
+		view.add_child(p)
+		p.make("man_still",{"top":"#36424c","bottom":"#23262b","hair":"#231812","seed":4+i})
+		p.turning=false
+		p.play("Idle",0.)
+		var j:=1+i/2 if i<8 else i-3
+		var z:=-j*RUN-.2-.9*(i%2)
+		p.position=Vector3([-.45,.5,0.][i%3],floor_at(z),z)
+		p.rotation.y=0.
+		horde.append(p)
+
+func _clear_horde():
+	for q in horde:q.queue_free()
+	horde=[]
+	held_at={}
+	horde_state=3
+	shock.release()
+
 func play(dt:float):
 	if opening:
 		_opens(dt)
 		return
-	_ahead(dt)
+	_lamps_go(dt)
+	if gone_at<0. and marks<3 and run_<0.:_ahead(dt)
+	elif marks>=3 or run_<0. and caught==0.:man.hide()
+	_he_goes(dt)
+	_all_of_them(dt)
 	if cam.position.z<=RESET_Z-RUN:repeat_flight()
 	var along:=maxf(-cam.position.z,0.)
 	var flight_index:=floori(along/RUN)
@@ -225,14 +451,21 @@ func play(dt:float):
 		_at(SOLES[(last_sole+2)%SOLES.size()],(man.position+Vector3(0,.1,0) if marks>0 and man.visible else cam.position+Vector3(.68,-.3,-2.4)),-19. if marks==0 else -13.,.86)
 	caption.text=""
 	var facing_door:=cos(yaw)<-.55
+	if marks==1 and pending_mark and facing_door and not soft and once("runs"):
+		# Up the stairs, two at a time, and they stop right behind him. There is nobody.
+		for i in 9:_later(i*.21,func():_at(SOLES[i%SOLES.size()],cam.position+Vector3(.3*(1 if i%2 else -1),-1.5,-7.6+i*.80),-15.+i*1.5,.84))
 	if facing_door and cam.position.z> -2.1:
-		if marks>=3:offer("Open 04")
+		if marks>=3:
+			if horde_state==3:offer("Open 04")
 		elif pending_mark:
 			if absf(cam.position.x)>.4:offer("Transfer chalk")
 			elif said()=="":caption.text="Stand by the matching mark."
 		elif said()=="":caption.text="Carry it down one flight."
 	elif pending_mark and said()=="":caption.text="Look back for the chalk by 04."
-	elif marks==3 and said()=="":caption.text="Go back to the first door."
+	elif marks==3 and said()=="" and horde_state==3:caption.text="Go back to the first door."
+	if not held_at.is_empty():
+		caption.text=""
+		offered=""
 
 ## The door marked 04 opens on the stairs. Somebody is standing at the top of them, in the same coat.
 func _opens(dt:float):
@@ -250,28 +483,45 @@ func _opens(dt:float):
 		return
 	man.step(dt,false)
 	if u>1.7 and u-dt<=1.7:say("...Those are my clothes.",2.2)
-	if u>2.7:
+	if u>2.9 and once("blink"):
 		shock.hush()
+		light_there.light_energy=0.
+		_at(load("res://audio/shock/lamp_out.wav"),Vector3(.2,2.4,2.6),-6.)
+	if u>3.3 and once("turned"):
+		# He has turned round.
+		light_there.light_energy=.9
+		man.rotation.y=PI
+		man.planted.clear()
 		man.watch=cam.position
 		man.heed=1.
-	if u>4.3 and u-dt<=4.3:
-		shock.strike("shade")
+	if u>4.3 and u-dt<=4.3:shock.strike("shade",2.,true)
+	if u>4.3:
+		var q:=clampf((u-4.3)/.22,0.,1.)
+		man.position=Vector3(lerpf(.10,.02,q),0,lerpf(1.45,cam.position.z+.42,q*q))
+		man.lean=Vector3(.42*q,0,.06)
+		for s in [-1,1]:
+			var way:=Vector3(s*lerpf(.2,.5,q),lerpf(-.5,.02,q),-1.).normalized()
+			var top:=Vector3.UP.slide(way).normalized()
+			man.hands[s]={"at":Transform3D(Basis(top.cross(-way),top,-way),man.position+Vector3(-s*.24,1.46,-.34)),"w":smoothstep(0.,.5,q)}
+	if u>4.64:
 		veil.modulate.a=1.
 		move_child(veil,-1)
-	if u>4.75:leave("completed")
+	if u>6.2:leave("completed")
 
 func _press(key:int):
-	if key!=KEY_E or offered=="" or opening:return
+	if key!=KEY_E or offered=="" or opening or not held_at.is_empty():return
 	if marks==3:
 		opening=true
 		from_=cam.global_transform
 		beyond.show()
-		_lamp(Vector3(.2,2.5,2.9),"ffb66f",5.,.9)
+		light_there=_lamp(Vector3(.2,2.5,2.9),"ffb66f",5.,.9)
 		if not soft:
 			man.show()
 			man.play("Idle",0.)
 			man.position=Vector3(.10,0,1.45)
 			man.rotation.y=0.
+			man.lean=Vector3.ZERO
+			man.planted.clear()
 			man.watch=null
 			man.velocity=0.
 		else:man.hide()
@@ -291,6 +541,7 @@ func _press(key:int):
 
 func goal()->Dictionary:
 	if opening:return {}
+	if marks>=3 and horde_state in [1,2]:return {"at":Vector3(0,cam.position.y-.6,cam.position.z-3.),"say":"Something's on the stairs.","light":0.,"wait":2.5}
 	if marks>=3 or pending_mark and absf(cam.position.x-chalk)>.5 and cos(yaw)<-.55 and cam.position.z>-2.1 or pending_mark:
 		return {"at":Vector3(0. if marks>=3 else chalk*.95,cam.position.y-eye+1.35,.6),"say":"The first door. I can leave." if marks>=3 else "The chalk. Behind me, by 04.","light":.3}
 	return {"at":Vector3(0,cam.position.y-eye+.9,cam.position.z-3.),"say":"Down a flight.","light":0.,"wait":1.4}
@@ -305,3 +556,11 @@ func _loose_things():
 	loose.put("can",Vector3(1.05,-height+.08,-4.2),.4,"47543e")
 	loose.put("paper",Vector3(-.95,-height+.06,-4.35))
 	loose.put("bucket",Vector3(1.05,-height*2.+.14,-9.1))
+
+## A stairwell carries everything: a door somewhere far below, water in the pipes, the wind at the top.
+func _life()->Array:
+	return [{"s":["res://audio/place/door0.wav","res://audio/place/door1.wav","res://audio/place/door2.wav"],"at":[Vector3(0,-22,-16),Vector3(0,-31,-22),Vector3(0,14,2)],"every":[15.0, 37.0],"db":-5.0,"pace":0.09},
+		{"s":["res://audio/place/pipe0.wav","res://audio/place/pipe1.wav","res://audio/place/pipe2.wav"],"at":[Vector3(1.2,1.6,-3),Vector3(-1.2,-4,-12)],"every":[10.0, 26.0],"db":-13.0,"pace":0.06},
+		{"s":["res://audio/place/gust.wav"],"at":[Vector3(0,16,0)],"every":[20.0, 44.0],"db":-12.0,"pace":0.06}]
+
+func _frights()->Dictionary:return {"kinds":["face","face","slam","ear"],"who":"man_still","may":func():return caught<=0. and not man.visible}

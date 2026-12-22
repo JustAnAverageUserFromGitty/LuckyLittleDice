@@ -52,6 +52,8 @@ var spot_at:=Vector3(0,1.6,-7.6)
 var spot_v:=Vector3.ZERO
 var spot_goal:=Vector3(0,1.6,-7.6)
 
+func _way_in()->String:return "seats"
+
 func _title()->Array:return ["Phobophobia","Fear of being afraid"]
 
 func _build():
@@ -237,6 +239,24 @@ func seat(s:Vector2i,down:bool,wait:=0.,loud:=true):
 		q.at=t
 		if loud:_at(load("res://audio/theatre/%s%d.wav"%["down" if down else "up",ear.randi_range(0,2)]),_seat_at(s)+Vector3(0,.5,0),-9. if s.y<2 else -5.,ear.randf_range(.92,1.06)))
 
+## A whole row at once, against the wood behind it. WHAM.
+func slam(row:int,down:bool,but:=[]):
+	for i in ACROSS:
+		var s:=Vector2i(i,row)
+		if s in but:continue
+		var q:Dictionary=seats[s]
+		q.to=float(down)
+		q.at=t
+		q.hard=true
+		q.v=(1. if down else -1.)*ear.randf_range(15.,22.)
+	var p:=_seat_at(Vector2i(4,row))+Vector3(0,.6,0)
+	_at(load("res://audio/theatre/slam%d.wav"%(row%3)),p,4.-row*.7,lerpf(1.06,.90,row/5.))
+	if shock.calm():return
+	bearing.startle(lerpf(.55,.16,row/5.))
+	shock.kick=maxf(shock.kick,lerpf(.42,.10,row/5.))
+	shock.age=0.
+	if shock.fov==0.:shock.fov=cam.fov
+
 func taken()->int:
 	var n:=0
 	for s in seats:n+=int(seats[s].to>.5)
@@ -250,6 +270,17 @@ func _springs(dt:float):
 			if q.to>.5 and s!=MINE:q.node.rotation.x=.045+.0022*sin(t*1.5+s.x*2.1+s.y)
 			continue
 		var stiff:=34. if q.to>.5 else 62.
+		if q.get("hard",false):
+			# Nothing slows it but the back of the seat.
+			q.down+=q.v*dt
+			if q.down>1. or q.down<0.:
+				q.down=clampf(q.down,0.,1.)
+				q.v*=-.22
+				if absf(q.v)<2.:
+					q.hard=false
+					q.v=0.
+			q.node.rotation.x=lerpf(-1.36,.045,q.down)
+			continue
 		q.v+=((q.to-q.down)*stiff-q.v*(8.5 if q.to>.5 else 9.5))*dt
 		q.down+=q.v*dt
 		if q.down>1.03 or q.down<0.:
@@ -589,7 +620,8 @@ func _creak(u:float,_dt:float):
 	if u>4.2:to("trunk")
 
 func _trunk(u:float,_dt:float):
-	if once("bump",.6):_at(load("res://audio/table/box_move.wav"),TRUNK+Vector3(0,.3,0),-3.,.62)
+	if once("slam0",.05) and not soft:slam(5,true)
+	if once("bump",1.4):_at(load("res://audio/table/box_move.wav"),TRUNK+Vector3(0,.3,0),-3.,.62)
 	if once("hm",1.6):say("In the trunk, then.",2.4)
 	if _near(TRUNK+Vector3(0,.45,0),1.25,.72):offer("Open the trunk")
 
@@ -674,10 +706,12 @@ func _dim(u:float,_dt:float):
 		_later(.1,func():people=1.)
 		# In the dark, all the rest. Nearer and nearer.
 		var n:=0
+		if not soft:
+			for q in [[2,1.5],[1,2.5],[0,3.3]]:_later(q[1],slam.bind(q[0],true,[MINE]))
 		for r in [2,1,0]:
 			for i in [8,0,7,1,6,2,5,3,4]:
 				var s:=Vector2i(i,r)
-				if s!=MINE and seats[s].to<.5:
+				if soft and s!=MINE and seats[s].to<.5:
 					seat(s,true,1.2+n*.30,true)
 					n+=1
 	if once("d2",8.4):
@@ -755,25 +789,91 @@ func _show(u:float,_dt:float):
 var parted_from:=1.
 
 ## They get up and go, row by row, from the back. Only the one beside him stays.
-func _leave_(u:float,_dt:float):
+const GO:=[[5,2.2],[4,3.3],[3,4.2],[2,4.9],[1,5.45],[0,5.9]]
+const HIT:=20.2
+func _leave_(u:float,dt:float):
+	if soft:
+		_leave_softly(u)
+		return
+	var stays:=[MINE,MINE+Vector2i(1,0)]
+	# Row after row behind him, and each one nearer. WHAM. WHAM. WHAM WHAM WHAM.
+	for q in GO:
+		if once("row%d"%q[0],q[1]):slam(q[0],false,stays)
+	if once("nothing",8.6):say("Nothing happened.",2.8)
+	if once("still",12.2):say("...Who's working the light?",2.8)
+	if once("off",15.6):
+		bulb_to=0.
+		house.light_energy=0.
+		_at(load("res://audio/theatre/cue.wav"),GHOST+Vector3(0,1.5,0),-8.,.7)
+	# The one beside him.
+	if once("last",17.3):
+		seats[MINE+Vector2i(1,0)].merge({"to":0.,"hard":true,"v":-20.},true)
+		_at(load("res://audio/theatre/slam1.wav"),_seat_at(MINE+Vector2i(1,0))+Vector3(0,.5,0),3.,1.22)
+		bearing.startle(.5)
+	if once("hush",17.9):shock.hush()
+	# It never did come at the bell.
+	if u>HIT-.3 and jumper==null:_make_jumper()
+	if u>HIT:
+		if once("hit",HIT):
+			shock.strike("grab",2.,true)
+			jumper.show()
+			spot.hide()
+			behind.show()
+		var k:=clampf((u-HIT)/.20,0.,1.)
+		var me:=cam.position
+		jumper.global_position=Vector3(me.x-.05,me.y-lerpf(1.66,1.50,k),me.z+lerpf(1.25,.50,k*k))
+		jumper.lean=Vector3(lerpf(.15,.62,k),0,.05)
+		for s in [-1,1]:
+			var way:=Vector3(s*lerpf(.25,.5,k),lerpf(-.4,.05,k),-1.).normalized()
+			var top:=Vector3.UP.slide(way).normalized()
+			jumper.hands[s]={"at":Transform3D(Basis(top.cross(-way),top,-way),Vector3(me.x-s*.24,me.y-.02+.05*k,me.z+lerpf(.80,.20,k))),"w":smoothstep(0.,.5,k)}
+		jumper.step(dt,false)
+	if u>HIT+.36:
+		veil.modulate.a=1.
+		move_child(veil,-1)
+	if u>HIT+2.1:_over()
+
+var jumper
+var behind:SpotLight3D
+func _make_jumper():
+	jumper=preload("res://scripts/rooms/people.gd").new()
+	view.add_child(jumper)
+	jumper.make("man_still",{"seed":9})
+	var ink:=StandardMaterial3D.new()
+	ink.albedo_color=Color("030303")
+	ink.roughness=1.
+	for part in jumper.find_children("*","MeshInstance3D",true,false):part.material_override=ink
+	jumper.rotation.y=PI
+	jumper.turning=false
+	jumper.play("Idle",0.)
+	jumper.hide()
+	# All one sees of it is where the light behind it isn't.
+	behind=SpotLight3D.new()
+	view.add_child(behind)
+	behind.position=Vector3(_seat_at(MINE).x,2.6,-2.0)
+	behind.look_at(Vector3(_seat_at(MINE).x,1.3,CURTAIN+.6))
+	behind.spot_range=9.
+	behind.spot_angle=52.
+	behind.light_color=Color("ffd9a8")
+	behind.light_energy=9.
+	behind.hide()
+
+func _leave_softly(u:float):
 	if once("go",.6):
 		var n:=0
 		for r in [5,4,3,2,1,0]:
 			for i in ACROSS:
 				var s:=Vector2i(i,r)
 				if s==MINE or s==MINE+Vector2i(1,0):continue
-				seat(s,false,.2+r*.0+n*.115,n%3!=1)
+				seat(s,false,.2+n*.115,n%3!=1)
 				n+=1
 	if once("nothing",8.2):say("Nothing happened.",2.8)
-	if once("still",12.2):say("...Who's working the light?" if not soft else "It never does.",2.8)
+	if once("still",12.2):say("It never does.",2.8)
 	if once("off",15.6):
 		bulb_to=0.
-		house.light_energy=.0 if not soft else .4
+		house.light_energy=.4
 		_at(load("res://audio/theatre/cue.wav"),GHOST+Vector3(0,1.5,0),-8.,.7)
-	if once("last",18.2) and not soft:
-		# And then that one goes up too.
-		seat(MINE+Vector2i(1,0),false)
-	if u>(20.6 if not soft else 17.):_over()
+	if u>17.:_over()
 
 func _over():
 	if ended:return
@@ -811,3 +911,10 @@ func _loose_things():
 	loose.put("paper",Vector3(-1.4,.06,-.4))
 	loose.put("paper",Vector3(.9,.06,-1.2))
 	loose.put("tile",Vector3(-1.9,.04,-1.5),.4)
+
+## An empty house is never quiet: ropes up in the flies, a seat that settles, the street behind the back door.
+func _life()->Array:
+	return [{"s":["res://audio/foley/rope_creak0.wav","res://audio/foley/rope_creak3.wav","res://audio/foley/rope_creak6.wav"],"at":[Vector3(-2,6.0,-3.0),Vector3(2.4,6.5,-3.6),Vector3(0,7,-4)],"every":[8.0, 21.0],"db":-10.0,"pace":0.1},
+		{"s":["res://audio/foley/creak0.wav","res://audio/foley/creak3.wav","res://audio/foley/creak6.wav"],"at":[Vector3(-2.4,0.6,4),Vector3(1.6,0.6,7),Vector3(2.8,0.6,10)],"every":[9.0, 24.0],"db":-13.0,"pace":0.12},
+		{"s":["res://audio/place/car_pass.wav"],"at":[Vector3(12,1,-9)],"every":[24.0, 55.0],"db":-17.0,"pace":0.06},
+		{"s":["res://audio/place/door0.wav","res://audio/place/door1.wav","res://audio/place/door2.wav"],"at":[Vector3(0,1.4,17)],"every":[30.0, 66.0],"db":-10.0,"pace":0.06}]

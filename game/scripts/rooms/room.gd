@@ -14,6 +14,7 @@ extends CanvasLayer
 signal done(result)
 
 const Crossing := preload("res://scripts/rooms/crossing.gd")
+const UiIn := preload("res://scripts/rooms/ui_in.gd")
 const LEAD := 1.5          # the room is there but not in focus yet: t runs from -LEAD to 0
 const LEAD_OUT := 1.5      # and back to the table
 const SOLES := [
@@ -64,6 +65,10 @@ var glimpse := OmniLight3D.new()    # the only light that touches a shadow_only(
 var lurker := preload("res://scripts/rooms/lurker.gd").new()
 var ear := RandomNumberGenerator.new()
 var sound_bus := ""
+var step_bus := ""                  # his own feet and clothes: under everything else
+const OWN := -6.5                   # dB: how far under
+var _mine := false
+var _living_at := {}
 
 # Time and state
 var t := 0.0
@@ -87,6 +92,10 @@ var steps := preload("res://scripts/rooms/steps.gd").new()
 var gait := 0.0
 var bearing := preload("res://scripts/rooms/gait.gd").new()   # his weight: starting, stopping, sway, breath
 var sway := Vector2.ZERO
+var seen := preload("res://scripts/rooms/seen.gd").new()     # shutter, cloth, ears, fear: what it is like to carry this camera
+var nape := Vector2.ZERO           # how far his head is behind his eyes, and how fast it is catching up
+var nape_v := Vector2.ZERO
+var walked_at := -9.0
 var boot := 0.0                     # the step going up through him: how far he has sunk, and how fast
 var boot_v := 0.0
 var boot_hum := 0.0
@@ -115,6 +124,9 @@ var title_meaning: Label
 
 # The way in and out, and what to give back
 var way_over := Crossing.new()
+var from_table                      # what the table's own buttons and dice do on the way in (ui_in.gd)
+var table_from := 0.0
+var crossed := false
 var way_copy := BackBufferCopy.new()
 var crossing_sound := AudioStreamPlayer.new()
 var previous_mode: int
@@ -170,6 +182,10 @@ func _words() -> Array:
 func _heard(_word: String, _source: String) -> void:
 	pass
 
+## The way in from the table. One of the names in ui_in.gd, or "" for a plain one.
+func _way_in() -> String:
+	return ""
+
 ## Walls inside the bounds. Return where the player ends up.
 func _collide(_prev: Vector3, to: Vector2) -> Vector2:
 	return to
@@ -187,6 +203,33 @@ func _voice(_words: String) -> Color:
 
 func _acoustics(_bus: int) -> void:
 	pass
+
+## What else goes on in and around this place, now and then, each from where it happens. A wall in between muffles it.
+##   [{"s": ["res://audio/place/door0.wav", ...], "at": [Vector3, ...], "every": [8.,20.], "db": -20., "pace": .06, "if": Callable}]
+## Silent while the room is hushed, and never two of a kind at once.
+func _life() -> Array:
+	return []
+
+## What may come at any moment, or not at all: scripts/rooms/fright.gd. {} for a room where nothing outside the script happens.
+var fright = null
+func _frights() -> Dictionary:
+	return {}
+
+func _living() -> void:
+	if t<1.0 or exiting>=0 or scare>=0 or hushed():
+		return
+	var all := _life()
+	for i in all.size():
+		var q: Dictionary = all[i]
+		if not _living_at.has(i):
+			_living_at[i] = t+randf_range(.2,.8)*q.every[1]
+		if t<_living_at[i]:
+			continue
+		_living_at[i] = t+randf_range(q.every[0],q.every[1])
+		if q.has("if") and not q["if"].call():
+			continue
+		var p: float = q.get("pace",.05)
+		_at(load(q.s.pick_random()),q.at.pick_random(),q.db,randf_range(1.0-p,1.0+p))
 
 ## Stop your own loops. Called once, however the room ends.
 func _silence() -> void:
@@ -224,6 +267,8 @@ func leave(result) -> void:
 		return
 	exiting = 0
 	crossing_out = true
+	if is_instance_valid(from_table):
+		from_table.finish()
 	result_given = result
 	prompt.hide()
 	way_over.go_back(0.0)
@@ -231,6 +276,7 @@ func leave(result) -> void:
 	way_copy.show()
 	_cross_sound("out")
 
+const NECK_STIFF := 21.0                   # how stiff his nape is, radians a second
 ## Moves and turns the player, as weight moves: gait.gd. Returns how far they went.
 func walk(dt: float) -> float:
 	var keys := float(Input.is_key_pressed(KEY_LEFT))-float(Input.is_key_pressed(KEY_RIGHT))
@@ -255,7 +301,19 @@ func walk(dt: float) -> float:
 	sway = (sway-turn*.41).limit_length(.205)*exp(-dt*9.4)
 	var motion:=_walk_motion()
 	cam.position.y = eye+bearing.head(dt,going,tread,yaw,motion,steadied)
-	cam.rotation = Vector3(pitch+lean+bearing.nod,yaw+bearing.drift.x/bearing.WATCHED,bearing.roll+sway.y*.067*motion)
+	# A head has weight. It starts a moment after the eyes want it to, and swings a little past where they stopped.
+	if t-walked_at>.12:
+		nape = Vector2.ZERO
+		nape_v = Vector2.ZERO
+	walked_at = t
+	nape = (nape-turn).limit_length(.30)
+	var left := minf(dt,.1)
+	while left>.0001:
+		var h := minf(left,.008)
+		nape_v += (-nape*(NECK_STIFF*NECK_STIFF)-nape_v*2.0*.62*NECK_STIFF)*h
+		nape += nape_v*h
+		left -= h
+	cam.rotation = Vector3(pitch+lean+bearing.nod+nape.x*motion,yaw+bearing.drift.x/bearing.WATCHED+nape.y*motion,bearing.roll+sway.y*.067*motion+clampf(nape_v.y*.012,-.045,.045)*motion)
 	var follow := (.38 if steadied else 1.0)*motion
 	# The lamp is in a hand: it lags his head and swings with the arm, not with the eyes.
 	torch.rotation.x = -.128+follow*(.030*sin(2*tread-.7)*gait+.009*bearing.breath+sway.x)
@@ -349,7 +407,7 @@ func _at(sound: AudioStream, point: Vector3, db: float, speed := 1.0) -> void:
 	var player := AudioStreamPlayer3D.new()
 	view.add_child(player)
 	player.position = point
-	player.bus = sound_bus
+	player.bus = step_bus if _mine else sound_bus
 	player.unit_size = 2.4
 	var wall := behind_wall(point)
 	player.volume_db = db+linear_to_db(game.sfx.sfx_vol)-9.0*wall
@@ -373,7 +431,9 @@ func _close_sound(name: String, db: float) -> void:
 func _footfall() -> void:
 	var foot := cam.position+cam.basis.x*(.15 if stride%2==0 else -.15)
 	foot.y = cam.position.y-eye+.06
+	_mine = true
 	last_sole = steps.land(self,ground_at(foot),foot,going,barefoot)
+	_mine = false
 	if not barefoot:
 		_boot()
 
@@ -457,6 +517,7 @@ func start(m) -> void:
 	view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	add_child(view)
 	surface.texture = view.get_texture()
+	get_tree().node_added.connect(seen.hears)
 	view.add_child(cam)
 	cam.current = true
 	cam.fov = 63
@@ -487,6 +548,7 @@ func start(m) -> void:
 	if guided:
 		finder = preload("res://scripts/rooms/guide.gd").new().build(self)
 	_loose_things()
+	_part_layers()
 	_build_words()
 	way_over.setup(picture)
 	way_over.arrive(0.0)
@@ -496,6 +558,14 @@ func start(m) -> void:
 	add_child(way_copy)
 	add_child(way_over)
 	way_over.visible = crossing_in
+	if crossing_in and _way_in()!="":
+		t = -UiIn.LONG[_way_in()]
+		table_from = t
+		from_table = UiIn.new().build(self,_way_in())
+		add_child(from_table)
+		way_over.hide()
+		way_copy.hide()
+		crossed = true
 	for light in view.find_children("*","Light3D",true,false):
 		light.light_cull_mask &= ~2
 	glimpse.light_cull_mask = 2
@@ -519,8 +589,9 @@ func start(m) -> void:
 		game.mic.word.connect(_word_in)
 		game.mic.open(_words())
 	_begin()
-	if crossing_in:
-		_cross_sound("in")
+	var may_come := _frights()
+	if not may_come.is_empty():
+		fright = preload("res://scripts/rooms/fright.gd").new(self,may_come)
 	_process(0)
 	if prep.pause_requested:
 		var key:=InputEventKey.new()
@@ -602,7 +673,14 @@ func _process(dt: float) -> void:
 	_title_frame()
 	offered = ""
 	_boots_off()
+	if fright != null:
+		fright.before()
 	_frame(dt)
+	if not closed:
+		if fright != null:
+			fright.frame(dt)
+		seen.frame(self,dt)
+		_living()
 	if loose != null and not closed:
 		loose.frame()
 	if finder != null and not closed:
@@ -660,6 +738,9 @@ func _exit_tree() -> void:
 		var idx := AudioServer.get_bus_index(sound_bus)
 		if idx > 0:
 			AudioServer.remove_bus(idx)
+		idx = AudioServer.get_bus_index(step_bus)
+		if idx > 0:
+			AudioServer.remove_bus(idx)
 	if is_instance_valid(game) and not closed and picture != null:
 		_give_back()
 
@@ -689,6 +770,26 @@ func _finish(result) -> void:
 	done.emit(result)
 	queue_free()
 
+## Two pieces that lie in one plane flicker against each other. Every material gets a size of its own, less than a millimetre apart.
+func _part_layers() -> void:
+	var rank := {}
+	for q in view.find_children("*","MeshInstance3D",true,false):
+		if q.mesh == null or q.skin != null or q.get_child_count()>0 or q.has_meta("baked"):
+			continue
+		var m: Material = q.get_active_material(0) if q.mesh.get_surface_count()==1 else null
+		if m == null:
+			continue
+		var b: AABB = q.mesh.get_aabb()
+		if b.size[b.size.max_axis_index()]<.35 or b.size[b.size.min_axis_index()]<.0005:
+			continue
+		var id := str(m.albedo_color)+str(m.albedo_texture) if m is BaseMaterial3D else str(m.get_instance_id())
+		if not rank.has(id):
+			rank[id] = rank.size()%8+1
+		var f := Vector3.ONE
+		for k in 3:
+			f[k] = 1.0+.0004*rank[id]/b.size[k]
+		q.transform = q.transform*Transform3D(Basis.from_scale(f),b.get_center()*(Vector3.ONE-f))
+
 func _sound_space() -> void:
 	sound_bus = "NightRoom"+str(get_instance_id())
 	AudioServer.add_bus()
@@ -696,6 +797,28 @@ func _sound_space() -> void:
 	AudioServer.set_bus_name(idx,sound_bus)
 	AudioServer.set_bus_send(idx,"Fx")
 	_acoustics(idx)
+	# He hears his own boots from below, dull, and then the room carries them off. The tail is short, wide and dark, so it is gone
+	# before the next one lands and never lies over anything that matters.
+	step_bus = "OwnFeet"+str(get_instance_id())
+	AudioServer.add_bus()
+	idx = AudioServer.bus_count-1
+	AudioServer.set_bus_name(idx,step_bus)
+	AudioServer.set_bus_send(idx,"Fx")
+	AudioServer.set_bus_volume_db(idx,OWN)
+	var dull := AudioEffectLowPassFilter.new()
+	dull.cutoff_hz = 2300.0
+	dull.resonance = .35
+	AudioServer.add_bus_effect(idx,dull)
+	var off := AudioEffectReverb.new()
+	off.room_size = .46
+	off.damping = .86
+	off.spread = 1.0
+	off.predelay_msec = 34.0
+	off.predelay_feedback = 0.0
+	off.hipass = .12
+	off.dry = .74
+	off.wet = .20
+	AudioServer.add_bus_effect(idx,off)
 	var listener := AudioListener3D.new()
 	cam.add_child(listener)
 	listener.make_current()
@@ -897,8 +1020,13 @@ func _title_frame() -> void:
 # ---------- The way in and out ----------
 
 func _crossing_frame(dt: float) -> void:
+	if is_instance_valid(from_table) and not from_table.over:
+		from_table.frame(t-table_from)
 	if not way_over.visible:
 		return
+	if not crossing_out and not crossed and t >= -LEAD:
+		crossed = true
+		_cross_sound("in")
 	if crossing_out:
 		exiting += dt
 		if way_over.go_back(exiting):

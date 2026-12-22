@@ -880,3 +880,6 @@ func _loose_things() -> void:
 	loose.fence(bounds.grow(.25))
 	for p in [["bucket",Vector3(2.9,.14,-8.4),""],["can",Vector3(-1.9,.07,-7.9),""],["can",Vector3(1.5,.07,-13.3),"47543e"],["tile",Vector3(-3.1,.03,-10.2),""],["tile",Vector3(-3.,.06,-10.3),""],["block",Vector3(2.2,.05,-11.8),""],["ball",Vector3(-2.7,.12,-17.8),""],["carton",Vector3(3.2,.15,-17.4),""],["paper",Vector3(.7,.05,-3.2),""]]:
 		loose.put(p[0],p[1],.5,p[2])
+
+func _frights() -> Dictionary:
+	return {"kinds": ["slam","ear"], "may": func(): return warning<0 and blackout<0 and not completed and peek<0}

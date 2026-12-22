@@ -2206,7 +2206,10 @@ func buy(j: int) -> void:
 	if it["k"] == "c":
 		sel_charm = ""
 		charms.append(it["id"])
-		say("Yay! Keep it close, okay?" if it["id"] == "still" else "Ooh, good pick!", "happy")
+		if Uneasy.LINES.has(it["id"]):
+			say(Uneasy.LINES[it["id"]][0], "worried")
+		else:
+			say("Yay! Keep it close, okay?" if it["id"] == "still" else "Ooh, good pick!", "happy")
 		_fly_charm(d["n"], from)
 	else:
 		pending = it["id"]
@@ -2255,6 +2258,11 @@ func _use_treat(id: String) -> void:
 	sfx.play("treat")
 
 
+const Uneasy := preload("res://scripts/uneasy.gd")
+var uneasy_said := {}
+var uneasy_times := {}
+
+
 func sell_price(id: String) -> int:
 	for c in R.CHARMS+builds.CARDS:
 		if c["id"] == id:
@@ -2268,6 +2276,12 @@ func _charm_clicked(id: String) -> void:
 		return
 	sel_charm = "" if sel_charm == id else id
 	sfx.play("blip")
+	# Some things Pip would rather not see picked up. Once each a round, or it is only a joke.
+	if sel_charm != "" and Uneasy.LINES.has(id) and not uneasy_said.get(id, -1) == round_n:
+		var said: int = uneasy_times.get(id, 0)
+		uneasy_said[id] = round_n
+		uneasy_times[id] = said + 1
+		say(Uneasy.LINES[id][1 + said % 2], "worried")
 	refresh()
 
 
@@ -2284,6 +2298,8 @@ func sell_charm(id: String) -> void:
 	if id == "still":
 		hz.answers["sold_still"] = int(hz.answers.get("sold_still", 0)) + 1
 		say("...Oh. You sold it. That's okay. It didn't do anything anyway. ...Right?", "worried")
+	elif Uneasy.LINES.has(id):
+		say(Uneasy.LINES[id][3], "worried")
 	else:
 		say("Sold for %d coins! Bye bye, %s!" % [p, _item({"k": "c", "id": id})["n"]], "happy")
 	_save()

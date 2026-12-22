@@ -586,12 +586,22 @@ func _check(cb: Callable) -> CheckButton:
 
 # ---------- Content warning (every launch) and the privacy question (first launch) ----------
 
-const WARNING_TEXT := """Lucky Little Dice is a psychological horror game.
-It contains themes of suicide, self-harm, death, grief, child neglect and
-emotional manipulation, along with disturbing and gory imagery and sudden loud sounds.
-It is not suitable for children, or for everyone.
-Please take care of yourself while you play, and take breaks.
-If you are struggling, you are not alone: findahelpline.com"""
+## Only what is really in the game, and all of it. Add a line when something new comes in, take one out when it goes.
+## Where each is: tests/warning_test.gd.
+const WARNING_TEXT := "Lucky Little Dice is a psychological horror game. It is not for children, and it may not be for you. It contains:"
+const WARNING_LISTS := ["""- the death of a child, and grief
+- suicide (implied, never shown)
+- child neglect, manipulation
+- a character who hurts themselves
+- blood, wounds and body horror
+- a deadly drunk-driving crash""",
+"""- sudden loud sounds, jumpscares
+- flashing images
+- a hospital, needles in faces
+- darkness, tight spaces, deep water
+- being watched and chased
+- fake messages and fake windows"""]
+const WARNING_CARE := "Flashing images can be turned off in Settings. Take breaks, and look after yourself. If you are struggling, you are not alone: findahelpline.com"
 
 
 func _build_warning() -> void:
@@ -610,19 +620,37 @@ func show_warning() -> void:
 		c.queue_free()
 	warning.visible = true
 	var head := _warn_label("CONTENT WARNING", 32, Color("e0525e"))
-	head.position = Vector2(0, 12)
-	var body := _warn_label(WARNING_TEXT, 16, Color("e6dfd6"))
-	body.position = Vector2(0, 66)
+	head.position = Vector2(8, 10)
+	head.size.y = 40
+	_warn_box(_warn_label(WARNING_TEXT, 16, Color("e6dfd6")), Rect2(24, 54, 592, 44))
+	for k in 2:
+		var l := _warn_label(WARNING_LISTS[k], 16, Color("f0c9a8"))
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		_warn_box(l, Rect2(36+k*292, 104, 280, 122))
+	_warn_box(_warn_label(WARNING_CARE, 16, Color("e6dfd6")), Rect2(24, 236, 592, 66))
 	var b := _btn("I understand", _privacy_page, true, 30)
 	b.position = Vector2(230, 312)
 	b.size = Vector2(180, 30)
 	warning.add_child(b)
 
 
+## Keeps the words inside their box, whatever they say: they wrap, and if there are still too many they get smaller.
+func _warn_box(l: Label, box: Rect2) -> void:
+	l.position = box.position
+	l.size = box.size
+	var sz: int = l.get_theme_font_size("font_size")
+	while sz > 8 and l.get_minimum_size().y > box.size.y:
+		sz -= 1
+		l.add_theme_font_size_override("font_size", sz)
+	l.size = box.size
+
+
 func _warn_label(text: String, sz: int, col: Color) -> Label:
 	var l := Label.new()
 	l.text = text
-	l.size = Vector2(640, 200)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART        # never past the edge of the screen
+	l.position.x = 8
+	l.size = Vector2(624, 40)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.add_theme_font_size_override("font_size", sz)
 	l.add_theme_color_override("font_color", col)
@@ -639,11 +667,11 @@ func _privacy_page() -> void:
 	for c in warning.get_children().slice(1):
 		c.queue_free()
 	var head := _warn_label("Before we start", 32, Color("f7a8c4"))
-	head.position = Vector2(0, 24)
+	head.position = Vector2(8, 24)
 	var t1 := _warn_label("STREAMER MODE\nHides your computer's name and anything personal from the screen.\nGood if you are recording or streaming.", 16, Color("e6dfd6"))
-	t1.position = Vector2(0, 76)
+	_warn_box(t1, Rect2(16, 74, 608, 62))
 	var t2 := _warn_label("OPEN APPS\nLet Pip notice some apps you have open (chat, music, streaming,\ngame launchers, browsers, Task Manager) and react? Only those names\nare checked. Nothing is saved or sent anywhere.", 16, Color("e6dfd6"))
-	t2.position = Vector2(0, 176)
+	_warn_box(t2, Rect2(16, 170, 608, 68))
 	var row1 := HBoxContainer.new()
 	row1.position = Vector2(200, 140)
 	row1.add_theme_constant_override("separation", 12)
@@ -1382,7 +1410,7 @@ var _toy_charms := 0
 func _table_toy(what: String) -> void:
 	match what:
 		"charms":
-			var fresh := ["middle", "bookends", "ladder", "lonely", "heavy", "lastlight", "thirteen", "parrot", "nightlight"]
+			var fresh := ["middle", "bookends", "ladder", "lonely", "heavy", "lastlight", "thirteen", "parrot", "nightlight", "glass", "stub", "frame", "button", "tag"]
 			m.charms.clear()
 			for i in 5: m.charms.append(fresh[(_toy_charms+i) % fresh.size()])
 			_toy_charms += 5

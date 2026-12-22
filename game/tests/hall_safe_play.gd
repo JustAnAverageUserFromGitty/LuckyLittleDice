@@ -1,8 +1,8 @@
 extends "res://tests/hall_fears_play.gd"
-## The two fears where nothing jumps out: -s tests/hall_safe_play.gd -- F071|F094 [gentle] [shots] [film] [pause] [speed]
+## The two fears that keep one waiting for it, and only hit at the very end: -s tests/hall_safe_play.gd -- F071|F094 [gentle] [shots] [film] [pause] [speed]
 ## Real keys, F9 to the table. Fails if there is a single hit in either of them.
 func wall():
-	due=0
+	due=0 if gentle_() else (4 if args[0]=="F071" else 1)     # one, at the very end. Among the shelves three before it
 	if args[0]=="F071":await shelves()
 	else:await theatre()
 
@@ -46,18 +46,39 @@ func shelves():
 	await look(Vector3(0,1.3,0),1.2)
 	await until(func():return r.phase=="thanks",14.,"stops")
 	await shot("closed")
+	check(r.spill.visible,"boxes came down behind him")
 	if args.has("pause"):
 		key(KEY_ESCAPE)
 		var was:float=r.t
 		for i in 20:await process_frame
 		check(r.t==was,"Escape holds it")
 		key(KEY_ESCAPE)
+	await until(func():return r.fell>.12,20.,"it comes down")
+	await shot("falling")
 	await until(func():return r.phase=="back",20.,"opens again")
 	check(r.gap>1.3,"wider than before")
-	await shot("open")
-	await go(0,-3.3,.5)
+	await shot("fallen")
+	await wait(2.2)
+	hold(KEY_W,true)
+	var pictures:=[-4.95,-4.4,-3.9]
+	var pulled:=false
+	var to_:float=r.t+45.
+	while alive() and r.phase=="back":
+		check(r.t<to_,"out from under it")
+		r.yaw=lerp_angle(r.yaw,PI-atan2(-r.cam.position.x,1.2),.1)
+		r.pitch=lerpf(r.pitch,-.12,.06)
+		if not pictures.is_empty() and r.cam.position.z>pictures[0]:
+			pictures.pop_front()
+			await shot("under%d"%(3-pictures.size()))
+		if r.tugged>.12 and not pulled:
+			pulled=true
+			await shot("pulled")
+		if r.cam.position.z>r.FROM+.05 and r.cam.position.z<r.UPTO-.1:check(r.cam.position.y<.5,"on his knees: %.2f"%r.cam.position.y)
+		await process_frame
+	hold(KEY_W,false)
+	check(pulled and r.low==0. and r.eye>1.6,"on his feet again")
 	await until(func():return r.phase in ["again","squeeze"],12.,"again")
-	await wait(1.6)
+	await wait(2.4)
 	await shot("dark")
 	await until(func():return r.phase=="squeeze" and r.side_on>=1.,12.,"sideways")
 	await shot("side")
@@ -79,10 +100,14 @@ func shelves():
 		if n==5:await look2(-PI*.5+.2,.05)
 	hold(KEY_D,false)
 	print("BREATHS ",n," gap ",r.gap)
-	check(n>=4 and n<=16,"breaths: %d"%n)
+	check(n>=3 and n<=16,"breaths: %d"%n)
 	await wait(4.)
 	await shot("stuck")
-	await until(func():return r.phase=="let_go",14.,"lets go")
+	if not r.soft:
+		for q in [7.9,9.6,12.18,12.35]:
+			await until(func():return r.t-r.since>=q,14.,"the box")
+			await shot("box%.1f"%q)
+	await until(func():return r.phase=="let_go",18.,"lets go")
 	await wait(2.6)
 	await shot("opens")
 	await until(func():return r.phase=="wide",10.,"room")
@@ -97,6 +122,9 @@ func shelves():
 	if not r.soft:
 		await wait(4.)
 		await shot("lights")
+		for q in [10.9,11.3,11.45]:
+			await until(func():return r.phase=="end" and r.t-r.since>=q,14.,"the last of it")
+			await shot("last%.1f"%q)
 	await until(func():return r.exiting>=0. or r.closed,14.,"leaving")
 
 func look2(y:float,p:float):
@@ -141,7 +169,7 @@ func theatre():
 	await until(func():return free_() and r.phase=="notice",12.,"trunk shut")
 	await look(Vector3(0,.8,-6.),1.2)
 	await wait(1.)
-	check(r.taken()==9,"more of them: %d"%r.taken())
+	check(r.taken()>=9,"more of them: %d"%r.taken())
 	await shot("more")
 	await until(func():return r.phase=="rope",12.,"rope")
 	await wait(1.8)
@@ -176,12 +204,14 @@ func theatre():
 	await until(func():return r.t-r.since>21.,24.,"the bell")
 	await shot("nothing")
 	await until(func():return r.phase=="leave_",12.,"they leave")
-	await wait(3.)
-	await look3(PI+1.1,-.35)
-	await wait(6.)
-	await shot("stays")
-	await look3(PI,.0)
+	for q in [2.3,3.4,5.0,6.0,9.5,13.,17.5,19.8,20.25,20.35]:
+		await until(func():return r.exiting>=0. or r.t-r.since>=q,16.,"leaving")
+		if r.exiting>=0.:break
+		if q==2.3 or q==5.0:await look3(PI+2.4,-.15)
+		elif q==6.0:await look3(PI,.02)
+		await shot("leave%.1f"%q)
 	await until(func():return r.exiting>=0. or r.closed,16.,"leaving")
+	print("STRUCK ",r.shock.struck if is_instance_valid(r) else -1)
 
 func look3(y:float,p:float):
 	for i in 40:

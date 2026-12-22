@@ -5,6 +5,7 @@ var goggles:Node3D
 var q
 var optics
 var snap
+var flood                       # the table fills with water while it is still on the screen (rooms/ui_in.gd)
 var cover
 var mask
 var ears
@@ -313,6 +314,10 @@ func show_frame(t:float,dt:float):
 	snap.visible=t<7.45
 	host.scene="Shop" if snap.visible else "Opening"
 	if snap.visible:
+		if flood==null:
+			flood=preload("res://scripts/rooms/ui_in.gd").new().build(host,"flood")
+			snap.add_child(flood)
+		flood.frame(t)
 		host.hint.position.y=82
 		host.hint.text=host.caption.text
 		host.speech.hide()

@@ -450,13 +450,7 @@ func _throw(k:float,lying:=-1.):
 	duvet.mesh=st.commit()
 
 func _lid():
-	lid=ColorRect.new()
-	lid.size=Vector2(640,360)
-	lid.mouse_filter=Control.MOUSE_FILTER_IGNORE
-	var m:=ShaderMaterial.new()
-	m.shader=preload("res://scripts/rooms/eyelids.gdshader")
-	lid.material=m
-	add_child(lid)
+	lid=preload("res://scripts/rooms/eyelids.gd").new().put(self)
 
 # ---------------------------------------------------------------- sound
 

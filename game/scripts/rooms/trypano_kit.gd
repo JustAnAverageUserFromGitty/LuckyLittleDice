@@ -9,6 +9,7 @@ var chrome:Material
 var grey:Material
 var white:Material
 var black:Material
+var floors:=[]                       # where there is something to stand on (tests/escape_test.gd)
 var panels:=[]                       # {lamp, plate, mat, at, on}
 
 func _init(into:Node,seed_:=11):
@@ -22,11 +23,12 @@ func _init(into:Node,seed_:=11):
 
 ## One face of a corridor, seen from inside: two colours of paint, a skirting, a bumper strip and a hand rail that stops at the doors.
 ## along "z": the wall stands at x and runs from a to b in z. side: which way the room is. holes [centre, wide, top]
-func face(n:Node3D,along:String,x:float,a:float,b:float,side:float,holes:=[],high:=2.7,rail:=true):
+func face(n:Node3D,along:String,x:float,a:float,b:float,side:float,holes:=[],high:=2.7,rail:=true,only_dress:=false):
 	var cuts:=[]
 	for h in holes:cuts.append([h[0],h[1],0.,h[2]])
 	var paint:=mat("plaster",WALL,"808080",{"dirt":.35,"rough":.55})
-	wall(n,along,x,a,b,0.,high,cuts,paint,paint,.14,side)
+	if not only_dress:wall(n,along,x,a,b,0.,high,cuts,paint,paint,.14,side)
+	else:x-=side*.07
 	var spans:=[]
 	var z:=a
 	cuts.sort_custom(func(p,q):return p[0]<q[0])
@@ -58,6 +60,7 @@ func face(n:Node3D,along:String,x:float,a:float,b:float,side:float,holes:=[],hig
 				rod(n,[p,p+foot],.010,chrome,6)
 
 func floor_(n:Node3D,r:Rect2,high:=2.7,tone:="a9b5ae"):
+	floors.append(r)
 	var c:=r.get_center()
 	box(n,Vector3(c.x,-.05,c.y),Vector3(r.size.x,.1,r.size.y),mat("lino",tone,"7d8d86",{"rough":.24,"gloss":.55}))
 	box(n,Vector3(c.x,high+.05,c.y),Vector3(r.size.x,.1,r.size.y),mat("ceiling","d9dbd4","808080",{"dirt":.35}))

@@ -4,6 +4,7 @@ var r
 var mode:String
 var result=""
 func _init():
+	preload("res://scripts/rooms/fright.gd").off=true          # here only what is in the script may happen
 	if not OS.get_user_data_dir().replace("\\","/").contains("/.wipe-check/core/"):
 		quit(2)
 		return
@@ -111,6 +112,18 @@ func play_F014():
 	printerr("Use tests/shaft_play.gd")
 	quit(1)
 
+func on(code:int,down:bool):
+	var e:=InputEventKey.new()
+	e.keycode=code
+	e.pressed=down
+	Input.parse_input_event(e)
+
+func upto(f:Callable,limit:float,what:String):
+	var to_:float=r.t+limit
+	while is_instance_valid(r) and not f.call():
+		assert(r.t<to_,what)
+		await process_frame
+
 func play_F051():
 	await frames(145)
 	assert(r.soft==mode.ends_with("_gentle"))
@@ -119,21 +132,28 @@ func play_F051():
 	for i in 3:
 		r.yaw=0
 		r.cam.position.x=0
-		var down:=InputEventKey.new()
-		down.keycode=KEY_W
-		down.pressed=true
-		Input.parse_input_event(down)
-		for n in 170:
+		on(KEY_W,true)
+		for n in 700:
 			await process_frame
-			if r.pending_mark:break
-		down.pressed=false
-		Input.parse_input_event(down)
+			if i==0 and n in [40,75,110,150]:await snap("lamps%d"%n)
+			if r.pending_mark and absf(r.cam.position.z-r.RESET_Z)<.1 and (i>0 or r.run_<0. and n>75):break
+		on(KEY_W,false)
 		await frames(2)
 		assert(r.pending_mark and absf(r.cam.position.z-r.RESET_Z)<.18)
+		if i==0:
+			assert(r.ran)
+			for q in r.lamps_:assert(q.to==1.)
 		r.yaw=PI
 		r.pitch=.15
 		await frames(6)
 		if i==0:await snap("return")
+		if i==2 and not r.soft:
+			assert(r.caught>0. and not r.held_at.is_empty())
+			await snap("caught")
+			await upto(func():return r.caught_done,5.,"he is let go")
+			assert(r.held_at.is_empty())
+			r.yaw=PI
+			await frames(30)
 		r.cam.position.x=-r.chalk*.73
 		await frames(4)
 		key(KEY_E)
@@ -142,18 +162,37 @@ func play_F051():
 		await frames(4)
 		key(KEY_E)
 		assert(r.marks==i+1)
-		r.yaw=0
-		r.pitch=-.12
-		await frames(80)
-		await snap("round%d"%(i+1))
-		r.yaw=PI
-		await frames(4)
+		if i<2:
+			r.yaw=0
+			r.pitch=-.12
+			await frames(80)
+			await snap("round%d"%(i+1))
+			r.yaw=PI
+			await frames(4)
+	await frames(45)
+	key(KEY_E)
+	assert(not r.opening)
+	await upto(func():return r.horde_state==1,5.,"they are there")
+	await frames(20)
+	r.yaw=0.
+	await upto(func():return r.horde_state==2,5.,"he sees them")
+	for q in [["all",1.2],["out",2.6],["dark",4.4],["there",5.25],["over",5.5]]:
+		await upto(func():return r.t-r.done_.saw>q[1] or r.horde_state==3,8.,"through it")
+		await snap("horde_"+q[0])
+	await upto(func():return r.horde_state==3,6.,"they are gone")
+	assert(r.horde.is_empty() and r.held_at.is_empty())
+	await frames(60)
+	r.cam.position.z=r.RESET_Z
+	r.yaw=PI
+	await frames(4)
+	if not r.soft:assert(r.shock.struck==2)
 	var nodes:int=r.view.get_child_count()
 	for turn in 100:
 		r.cam.position.z=r.RESET_Z-r.RUN
 		r.repeat_flight()
 	assert(r.view.get_child_count()==nodes and r.marks==3)
 	assert(r.view.find_children("*","MeshInstance3D",true,false).size()==meshes)
+	print("Hits ",r.shock.struck)
 	print("Stair meshes ",meshes," after ",r.loops," flights")
 	key(KEY_E)
 	assert(r.opening)

@@ -24,7 +24,16 @@ func prepare(room, still:Texture2D):
 	room.get_tree().root.add_child(self)
 	room.tree_exiting.connect(queue_free,CONNECT_ONE_SHOT)
 	var cover:=ColorRect.new()
-	if room.crossing_in:
+	if room.crossing_in and room._way_in()!="":
+		# The table stays exactly as it was: its own dice and buttons are the way in (rooms/ui_in.gd).
+		cover.color=Color.BLACK
+		cover.size=Vector2(640,360)
+		var same:=TextureRect.new()
+		same.texture=still
+		same.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+		same.size=cover.size
+		cover.add_child(same)
+	elif room.crossing_in:
 		# The table loses focus first. It stays that way while the room is made, and the room takes over from there.
 		cover=preload("res://scripts/rooms/crossing.gd").new().setup(still)
 		cover.let_go(0.)
@@ -53,7 +62,7 @@ func prepare(room, still:Texture2D):
 		if ResourceLoader.exists(path) and ResourceLoader.load_threaded_request(path)==OK:
 			pending.append(path)
 	await RenderingServer.frame_post_draw
-	if room.crossing_in:
+	if room.crossing_in and room._way_in()=="":
 		caption.hide()
 		var gone:=0.
 		while gone<cover.LET_GO:

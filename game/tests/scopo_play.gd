@@ -11,6 +11,7 @@ var slowest:=0.
 var stuck:=0
 
 func _init():
+	preload("res://scripts/rooms/fright.gd").off=true          # here only what is in the script may happen
 	if not OS.get_user_data_dir().replace("\\","/").contains("/.wipe-check/core/"):
 		print("Needs a disposable profile.")
 		quit(2)
@@ -101,9 +102,11 @@ func go(to:Vector3,near:=.5,eyes=null,until:=Callable()):
 			await process_frame
 			while alive() and not r.job.is_empty():await process_frame
 			await wait(.25)
-		still=still+1./30. if r.cam.position.distance_to(last)<.004 else 0.
-		last=r.cam.position
-		if still>4.:
+		still+=1./30.
+		if r.cam.position.distance_to(last)>.35:          # trembling on the spot is standing still too
+			still=0.
+			last=r.cam.position
+		if still>6.:
 			stuck+=1
 			print("STUCK at ",r.cam.position," to ",to," stage ",r.stage," offered ",r.offered," path ",path.slice(0,3))
 			check(false,"walks to %s"%to)
@@ -245,12 +248,20 @@ func run():
 	key(KEY_E)
 	await wait(.3)
 	check(r.home_shut,"shut")
-	await wait(2.8)
+	await wait(1.4)
+	await shot("indoors")
+	await wait(1.4)
 	await go(Vector3(-14.7,0,3.4),.4)
 	await look(r.WINDOW,.9)
 	await offered("Look outside",r.WINDOW)
 	key(KEY_E)
-	await wait(3.4)
+	await wait(1.7)
+	await shot("blind")
+	await wait(.75)
+	await shot("blind2")
+	await wait(1.4)
+	await shot("blind3")
+	await wait(1.6)
 	await shot("window")
 	await wait(2.)
 	await shot("window2")
@@ -264,16 +275,60 @@ func run():
 	check(board()==before,"the dice are as he left them")
 	print("LOG ",r_log)
 	print("HITS ",r_hits)
+	print("DOORS nearest ",snappedf(nearest_door,.01),"  CHASE frames ",chase_frames," silent ",silent_frames)
+	print("PEOPLE seen at once ",most_people,"  CLIPS ",clips.keys())
+	check(clips.is_empty(),"somebody stands in somebody")
+	check(door_bad=="","a door goes through him: "+door_bad)
+	check(crowd_bad=="","he can see them come: "+crowd_bad)
+	check(chase_frames>60 and silent_frames==0,"the chase is silent")
 	print("PIP ",m.bubble_lbl.text)
 	print("PASS scopo %s"%[" ".join(args)])
 	if film:await create_timer(3.).timeout
 	await preload("res://tests/finish_audio.gd").drain(m)
 	quit()
+const Doors:=preload("res://scripts/rooms/doors.gd")
+var nearest_door:=9.
+var door_bad:=""
+var crowd_bad:=""
+var chase_frames:=0
+var silent_frames:=0
+var clips:={}
+var most_people:=0
 var r_log=[]
 var r_hits:=0
 func _process(_dt:float)->bool:
+	if is_instance_valid(r) and "log_" in r and not r.closed and r.visible:
+		# A door never goes through him.
+		for d in r.doors:
+			if absf(d.v)>.01:
+				var g:float=Doors.gap(d,d.open,r.TURN,r.cam.position)
+				nearest_door=minf(nearest_door,g)
+				if g<.16:door_bad=str(d.name," ",snappedf(g,.01)," at ",r.stage)
+		# The chase can be heard: the room isn't muted and its music plays.
+		if r.stage=="chase" and r.scare<0. and r.t-r.at_>2.6 and r.exiting<0.:
+			var bus:=AudioServer.get_bus_index(r.sound_bus)
+			chase_frames+=1
+			if AudioServer.get_bus_volume_db(bus)<-3. or not r.loops.chase.p.playing or r.loops.chase.p.volume_db<-26.:silent_frames+=1
+		# Nobody stands outside the window before he can no longer see out.
+		if r.stage=="home":
+			for q in r.town.kit.blinds:
+				if not q.node.visible:crowd_bad="a blind is open"
+			for d in r.doors:
+				if d.name=="mine front" and d.open>0.:crowd_bad="the door still stands open"
+	if is_instance_valid(r) and "voices" in r and r.visible and not r.closed and Engine.get_process_frames()%5==0:
+		var up=r.town.folk.filter(func(f):return f.p.visible)
+		most_people=maxi(most_people,up.size())
+		for i in up.size():
+			var a:Vector3=up[i].p.global_position
+			if up[i].p.pose=="stand" and a.y<1.:
+				for q:Rect2 in r.town.kit.solids:
+					if q.grow(-.03).has_point(Vector2(a.x,a.z)):clips["%s inside something at %s, %s"%[up[i].kind,a.snappedf(.1),r.stage]]=true
+				if Vector2(a.x-r.cam.position.x,a.z-r.cam.position.z).length()<.34:clips["%s in him at %s, %s"%[up[i].kind,a.snappedf(.1),r.stage]]=true
+			for k in range(i+1,up.size()):
+				if a.distance_to(up[k].p.global_position)<(.40 if up[i].p.pose=="stand" else .36):clips["%s in %s at %s, %s"%[up[i].kind,up[k].kind,a.snappedf(.1),r.stage]]=true
 	if is_instance_valid(r) and "log_" in r:
 		r_log=r.log_
+		if args.has("tell") and Engine.get_process_frames()%30==0:print(Time.get_ticks_msec()/1000," t ",snappedf(r.t,.1)," ",r.stage," ",r.cam.position.snappedf(.01)," fps ",Engine.get_frames_per_second())
 		r_hits=r.hits
 	return false
 func wait_real(s:float):await create_timer(s).timeout

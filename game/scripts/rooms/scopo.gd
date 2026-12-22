@@ -32,6 +32,8 @@ var home_shut:=false
 var black:=0.
 var log_:=[]
 
+func _way_in()->String:return "eyes"
+
 func _title()->Array:return ["Scopophobia","Fear of being stared at or watched"]
 func _words()->Array:return []
 
@@ -60,13 +62,7 @@ func _build():
 	_grid()
 	lens.material.set_shader_parameter("clean",1.8)
 	lens.material.set_shader_parameter("edge",.34)          # broad daylight: nothing hides in the corners
-	lid=ColorRect.new()
-	lid.size=Vector2(640,360)
-	lid.mouse_filter=Control.MOUSE_FILTER_IGNORE
-	var m:=ShaderMaterial.new()
-	m.shader=preload("res://scripts/rooms/eyelids.gdshader")
-	lid.material=m
-	add_child(lid)
+	lid=preload("res://scripts/rooms/eyelids.gd").new().put(self)
 	controls_at=999.
 	title_out=5.2
 	_wake_at(0.)
@@ -76,7 +72,6 @@ func _begin():
 	loop("wind","leaves",-23.)
 	loop("children","children",-13.,Vector3(-6,1.4,-84),26.)
 	loop("mower","mower",-7.,Vector3(9,.4,-46),9.)
-	loop("talk","talk",-13.,Vector3(9.4,1.5,-13.7),3.2)
 	loop("hose","hose",-15.,Vector3(-9.,.4,-12.),2.6)
 	loop("swing","swing",-11.,Vector3(-9.5,2.2,-79.2),4.5)
 	loop("wheel","wheel",-15.,Vector3.ZERO,3.)
@@ -84,6 +79,13 @@ func _begin():
 	loop("cars","cars",-29.)
 	loop("breath","breath",-80.)
 	loop("cello","cello",-80.)
+	loop("chase","../place/chase",-6.)
+	loop("near","../place/chase_near",-7.)
+	loop("heart","../place/heart",-9.)
+	for n in ["chase","near","heart"]:
+		loops[n].k=0.
+		loops[n].to=0.
+	voices=Voices.new(self)
 
 func loop(n:String,file:String,db:float,at:=Vector3.INF,size:=2.4):
 	var path:="res://audio/scopo/"+file+".wav"
@@ -108,6 +110,21 @@ func loop(n:String,file:String,db:float,at:=Vector3.INF,size:=2.4):
 	p.play(randf()*s.get_length()*.8)
 
 func _loops(dt:float):
+	if stage=="chase" and scare<0.:
+		# The nearer he is, the more of it there is. It never goes quite away while he is looking.
+		var far:float=town.stranger.global_position.distance_to(cam.position)
+		var hid:bool=hunt.get("mode","run")=="search"
+		loops.chase.to=.45 if hid else 1.
+		loops.near.to=smoothstep(17.,3.,far)
+		loops.heart.to=lerpf(.45,1.,smoothstep(20.,4.,far))
+		for n in ["chase","near","heart"]:loops[n].rate=1.6
+	elif loops.has("chase"):
+		for n in ["chase","near","heart"]:
+			loops[n].to=.35 if n=="heart" and stage=="home" else 0.
+			loops[n].rate=6. if scare>=0. else .35
+	_seesaw()
+	if voices!=null and exiting<0.:voices.frame(dt)
+	if stage in ["wake","house","street","park","alone","turned","chase"]:_make_way(dt)
 	var indoors:=_inside(cam.position)
 	for n in loops:
 		var l:Dictionary=loops[n]
@@ -118,6 +135,40 @@ func _loops(dt:float):
 		l.p.volume_db=l.db+linear_to_db(maxf(.0001,gain*on*game.sfx.sfx_vol))
 	if loops.has("wheel"):loops.wheel.p.position=town.bike.node.position+Vector3(0,.4,0)
 	if loops.has("mower"):loops.mower.p.position=_folk("mow").p.position+Vector3(0,.3,.9)
+
+## What goes on around him, one sound at a time, each from the child or the thing that makes it.
+func _life()->Array:
+	var kids:=[]
+	for f in town.folk:
+		if f.o.get("when",0.)<-70. and not f.noticed and (f.kind in ["swing","seesaw","throw"] or f.o.get("chase",false)):kids.append(f.p.head() if f.p.has_method("head") else f.p.global_position+Vector3.UP)
+	var play:=func():return not kids.is_empty() and stage in ["house","street","park"]
+	var some:=kids if not kids.is_empty() else [Vector3(-8,1,-84)]
+	var day:=func():return stage in ["house","street","park"]
+	var calls:=[]
+	for i in 8:calls.append("res://audio/place/shout%d.wav"%i)
+	return [{"s":calls,"at":some,"every":[1.6,4.2],"db":-3.,"pace":.09,"if":play},
+		{"s":calls,"at":some+[Vector3(-11.6,1.8,-90.4)],"every":[2.6,6.5],"db":-6.,"pace":.12,"if":play},
+		{"s":["res://audio/place/ball0.wav","res://audio/place/ball1.wav"],"at":[Vector3(9.4,.1,-78.)],"every":[2.,3.6],"db":-5.,"if":play},
+		{"s":["res://audio/steps/gravel/0.wav","res://audio/steps/gravel/1.wav","res://audio/steps/gravel/2.wav"],"at":some,"every":[.5,1.3],"db":-13.,"pace":.2,"if":play},
+		{"s":["res://audio/place/dog0.wav","res://audio/place/dog1.wav"],"at":[Vector3(26,.6,-20),Vector3(-28,.6,-58),Vector3(28,.6,-70)],"every":[14.,34.],"db":1.,"if":day},
+		{"s":["res://audio/place/car_pass.wav"],"at":[Vector3(-34,.6,4),Vector3(36,.6,-30)],"every":[18.,40.],"db":3.,"if":day},
+		{"s":["res://audio/place/gust.wav"],"at":[Vector3(-8,5,-60),Vector3(10,5,-95)],"every":[14.,30.],"db":-4.},
+		{"s":["res://audio/foley/creak0.wav","res://audio/foley/creak3.wav","res://audio/foley/creak6.wav"],"at":[Vector3(-17,2.4,4),Vector3(-19.5,2.4,8.)],"every":[7.,16.],"db":-14.,"if":func():return stage=="home"}]
+
+## The plank creaks as it goes over and knocks when an end comes down: heard from the seesaw itself, when it really happens.
+const Voices:=preload("res://scripts/rooms/scopo_voices.gd")
+var voices
+var plank_was:=0.
+var plank_v:=0.
+func _seesaw():
+	if town.plank.is_empty():return
+	var a:float=town.plank.beam.rotation.x+town.plank.beam.rotation.z
+	var v:float=a-plank_was
+	plank_was=a
+	if signf(v)!=signf(plank_v) and absf(v)>.00001 and t-float(done_.get("plank",-9.))>.5:
+		done_["plank"]=t
+		_at(load("res://audio/place/seesaw%d.wav"%(randi()%4)),town.plank.node.global_position+Vector3(0,.5,0),-1.,randf_range(.94,1.05))
+	if v!=0.:plank_v=v
 
 func still(n:String,k:=0.,rate:=.5):
 	if loops.has(n):
@@ -267,7 +318,6 @@ func _notice(f):
 	f.notice()
 	notices.append([f.kind,snappedf(t,.1)])
 	match f.kind:
-		"talk","listen":still("talk",0.,.9)
 		"mow":still("mower",0.,.45)
 		"swing":still("swing",.35,.12)
 	if notices.size()==1:still("cars",.4,.1)
@@ -309,7 +359,7 @@ func _s_park(dt:float):
 		var i:=0
 		for f in town.folk:
 			if f.o.get("when",0.)<-70.:
-				if not f.noticed and u>.6+i*.52+f.o.get("late",0.)*.8:_notice(f)
+				if not f.noticed and u>.6+i*.31+f.o.get("late",0.)*.8:_notice(f)
 				i+=1
 		if _park_quiet()>=1. and once("quiet"):
 			still("birds",.45,.12)
@@ -342,10 +392,12 @@ func _s_turned(_dt:float):
 	if t-at_>1.75:
 		to("chase")
 		for f in town.folk:f.notice()
-		for q in ["mower","talk","children","hose","cars"]:still(q,0.,2.)
+		for q in loops:
+			if q in ["mower","children","hose","cars"]:still(q,0.,2.)
+		for q in town.kit.blinds:q.node.show()          # nobody can say who did that
 		still("breath",1.,.3)
 		still("cello",1.,.25)
-		if loops.has("breath"):loops.breath.db=-19.
+		if loops.has("breath"):loops.breath.db=-13.
 		if loops.has("cello"):loops.cello.db=-21.
 		if not mild:shock.strike("grab",-6.)
 		hunt={"mode":"run","seen":cam.position,"lost":0.,"path":[],"next":0.,"wait":0.,"run":0.}
@@ -360,7 +412,9 @@ func _s_chase(dt:float):
 			save_at=q[1]
 			save_yaw=PI
 	if hunt.mode=="search" and once("lost"):_later(1.,func():say("Quiet. Stay quiet."))
-	if home_shut:
+	var front:Dictionary=doors.filter(func(q):return q.name=="mine front")[0]
+	# Only when the door is really shut and he can see nothing of the street do they come.
+	if home_shut and front.open<=0. and _inside(cam.position)=="mine":
 		to("home")
 		town.stranger.velocity=0.
 		still("cello",0.,.3)
@@ -370,14 +424,27 @@ func _s_chase(dt:float):
 ## All of them, on his grass. He is inside and can't see them come.
 func _gather():
 	var spots:=[]
-	for i in 32:
-		var row:=i/8
-		var a:=(i%8-3.5)*1.28+(.55 if row%2==1 else 0.)
-		spots.append(Vector3(-10.4+row*1.75+.3*sin(i*7.3),0,3.1+a+.25*sin(i*3.1)))
+	var i_:=0
+	while spots.size()<town.folk.size() and i_<200:
+		var row:=i_/8
+		var a:=(i_%8-3.5)*1.28+(.55 if row%2==1 else 0.)
+		var q:=Vector3(-10.4+row*1.45+.22*sin(i_*7.3),0,3.1+a+.18*sin(i_*3.1))
+		if _free(Vector2(q.x,q.z),.26) and q.distance_to(Vector3(-11.75,0,3.1))>.8:spots.append(q)      # never in a letterbox, or in each other
+		i_+=1
 	var i:=0
+	var taken:=[Vector3(-11.75,0,3.1)]
 	for f in town.folk:
 		var s:Vector3=spots[i%spots.size()]
-		if f.p.look.get("size",1.)>0. and f.p.bones.get_bone_global_rest(f.p._id.pelvis).origin.y<.75 and i%8!=3:s.x=-10.9+.3*sin(i)
+		if f.p.bones.get_bone_global_rest(f.p._id.pelvis).origin.y<.75:
+			# Children in front, wherever there is room between the others.
+			var best:=s
+			for k in 24:
+				var q:=Vector3(-11.05+.25*sin(k*5.1),0,3.1+(k/2+1)*.42*(1. if k%2==0 else -1.))
+				if _free(Vector2(q.x,q.z),.2) and taken.all(func(e):return e.distance_to(q)>.62) and spots.all(func(e):return e.distance_to(q)>.55):
+					best=q
+					break
+			s=best
+		taken.append(s)
 		f.stand_at(s,atan2(WINDOW.x-s.x,WINDOW.z-s.z))
 		i+=1
 	var st=town.stranger
@@ -394,6 +461,7 @@ func _gather():
 
 func _s_home(_dt:float):
 	if t-at_>1.4 and once("listen"):say("...It stopped.")
+	if t-at_>4.2 and once("blinds"):say("I didn't close those.",2.6)
 	var me:=cam.position
 	var at:=Vector3(-14.55,eye,3.1)
 	if t-at_>2.4 and _near(at,1.9) and _faces(WINDOW,.75):
@@ -402,27 +470,52 @@ func _s_home(_dt:float):
 func _look_outside():
 	to("window")
 	done_.from=cam.global_transform
+	for q in town.kit.blinds:
+		if blind_.is_empty() or (q.at as Vector3).distance_to(WINDOW)<(blind_.at as Vector3).distance_to(WINDOW):blind_=q
 	still("birds",0.,1.)
 	still("wind",.0,.8)
 	still("breath",0.,.4)
 
+const UP_AT:=2.75                             # when he lifts the blind
+var blind_:={}
 func _s_window(_dt:float):
 	var u:=t-at_
 	var a:Transform3D=done_.from
 	var b:=Vector3(-14.10,1.60,3.1)
 	var k:=smoothstep(0.,1.9,u)
-	var back:=smoothstep(7.2,9.6,u)
+	var back:=smoothstep(10.1,12.5,u)
 	cam.position=a.origin.lerp(b,k).lerp(b+Vector3(-1.5,.03,.1),back)
 	cam.position.y+=.004*sin(t*1.6)+.012*sin(back*PI*3.)*(1.-back)
 	var want:=Vector2(-.03,-PI*.5)
-	yaw=lerp_angle(a.basis.get_euler().y,want.y,k)+.16*sin((u-2.)*.8)*smoothstep(2.,3.,u)*(1.-back)
+	yaw=lerp_angle(a.basis.get_euler().y,want.y,k)+.16*sin((u-5.1)*.8)*smoothstep(5.1,6.1,u)*(1.-back)
 	pitch=lerpf(a.basis.get_euler().x,want.x,k)
+	# He looks for the bar, and stays with it while it lifts: the first thing he sees of them is their shoes.
+	var gap_:=.44*smoothstep(UP_AT,UP_AT+.95,u)
+	var low:Vector3=blind_.node.global_transform*Vector3(0,-(blind_.tall+.05)+.04+gap_*.55,0)
+	var down:=smoothstep(UP_AT-1.35,UP_AT-.55,u)*(1.-smoothstep(UP_AT+1.62,UP_AT+2.2,u))
+	cam.position.y-=.17*down*smoothstep(UP_AT-.2,UP_AT+.7,u)          # he bends down to look under it
+	pitch=lerpf(pitch,atan2(low.y-cam.position.y,.60),down)
 	cam.rotation=Vector3(pitch,yaw,0)
 	last_view=Vector2(pitch,yaw)
-	for q in [7.4,8.5]:
+	# The blind. He takes the bar, waits a breath, lifts it a little, and it tears itself out of his fingers and goes up.
+	var b_:Dictionary=blind_
+	var lift:=gap_
+	var free_:=smoothstep(UP_AT+1.55,UP_AT+1.75,u)
+	var open_:=lerpf(lift,b_.tall-.02,free_)
+	b_.node.get_child(0).scale.y=maxf(.02,1.-open_/b_.tall)
+	b_.node.get_child(0).position.y=-(b_.tall+.03)*.5*b_.node.get_child(0).scale.y
+	b_.bar.position.y=-(b_.tall+.05)+open_+.03*sin(u*38.)*exp(-(u-UP_AT-1.73)*5.)*float(u>UP_AT+1.73)
+	var grab_:=smoothstep(UP_AT-.95,UP_AT-.35,u)*(1.-smoothstep(UP_AT+1.60,UP_AT+2.1,u))
+	holds.clear()
+	if grab_>0.:holds[1]={"aim":b_.node.global_transform*Vector3(0,-(b_.tall+.05)+minf(open_,.47)-.004,.22),"raise":grab_,"grip":smoothstep(UP_AT-.45,UP_AT-.1,u)*(1.-smoothstep(UP_AT+1.50,UP_AT+1.58,u)),"tips":Vector3(.93,.36,0.),"top":Vector3(.36,-.93,0.),"fingers":.85,"thumb":.75,"back":.078,"over":.020}      # from below: the bar lies across his fingers
+	if u>UP_AT and once("lift"):_at(load("res://audio/foley/cloth3.wav"),b_.at,-6.)
+	if u>UP_AT+1.55 and once("snap"):
+		_at(load("res://audio/archive/ratchet1.wav"),b_.at,2.,1.5)
+		_at(load("res://audio/night/thud2.wav"),b_.at+Vector3.UP*.6,-8.,1.6)
+	for q in [10.3,11.4]:
 		if u>q and once("b%s"%q):steps.land(self,"wood",cam.position-Vector3(0,1.6,0),.8)
-	if u>8.6 and once("what"):say("What do you want from me?",3.)
-	if u>11.2:
+	if u>11.5 and once("what"):say("What do you want from me?",3.)
+	if u>14.1:
 		to("end")
 		veil.modulate.a=1.
 		move_child(veil,-1)
@@ -442,8 +535,11 @@ func _finish(result):
 
 # ---------------------------------------------------------------- doors
 
+const Doors:=preload("res://scripts/rooms/doors.gd")
+const TURN:=1.75                             # how far a door opens
+
 func _pose_door(d:Dictionary):
-	d.leaf.rotation.y=d.way*d.open*1.75
+	d.leaf.rotation.y=d.way*d.open*TURN
 
 func _door(d:Dictionary,dt:float):
 	if absf(d.open-d.to)<.0005 and absf(d.v)<.001:return
@@ -451,6 +547,10 @@ func _door(d:Dictionary,dt:float):
 	d.v=move_toward(d.v,signf(d.to-d.open)*2.1*push,dt*8.*push)
 	var before:float=d.open
 	d.open+=d.v*dt
+	if not Doors.may(d,before,d.open,TURN,cam.position):          # he is in the way: it stops at him
+		d.open=before
+		d.v=0.
+		return
 	if (d.to-before)*(d.to-d.open)<=0.:
 		d.open=d.to
 		d.v=0.
@@ -460,7 +560,9 @@ func _door(d:Dictionary,dt:float):
 
 func _move_door(d:Dictionary,open:bool,force:=1.):
 	d.force=force
+	if open:Doors.away(d,cam.position)
 	d.to=1. if open else 0.
+	_leaves()
 	if open:_at(load("res://audio/night/door_creak_open.wav"),d.at,-19. if force<1.5 else -10.,1.15*force**.3)
 
 func _door_near()->Dictionary:
@@ -534,6 +636,9 @@ func _collide(prev:Vector3,to_:Vector2)->Vector2:
 		if p.distance_to(o)<.42 and p.distance_to(o)>.001:
 			var c:Vector2=o+(p-o).normalized()*.42
 			if _free(c,.2):p=c
+	for d in doors:
+		var c:=Doors.beside(d,TURN,p)
+		if c!=p and _free(c,.2):p=c
 	return p
 
 func _free(q:Vector2,r:float)->bool:
@@ -548,6 +653,37 @@ func _free(q:Vector2,r:float)->bool:
 # ---------------------------------------------------------------- the man who runs
 
 const CELL:=.4
+## People who walk go round each other, round those who stand, and round him. Nobody goes through anybody.
+func _make_way(dt:float):
+	for f in town.folk:
+		if not f.kind in ["jog","walk","bag"] or f.p.pose!="stand":continue
+		for o in town.folk:
+			if o==f:continue
+			var d:Vector3=f.p.global_position-o.p.global_position
+			d.y=0.
+			var near:=.62 if o.kind!="pram" else .85
+			if d.length()<near:
+				var to_:Vector3=f.p.global_position+(d.normalized() if d.length()>.01 else f.p.global_basis.x)*(near-d.length())*minf(1.,dt*9.)
+				if _free(Vector2(to_.x,to_.z),.2):f.p.global_position=to_
+	var me:=Vector3(cam.position.x,0,cam.position.z)
+	for f in town.folk:
+		var p=f.p
+		if not p.visible or p.velocity<.3 or p.pose!="stand":continue
+		var at:=Vector3(p.global_position.x,0,p.global_position.z)
+		var ahead:Vector3=p.global_basis.z
+		var left:Vector3=p.global_basis.x
+		var push:=0.
+		for q in town.folk.map(func(o):return Vector3(o.p.global_position.x,0,o.p.global_position.z) if o!=f else Vector3.INF)+[me]:
+			if q==Vector3.INF:continue
+			var d:Vector3=q-at
+			var on:=d.dot(ahead)
+			var by:=d.dot(left)
+			if on>0. and on<1.45 and absf(by)<.8 and q!=me and p.velocity>1.4:p.velocity=minf(p.velocity,maxf(.5,(on-.55)*2.9))     # nobody runs into the one in front
+			if on>-.35 and on<1.1+p.velocity*.55 and absf(by)<.74:push+=(-1. if by>=0. else 1.)*(.74-absf(by))
+		if push!=0.:
+			var to_:Vector3=p.global_position+left*clampf(push*2.6,-1.,1.)*dt*maxf(.65,p.velocity*.45)
+			if _free(Vector2(to_.x,to_.z),.22):p.global_position=to_
+
 func _grid():
 	grid=AStarGrid2D.new()
 	grid.region=Rect2i(0,0,int(bounds.size.x/CELL)+1,int(bounds.size.y/CELL)+1)
@@ -560,6 +696,27 @@ func _grid():
 		var a:=Vector2i(((r.position-bounds.position)/CELL).ceil()).clamp(Vector2i.ZERO,grid.region.size)
 		var b:=Vector2i(((r.end-bounds.position)/CELL).floor()).clamp(Vector2i.ZERO,grid.region.size-Vector2i.ONE)
 		if b.x>=a.x and b.y>=a.y:grid.fill_solid_region(Rect2i(a,b-a+Vector2i.ONE).intersection(grid.region))
+	_leaves()
+
+## An open door stands in the way like a wall does: nobody finds his way through the leaf.
+var leaf_cells:=[]
+func _leaves():
+	if grid==null:return
+	for c in leaf_cells:grid.set_point_solid(c,false)
+	leaf_cells=[]
+	for d in doors:
+		if d.to<.42:continue
+		var s:=Doors.edge(d,d.to,TURN)
+		var box:=Rect2(s[0],Vector2.ZERO).expand(s[1]).grow(.5)
+		var a:=Vector2i(((box.position-bounds.position)/CELL).floor()).clamp(Vector2i.ZERO,grid.region.size-Vector2i.ONE)
+		var b:=Vector2i(((box.end-bounds.position)/CELL).ceil()).clamp(Vector2i.ZERO,grid.region.size-Vector2i.ONE)
+		for x in range(a.x,b.x+1):
+			for y in range(a.y,b.y+1):
+				var c:=Vector2i(x,y)
+				var p:Vector2=bounds.position+Vector2(c)*CELL
+				if not grid.is_point_solid(c) and p.distance_to(Geometry2D.get_closest_point_to_segment(p,s[0],s[1]))<.25:
+					grid.set_point_solid(c)
+					leaf_cells.append(c)
 
 func _cell(p:Vector3)->Vector2i:
 	var c:=Vector2i(((Vector2(p.x,p.z)-bounds.position)/CELL).round()).clamp(Vector2i.ZERO,grid.region.size-Vector2i.ONE)
@@ -623,7 +780,7 @@ func _hunt(dt:float):
 		"search":
 			# He stands and listens, then goes to look round the nearest things one could be behind.
 			if hunt.wait<=0.:
-				if s.there or hunt.path.is_empty():
+				if s.there or hunt.path.is_empty() or not hunt.has("place"):
 					var a:=randf()*TAU
 					var r:=randf_range(4.,10.)
 					hunt.place=(hunt.seen as Vector3)+Vector3(cos(a)*r,0,sin(a)*r)
@@ -663,8 +820,8 @@ func _hunt(dt:float):
 			hunt.foot-=1.
 			var hard:=smoothstep(1.,4.5,s.velocity)
 			steps.land(self,ground_at(s.global_position),s.global_position,1.2+hard)
-			_at(load("res://audio/boots/concrete%d.wav"%(randi()%5)),s.global_position,-17.+8.*hard,1.12)
-	if far<8. and hunt.sees and fposmod(t,1.1)<dt:sound("pant%d"%(randi()%2),s.head(),-13.)
+			_at(load("res://audio/boots/concrete%d.wav"%(randi()%5)),s.global_position,-11.+11.*hard,1.06)
+	if far<8. and hunt.sees and fposmod(t,1.1)<dt:sound("pant%d"%(randi()%2),s.head(),-4.)
 	if far<(1.05 if not mild else 2.2) and hunt.sees and scare<0.:
 		if mild:
 			s.walk_to(s.global_position,1.)

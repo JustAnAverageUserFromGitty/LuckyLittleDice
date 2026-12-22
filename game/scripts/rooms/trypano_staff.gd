@@ -18,6 +18,17 @@ var held:=false                       # the way is blocked: they stand behind wh
 var speed:=0.
 var roll:=0.
 var arms:=1.
+var deep:=false                       # behind the ward
+var says:=[]                          # what they answer
+var told:=0
+var to:=Vector3.ZERO                  # where they send him
+var show:=Vector3.ZERO                # where their arm points, once it does
+var pointing:=0.
+var point_side:=0                     # and it stays the same arm
+var name_:=""
+var sets:=[]                          # needles that come out of them: {mm, node, all:[{at,dir,long,late}]}
+var reach:=1.                         # how far out they are
+var out_:=0.
 
 func _init(kit_,parent:Node,who:String,look:Dictionary,what:String,how:={}):
 	kit=kit_
@@ -67,30 +78,97 @@ func _on(bone:String)->Node3D:
 	b.set_meta("moves",true)
 	return n
 
-## What covers where a face would be. 1 a round lamp on a frame, 2 a row of lenses, 3 a plate with a hose
+## Where their surface really is: every point of the body, in their upright rest pose, by the bone that carries it.
+## {bone: [[point, normal, "skin"|"hair"|"cloth"]]}. Read once for each figure. Nothing worn is placed by guessing.
+static var bodies:={}
+func body(bone:String)->Array:
+	var who:String=p.get_child(0).scene_file_path
+	if not bodies.has(who):
+		var all:={}
+		for m in p.find_children("*","MeshInstance3D",true,false):
+			if m.skin==null:continue
+			var kind_:="hair" if m.material_override is ShaderMaterial and m.material_override.shader==People.HAIR else ("skin" if m.material_override is ShaderMaterial and m.material_override.shader==People.SKIN else "cloth")
+			var rest:=[]
+			var names:=[]
+			for b in m.skin.get_bind_count():
+				var id:int=m.skin.get_bind_bone(b)
+				if id<0:id=p.bones.find_bone(m.skin.get_bind_name(b))
+				rest.append(p.bones.get_bone_global_rest(id)*m.skin.get_bind_pose(b))
+				names.append(p.bones.get_bone_name(id))
+			for f in m.mesh.get_surface_count():
+				var a:Array=m.mesh.surface_get_arrays(f)
+				var v:PackedVector3Array=a[Mesh.ARRAY_VERTEX]
+				var nn:PackedVector3Array=a[Mesh.ARRAY_NORMAL]
+				var w:PackedFloat32Array=a[Mesh.ARRAY_WEIGHTS]
+				var bi:PackedInt32Array=a[Mesh.ARRAY_BONES]
+				var per:=w.size()/maxi(v.size(),1)
+				for k in v.size():
+					var best:=0
+					for c in range(1,per):
+						if w[k*per+c]>w[k*per+best]:best=c
+					var b:int=bi[k*per+best]
+					var name__:String=names[b]
+					if not all.has(name__):all[name__]=[]
+					all[name__].append([rest[b]*v[k],(rest[b].basis*nn[k]).normalized(),kind_])
+		bodies[who]=all
+	return bodies[who].get(bone,[])
+
+## The furthest anything of them (hair too) comes forward, in a window of x and y.
+func front(bone_:Array,x0:float,x1:float,y0:float,y1:float,or_:=0.)->float:
+	var z:=-9.
+	for b in bone_:
+		for q in body(b):
+			var v:Vector3=q[0]
+			if v.x>=x0 and v.x<=x1 and v.y>=y0 and v.y<=y1:z=maxf(z,v.z)
+	return z if z>-9. else or_
+
+## A line round the head at one height, outside everything that is there.
+func _round(y:float,axis:Vector2,a0:float,a1:float,count:int,clear:=.006)->Array:
+	var far:=[]
+	for i in count:far.append(.07)
+	for q in body("Head"):
+		var v:Vector3=q[0]
+		if absf(v.y-y)>.016:continue
+		var d:=Vector2(v.x-axis.x,v.z-axis.y)
+		var k:=(atan2(d.x,d.y)-a0)/(a1-a0)*(count-1)
+		for i in [floori(k),ceili(k)]:
+			if i>=0 and i<count:far[i]=maxf(far[i],d.length())
+	var out:=[]
+	for i in count:
+		var l:float=maxf(far[i],maxf(far[maxi(i-1,0)],far[mini(i+1,count-1)])*.985)+clear
+		var a:=lerpf(a0,a1,i/float(count-1))
+		out.append(Vector3(axis.x+sin(a)*l,y,axis.y+cos(a)*l))
+	return out
+
+## What covers where a face would be. 1 a round lamp on a frame, 2 a row of lenses, 3 a closed plate with a hose.
+## It is fitted: the band goes round the hair, and the plate is a box deep enough for whatever nose is behind it.
 func mask(which:int):
 	var n:=_on("Head")
-	var h:Vector3=p.bones.get_bone_global_rest(p._id.Head).origin+Vector3(0,.075,.055)
-	var q:Node3D=kit.node(n,h)
-	for y in [.055,-.045]:
-		var band:=[]
-		for i in 13:
-			var a:=PI*(i/12.-.5)*1.9
-			band.append(Vector3(sin(a)*.094,y,cos(a)*.108-.045))
-		kit.rod(q,band,.0055,kit.chrome,6)
-	for s in [-1,1]:kit.rod(q,[Vector3(s*.045,.06,.055),Vector3(s*.045,-.05,.060)],.0045,kit.chrome,6)
+	var o_:Vector3=p.bones.get_bone_global_rest(p._id.Head).origin+Vector3(0,.075,0)
+	var axis:=Vector2(o_.x,o_.z+.012)
+	for y in [.060,-.030]:kit.rod(n,_round(o_.y+y,axis,-PI,PI,33),.0055,kit.chrome,6)
+	var near_:=front(["Head"],o_.x-.06,o_.x+.06,o_.y-.075,o_.y+.075,o_.z+.12)
 	match which:
 		1:
-			kit.turned(q,[Vector2(0,.03),Vector2(.052,.03),Vector2(.060,.0),Vector2(.054,-.004),Vector2(.048,.012),Vector2(0,.014)],kit.chrome,Vector3(0,.004,.098),Vector3(-PI*.5,0,0),28)
-			kit.turned(q,[Vector2(0,0),Vector2(.047,.0)],kit.plain("10181a",.05,.4),Vector3(0,.004,.090),Vector3(PI*.5,0,0),28)
+			kit.turned(n,[Vector2(0,-.070),Vector2(.054,-.070),Vector2(.056,.004),Vector2(.062,.010),Vector2(.060,.040),Vector2(.052,.040),Vector2(.048,.022),Vector2(0,.020)],kit.chrome,Vector3(o_.x,o_.y+.004,near_),Vector3(PI*.5,0,0),32)
+			kit.turned(n,[Vector2(0,.0215),Vector2(.047,.0215)],kit.plain("10181a",.05,.4),Vector3(o_.x,o_.y+.004,near_),Vector3(PI*.5,0,0),28)
 		2:
-			for i in 5:
-				var a:=(i-2)*.42
-				kit.turned(q,[Vector2(0,0),Vector2(.013,.0),Vector2(.015,.034),Vector2(.011,.036),Vector2(0,.030)],kit.chrome,Vector3(sin(a)*.090,.012*(i%2),cos(a)*.100-.02),Vector3(PI*.5,0,-a) if false else Vector3(PI*.5,a,0),14)
+			var row:=_round(o_.y+.018,axis,-1.0,1.0,7,.0)
+			for i in range(1,6):
+				var c:Vector3=row[i]
+				var a:=atan2(c.x-axis.x,c.z-axis.y)
+				kit.turned(n,[Vector2(0,-.02),Vector2(.016,-.02),Vector2(.018,.036),Vector2(.013,.038),Vector2(0,.030)],kit.chrome,c+Vector3(0,.012*(i%2),0),Vector3(PI*.5,a,0),16)
 		3:
-			kit.box(q,Vector3(0,.0,.078),Vector3(.105,.14,.012),kit.chrome,.004)
-			for i in 3:kit.box(q,Vector3(0,.03-.03*i,.086),Vector3(.07,.006,.004),kit.black)
-			kit.rod(q,[Vector3(0,-.05,.085),Vector3(.02,-.12,.12),Vector3(.06,-.24,.10),Vector3(.08,-.36,.05)],.011,kit.black,8)
+			var deep_:=.085
+			kit.box(n,Vector3(o_.x,o_.y-.004,near_+.010-deep_*.5),Vector3(.128,.158,deep_),kit.chrome,.012)
+			kit.box(n,Vector3(o_.x,o_.y-.004,near_+.012),Vector3(.108,.138,.006),kit.plain("1c2426",.35,.3),.003)
+			for i in 3:kit.box(n,Vector3(o_.x,o_.y+.030-.03*i,near_+.0165),Vector3(.074,.006,.004),kit.black)
+			# The hose goes back round the jaw to the band behind, so it turns with the head and never lies across the chest.
+			var hose:=[Vector3(o_.x+.030,o_.y-.050,near_+.012),Vector3(o_.x+.050,o_.y-.056,near_+.030)]
+			for c in _round(o_.y-.036,axis,.62,2.75,9,.026):hose.append(c-Vector3(0,.016,0))
+			kit.rod(n,hose,.010,kit.black,9)
+			var last_:Vector3=hose[-1]
+			kit.turned(n,[Vector2(0,-.04),Vector2(.024,-.036),Vector2(.026,.03),Vector2(.012,.042),Vector2(0,.044)],kit.chrome,last_,Vector3.ZERO,16)
 
 ## Instruments, pinned to the cloth in rows as if that were where they are kept.
 func pins(count:int):
@@ -98,10 +176,80 @@ func pins(count:int):
 	var c:Vector3=p.bones.get_bone_global_rest(p._id.spine_03).origin
 	for i in count:
 		var row:=i/6
-		var x:=((i%6)-2.5)*.036
-		var q:Node3D=kit.node(n,c+Vector3(x,-.05-row*.12,.128-absf(x)*.28+row*.006))
-		q.rotation=Vector3(PI*.5+.05,0,p.odds.randf_range(-.12,.12))
+		var x:=c.x+((i%6)-2.5)*.036
+		var y:=c.y-.05-row*.12
+		var z:=front(["spine_03","spine_02","spine_01","clavicle_l","clavicle_r"],x-.022,x+.022,y-.05,y+.05,c.z+.12)
+		var q:Node3D=kit.node(n,Vector3(x,y,z+.007))
+		q.rotation=Vector3(PI*.5,0,p.odds.randf_range(-.12,.12))
 		kit.instrument(q,[0,1,2,1][i%4],.8)
+
+## Needles that come out of them. Each stands on a real point of the skin (or the cloth), along its own normal, and leans towards
+## whoever comes near. Clean steel, no wound: they are simply there.
+func quills(count:int,long:float,bone:String):
+	var from:=[]
+	var o_:Vector3=p.bones.get_bone_global_rest(p._id[bone]).origin
+	for q in body(bone):
+		if q[2]=="hair":continue
+		if bone=="Head" and (q[2]!="skin" or q[1].z<.12 or q[0].y<o_.y-.03 or q[0].y>o_.y+.16):continue
+		if bone=="spine_03" and q[0].y<o_.y-.05:continue
+		from.append(q)
+	if from.is_empty() or count<=0:return
+	var all:=[]
+	for i in count:
+		# as far from the others as a few tries can find
+		var best=null
+		var best_far:=-1.
+		for k in 14:
+			var q=from[p.odds.randi()%from.size()]
+			var far:=9.
+			for a in all:far=minf(far,a.at.distance_to(q[0]))
+			if far>best_far:
+				best_far=far
+				best=q
+		var lean:=Vector3(p.odds.randfn(0.,.13),p.odds.randfn(0.,.13),p.odds.randfn(0.,.13))
+		all.append({"at":best[0],"dir":(best[1]+lean+(Vector3(0,0,.35) if bone=="Head" else Vector3.ZERO)).normalized(),"long":long*p.odds.randf_range(.55,1.),"late":p.odds.randf()})
+	var n:=_on(bone)
+	var places:=[]
+	for a in all:places.append(Transform3D(Basis.from_scale(Vector3.ONE*.001),a.at))
+	var mm:MultiMeshInstance3D=kit.many(n,kit.needle(.20,.0017,3.1,8),kit.steel,places)
+	mm.custom_aabb=AABB(o_-Vector3.ONE*.45,Vector3.ONE*.9)
+	sets.append({"mm":mm.multimesh,"node":n,"all":all})
+
+func _quill(dt:float,eye:Vector3):
+	if sets.is_empty():return
+	out_=lerpf(out_,reach,1.-exp(-dt*2.2))
+	for s in sets:
+		var e:Vector3=(s.node as Node3D).global_transform.affine_inverse()*eye
+		for i in s.all.size():
+			var a:Dictionary=s.all[i]
+			var d:Vector3=e-a.at
+			var far:=d.length()
+			var at_him:float=smoothstep(2.6,.9,far)*(.25+.35*a.late)
+			var way:Vector3=a.dir
+			if way.dot(d/maxf(far,.01))>.2:way=way.lerp(d/maxf(far,.01),at_him).normalized()
+			# never nearer to his eyes than a hand
+			var l:float=clampf(a.long*smoothstep(a.late*.4,a.late*.4+.6,out_)+.012,.012,maxf(.012,far-.16))
+			var side:=way.cross(Vector3.UP if absf(way.y)<.95 else Vector3.RIGHT).normalized()
+			s.mm.set_instance_transform(i,Transform3D(Basis(side,way.cross(side),way*((l+.012)/.20)),a.at-way*.012))
+
+## An arm that shows the way. The hand they have free, straight out, and it stays there.
+func _point(dt:float):
+	if show==Vector3.ZERO and pointing<=0.:return
+	pointing=move_toward(pointing,1. if show!=Vector3.ZERO else 0.,dt*.85)
+	var k:float=o.get("size",1.)
+	var d:Vector3=p.global_transform.affine_inverse()*show-Vector3(0,1.36*k,0)
+	if point_side==0:point_side=1 if d.x>0. else -1
+	var side:=point_side
+	var arm:=Vector3(side*.17,1.36*k,.02)
+	d=(p.global_transform.affine_inverse()*show-arm).normalized()
+	# Not through their own chest: at least a little ahead and out to the side.
+	d=Vector3(side*maxf(absf(d.x),.25),clampf(d.y,-.25,.2),maxf(d.z,.12)).normalized()
+	var w:=smoothstep(0.,1.,pointing)
+	_hold(side,arm+d*lerpf(.34,.66,w)+Vector3(0,-.30*(1.-w),0),d,Vector3(0,1.,0)+Vector3(side*.2,0,0),.16,Vector3(.7*side,-.9,-.2))
+	p.hands[side].w=w
+	if show==Vector3.ZERO and pointing<=0.:
+		p.hands.erase(side)
+		point_side=0
 
 func _hold(side:int,at:Vector3,fingers:Vector3,back:Vector3,grip:=.8,pole:=Vector3.INF):
 	var f:=fingers.normalized()
@@ -128,6 +276,8 @@ func frame(dt:float,eye:Vector3,gaze:=false):
 		p.watch=eye if gaze and since>.0 else null
 		p.turning=false
 	call("_"+kind,dt)
+	_point(dt)
+	_quill(dt,eye)
 	p.step(dt)
 
 func _stand(_dt:float):pass
@@ -155,6 +305,9 @@ func _walk(dt:float):
 		if speed>0.:
 			p.walk_to(p.global_position+p.global_basis.z*.16,.6)
 			speed=0.
+		return
+	if held:
+		if not p.there:p.walk_to(p.global_position+p.global_basis.z*.05,.5)
 		return
 	if p.there:
 		wait-=dt

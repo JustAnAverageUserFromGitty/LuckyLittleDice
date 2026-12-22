@@ -7,6 +7,7 @@ const LEAF:=preload("res://scripts/rooms/scopo_leaf.gdshader")
 const KINDS:={"siding":0,"brick":1,"shingles":2,"slabs":3,"asphalt":4,"paint":5,"lino":6,"ceiling":7,"plaster":8,"carpet":9,"boards":10,"bark":11,"chips":12,"lawn":13,"cloth":14}
 var view:Node
 var solids:=[]
+var blinds:=[]                               # {node, bar, tall, at, wide}
 var doors:=[]                                # {node, at, open, to, rect, side, name}
 var rng:=RandomNumberGenerator.new()
 var _mats:={}
@@ -71,10 +72,13 @@ func turned(parent:Node,profile:Array,m:Material,at:=Vector3.ZERO,turn:=Vector3.
 			var a:=TAU*k/n
 			st.set_uv(Vector2(float(k)/n,float(i)))
 			st.add_vertex(Vector3(cos(a)*profile[i].x,profile[i].y,sin(a)*profile[i].x))
+	# Which side is out follows from the way the outline runs round (closed along the axis), so it can be given up or down.
+	var area:=0.
+	for i in profile.size()-1:area+=profile[i].x*profile[i+1].y-profile[i+1].x*profile[i].y
 	for i in profile.size()-1:
 		for k in n:
 			var q:=i*(n+1)+k
-			for e in [q,q+n+1,q+1,q+1,q+n+1,q+n+2]:st.add_index(e)
+			for e in ([q,q+1,q+n+1,q+1,q+n+2,q+n+1] if area>0. else [q,q+n+1,q+1,q+1,q+n+1,q+n+2]):st.add_index(e)
 	st.generate_normals()
 	return Forms.put(parent,st.commit(),m,at,turn)
 
@@ -104,6 +108,11 @@ func many(parent:Node,mesh:Mesh,m:Material,places:Array,custom:=[],shadow:=true)
 
 ## Join everything under `n` that never moves, one mesh for each material. A house goes from 400 draws to about ten.
 ## What has the meta "moves" stays as it is, with all that hangs on it.
+## Every material lies a hair's breadth further out than the one before it. Where two pieces share a plane (the two faces of a wall
+## seen from its end, a frame flush with the plaster) one of them always wins, instead of the picture flickering between them.
+const HAIR:=.00025
+var layer:={}                                # material -> how many hairs
+
 func bake(n:Node3D)->void:
 	var sets:={}
 	var gone:=[]
@@ -118,22 +127,29 @@ func bake(n:Node3D)->void:
 		if not sets.has(id):
 			var st:=SurfaceTool.new()
 			sets[id]=[st,q.material_override,q.cast_shadow]
-		for i in q.mesh.get_surface_count():sets[id][0].append_from(_plain_mesh(q.mesh,i),0,inv*q.global_transform)
+			if not layer.has(q.material_override):layer[q.material_override]=layer.size()%16
+		for i in q.mesh.get_surface_count():sets[id][0].append_from(_plain_mesh(q.mesh,i,layer[q.material_override]*HAIR),0,inv*q.global_transform)
 		gone.append(q)
 	for id in sets:
 		var m:=Forms.put(n,sets[id][0].commit(),sets[id][1])
 		m.cast_shadow=sets[id][2]
+		m.set_meta("baked",true)
 	for q in gone:
 		if q.get_child_count()==0:q.free()
 		else:q.mesh=null
 
 ## Position, normal, uv and nothing else, always indexed: meshes made in different ways can only be joined when they agree.
-func _plain_mesh(mesh:Mesh,i:int)->ArrayMesh:
+func _plain_mesh(mesh:Mesh,i:int,out_by:=0.)->ArrayMesh:
 	var a:=mesh.surface_get_arrays(i) if mesh is ArrayMesh else (mesh as PrimitiveMesh).get_mesh_arrays()
 	var n:int=a[Mesh.ARRAY_VERTEX].size()
 	var b:=[]
 	b.resize(Mesh.ARRAY_MAX)
 	b[Mesh.ARRAY_VERTEX]=a[Mesh.ARRAY_VERTEX]
+	if out_by>0.:
+		var at:PackedVector3Array=a[Mesh.ARRAY_VERTEX]
+		var way:PackedVector3Array=a[Mesh.ARRAY_NORMAL]
+		for k in n:at[k]+=way[k]*out_by
+		b[Mesh.ARRAY_VERTEX]=at
 	b[Mesh.ARRAY_NORMAL]=a[Mesh.ARRAY_NORMAL]
 	var uv=a[Mesh.ARRAY_TEX_UV]
 	if uv==null or uv.size()!=n:
@@ -380,6 +396,33 @@ func wall(n:Node3D,along:String,x:float,z0:float,z1:float,y0:float,y1:float,hole
 				s=Vector3(s.z,1,s.x)
 			solid(n,c,s)
 
+## Blind cloth: a rough weave, a pressed fold every seven centimetres, and years of sun.
+var linen_:StandardMaterial3D
+func _linen()->StandardMaterial3D:
+	if linen_!=null:return linen_
+	var im:=Image.create(128,128,false,Image.FORMAT_RGB8)
+	var g:=RandomNumberGenerator.new()
+	g.seed=71
+	var warp:=[]
+	for x in 128:warp.append(g.randf_range(-.035,.035))
+	for y in 128:
+		var weft:=g.randf_range(-.03,.03)
+		var fold:=fposmod(y/32.,1.)
+		var press:=.10*sin(fold*TAU)-.20*exp(-pow((fold-.5)*22.,2.))
+		for x in 128:
+			var k:float=.93+warp[x]+weft+press+g.randf_range(-.03,.03)
+			im.set_pixel(x,y,Color(.73*k,.68*k,.565*k))
+	im.generate_mipmaps()
+	linen_=StandardMaterial3D.new()
+	linen_.albedo_texture=ImageTexture.create_from_image(im)
+	linen_.uv1_triplanar=true
+	linen_.uv1_scale=Vector3.ONE/.28
+	linen_.roughness=.97
+	linen_.backlight_enabled=true
+	linen_.backlight=Color(.30,.27,.20)
+	linen_.texture_filter=BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	return linen_
+
 func window(n:Node3D,along:String,at:Vector3,wide:float,tall:float,trim:Material,out:=1.,how:={})->Node3D:
 	var w:=node(n,at,0. if along=="z" else PI*.5)
 	var o:=out if along=="z" else -out
@@ -389,6 +432,17 @@ func window(n:Node3D,along:String,at:Vector3,wide:float,tall:float,trim:Material
 		box(w,Vector3(0,s*(tall*.5+f*.4),0),Vector3(.20 if s>0 else .27,f,wide+f*2.6),trim,.008)
 	for s in ([0] if wide<1.3 else [-1,1]):box(w,Vector3(0,0,s*wide/6.),Vector3(.045,tall,.035),trim)
 	box(w,Vector3(0,0,0),Vector3(.045,.035,wide),trim)
+	if how.get("blind",false):
+		# A roller blind. It hangs from the top of the frame; scale y rolls it up. Hidden until somebody has pulled it down.
+		var b:=node(w,Vector3(-o*.062,tall*.5+.02,0))
+		b.set_meta("moves",true)
+		var linen:=_linen()
+		box(b,Vector3(0,-(tall+.03)*.5,0),Vector3(.006,tall+.05,wide+.05),linen)
+		var bar:=node(b,Vector3(0,-(tall+.05),0))
+		box(bar,Vector3(0,.012,0),Vector3(.016,.024,wide+.03),plain("8d8268",.8),.004)
+		rod(w,[Vector3(-o*.062,tall*.5+.03,-wide*.5-.02),Vector3(-o*.062,tall*.5+.03,wide*.5+.02)],.022,linen,12)
+		b.hide()
+		blinds.append({"node":b,"bar":bar,"tall":tall,"at":w.global_transform*Vector3(-o*.062,0,0),"wide":wide})
 	var pane:=box(w,Vector3(o*.01,0,0),Vector3(.008,tall,wide),glass("8fa9ba",.22) if how.get("open",true) else plain("12181d",.05,.4))
 	pane.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	if how.get("curtains",true):
@@ -560,7 +614,7 @@ func home(at:Vector3,turn:float,how:={})->Node3D:
 	box(n,Vector3(-6.1,.030,-2.8),Vector3(3.7,.02,4.3),mat("carpet",how.get("carpet","8c8a86")))
 	box(n,Vector3(-6.1,.030,3.),Vector3(3.7,.02,3.9),mat("lino","cfcabc","a39a86",{"scale":2.,"rough":.25}))
 	roof(n,-8.,0.,-5.,5.,H+.05,1.9,tiles,skin)
-	var g:={"cloth":how.get("cloth","e4dcc8"),"share":.24,"shutters":how.get("shutters",false)}
+	var g:={"cloth":how.get("cloth","e4dcc8"),"share":.24,"shutters":how.get("shutters",false),"blind":how.get("blind",false)}
 	for z in [-2.9,2.9]:window(n,"z",Vector3(0,1.475,z),1.9,1.25,trim,1.,g)
 	window(n,"z",Vector3(-8,1.525,-2.9),1.5,1.15,trim,-1.,g)
 	for s in [-1,1]:

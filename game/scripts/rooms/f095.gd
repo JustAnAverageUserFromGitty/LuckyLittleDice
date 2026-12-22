@@ -32,6 +32,8 @@ var quiet:=0.
 var log_lines:=[]
 var pilot:=false                      # a test drives the eyes
 
+func _way_in()->String:return "mirror"
+
 func _title()->Array:return ["Spectrophobia","Fear of mirrors and reflections"]
 
 func _voice(words:String)->Color:
@@ -858,3 +860,13 @@ func _loose_things():
 	loose.put("book",Vector3(1.5,.05,2.9),.7)
 	loose.put("carton",Vector3(4.2,.15,.6),.3)
 	loose.put("paper",Vector3(.1,.05,2.6))
+
+## A house at night, with other houses round it.
+func _life()->Array:
+	return [{"s":["res://audio/place/car_pass.wav"],"at":[Vector3(-13,0.6,9),Vector3(12,0.6,-8)],"every":[22.0, 50.0],"db":-17.0,"pace":0.06},
+		{"s":["res://audio/place/dog0.wav","res://audio/place/dog1.wav"],"at":[Vector3(-20,0.6,16)],"every":[32.0, 80.0],"db":-19.0,"pace":0.06},
+		{"s":["res://audio/place/pipe0.wav","res://audio/place/pipe1.wav","res://audio/place/pipe2.wav"],"at":[Vector3(-1.4,2.3,-1),Vector3(1.6,2.3,1)],"every":[15.0, 36.0],"db":-18.0,"pace":0.06},
+		{"s":["res://audio/foley/creak1.wav","res://audio/foley/creak4.wav","res://audio/foley/creak6.wav"],"at":[Vector3(2,2.6,2),Vector3(-2,2.6,-1)],"every":[13.0, 31.0],"db":-19.0,"pace":0.1}]
+
+## Never a face: nothing that is wrong is ever in this room, only in the glass.
+func _frights()->Dictionary:return {"kinds":["slam","ear"],"may":func():return stage in [WALK,WASHED,HOUSE]}

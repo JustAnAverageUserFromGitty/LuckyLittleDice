@@ -36,6 +36,7 @@ func put(at: Vector2, facing: Vector2) -> void:
 	s.at = at; s.from = at; s.to = at; s.lurch = 1; s.route = []; s.facing = facing; s.gap = 99
 
 func _init() -> void:
+	preload("res://scripts/rooms/fright.gd").off=true          # here only what is in the script may happen
 	if not OS.get_user_data_dir().replace("\\","/").contains("/.wipe-check/"):
 		quit(2)
 		return
