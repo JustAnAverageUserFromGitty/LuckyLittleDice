@@ -1,24 +1,50 @@
-# Trypanophobia and Scopophobia · Claude · 2026-12-21 · IN PROGRESS
+# Trypanophobia and Scopophobia · Claude · 2026-12-21
 
-Neither fear can be played yet. Nothing is registered in F9 and nothing touches the campaign.
+**Tested prototypes, F9 only.** F9 → Phobias → *Scopophobia* or *Trypanophobia*. Neither is in the campaign. Nothing here is approved except where it says so.
 
-**User's decision, 2026-12-21:** the people have no faces ("maybe just make them faceless? just focus on body behaviour"). This changes the director's
-Scopophobia brief, which asked for ordinary faces, eye contact and blinking. Staring now comes from head, shoulders, hips and feet.
+## Decided by the user
 
-| Piece | Status |
+- **People have no faces** (2026-12-21: "maybe just make them faceless? just focus on body behaviour"). This changes the director's Scopophobia brief, which asked for ordinary faces, eye contact and blinking. A stare is now a head, a pair of shoulders and two feet that have turned.
+- More people who are only there to be there. The street and park have 32 residents, a cyclist and the man who runs.
+
+## Scopophobia (`rooms/scopo.gd`)
+
+Wakes in the afternoon → house → street, residents notice one after another → playground stops → a man facing away turns and runs → home by the street, through the empty houses or behind them → everybody at the window → cut to black → table, dice unchanged.
+
+- Doors can be shut on him. He searches when he loses sight, slows when tired and starts further back after each catch. Being reached is a stare, not a blow, and returns the player to the last quiet place. The gentle version never catches.
+- The microphone is optional and measures loudness only. Nothing is stored.
+- The test walks it in about 3.5 minutes without exploring. The brief's 7–10 minutes needs human playtests.
+
+## Trypanophobia (`rooms/trypano.gd`)
+
+Empty waiting room → corridor → dark corner, flashlight → narrow corridor of needles → occupied ward → everyone stops, one nurse turns → past the moving beds → examination room, locked exit → lamp and needle, cut before contact.
+
+- The looming effect is geometry only. Six mounted needles find one of his eyes, come out, wait and let him by. Tips stop 7 cm away or more. There is no injury and no fullscreen picture.
+- Focus moves between the tip and the background. His head moves aside by itself.
+- **Reduced motion or flashes off:** no focus shifts, no flicker, no head tilt, needles stay in, and tips stop 16 cm away or more.
+
+## Tests
+
+| Test | Result, 21 December |
 |---|---|
-| `tools/build_people.py`, twelve people in `game/assets/people/` (CC0 Blender Studio Human Base Meshes) | Prototype, seen in pictures |
-| `game/scripts/rooms/people.gd` + `people_*.gdshader`: clips, walking pace, watching, planted feet that step round, sitting, two-bone reach | Prototype. Walking, staring, riding and sprinting seen in the street film's stills; sitting not yet checked |
-| `game/scripts/rooms/scopo_kit.gd` + `scopo_*.gdshader`: houses, a home to walk through, trees, lawn, hedge, fence, bicycle, car, bench | Street, houses, trees, car and bicycle seen in pictures; the inside of the home and the bench not yet |
-| `game/tests/people_look.gd` | Passes (pictures of all twelve) |
-| `game/tests/scopo_people.gd`: walker, starer, cyclist, running man in one walk | Passes, 28 s film `docs/core/films/scopophobia-people-prototype.mp4` (no sound) |
-| Hospital, needles, playground, pursuit, sounds, pause/reduced motion, F9 buttons, speed measurement, films | Not started |
+| `scopo_play` normal / caught + pauses / gentle + pauses | Pass, dice state unchanged |
+| `trypano_play` normal / gentle + pauses / last room + pauses | Pass, dice state unchanged |
+| `room_speed` at 1920×1080, Radeon RX 9060 XT | Scopophobia 96–136 fps, slowest 1% 12.8 ms. Trypanophobia 151–382 fps, slowest 1% 8.4 ms |
+| `people_turn` | Pass, a standing foot moves 1 mm a frame at most |
 
-Known faults: the gardener holds no hose yet; clapboard and roof lines shimmer far away; the street ends in an empty lawn. 1.2 million triangles and 2421 draw calls in one frame: join the house parts before adding the crowd.
-Next: the user's view of the film, then the two rooms.
-Rebuild people: `blender -b <human_base_meshes_bundle.blend> --factory-startup --disable-autoexec --python tools/build_people.py -- <project> [names]`, then import.
-The base mesh file and the earlier version with faces are kept in `.wipe-check/core/people-sources/`.
+Not tested: another graphics card, a real microphone, headphones, a person who hasn't seen it.
+Films: `docs/core/films/scopophobia-prototype.mp4`, `trypanophobia-prototype.mp4` (not in Git).
 
-## Turning round · Tested 21 December 2026
+## Sounds
 
-The user said people looked wonky when they turned. The hips used to swing first and the feet caught up; the library's stance also bent the knees and hunched the back. Now the feet do the turning (`face()` in people.gd), the hips follow them, and people stand upright. `tests/people_turn.gd -- shots x` passes: a standing foot moves at most 1 mm a frame. The street film shows the old turning and needs filming again.
+All made by `tools/neighbour_sound.py` and `tools/hospital_sound.py`. **They are synthesised, not the licensed recordings the briefs ask for.** Children, talk and breathing are stand-ins for [the voice list](../voice-recording-list.md).
+
+## Open, for the user and the director
+
+1. F004 *Audience of One* in the phobia database is already called Scopophobia. Keep both, or let this one replace it?
+2. Scopophobia's ending: "What do you want from me?" and Pip's "They were just looking."
+3. Whether either fear enters the campaign.
+4. Licensed recordings: which sources.
+5. For Astra: `hall_camera.gdshader` ignores `edge` when the tape filter is off (fixed at .79), so daylight still has dark corners there. `.9*edge` keeps today's look for every other room that doesn't set it. I have not changed it.
+
+Rebuild people: `blender -b <human_base_meshes_bundle.blend> --factory-startup --disable-autoexec --python tools/build_people.py -- <project> [names]`, then import. Sources are in `.wipe-check/core/people-sources/`.

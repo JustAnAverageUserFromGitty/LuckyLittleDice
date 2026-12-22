@@ -95,7 +95,7 @@ func go(to:Vector3,near:=.5,eyes=null,until:=Callable()):
 			r.pitch=lerpf(r.pitch,-.03,.08)
 			hold(KEY_W,absf(angle_difference(r.yaw,want))<.7)
 		# a shut door in the way
-		if r.offered=="Open the door" and r.stage!="home":
+		if r.offered=="Open the door" and r.stage not in ["house","home"]:
 			for k in [KEY_W,KEY_A,KEY_D,KEY_S]:hold(k,false)
 			key(KEY_E)
 			await process_frame

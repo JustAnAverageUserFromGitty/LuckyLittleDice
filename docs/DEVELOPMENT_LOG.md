@@ -2,6 +2,14 @@
 
 Newest first. Add an entry after every session.
 
+## 2026-12-21 · Claude · Two new fears, desktop Pip's black fringe, voice list
+
+Changed: Scopophobia and Trypanophobia play from start to end from F9. Desktop Pip has no black fringe. People turn with their feet first.
+Files: rooms/scopo*, rooms/trypano*, rooms/people.gd, fears/registry.gd, outside.gd, desk_pip.gd, pixel_cut.gd, tools/neighbour_sound.py, tools/hospital_sound.py, audio/scopo, audio/trypano, docs/voice-recording-list.md
+Tests: scopo_play, trypano_play, room_speed, edge_shape_test and people_turn pass. [Details](core/Claude-needles-and-neighbours.md)
+Failed or untested: no human playtest, no headphones, one graphics card. Sounds are synthesised.
+Needs a decision: F004 already uses the name Scopophobia, the ending lines, campaign entry, licensed recordings.
+
 ## 2026-12-21 · Astra · Local source repository and second trailer cut
 
 - **Tested locally** · Initialized main with no existing project history. Added .gitignore, .gitattributes and docs/collaboration including the large-file list, source evidence register, check.py and branch workflow. Source checkpoint a53f0b6 packed to 430.92 MiB. All 19 oversized local files ignored. No Git LFS tracking, remote or publication. Local-only author Astra. No gameplay edits.

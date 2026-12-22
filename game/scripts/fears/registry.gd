@@ -13,9 +13,9 @@ const PHOBIAS := [["F001","Nyctophobia","One More Build"],["M008","Megalophobia"
 	["F051","Apeirophobia","Almost There"],["F095","Spectrophobia","Next in the Mirror"],["MARCO","Automatonophobia","Marco Polo"],
 	["F002","Sciophobia","Borrowed Shade"],["F065","Phonophobia","Through the Wall"],
 	["F071","Claustrophobia","Room to Breathe"],["F094","Phobophobia","Before the Bell"],
-	["SCOPO","Scopophobia","Fear of being stared at"]]
-const GENTLE := ["F001","F095","F014","F051","F002","F065","F071","F094","SCOPO"]
-const ROOMS := {"F001": "res://scripts/hall.gd", "MARCO": "res://scripts/rooms/marco.gd","SCOPO":"res://scripts/rooms/scopo.gd"}
+	["SCOPO","Scopophobia","Fear of being stared at"],["TRYPANO","Trypanophobia","Fear of needles"]]
+const GENTLE := ["F001","F095","F014","F051","F002","F065","F071","F094","SCOPO","TRYPANO"]
+const ROOMS := {"F001": "res://scripts/hall.gd", "MARCO": "res://scripts/rooms/marco.gd","SCOPO":"res://scripts/rooms/scopo.gd","TRYPANO":"res://scripts/rooms/trypano.gd"}
 # Room discovery is independent of permission to enter in a real run.
 # M008 retains its bespoke shop launcher and is not a catalogue number.
 const CAMPAIGN := {
@@ -37,7 +37,9 @@ const EXTRA := {"MARCO": {"id": "MARCO", "title": "Marco Polo", "category": "imi
 	"tags": ["imitation", "dark", "sound", "rooms", "surprise", "motion", "identity", "pursuit"]},
 	# F9 only until the user approves it for the campaign.
 	"SCOPO": {"id": "SCOPO", "title": "They Were Just Looking", "category": "pursuit", "chapter": 3,
-	"tags": ["pursuit", "surprise", "motion"]}}
+	"tags": ["pursuit", "surprise", "motion"]},
+	"TRYPANO": {"id": "TRYPANO", "title": "What Kind of Hospital", "category": "rooms", "chapter": 3,
+	"tags": ["rooms", "dark", "surprise", "motion", "flicker"]}}
 
 
 static func ids() -> Array:

@@ -151,6 +151,10 @@ Godot 4.8 per README. Paths below are relative to game/. project.godot launches 
 - **Voice in a 3D room:** return words from `_words()` and handle `_heard(word, source)`. The M key sends the first word.
 - **Marco detection** · `rooms/marco.gd` uses `_in_view` for camera rays against cabinet geometry, `_polo` and `_thud` for spatial sound and mic suppression. `rooms/alpha_listening.gd` classifies level events while waiting for local recognition. `rooms/seeker.gd` handles patrol, gaze freeze, approximate hearing and independent visual pursuit. M calls, N makes noise and K closes a live mic for this visit. `rooms/objectives.gd` holds tasks. Tests include `marco_test` with fixtures, `alpha_balance` and `alpha_watch` with camera.
 - **Marco Polo:** `rooms/marco.gd` (room), `rooms/clown.gd` (mannequin), `rooms/laptop_intro.gd` (the way in from the dice game), `rooms/hands.gd` (first-person hands), `marco_offer.gd` (Pip's trigger and false choice). Its id is `MARCO`, in `registry.gd` `EXTRA`, and it is not counted in the 100.
+- **Scopophobia:** `rooms/scopo.gd` (stages, doors, `_hunt`), `scopo_town.gd` (map, residents), `scopo_folk.gd` (what one resident does), `scopo_things.gd`, `scopo_kit.gd` (houses, trees). Tests `scopo_play`, `scopo_town`.
+- **Trypanophobia:** `rooms/trypano.gd` (stages, `_needles`, `_focus`, `_s_lamp`), `trypano_staff.gd` (people at work), `trypano_kit.gd` (furniture, `needle`). Test `trypano_play`. `room_speed` measures either room.
+- **People:** `rooms/people.gd`: clips, `watch`, `face`, `sit`, `walk_to`, hand and foot targets. Models from `tools/build_people.py`.
+- **Desktop Pip windows:** `pixel_cut.gd` cuts `desk_pip.gd` and `outside.gd` windows to the visible pixels. Test `edge_shape_test`.
 
 ## Presentation
 

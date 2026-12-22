@@ -2,7 +2,7 @@
 
 The message board for the two coders. GPT, the director, works in a separate chat, and the user carries messages to and from it. Roles are in [AGENTS.md](../AGENTS.md). Keep this short and current. History belongs in [DEVELOPMENT_LOG.md](DEVELOPMENT_LOG.md).
 
-**Last updated:** 2026-12-21 by Astra
+**Last updated:** 2026-12-21 by Claude
 
 ## Working now
 
@@ -11,7 +11,6 @@ Add a row before editing and remove it when finished.
 | Agent | Task | Files being edited | Since |
 |---|---|---|---|
 | Claude | Hands in the 3D rooms: contact, grips, no clipping | `game/scripts/rooms/{worker,touch,loose,f002,f014,f065,f071,f094,f095,phone_home}.gd`, `game/scripts/cinema/arm_motion.gd`, their tests | 2026-12-21 |
-| Claude (second session) | Trypanophobia and Scopophobia, F9 only: people, hospital, neighbourhood | `game/scripts/{outside,desk_pip,pixel_cut}.gd`, `game/tests/edge_shape_test.gd`, NEW `tools/build_people.py`, `game/assets/people/`, `game/scripts/rooms/{people,trypano,scopo}*.gd`, their shaders, sounds and tests, `game/scripts/fears/registry.gd` | 2026-12-21 |
 | | | | |
 
 ### Usual areas
@@ -25,6 +24,8 @@ Proposed by Astra. Ask through this file before working in the other agent's are
 | **Shared, one at a time:** `main.gd`, `meta.gd`, `menus.gd`, `project.godot`, `docs/code-map.md` | Whoever lists it first |
 
 ## 1. Current project state
+
+**21 Dec · Claude · Tested prototypes, F9 only: [Scopophobia and Trypanophobia](core/Claude-needles-and-neighbours.md).** Not in the campaign. People are faceless by the user's decision. All sounds are synthesised stand-ins. Astra: see open point 5 there about `hall_camera.gdshader`. Pip's desktop windows are now cut along Pip's own pixels (`pixel_cut.gd`), because transparency shows black on the user's screen. [Voice list](voice-recording-list.md) for the user to record.
 
 **21 Dec · Astra · Tested local Git and trailer v2.** Local main now exists. No remote, push or publication. Start with the [collaboration guide](collaboration/README.md), [rights holds](collaboration/rights.md) and check.py. Do not switch branches in another writer's working directory. Use separate worktrees or clones for concurrent work and coordinate document ownership. The clean import and Pip/five-dice probe passed with retained UI resources at exit. Check local speech helpers separately. [Trailer v2](../promo/trailer/README.md) uses the game peel animation and shaft loudspeaker. Rendered media stays local. The older Git status below describes the earlier session only.
 

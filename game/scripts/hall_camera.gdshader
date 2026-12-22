@@ -85,7 +85,7 @@ void fragment(){
 	}else{
 		rgb=texture(frame,src).rgb;
 		rgb.r=texture(frame,src+vec2(.009*fault,0.)).r;
-		rgb*=1.-.9*edge*smoothstep(.09,.44,r);
+		rgb*=1.-.79*smoothstep(.09,.44,r);
 		rgb=mix(rgb,vec3(lum(rgb)),.14);
 	}
 	rgb+=beam*vec3(.81,.79,.68)*exp(-16.*r);
