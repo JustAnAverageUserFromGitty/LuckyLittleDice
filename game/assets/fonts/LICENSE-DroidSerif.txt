@@ -1,0 +1,4 @@
+Droid Serif (DroidSerif-Regular.ttf, DroidSerif-Bold.ttf)
+Digitized data copyright (c) 2007, Google Corporation.
+Licensed under the Apache License, Version 2.0. The files are unmodified.
+Full licence: http://www.apache.org/licenses/LICENSE-2.0

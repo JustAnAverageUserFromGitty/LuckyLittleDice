@@ -1,0 +1,561 @@
+# Development log
+
+Newest first. Add an entry after every session.
+
+## 2026-12-21 · Astra · Targeted corrections and trailer
+
+- **Tested** rooms/room, f095, marco, looking_glass, core/room_prep and campaign. stage_perf fresh profiles across all five openings and campaign_sprint rooms passed. Long preparation, Marco impact and setting-change spikes remain. [Detailed report](core/Corrections.md).
+- **Tested** tapes, menus, meta, core/collapse, core/pantry and main. discovery_test initially lacked an archive in its fixture. Corrected to open the real panel. Passed with restore, collapse_test, campaign_sprint, dice_alpha and dice_study offers (1,200 seeded runs). Long wins still run out of unlock opportunities. No standard price changes.
+- **Tested** music_switch_test with drain, stage_checks with native resizes, staged Windows release build and two isolated launches. Forced quit still warns. No live speaker, OS composite or wrist art sign-off.
+- **Tested trailer** [promo/trailer](../promo/trailer/README.md) with separate Godot capture, synthetic voices, original cello cue, edit and archive. Retook interrupted reroll. Fixed review script audio loading and reran. Checked all 5,400 timestamps, half-second visual samples, complete soundtrack and ZIP integrity. No publication, no player saves, no Git repository.
+
+```text
+## YYYY-MM-DD · Agent · Short title
+Changed:
+Files:
+Tests: name, pass or fail, and how it was run
+Failed or untested:
+Needs a decision:
+```
+
+---
+
+## 2026-12-21 · Astra · Stability and trigger audit
+
+**Tested components, partial art review.** game/scripts/{pip_touch,pip_alive,pip_morph,desk_pip,rooms/marco}.gd, tests/{stage_checks,stage_perf,dice_study}.gd. Fixed four gesture cases, synchronized normal gaze, hardened desktop lifecycle, cached synthetic effects and compared nine shop conditions. docs/core/{StageAudit,AlphaReadiness}.md, code-map, TODO and handoff updated. No Git repository. No new switches enabled.
+
+Disposable Godot passes · stage_checks (ten), itch_test, pip_touch_test, alive_test, first_memory, campaign_state, campaign_sprint (logic, rooms, rooms cancel), smoke_test, friendship_test live, collapse_test live, voice_test, cat_story_test first and again, music_switch_test, farewell_test click, marco_test, marco_room_test, stage_perf fresh and restored, dice_study isolate. See [audit](core/StageAudit.md) for fixture failures, restored baseline correction, initial probe leaks and audio warnings. Cold stalls and Windows compositor issue remain open. No full-motion, hardware mic, public build or complete natural-play sign-off.
+
+## 2026-12-20 · Claude · The piano farewell is in the true ending
+Changed: the user approved the cat's milestone and said to add both. The piano plays in "Put the Dice Down", from Pip's first line until it ends or the player clicks. Made from the M4A, as an MP3, because Godot can't play M4A.
+Files: scripts/{audio,endings,friends}.gd, audio/farewell/piano.mp3, tools/farewell_piano.py, tests/{farewell,endings_two,endings}_test.gd
+Tests: farewell_test (click, whole), endings_test, endings_two_test, cat_story_test (first, again), cat_music_test, smoke_test passed
+Fixed: the clicker in endings_test never got through the 2021 memory. The game itself was fine.
+Failed or untested: nobody has listened yet. No packaged build or slower computer.
+
+## 2026-12-20 · Claude · Piano farewell, and the cat in the original loops
+Changed: a solo piano arrangement of the title theme as a recording for review. The smooth cat now sings part of the original table and shop tunes, less as the story goes on, and leaves for good after the first friend's goodbye (proposed milestone, saved in the slot). The two cat demo tunes are gone from the code, their recordings stay.
+Files: tools/farewell_piano.py, scripts/{audio,music_gen,cat_voice,friends,main,menus}.gd, tests/{cat_story,cat_music,cat_voice,friend_music,collapse}_test.gd, docs/core/{Farewell-music,Cat-instrument}.md, docs/core/farewell, docs/core/cats/original_loops
+Tests: all passed on the final code, headless or on a hidden desktop: cat_story_test (first, again), cat_music_test, cat_voice_test, friend_music_test, collapse_test music, music_dark_test, music_switch_test, voice_test, f9_test, menu_look, smoke_test
+Failed or untested: nobody has listened to either. No packaged build or slower computer.
+Needs a decision: the cat's milestone. Whether the piano is right, and its open ending.
+
+## 2026-12-20 · Astra · Standalone dice and internal alpha
+
+**Tested prototype** · game/scripts/main.gd, rules.gd, core/builds.gd and pantry.gd. Added 18 experimental items, guided offers and income limits, faster rolls, score details and a release guard. game/export_presets.cfg and tools/alpha_build.ps1 produced builds/DiceAlpha. docs/core contains the [study](core/DiceAlpha.md), two dice-results JSON runs, [proposed lore review](core/Continuity.md) and [alpha report](core/AlphaReadiness.md). Updated map, TODO and handoff. No Git repository.
+
+Disposable profile passes · dice_study (two passes of 24 × 80), core_sim, friendship_test baseline, rendered dice_alpha, alpha_probe legacy save, benchmark and notices, Windows release smoke 1,200 frames. Fixed initial shop text clipping and benchmark input timing. A transient cat_voice parse failure cleared following Claude's fix. Later cat mix postdates export. Trial still trails baseline. Licensing, human campaign, mic, listening and 3D performance remain open. No publication or lore edits.
+
+## 2026-12-20 · Claude · The cat, softer, 8-bit, and out of the horror
+
+Changed after the user's feedback: a soft synth voice after descriptions of MeowSynth, in an 8-bit and a smooth version. The cat is about 8 dB further back and sings less than half the time. Cats only in the table and shop tunes, never in late rounds, distorted music or from story stage 5. The horror cat tune was removed.
+
+Files: `cat_voice.gd`, `music_gen.gd`, `audio.gd`, `menus.gd`, `cat_voice_test`, `cat_music_test`, `docs/core/Cat-instrument.md`, `docs/core/cats/`.
+
+Tests, disposable profiles, passed on the final code: `cat_voice_test`, `cat_music_test`, `friend_music_test`, `collapse_test -- music`, `voice_test`, `f9_test`, `menu_look`, `smoke_test`. Existing tunes identical to before. `cat_music_test` failed once because the test did not set the game's phase.
+
+Failed or untested: nobody has listened. MeowSynth itself was not heard. No packaged build.
+
+Needs a decision: 8-bit or smooth, the level, and whether it replaces the current tunes.
+
+## 2026-12-20 · Claude · A cat that sings, and three demos
+
+Changed: a cat instrument measured from the user's Pixabay meow, three 30-second tunes for it, and an F9 preview, off by default. Nothing replaced.
+
+Files: new `tools/cat_voice.py`, `tools/cat_src/`, `scripts/cat_voice.gd`, `audio/cat/voice.json`, tests `cat_voice_test` and `cat_music_test`, `docs/core/Cat-instrument.md`, `docs/core/cats/`. Edited `music_gen.gd`, `audio.gd`, `menus.gd`, `docs/audio-sources.md`.
+
+Tests, disposable profiles, all passed: `cat_voice_test` (notes and three tunes), `cat_music_test`, `voice_test`, `f9_test`, `smoke_test` on the final code. `friend_music_test`, `menu_look` and `collapse_test -- music` before a last change to the cat's tone. The five existing tunes were compared with the code from before and are identical. The first version clicked faintly when the mouth moved and jumped in pitch after the slide in. Both fixed.
+
+Failed or untested: nobody has listened. No packaged build. MeowSynth and Nyasynth were not heard, only read about.
+
+Needs a decision: whether it sounds right, and where it may play.
+
+## 2026-12-20 · Claude · Pip at every stage, three last designs, five goodbyes, friends' instruments
+
+Changed: Pip's muscles, breathing and posture now cover the drawn Pip and every later stage, with contradictions from stage 4 and full stillness from stage 5. Three proposed last designs and eight new later events. The four goodbye films gained the other friends, new sounds and aftermaths, Tilly's gained a replacement, and Nib has a fifth film. The friends who are left act out Astra's signals. Each friend has an instrument while the Collapse preview is on.
+
+Files: `scripts/{pip_alive,pip_touch,pip_faces,anim,audio,menus,main,friend_acts}.gd`, `scripts/pip_{drawn,head,still,alive}.gdshader`, `pip_pose.gdshaderinc`, `scripts/events/goodbye*.gd`, `catalogue.gd`, one-line hooks in `core/{friendship,collapse}.gd`, `tools/{goodbye_sound,friend_music}.py`, `audio/{goodbye,friends}`, tests `alive_{heads,drawn,last,films,speed}`, `friend_music_test`, `friends_play`, and updates to `alive_test` and `goodbye_play`.
+
+Tests, disposable profiles: passed on the final code: `alive_test` (every form, every later event with all three designs), `pip_touch_test`, `friend_music_test`, `collapse_test` live and music, `friendship_test`, `smoke_test`, `goodbye_play board`. Passed earlier the same evening, before a last change to when Pip goes still and a switch for the drawn Pip: `collapse_test` default and read, `friendship_memory` write and read, `friends_play`, `goodbye_play` for the other four, all five again with gentle and rest, `voice_test` (tape 032, no regression left), `others_play`, `events_play` (happier, count, closer, turns), `email_play`, `itch_test`, `campaign_state`, `slip_test`, `morph_test`, `menu_look`.
+
+Failed on the way, fixed: `alive_test` expected the old still drawn Pip, `friends_play` waited too short, and a full stillness could start in the middle of a blink (fixed in the game). `collapse_test read` and `friendship_memory` fail when run without their first half.
+
+Speed at 1080p on the user's computer: see core/Pip-alive.md. Films in `docs/core/films`.
+
+Failed or untested: nobody has played or listened. No packaged build, no slower computer, no natural campaign with real losses. No single reference with both the smile and the dark eyes was found.
+
+Needs a decision: the last design, the goodbye assignments and whether they replace those in the story, who is at Biscuit's door, the instruments, and the drawn Pip that now moves in normal play.
+
+## 2026-12-20 · Astra · The Collapse of Friendship
+
+Tested prototype, off by default. Added core/collapse.gd and tests/collapse_test.gd. Connected core/friendship, main, friends, props, menus, audio and music_gen. Updated Collapse, code map, approvals, TODO and handoff. No Git. No real saves used.
+
+Godot 4.8 disposable tests passed. collapse_test write/read rehearsed eight stages, five simulated departures, three imitations, pause, interruption, photograph, restoration and restart. Live mode reached the opening via scoring. Music mode played and restored jazz, shop and intense using dummy audio. Initial live test hit the intended power tip and the first shop audio test stayed in play. Corrected fixtures to mark the tip seen and use normal phase selection, then both passed. friendship_memory write/read, friendship_test default/baseline/live/tip, first_memory and rendered f9_test passed. Seeded results matched 240 points, charges and next random draw.
+
+Director decisions in core/Collapse.md. No actual film handoff or activation, human listening, complete natural campaign or final departure test. Late gates were staged. No claim of ordinary-play reachability.
+
+## 2026-12-20 · Astra · Friendship memory and silent replies
+
+Tested prototype. Changed scripts/core/friendship.gd, added tests/friendship_memory.gd and updated Friendship, approvals, map, TODO and handoff. No Git. Godot headless disposable profiles only. friendship_memory write/read passed across processes, all 20 simulated survivor directions, competing pairs, file isolation, interrupted opener and reduced effects. friendship_test baseline, live, tip and default passed with identical seeded results. first_memory passed. No failed checks. Actual goodbye films, rendered gesture quality and human timing untested. Remaining dialogue awaits review.
+
+## 2026-12-20 · Astra · Friendship preview
+
+Tested prototype, creative approval pending. Added scripts/core/friendship.gd, hooks in main, menus and friends, tests/friendship_test.gd and docs/core/Friendship.md with screenshot. Updated map, approvals, TODO and handoff. No Git. No progression threshold, save schema, ability or dice edits.
+
+Disposable Godot runs passed friendship_test baseline, live, tip and rendered capture, first_memory and rendered f9_test. Same seeded 240 points, charges [1,0,1,1,1] and next RNG draw 0.726995766162872. Initial test assumed held dice survived new_hand. Corrected fixture. Live test exposed the power prompt interrupting a conversation. Reserved that hand for the prompt and fixed a type error before rerunning. Tested departure payload directly, not the unapproved films. Long-session appeal, human timing and Claude's art review remain open.
+
+## 2026-12-20 · Claude · Pip's living face, four goodbyes, tape 032
+
+Changed: tape 032 waits for the theme instead of staying silent. Realistic forms of Pip have independent eyes, lids, brows, mouth and jaw. Prototypes, F9 only: the final form, ten impossibilities after it, four friend disappearances. "Like the Others" is still F9 only.
+Files: game/scripts/{voice,pip_alive,pip_touch,main,menus}.gd, pip_alive.gdshader, events/{pip_face.gdshader,catalogue,goodbye,goodbye_door,goodbye_mirror,goodbye_error,goodbye_window}, tests/{alive_test,goodbye_play,pip_sheet,voice_test,menu_look}, docs/core/{Pip-alive,Goodbyes}.md.
+Tests: PASS after the last script edit: alive_test, goodbye_play (door and window normal; mirror and error normal after their fixes; all four gentle), voice_test, pip_touch_test, others_play, events_play (happier, count, closer, turns), email_play, itch_test, campaign_state, menu_look. slip_test, morph_test and smoke_test finish without errors and print no PASS.
+Failed or untested: events_play without arguments fails because it cannot drive email and others, which have their own tests. Nobody has played or listened. No packaged build, no speed measurement.
+Needs a decision: see the ends of the two notes.
+
+## 2026-12-20 · Astra · First memory scheduling
+
+**Tested prototype.** [Measurements and limitations](core/FirstMemory.md). Changed game/scripts/core/{campaign,story_clock,pacing_probe}, tests/{campaign_sprint,campaign_route,pacing_trial,pacing_probe,first_memory} and docs/{core/FirstMemory,APPROVED_FEATURES,AI_HANDOFF,TODO,code-map,DEVELOPMENT_LOG}. No Git. No Claude gameplay edits. Normal Round 10 preserved.
+
+Passed isolated Godot first_memory, pacing_trial, pacing_probe, campaign_state, campaign_sprint and rendered rooms and rooms cancel, including all five reload markers. Three accelerated campaign_route intro trials entered at arc 2 and passed board restoration. The first fast test starved until the settled-roll change. Corrected the later-room test to advance a hand after the skip. No full objective rerun or human playtest. Review character recall, timing and comfort before enabling.
+
+## 2026-12-20 · Claude · Clicking Pip, silences, "Like the Others"
+
+**Tested, sequence is a prototype** [Notes](core/Pip-touch.md). Files in game/scripts/{main,meta,menus,anim,pip_touch,pip_faces,beats}, events/{others,event,catalogue}, tools/descent_sound.py, audio/pip, tests/{pip_touch_test,others_play,menu_look}. Also the graphics buttons in Settings, volume in the pause box of sequences, and a fix in anim.gd: Pip's eyes following the mouse no longer show the drawn face at stage 10.
+
+Passed: pip_touch_test, others_play (plain, touch, gentle), itch_test, campaign_state, questions_test, email_play, events_play (happier, count, closer, turns). slip_test, morph_test and smoke_test finished without errors but print no PASS. voice_test FAILS at line 87 (tape 032), in files not changed here. No human has played or listened. No packaged build.
+
+Needs a decision: who the others are, the wording, and whether the sequence enters the story.
+
+## 2026-12-19 · Claude · Footsteps, speed, Pip's own change, Spectrophobia rebuilt
+
+**Tested** [Everything, with tests](core/Claude-session.md). [Performance](core/Performance.md), [Spectrophobia](core/Spectrophobia.md), [sound sources](audio-sources.md). Not judged by a person yet.
+
+## 2026-12-20 · Astra · Experimental pacing correction
+
+**Tested prototype** [Timing, limits and decisions](core/PacingTrial.md). Files in game/scripts/{flashes,props,friends,arc,core/campaign,core/story_clock,core/pacing_probe}, tests/{pacing_trial,campaign_route}, docs/{core/PacingTrial,AI_HANDOFF,TODO,code-map,DEVELOPMENT_LOG}. F9 Campaign test only. Separate atmospheric recovery, story priority and major cooldown. No Git.
+
+Passed Godot pacing_trial, pacing_probe, campaign_state and campaign_sprint plus four accelerated campaign_route trial comparisons. Early harness playback errors and one abnormal exit. All final route comparisons clean after awaiting the rendered workshop snapshot. No human tests, full Warning Email playback or new campaign approval. Review 90 seconds and early invitation timing.
+
+## 2026-12-20 · Astra · Read-only pacing diagnosis
+
+**Tested** game/scripts/{flashes,core/pacing_probe}, game/tests/pacing_probe and shared docs. Godot headless pacing_probe and campaign_sprint passed on disposable profiles. Reproduced 281/80 with 6s quiet and 43m cooldown. Verified actual F7 input, stage gates, calm, bandages, timer independence, recovery, caller labels and unchanged answers. Initial campaign probe failed read-only assertion because candidate() initialized preferences. Replaced with pure limit inspection and retested. No rendered UI inspection or access to live player data. No pacing changes. No Git.
+
+## 2026-12-19 · Astra · Campaign integration sprint 002
+
+**Tested prototype.** [Evidence and proposals](core/Sprint002.md). Fixed unattached title controls in rooms/room, applied the motion setting to shared walking effects and extended core/{campaign,playtest} and menus with local timing, memory, event history and optional ratings. Tests changed in campaign_route, campaign_sprint, campaign_soak, house_play and objectives. Updated docs/core/Sprint002, code-map, APPROVED_FEATURES, TODO and AI_HANDOFF. No Git. No changes to Claude's encounter files or the live schedule.
+
+**Passed** on isolated Godot 4.8 profiles: campaign_state, campaign_sprint (including feedback, 100 opportunity draws and four synthetic skill paths), campaign_sprint rooms and rooms cancel retry, campaign_route study extended with three windowed strategies, objectives full keep fresh and resume, campaign_soak 50 mix and 5 profile. Five actual objectives in 38:45 accelerated game time with manual requests and the boat intro skipped. No final departure.
+
+**Limits.** First cancel attempt stopped after Marco without a summary, headless focus measurements were zero, early pilots failed or timed out before corrections. Full boat intro, cold Marco stall, sustained 60 FPS, human comfort, narrative effectiveness and multi-deadline campaign duration remain open. Seek approval for story bridges and earlier voluntary invitations.
+
+## 2026-12-19 · Astra · Developer campaign and local diagnostics
+
+**Tested prototype.** [Results and caveats](core/Sprint.md). Changed game/scripts/core/{campaign,story_clock}, main, menus, meta, flashes and fears/director, tests/{campaign_route,campaign_sprint}, docs/{core/Sprint,code-map,AI_HANDOFF,TODO,DEVELOPMENT_LOG}. No Git. No live schedule approval or room edits.
+
+Disposable Godot 4.8 tests passed campaign_state, campaign_sprint, campaign_route keep, study and study keep extended, campaign_sprint rooms and rooms cancel. Four synthetic profiles reached credit 38. Real scripted route reached archive in 93 hands. Raised harness wait for long transformation and allowed decimal round-trip error in test. Rendered exits leaked resources. No full room solves, live microphone checks, human comfort tests, unaccelerated benchmarks or approved final ending. Director to review credit, schedule and story evidence.
+
+## 2026-12-19 · Claude · Quieter boots, slower zoom, screeching fall
+Changed, all asked for by the user: boot steps 15 dB quieter in every 3D room (metal tread in the shaft 10 dB), F014 shows "Fear of depths" instead of "Sounding Line", slower zooms, the tinkling debris is gone and steel screeches instead.
+Files: rooms/{room, shaft, f014, phone_home}.gd, fears/registry.gd, phobias/catalogue.gd, tools/{metal_sound, shaft_sound, listen_reel}.py, audio/shaft/{screech0, screech1, whip}.wav, tests/{shaft_aim, shaft_play}.gd (longer waits for the slower zoom).
+Tests: shaft_aim, shaft_play odd, shaft_ways, phobia_menu passed.
+Failed or untested: nobody has listened to it. Films not re-recorded.
+
+## 2026-12-19 · Claude · Phobia buttons in F9
+Changed: six labelled buttons at the top of the F9 panel. Each plays its encounter from the first second as a preview.
+Files: menus.gd, fears/registry.gd (`PHOBIAS`), new tests/phobia_menu.gd.
+Tests: phobia_menu, alpha_menu, f9_test, events_menu passed after the last game edit.
+Failed or untested: each encounter was opened, paused and left, not played through.
+
+## 2026-12-19 · Claude · Rising dark instead of hands
+Changed: the user had the child hands removed. The darkness in the pit now rises over him before the phone.
+Files: rooms/phone_home.gd, new rooms/pit_dark.gdshader and audio/shaft/rise.wav, tools/{line_sound, listen_reel}.py. Removed creep.gdshader and creep.wav.
+Tests: shaft_ways (out skip) after the edit. Nothing else was re-run, at the user's request.
+Failed or untested: the film recording was stopped at the user's request, so the films still show the old ending.
+
+## 2026-12-19 · Claude · The man below trimmed, listening reel
+Changed: the man comes later, says less and narrows the view less, so the depth leads. Listening reel and headphone checklist. M041 performance logged in TODO.
+Files: rooms/f014.gd, tests/shaft_ways.gd, new tools/listen_reel.py and tests/email_cost.gd, docs/core/bathophobia/.
+Tests: shaft_ways (man skip; gentle; all), shaft_aim, shaft_play (gentle hold). The full-run recording was stopped.
+Failed or untested: the headphone check needs a person.
+Needs a decision: none new. The phone ending is kept for playtesting.
+
+## 2026-12-19 · Claude · Bathophobia transitions, the man below, heavy boots, The Warning Email
+Changed: score-to-depth way in, phone way out, conversation with a man on a landing, forced look down on lowering, growing look-down sound, steel instead of ticking, new creature voices, boot steps in all 3D rooms, fear name only in previews. M041 prototype finished.
+Files: rooms/{room, shaft, f014, f051, f095}.gd, new rooms/{score_line, phone_home, man_below}.gd and creep.gdshader, fears/director.gd (`preview`), audio/{boots, shaft}, tools/{boot, metal, line, creature, shaft}_sound.py, events/{email, crawler, scare_face}, tests/shaft_*.gd.
+Tests: all passed in disposable profiles after the last game edit: shaft_ways (normal, gentle, skip), shaft_play (odd none toolate; gentle hold), shaft_brake, shaft_aim, mirror_play F095, hall_test, hall_audio_test, marco_room_test, alpha_test F051, alpha_menu, events_menu, email_play leave, campaign_state. shaft_cost at 3840x2160: means 9.5 to 11.5 ms, 99th percentile 11.9 at most.
+Failed or untested: nobody has listened to the new sounds or played it. M041 runs at about 17 ms a frame while Pip is out (email_cost), slightly under 60 fps.
+Needs a decision: the man's words and identity, the phone ending, M041 on the real desktop or not.
+
+## 2026-12-19 · Astra · Release 004 campaign integration
+
+**Tested** main.gd and core/story_clock.gd separate narrative credit and unlocked stage. arc.gd aligns admission eligibility, meta.gd defers completion through interrupted preludes. fears/registry.gd, fears/director.gd and marco_offer.gd separate installed rooms from campaign permission. Developer routes remain independent. Updated test callers marco_room_test and promo_shots, comparison and campaign_state, code map, TODO and handoff. No content added.
+
+Godot 4.8 disposable profiles passed pace_compare, campaign_route default and keep, campaign_state, core_sim, core_live play/later/calm/entry and rendered marco_room_test. Last registration adjustment rechecked with campaign_state and marco_room_test. Entry simulated completion callbacks. Promo capture, full campaign, whole dive and release export untested. No failed final checks. [Results and limitations](core/Campaign.md). No Git repository.
+
+## 2026-12-19 · Astra · Natural discovery stall, M039 comparison and M042 isolation
+
+- **Tested** Rapid play repeatedly restarted the photo and admission's one-second wait. Before the fix, 136 hands reached credit 33 while still in stage 4. In a control, a 24-second pause in input let both events occur. arc.gd keeps eligibility, queues them per run and uses the next free empty hand after seven extra seconds. Calm runs, the workshop and the separate M013 switch take priority. endings.gd now chooses its existing fallback directly when headless, avoiding a dummy texture error seen in the first credits test.
+- Godot 4.8 campaign_route.gd passed on disposable data. No F9, onboarding skipped, automated ordinary actions. Fast play reached both by run 5 hand 68 and advanced to stage 6. With keep, Round 10 qualified in 12 hands on run 1. No 3D crossing or final ending tested here.
+- **Simulation only** pace_compare.gd passed. 60 paired three-hour histories per group and method. All four M039 opportunities at 45 min versus 20–30 min occurred in 60/60 versus 60/60 short, 54/60 versus 60/60 typical, 0/60 versus 58/60 long histories using legacy progression. Optimistic experimental credit ceiling gave 60 versus 60, 59 versus 60, 57 versus 60. Model assumes prompt discoveries, continuous time, no competing big events and no scene playback. It excludes calm and workshop windows. Results measure opportunity, not quality. Retest after pacing decisions. No live changes to M039.
+- **Tested isolated preview** title_portrait.gd and title_preview.gd passed new, intermediate and late portraits, hover exit, JUN label and save integrity. Candidate full-face gate uses six completed changes and rip stage 10. Claude owns menus.gd. Integration, Story Tour move and full campaign regression pending. No Git.
+
+## 2026-12-19 · Astra · M044 interaction study and M042 title preview
+
+- **Approved standards** recorded in AGENTS.md, APPROVED_FEATURES.md and quality-review.md. Final 3D and 2D quality criteria do not gate early prototypes.
+- **Tested prototype** Extended rooms/hands.gd without changing fold callers. rooms/hand_contact.gd uses the original arm skeleton and IK for independent finger curls, blending and moving object markers. Godot 4.8 hand_study.gd passed default and gentle side recordings, including pause under load on the side run. Reviewed the press, lever and two-hand lift in [Contact](core/hands/Contact.mp4) and [Side](core/hands/Side.mp4). Earlier button intersected fingers. Revised pad, wrist, support and finger opening. Maximum palm-marker position error below 0.001 mm. This does not measure mesh penetration. Temporary poses need Claude's review for thumbs, fingers and sleeves. No production rollout, sound or full-body test. Keyboard quit not exercised.
+- **Tested overlay fix and separate preview** pip_morph.gd now excludes the title from gameplay FX. title_portrait.gd previews the completed changes in the hovered file. title_preview.gd passed on disposable data with the real menu after correcting a hover overlap with Erase. Checked three empty slots, the first and fifth changes, fresh slot after advanced, long name fallback, card bounds, JUN text and unchanged fixture files. [Four states](core/title/review.jpg). menus.gd stays with Claude per user. Story Tour was hidden only in the preview. Propose moving it to F9 home because tour.gd uses a debug-only simulated run and memory. Live layout, portrait and tour edits are pending.
+- **Previous test notes** R004 results are in [the alpha review](core/Release004.md). The earlier mid-step test sampled a second stride and the first balance harness leaked a detached room. Both were corrected before passing. Real microphone feedback remains unverified. All experiments used isolated profiles. No Git repository.
+
+## 2026-12-19 · Claude · M039 major horror sequences, real eyes, M038 gap list
+User and director: document M038's gaps and stop there, build three to five major sequences, then put the pixel-art Pip with real eyes first.
+Changed:
+- **M038 frozen.** [Spectrophobia-gaps](core/Spectrophobia-gaps.md) compares it with the original design and prices the missing mechanics. No code changed.
+- **Real eyes:** the drawn Pip's eyes slowly turn real during normal play and go back in one blink. The sprite itself is untouched.
+- **Four sequences:** One More, Happier; Closer; He Turns Around; The Count. Each has a gentle version, pause and "Leave this".
+- **Interface:** `main.events` plays them and reports how they ended. It has no timer and writes no saves. Scheduling is Astra's.
+- **F9:** a new M039 block with six buttons and a gentle switch.
+Files: game/scripts/events/ (new), main.gd (`events`, one line in `scene()`), menus.gd (F9 block), tests events_{play, live, menu, cost, face}.gd, docs/core/{Horror-sequences, Spectrophobia-gaps}.md, docs/core/horror/*.mp4
+Tests, after the last code edit: events_play for all four, gentle, "That's enough" and no answer PASS; events_live normal, gentle and unseen PASS; events_menu and alpha_menu PASS; smoke_test finished without errors; events_cost 6.25 ms everywhere (the screen's limit) at 1080p.
+Failed or untested: no human player, no listening, no other computer, no packaged build.
+Needs a decision: the five points at the end of docs/core/Horror-sequences.md, and 20 to 30 minutes versus the existing 45 minute rule.
+
+## 2026-12-19 · Claude · M038 Spectrophobia, a full encounter
+Changed:
+- **Mirror (F095)** rebuilt from three drawer pulls into a complete scene: lamps, locked drawer, a key seen only in the glass, June's backwards drawing, a chair that exists only in the glass, small Bo, the slip, the reflection leaving, then the real door. The old lines that explained each oddity are gone. Hints appear only after a long wait.
+- **Honest mirror** is now its own reusable part, `looking_glass.gd`. Supernatural changes live in `f095.gd`.
+- **Room** modelled in Blender with worn paint, wood and clutter. Lamps can be lit separately on each side of the glass.
+- **Tape** has a new `clean` setting in `hall_camera.gdshader`, zero everywhere except this room.
+- **Tests:** `mirror_play.gd` replaces `play_F095` in `alpha_test.gd`. `maker_look.gd` was deleted because it drove the old scene. `maker_cost.gd` now compares facing the glass with facing away.
+Files: game/scripts/rooms/{f095, dressing, looking_glass, maker}.gd, {looking_glass, joinery}.gdshader, game/scripts/hall_camera.gdshader, game/assets/dressing/, tools/{build_dressing, june_chair}.py, tests {mirror_play, alpha_test, maker_cost}, docs/core/Spectrophobia.md
+Tests, after the last edit: mirror_play F095 look, F095 odd, F095_gentle and F095 film PASS. hall_test classic, marco_room_test and alpha_test MARCO PASS. Before the last door fix: alpha_test F014 and F051, alpha_menu PASS; smoke_test finished without errors; maker_cost 8.9 ms facing the glass, 7.2 ms away.
+Failed or untested: no human player, no listening, no other computer, no packaged build.
+Needs a decision: the drawing, the second chair, the reflection leaving with Bo, the 11:58 clock and the new lines. All listed in docs/core/Spectrophobia.md.
+
+## 2026-12-19 · Claude · R004 continued: people who move like people, shorter dive
+User: "start from where astra left", then "detail and humanizing matters above all thing animation and actions must be realistic".
+Changed:
+- **Mirror (F095), the man.** The old figure was one rigid model that slid and turned. New rigged father, `tools/build_maker.py` → `assets/night/maker.glb`, driven by `rooms/maker.gd`. Feet stay planted between steps, hips ride the standing leg, the head leads the shoulders, arms swing against their own leg, he breathes, blinks and glances, and his hand points at the drawer. Then he looks back at you.
+- **Mirror, the player.** He now walks to the drawer, folds down and pulls it open with his own hand. A refused drawer gets two tugs. The slip is picked up and held by its corner. Drawers have insides. Eye height in this room went from 1.38 to 1.60 m so the glass shows a grown man.
+- **Mannequin.** `clown.pose` rewritten. The standing foot no longer slides, the hips drop onto each step, the heel peels, arms and head are loose weights that arrive late. A step takes .56 s (wander) or .31 s (chase), from .34 and .22. Time between steps and metres per step are unchanged.
+- **Shorter dive, for comparison.** F9 → Core Tests → "Dive: shorter swim (tide)", off by default. A tide carries a diver who swims with it through four empty stretches. No landmark moves.
+Files: game/scripts/rooms/{f095, clown, seeker, marco}.gd, {maker.gd, maker_skin.gdshader, maker_eye.gdshader} (new), rooms/dive/out_of_reach.gd, menus.gd, assets/night/maker.glb (new), tools/build_maker.py (new), tests/{alpha_test, swim_tour_test}.gd, tests/{maker_look, maker_cost, clown_look} (new)
+Tests (after the last game edit, disposable profiles):
+- alpha_test F095, F095_gentle and MARCO PASS. marco_room_test and marco_test PASS. alpha_menu PASS.
+- dive_test, bodycam_test and smoke_test PASS. m032_checks 0 issues.
+- clown_look PASS: the standing ankle moves at most 1.4 cm in a frame.
+- swim_tour_test, whole descent: 9.1 min original, 6.5 min with the tide. Both reach the mitten.
+- alpha_balance: 22 of 24 caught in all three trials and 30.6 m a minute (30.7 before), so the new walk did not change the difficulty.
+- maker_cost, run alone, 4K 3D view: 3.21 ms a frame with the man, 2.93 ms without. Worst 3.46 ms.
+Before these edits Astra's route tests were rerun and passed (F014 and F051 with gentle variants, hall_test classic and peripheral, fear_test).
+Failed or untested: not played by a person and not listened to. Motion was judged from frame sequences. No one has judged whether the tide can be felt as a push.
+Evidence: docs/core/{Mirror-man.mp4, Mirror-man.png, Mannequin-walk.mp4, Mannequin-steps.png}
+Needs a decision: the father's face, the tide or the original dive, Marco's objective.
+
+## 2026-12-18 · Astra · R004: Mirror, Shaft, Stairs, peripheral workshop, Marco echo relays
+Logged by Claude on 2026-12-19, because Astra's session ended before its entry. Details, tests and limits are in [core/Release004.md](core/Release004.md).
+Changed: three F9 studies (F095, F014, F051), the M036 peripheral variant in `hall.gd`, independent Marco patrols, sight freeze, close-range replies and the second Marco objective. Nothing new enters the campaign.
+Tests: Astra reported all passing. Claude reran the route tests on 2026-12-19 and they passed.
+
+## 2026-12-18 · Claude · Out of Reach: one thing at a time, silhouettes, statue, shark, eye, real whales
+Changed (status **Tested**; user approval of the result still open):
+- One thing in view at a time; each leaves with a cave-like sound, and the next begins with a deep reverberant boom.
+- Things arrive as a silhouette, then partly lit, then whole.
+- Statue 1.7 km tall, 175 m ahead, wholly behind the mitten, mouth and hands. The flashlight reaches it.
+- The red flare and the flashlight both lie inside the closed fist.
+- Shark resculpted: pointed snout, underslung jaw on a real hinge, broad teeth, gums, longer gills, one continuous body. Smooth wet skin instead of stone.
+- Real humpback calls made from a NOAA recording the user allowed (source, terms and credit line in `tools/sound_sources/README.md`).
+- Fast white particles. Rust, algae, stone and barnacles on the big things.
+- N switches to near-black water, T the flashlight, F a flare, G drops it.
+- Textures with mipmaps and a shared noise block: the statue view went from 38 ms to 8.6 ms a frame.
+Files: `game/scripts/rooms/dive/*` (new: `acts.gd`, `eye.gd`, `crust.gd`, `crust.gdshaderinc`, `eye_hide.gdshader`),
+`game/assets/dive/*`, `game/audio/dive/*`, `tools/build_{monk,grin,relics}.py`, `tools/make_dive_audio.py`,
+`game/tests/{dive_test,bodycam_test,swim_tour_test,dive_sheet,dive_cost,dive_film}.gd`.
+Tests, all after the last code edit: `dive_test` pass (45 checks), `bodycam_test` pass (10), `smoke_test` pass, `m032_checks` 0 issues.
+Speed, `swim_tour_test`, 1080p window with a 4K 3D view, RX 9060 XT:
+
+| Part | Mean | 99th percentile | Worst frame |
+|---|---|---|---|
+| Leg 1 | 8.73 ms (115 fps) | 10.29 ms | 145 ms |
+| Leg 2 | 7.93 ms (126 fps) | 10.63 ms | 144 ms |
+
+Each leg is 6.1 min of game time in normal water. The full swim was timed before the new shark head. With it, the shark's stretch (470 to 560 m) averages 151 fps. Near-black water was not timed over a full swim.
+Recording: `docs/dive/out-of-reach-deep.mp4` (1080p, with sound; a scripted swim past the shark, statue and eye, then a cut to the face on the way up).
+Failed or untested: nobody has listened to the sounds, which are synthesised except the humpbacks. One hitch of about 0.15 s at the start of each leg.
+Needs a decision: teal water (now) or near-black as the default.
+
+## 2026-12-18 · Claude · M032: June's acting, gale sea, looser father, bigger boat, stronger tape
+Changed:
+- **June's acting.** The previous session's untested acting layer did not compile and would have broken the whole intro. Fixed. Her brows also turned the wrong way, so worry read as anger. Fixed, and a soft lamp now shows her face in the cabin. The Quaternius clip scene is freed on exit.
+- **Gale sea** (user: "more violent ... screeching ... cannot see anything but violent water and rain"). The sea is now displaced waves about 3 m high with foam, spray and a short view distance. `storm.gd height()` and the shader use the same wave sum, so the boat rides the waves that are drawn. Seas break on the hull with a thud and a jolt. The shader holds the water below deck level near the hull.
+- **Father** (user: "stiff ... less brick"). New `body_motion.gd`: head lag and settle, steps from distance walked, breathing, leaning with the roll. New `arm_motion.gd`: sprung arms, trailing wrists, staggered fingers. New hand actions: pushing off the berth, the door frame, three small talking gestures, balance on the jump.
+- **Bigger boat with more items** (user request). Half-beam 2.0 to 2.8 m, stern 2.6 m further aft. Cabin: galley, stove and kettle, shelf, oilskins, boots, chart table, radio, barometer, life ring, rug, crate, duffel and a lantern that swings with the roll. Deck: dive cylinders, crab pots, fish crates, net, winch, gantry with the deck light, buoys, fenders, cans, drum, hose. June's and the father's deck routes, sounds and lamps moved with it. June's run back to the door takes 1.3 s longer. Dialogue text and timing are unchanged.
+- **VHS** (user request). The filter was already active here at the default setting. The boat scenes now use a stronger level (Tape 1.0, Worn tape 1.7). The dive keeps its approved level. Clean still turns it off.
+- **Mask.** The frame had visible breaks. It is now one closed tube.
+- **Sounds** made from scratch by `tools/make_gale_audio.py`: `gale.wav`, `hull_slam.wav`, `sea_screech.wav`.
+Files: game/scripts/cinema/{boat_take, june_actor, clip_layer, storm, out_of_reach_intro, body_motion (new), arm_motion (new)}.gd, {surface, rain, spray (new)}.gdshader, tools/{m032_stage.py, make_gale_audio.py (new)}, game/assets/m032/{Set, Goggles, Lantern (new)}.glb and three WAVs, game/tests/{m032_clip, m032_perf (new)}.gd
+Tests (after the last game edit, disposable profiles):
+- m032_checks PASS, 0 issues. m032_preview base PASS. dive_test PASS, 32 checks. smoke_test DONE.
+- m032_clip PASS, 0 spans. The probe now ignores the sea mesh, which is flat until its shader shapes it.
+- m032_preview skip PASS 3 of 3 after one launch failure (see below).
+- m032_perf, 1920 x 1080, RX 9060 XT, worn tape, run alone: 6.3 to 7.0 ms average, worst frame 7.9 ms.
+Failed or untested:
+- One m032_preview skip run stopped with "M032 launch failure" before the room opened. Cause not found. It did not recur in three runs.
+- Nobody has listened to the new sounds. Motion was judged from stills, not video. Reduced-motion mode, 4K and slower graphics cards were not tested. flare_strike_shots, bodycam_test and f9_test were not rerun.
+- `docs/m032/Out-of-Reach.mp4` and the older JPGs show the previous boat.
+Needs a decision: gale strength, tape strength on the boat, the father's hand gestures.
+
+## 2026-12-18 · Claude · M032 continued from Astra: clipping, June's run, rocking boat, storm, flare lighting
+Changed:
+- Took over M032 from Astra at the user's request (Astra hit its usage limit). Verified the mask fitting and water entry in the full take. The skip test was failing only because the return check gave the 1.5 s exit static too few frames (120 → 400). Fixed in `m032_preview.gd`; nothing in the game changed for it.
+- **Clipping.** The father's route from the berth to the mirror cut diagonally through the corner of the berth and brushed the basin. He now gets up on the aisle side, walks down the aisle past the foot of the berth, turns into the gap for the mirror, then goes out to the door. The jump now steps up onto the gunwale and pushes off, instead of passing through it. New probe `tests/m032_clip.gd` plays the real take against triangle colliders of the set, door and deck. Result: 0 contacts (it found 4 before the fix).
+- **June's run** (`june_actor.gd`). Stride now lengthens with speed: about 3.1–3.4 steps a second at a run, not 6–7. There is a flight phase, the heel kicks up early in the swing, she bounces lowest in mid-stance, leans forward more and bends her elbows. Her arm swing was about a quarter-cycle out of phase with her legs; each hand is now furthest back as its own heel lands. Planted feet stay exactly where they landed. When running she faces where she runs (`boat_take.gd`).
+- **Rocking boat and rain** (new `cinema/storm.gd`, `cinema/rain.gdshader`). The boat rolls (about 4–5°), pitches and heaves on a swell. This works by moving the outside world by the inverse of the boat's motion, and the father's head partly steadies itself. Reduced motion uses 35%. There is one sea plane to the horizon (5 km), with rain rings, pitting and faint whitecaps in `surface.gdshader`. Rain is 18,000 lit streaks around the camera, never inside the cabin, under the deck or below the sea. The fog is thicker. Sound: roof drumming in the cabin and the open downpour on deck, crossfaded by where the father stands. The water-entry check follows the moving sea.
+- **Flare lighting in the dive** (`rooms/dive/out_of_reach.gd`, `flare.gd`). F now has the father light it by hand. The flare comes up in his left fist, his right hand grips the cap, twists it off, turns it over and strikes. The first stroke only throws sparks with a flash of light; the second catches. The cap is let go to sink and the left arm carries the flare out. In the last nine seconds it coughs and dips, then a final fizz plays. The dead casing is let go and sinks with a cooling ember. G still drops a lit flare. The mitten hand tucks away while the right hand strikes. Pause silences flare sounds.
+- **Sounds, made from scratch** by `tools/make_storm_flare_audio.py` (numpy; nothing recorded or downloaded): `assets/m032/rain_outside.wav`, `rain_roof.wav` (9 s seamless loops) and `assets/dive/flare_strike.wav`, `flare_ignite.wav`, `flare_burn.wav` (loop), `flare_out.wav`. The flare sounds are low-passed as if heard underwater.
+Files: game/scripts/cinema/{boat_take.gd, june_actor.gd, surface.gdshader, out_of_reach_intro.gd, storm.gd (new), rain.gdshader (new)}, game/scripts/rooms/dive/{out_of_reach.gd, flare.gd}, game/tests/{m032_preview.gd, m032_checks.gd, m032_clip.gd (new), june_gait_shots.gd (new), flare_strike_shots.gd (new)}, tools/make_storm_flare_audio.py (new), the six WAVs above, docs/m032/Claude-{storm,flare-strike,june-gait}.png
+Tests (all after the last edit, disposable profiles):
+- m032_checks: PASS, 0 issues; foot slide under 0.000001 m/frame at 0.92 and 2.1 m/s
+- m032_clip: PASS, 0 clip spans
+- m032_preview skip: PASS, 0 failures
+- m032_preview base: PASS, 0 failures, automatic water entry
+- flare_strike_shots: PASS, 5 checks
+- dive_test: PASS, 32 checks, ascent 265 s
+- bodycam_test gate: PASS, exit 0, 0 script errors
+- smoke_test: DONE, 0 errors
+- f9_test: PASS
+Failed or untested:
+- Nobody has listened to the new sounds. I generated them and checked only length and level. They need a headphone check.
+- June's run is checked on a side-view bench and in stills, not against frame-matched footage.
+- The storm and flare have no performance measurement yet (18,000 rain particles).
+- The movie recording mode was not rerun.
+Needs a decision: whether the storm (rocking, downpour) is right for this scene's mood, and whether the two-stroke lighting is the right length for repeated use (about 2.6 s per flare).
+
+
+## 2026-12-17 · Claude · Release 003 Gate 1: dark ocean, torch, bodycam, scale and materials
+Changed: Out of Reach underwater is now night water.
+- **Water:** almost black navy, red absorbed before green and blue by distance, distant things fade into the water behind them, faint light from above fading with depth, no sun shafts.
+- **Lights:** a hand-held torch with a smooth hot spot and wide spill, a red beacon on the mooring (flashing, slow pulse or steady), soft marine snow drifting on a current.
+- **Bodycam:** a reusable kit (`rooms/bodycam.gd`) with four profiles: low light, underwater, handheld, natural. It gives a wide lens with mild barrel distortion, auto exposure, AgX highlights, bloom, sensor noise in the dark, steadied drift and short shutter blur. Player options for shake, distortion, blur and grain are saved in `menus.bodycam`.
+- **Scale hierarchy:**
+  - Ordinary: buoy, railings, windows, doors.
+  - Large: a 220 m container ship with hatch covers, bollards, bilge keels, propeller, rudder, stern name and draft marks, and 12 m containers. The Poly Haven sailing ship lies on its deck.
+  - Enormous: platform legs with a machinery deck (Poly Haven pipes and crane), a 160 m stone figure, columns with the second sailing ship on one, and a whale-sized shape.
+- **Materials:** scanned Poly Haven steel recoloured to its faded paint. Rust starts at welds, ridges, edges and crevices and runs down. Paint flakes, growth clusters, silt settles on top. Wood, steel and rope age differently.
+- **Swim area:** widened from 16 × 57 m to 140 × 210 m, down to 80 m.
+
+Files:
+- New: `rooms/bodycam.gd`, `rooms/bodycam.gdshader`, `rooms/dive/{wreck.gd, steel.gdshader, aged.gdshader, water_absorb.gdshader, water_scatter.gdshader, night_sea.gdshader, night_sea.gdshaderinc}`, `tools/build_statue.py`, `assets/dive/statue.glb`, `assets/ph/` (Poly Haven CC0, see CREDITS.md), `tests/bodycam_test.gd`, `tests/material_compare_test.gd`.
+- Changed: `rooms/dive/out_of_reach.gd`, `set.gd`, `dive.gdshader`, `menus.gd` (bodycam settings), `tests/dive_test.gd` (the exit wait was 120 frames and failed 3 checks before any change; now 400).
+
+Tests (Godot 4.8):
+- `dive_test` windowed: 29 pass, 0 fail.
+- `bodycam_test` windowed: pass, makes the gate pictures.
+- `material_compare_test` windowed: pictures only.
+- `f9_test`: pass.
+- `smoke_test` headless: DONE.
+- No SCRIPT ERROR in any.
+
+Failed or untested:
+- No camera options page yet (the values are saved, there are no sliders).
+- Auto exposure is barely visible in the pictures.
+- Not tested: performance with the new assets and 4K mode.
+- The far statue is still very faint.
+- The swim tether, guide arrow and descent pacing belong to Phase 2.
+- The cabin scenes are unchanged.
+
+Needs a decision:
+- Gate 1 approval.
+- The Worn tape default over bodycam footage.
+- The invented ship name "MERIDIAN TIDE / MONROVIA".
+
+## 2026-12-17 · Astra · Physical realism standard
+
+**Implemented** documentation in APPROVED_FEATURES, AI_HANDOFF, TODO and this log. Recorded the user's art direction, corrected blanket weathering advice and identified M008 review targets. No runtime edits, tests or asset approvals. No Git repository.
+## 2026-12-17 · Astra · First-launch onboarding
+
+**Tested** in isolated Godot 4.8 profiles. Before changes, five questions appeared after new slot selection and True Reset, but no mic setup followed. The stored mic choice was applied before loading settings. Fixed initialization order and connected optional setup in `game/scripts/main.gd`, `menus.gd`, `opening.gd` and `voice_input/mic_test.gd`. No changes to reset deletion, gameplay, story or save format.
+
+`game/tests/onboarding_test.gd` passed seed, return, reset, clean, calibrated and keyboard. The first test harness timed out on a driver argument check. Replaced physical capture with a synthetic mic for opt-in testing. `opening_test.gd` passed. Real microphone, packaged builds and rendered layout untested. Updated handoff, map and TODO. No Git.
+
+## 2026-12-17 · Astra · Release 002, Out of Reach and Pip sound check
+
+**Tested** in Godot 4.8 via `game/tests/dive_test.gd` with isolated APPDATA and `user://test_save.json`. Final run passed 29 checks, including the armed shop, timed dialogue, focus and pause simulation, swimming, five single-play low sound cues, pickup, boarding, unchanged shop, next round, six shortcuts, calibration art and synthetic howl guard. A 120-frame sample during the shark scene averaged 16.52 ms capped at 60, 1280×720 Forward+ RX 9060 XT. Accelerated narrative. Dummy audio only. No live input, listening, 4K or full campaign test.
+
+**Implemented** in `game/scripts/main.gd`, `menus.gd`, `rooms/dive/`, `voice_input/mic_test.gd`, `tools/build_dive.py` and `game/assets/dive/`. Updated handoff, map, TODO, database and log. Original Blender models, tape and rain, dual-world return and optional underwater monitor. No permanent dice or schedule changes. No Git. Initial failures included cropped shop, short swim, an ambiguous Return button, offscreen focus and shutdown leaks. Corrected and reran. Verbose Vulkan diagnostics skipped a broken Overwolf layer. Final regular run had empty stderr.
+
+**Provisional** character meshes, animation, subtitle-only family performances including crying, and staging of the cabin return. Review photorealism, comfort and headphone mix before release. Campaign and character sign-off pending.
+
+## 2026-12-17 · Astra · Source lookup and handoff
+
+**Implemented** documentation only. Traced the questionnaire, F001 entry and return, save flags, dice preview and scoring, shared room functions and MARCO entry. Corrected stale ownership and next steps in `docs/code-map.md`, `docs/AI_HANDOFF.md` and `docs/TODO.md`. Recorded this review in `docs/DEVELOPMENT_LOG.md`.
+
+**Tested** with the Fast lookup symbol check. All 31 references matched their GDScript files. No Godot tests, microphone checks or player save access. No approval changes or Git repository.
+
+## 2026-12-17 · Claude · Realistic hands, laptop held, microphone foundation
+
+**Hands (user asked):** The father's arms are now a real sculpted hand from Blender's Human Base Meshes (CC0), with finger bones, painted creases and nails, and a knitted sleeve. `tools/build_hands.py` makes `assets/night/father_arm.glb`. `rooms/hands.gd` bends the elbow so the arm reaches back to his shoulder. The stool is gone: he stands with the laptop in both hands, fingers underneath and thumbs over the edge. He shuts it with his right hand and throws it with both.
+
+**Microphone foundation (director's brief):** Release 001's microphone was extended. The microphone stays off until the player turns it on.
+- `calibration.gd`: four stages (silence, whisper, speech, comfortable loud). Every stage after silence can be skipped. Thresholds are set from the player's own voice compared with their room, so no fixed volume is needed.
+- `microphone.gd` adds: Automatic, Low, Normal, High and Custom sensitivity, input gain, a hand-set noise threshold, input and output device choice with fallback when a device is unplugged, quiet/whisper/speech/loud detection, a threshold that rises if the room gets noisier, settings saved through `to_book()` and `from_book()`, and the signals `device_error`, `voice_changed`, `calibration_stage`, `calibration_progress` and `calibration_done`.
+- `voice_effects.gd`: plays the voice back clean, muffled, underwater or in a hall. It has a limiter and a volume control, cuts playback if the speakers start feeding back, and ignores a word that comes back through the speakers.
+- `words.gd`: tries Vosk first (`bin/vosk`, offline) and falls back to the Windows recogniser. It handles phrases and per-phrase aliases.
+- `mic_test.gd`: a temporary test page, reached from Settings → Microphone → Set up and test, and from F9.
+
+**Bug fixed:** The Windows word helper could stay running after the game stopped listening. The game now ends it when it stops listening, and both helpers exit if the game goes away.
+
+**Files:** New: `tools/build_hands.py`, `assets/night/father_arm.glb`, `rooms/skin.gdshader`, `rooms/wool.gdshader`, `voice_input/calibration.gd`, `voice_effects.gd`, `mic_test.gd`, `bin/VoskListener.cs`, `bin/vosk/` (about 120 MB), `tests/mic_test_page.gd`. Changed: `rooms/hands.gd`, `laptop_intro.gd`, `marco.gd`, `microphone.gd`, `words.gd`, `bin/WordListener.cs/.exe`, `menus.gd`, `main.gd`, `dev_panel.gd`, `marco_room_test.gd`.
+
+**Tests:** All passed with no SCRIPT ERROR: `mic_test_page`, `marco_test`, `marco_room_test`, `opening_test`, `smoke_test` (prints DONE) and `f9_test` (two runs). One earlier `f9_test` run failed its Escape check once and did not fail again. Phrase recognition, with two computer voices and 7 phrases (3 must not match): Vosk got 14/14 at normal volume, 14/14 quiet and 14/14 noisy. The Windows recogniser got 14, 12 and 8. Vosk answers 0 to 0.7 s after the phrase ends. Playback delay is about 90 to 150 ms with the test audio driver.
+
+**Untested:** A real microphone and voice. Real speakers and headphones, and real feedback. Device switching with more than one device: this computer has one input and one output. The exported build. How the hands look in motion to a person.
+
+## 2026-12-17 · Claude · Marco Polo: laptop scene and bloodier mannequin
+
+**Changed, at the user's request:** The dice game now turns out to be running on the creator's laptop, in one continuous shot. He looks around, slams it shut and throws it at a wall. It breaks with sparks, electricity and smoke, and he says "Where am I?". The wreck keeps smoking during play. E skips the scene. The mannequin is covered in dirt and old blood.
+
+**Files:** New `rooms/laptop_intro.gd`, `rooms/hands.gd`, `clown_blood.gdshaderinc`, `clown_worn.gdshader`. Changed `room.gd` (`static_in`, `_skip()`), `marco.gd`, `clown.gd` and its shaders, `marco_room_test.gd`.
+
+**Tests:** Passed: `marco_room_test`, `marco_test`, `kit_test`, `hall_test`.
+
+**Untested:** how the sounds sound, and play by a person.
+
+## 2026-12-17 · Claude · Mechanics Release 001: microphone and Marco Polo
+
+**Status:** Prototype. Off in normal play. Reach it from F9, FEARS: `Marco: room`, `Marco: Pip asks`, `Marco in play`.
+
+**Built:** opt-in microphone with device, sensitivity, noise measurement, test page and on-screen sign. Offline "Marco" recognition. A reusable hunting creature and task list. A playable room with stand-in scenery and sounds. Pip's dialogue, false choice and both triggers. Saving before the encounter and returning to the same dice round.
+
+**User's directions:** the mannequin is based on notes from the user's picture, not copied. When it is within 5.5 m it does not answer "Marco".
+
+**Speech engine:** the recogniser built into Windows. It needs no download. It only works on Windows with an English speech pack. An exported game needs `bin/WordListener.exe` beside the game's program.
+
+**Tests:** Passed with no script errors: `marco_test`, `marco_room_test`, `fear_test`, `opening_test`, `questions_test`, `smoke_test`, `continuity_test`, `pip_lab_test`, `kit_test`, `hall_test`, `f9_test`.
+
+**Test warning:** a failed assert does not stop a test from printing PASS. Always count `SCRIPT ERROR` lines as well.
+
+**Untested:** a real microphone and a real person's voice, speakers feeding back into the microphone, an exported build, fairness, how the sounds sound.
+
+## 2026-12-17 · Claude · Opening questions and fear filter
+
+**Changed, at the user's request:** New files open with five questions. The player can then start, or answer 24 more. Twenty answers unlock the stronger version. Each of 16 topics can be on, gentler or left out, and the pause menu can change them. F001 has a gentler and a stronger version. If F001 is left out, the story continues with the door question at Round 10.
+
+**Wording:** Four prototype lines no longer mention June or "she", because June only leaks through slips.
+
+**Limits:** The topics filter the 100 fears, not Pip's main story. The five interest answers are saved but do nothing yet, because only one fear exists.
+
+**Files:** New `opening.gd`, `opening_test.gd`. Changed `main.gd`, `menus.gd`, `meta.gd`, `hall.gd`, `rooms/`, `fears/`, `phobias/questions.gd`, `kit_test.gd`.
+
+**Tests:** Passed: `opening_test`, `kit_test`, `hall_test`, `fear_test`, `f9_test`, `questions_test`, `continuity_test`, `smoke_test`, `pip_lab_test`.
+
+**Failed or untested:** Nobody has played it by hand.
+
+## 2026-12-17 · Claude · 3D room kit
+
+**Changed:** Moved the shared room code out of `hall.gd` into `scripts/rooms/room.gd`. New rooms leave through TV static as well. The workshop keeps its own monitor zoom.
+
+**Files:** New `rooms/room.gd`, `rooms/lurker.gd` (was `workshop_lurker.gd`), `tests/kit_room.gd`, `tests/kit_test.gd`. Changed `hall.gd`, `workshop_tasks.gd`, `hall_test.gd`.
+
+**Tests:** Passed: `kit_test`, `hall_test`, `hall_audio_test`, `f9_test`, `fear_test`.
+
+**Failed or untested:** No real second fear uses the kit yet. Nobody has played through it by hand.
+
+## 2026-12-17 · Claude · Workshop: jobs, hidden Listener, footsteps, title
+
+**Changed, at the user's request:**
+- The title is now worn dark-red serif lettering. Captions use a matching serif.
+- The Listener is only a silhouette, and peeks are shorter.
+- Footsteps walk behind or beside Dad, never where he looks, and stop if he turns. They are silent during the cricket cue.
+- The dice game breaks up into TV static, with a soft hiss, before the room appears. Reduced flashes makes it faint and slow. Fixed the frozen game picture showing at double size during the cut.
+- No cursor in the room. It takes focus back from the game's other windows.
+- Dad turns on the work light, picks up a drawing, resets the breaker and pins the drawing up before the water. On the way back the light is off and the drawing is on the floor again, with its door open.
+
+**Proposed, needs the user's approval:** Dad's new short lines and June's drawing of a door. June has no new lines.
+
+**Files:** `hall.gd`, `hall_test.gd`, new `workshop_tasks.gd`, `workshop_lurker.gd`, `hall_title.gdshader`, `hall_static.gdshader`, Droid Serif fonts (Apache 2.0, licence file included).
+
+**Tests:** Passed: `hall_test` (`--fixed-fps 24`), `hall_audio_test`, `fear_test`.
+
+**Failed or untested:** Nobody has listened to the footsteps in the room yet. 4K not checked.
+
+## 2026-12-17 · Claude · 3D captions and phobia title
+
+**Changed:** At the user's request, the phobia title now uses tall, thin letters that appear one by one, and stays up longer. It fades early if June peeks. Captions are slimmer, sit in a box at the bottom, fade between lines, and tint June's line. No wording changed. The room takes the mouse back if something releases it, so looking no longer falls back to the arrow keys. Dice tooltips no longer stay open over the room.
+
+**Files:** `game/scripts/hall.gd`, `game/tests/hall_test.gd`.
+
+**Tests:** `hall_test` passed with graphics at `--fixed-fps 24`. A temporary script confirmed that real Windows mouse movement turns the camera after capture was lost.
+
+**Failed or untested:** Not checked at 4K. Waiting for the user's review.
+
+## 2026-12-17 · Claude · Fear system and the F001 dark round
+
+**Changed:** Built a reusable fear system, the F001 dark round, configurable Steady, saved discovery and completion, the 3D result interface and F9 fear tools. The door question after the workshop now waits until the dark round ends.
+
+**Files:** New `game/scripts/fears/` and `game/tests/fear_test.gd`. Hooks in `main.gd`, `meta.gd`, `menus.gd`, `notebook.gd`, `smack.gd`, `powers.gd`, `anim.gd` and `flashes.gd`. The ending of `hall_test.gd` now checks the handover.
+
+**Tests:** Passed: `fear_test`, `smoke_test`, `notebook_test`, `seat_test`, `continuity_test`, `questions_test`, and with graphics `hall_test` (`--fixed-fps 24`) and `f9_test`. `shop_power_test` and `smack_test` ran without errors.
+
+**Failed or untested:** `hall_test` fails without a fixed frame rate, because one 3D step counts frames. `hall_audio_test`, long sessions and exported builds were not run. No person has played it yet.
+
+**Needs a decision:** Whether the dark round feels right, and Steady's final design.
+
+## 2026-12-17 · Claude · Development Direction 001
+
+**Changed:** Recorded GPT's direction, keeping approved, recommended and suggested items apart. Wrote the F001 proposal and a review pack for GPT. No game code changed.
+
+**Files:** Created `docs/F001-proposal.md` and `docs/director-pack-001.md`. Updated `AGENTS.md` and the shared documents.
+
+**Tests:** None run. Nothing in the game changed.
+
+**Found:**
+- Steady nearly duplicates the notebook move "Rewind free".
+- Saves are written straight over the old file, with no backup or version number.
+- The score preview, move tooltips and other places would reveal hidden dice unless they are changed.
+
+**Needs a decision:** See [TODO.md](TODO.md).
+
+## 2026-12-17 · Claude · Shared documentation
+
+**Changed:** Set up the documents both coders share, and recorded the roles: GPT directs, Astra and Claude code. No game code, assets or existing design documents were changed.
+
+**Files:** Updated `AGENTS.md`. Created `docs/MASTER_PLAN.md`, `docs/AI_HANDOFF.md`, `docs/DEVELOPMENT_LOG.md`, `docs/APPROVED_FEATURES.md`, `docs/PHOBIA_DATABASE.md` and `docs/TODO.md`.
+
+**Tests:** `smoke_test.gd` passed headlessly in a disposable profile.
+
+**Found:**
+- `hall_test.gd` in 4K mode overwrote `dad-desk.png`, `dad-seated.png` and `fear-title.png` in `docs` with plain grey images.
+- The game gives two different reasons for June leaving the house.
+- Several documents still name the old renderer.
+
+**Untested:** The 3D scene was not run by Claude.
+
+**Needs a decision:** See "Waiting for the user" in [TODO.md](TODO.md).
+
+## 2026-12-17 · Astra · F001 workshop
+
+*Written by Claude from Astra's handoff message, file dates and test logs. Astra should correct anything wrong.*
+
+**Changed:** Expanded the father's workshop, with new lighting, curtains, camera settings, a nine-bone Listener, reactive footsteps and room sound. Fixed F9 console and settings problems. Extended the fear catalogue and scare directions.
+
+**Files:** `hall.gd`, `workshop.gd`, `workshop_audio.gd`, three shaders, parts of `main.gd`, `menus.gd` and `spiral.gd`, `tools/workshop.py`, `tools/room_sound.py`, workshop assets, and the hall and F9 tests.
+
+**Tests:** Logs from 14:22 to 14:23 show passes for `f9_test.gd`, `hall_audio_test.gd`, `hall_test.gd` and the 4K render, on an RX 9060 XT with Forward+.
+
+**Untested:** Long-session performance, human play and an exported build.
+
+## 2026-12-16 · Work before this log
+
+*Pieced together from file dates and documents. The agent responsible was not recorded.*
+
+- First version of the 3D hall, its models and its audio
+- Notebook moves, shop album, sixth chair, Archive console and cleaning scene
+- Questionnaire and "Steady" prototype in `game/phobias`
+- First version of the 100-fear catalogue
+
+## 2026-12-13 to 2026-12-14 · Work before this log
+
+- Core dice game, shop, charms, stickers, saves and music
+- Horror systems, the eleven-stage arc, tapes, memories and seven endings
+- Pip's face cycle and the loss spiral
+- Sound and dice-feel improvements, described in [quality-review.md](quality-review.md)

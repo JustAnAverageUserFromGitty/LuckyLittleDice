@@ -1,0 +1,502 @@
+extends "res://scripts/rooms/house.gd"
+## F065, Through the Wall. He knocks on a bedroom wall and something answers, in his own rhythm.
+## The player's rhythm is what the whole room is made of: `beat` holds it, and every knock after the first round is that one.
+## What is knocking is never shown: only what it does to a wall, a bed and a cover. docs/core/Claude-new-fears.md
+const Shock:=preload("res://scripts/rooms/shock.gd")
+const SPOT:=Vector3(-1.62,1.36,.315)        # where he knocks
+const BED:=Vector3(-3.25,.62,2.2)
+const HEAD:=Vector3(-4.35,.9,2.2)
+const STANDS:=Vector3(-3.42,.50,2.02)       # on the mattress
+const TALL:=1.80
+const FACE:=Vector3(.032,TALL-.268,.385)       # its face, once it has bent over
+const OUT_AT:=2.45
+const HIT:=3.85                             # the last knock, in the dark, later than it should be
+const BLACK:=1.7
+var shock
+var phase:="quiet"
+var since:=0.
+var done_:={}
+var raps:Array[float]=[]                    # when he knocked, this round
+var beat:Array[float]=[0.,.42,.84]          # the first one it learnt
+var round_:=0
+var rap_at:=-9.
+var rap_done:=true
+var held_back:=false
+var under_it:=0.                            # how much of someone there is under the cover
+var cover:MeshInstance3D
+var nagged:=0.
+var peel:=0.
+var ended:=false
+var log_lines:=[]
+
+func _title()->Array:return ["Phonophobia","Fear of sounds"]
+
+func _build():
+	setup("8f949a",.004)
+	torch.light_energy=0.
+	shade.light_energy=0.
+	ground="carpet"
+	eye=1.56
+	own_body=true
+	speed=1.35
+	barefoot=true
+	var env:=cam.environment
+	env.ambient_light_color=Color("7f8894")
+	env.ambient_light_energy=.15
+	env.tonemap_mode=Environment.TONE_MAPPER_FILMIC
+	env.tonemap_white=2.4
+	env.ssao_enabled=true
+	env.ssao_radius=.5
+	env.ssao_intensity=1.9
+	env.fog_enabled=false
+	lens.material.set_shader_parameter("clean",1.5)
+	lens.material.set_shader_parameter("edge",.46)
+	cam.near=.025
+	build_house()
+	make_arms()
+	shock=Shock.new(self)
+	lid.hide()
+	stream.hide()
+	drops.hide()
+	piece("DoorBed").rotation.y=0.
+	for n in ["Living","Hall","Bathroom"]:piece(n).hide()
+	for n in ["hall","living","sconce","bath","moon"]:switch(n,false)
+	solid=solid.filter(func(r):return r!=Rect2(-1.5,.46,.8,.07))
+	bounds=Rect2(-4.2,.52,3.3,3.2)
+	switch("lamp",true)
+	lights.lamp.on=1.
+	_throw(1.)
+	cover=_figure()
+	cam.position=Vector3(-1.75,eye,2.55)
+	yaw=.35
+	pitch=-.10
+	controls_at=1.
+	title_out=4.2
+
+## A bed cover with someone standing under it. He never sees this whole: the edge of it beside the lamp, then the light goes.
+func _figure()->MeshInstance3D:
+	var st:=SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var na:=128
+	var nv:=120
+	var rng:=RandomNumberGenerator.new()
+	rng.seed=65
+	var tall:=TALL
+	for j in nv+1:
+		var v:=pow(j/float(nv),1.75)        # most of it goes into the head
+		for i in na+1:
+			var a:=TAU*(i%na)/na
+			var side:=sin(a)
+			var front:=cos(a)
+			# Down over the crown, in at the neck, out over the shoulders, and then it only hangs.
+			var crown:=sin(minf(1.,v/.10)*PI*.5)
+			var shoulder:=smoothstep(.135,.215,v)
+			var hang:=smoothstep(.20,1.,v)
+			var w:=lerpf(.098*crown,.252,shoulder)+.10*hang
+			var d:=lerpf(.122*crown,.128,shoulder)+.17*hang
+			var y:=tall*(1.-v*.93)-.035*(1.-crown)
+			if v<.10:y=tall-.13*(1.-cos(v/.10*PI*.5))
+			y-=.075*smoothstep(.12,.21,v)*absf(side)*(1.-hang)
+			var fold:=(sin(a*7.+1.3*sin(a*2.)+v*2.)*.5+sin(a*12.+4.*v+1.)*.3+sin(a*19.-3.*v)*.2)*.085*hang
+			var p:=Vector3(side*(w+fold),y,front*(d+fold))
+			# The cloth finds a brow, sockets, the bridge of a nose, and a mouth that is open.
+			if front>0.:
+				var f:=Vector2(p.x,p.y-(tall-.135))
+				var on:=smoothstep(0.,.4,front)
+				p.z+=on*(.012*exp(-(pow(f.x/.050,2.)+pow((f.y-.052)/.012,2.)))+.022*exp(-(pow(f.x/.011,2.)+pow((f.y-.008)/.026,2.))))
+				p.z-=on*.058*exp(-(pow(f.x/.021,2.)+pow((f.y+.055)/.034,2.)))
+				for e in [-1.,1.]:p.z-=on*.036*exp(-(pow((f.x-e*.034)/.018,2.)+pow((f.y-.026)/.015,2.)))
+			var dark:=1.
+			if front>0.:
+				var f:=Vector2(p.x,p.y-(tall-.135))
+				var on:=smoothstep(0.,.4,front)
+				# Cloth drawn into a mouth creases toward it, and the hollows hold no light.
+				var c:=f-Vector2(0,-.055)
+				var far_:=c.length()
+				p.z+=on*.0042*sin(c.angle()*13.+1.5*sin(c.angle()*3.))*smoothstep(.012,.035,far_)*(1.-smoothstep(.05,.10,far_))
+				dark-=on*1.05*exp(-(pow(f.x/.020,2.)+pow((f.y+.057)/.030,2.)))
+				for e in [-1.,1.]:dark-=on*.98*exp(-(pow((f.x-e*.034)/.0175,2.)+pow((f.y-.026)/.0125,2.)))
+				dark*=1.-.35*absf(sin(c.angle()*13.+1.5*sin(c.angle()*3.)))*(1.-smoothstep(.04,.10,far_))
+			dark*=smoothstep(-.135,-.085,p.y-(tall-.135))*(1.-smoothstep(.055,.085,absf(p.x)))
+			st.set_color(Color(1,1,1)*clampf(dark,0.,1.))
+			# It is too tall for the room, so it bends over him, head a little to one side.
+			var high:=clampf((p.y/tall-.52)/.48,0.,1.)
+			p+=Vector3(.05*high*high,-.17*high*high,.40*high*high)
+			p.y+=(rng.randf()*.012+.05*sin(a*3.+1.))*smoothstep(.9,1.,v)
+			st.set_uv(Vector2(a,v))
+			st.add_vertex(p)
+	for j in nv:
+		for i in na:
+			var q:=j*(na+1)+i
+			for e in [q,q+1,q+na+1,q+1,q+na+2,q+na+1]:st.add_index(e)
+	st.generate_normals()
+	var n:=MeshInstance3D.new()
+	n.mesh=st.commit()
+	var linen:=StandardMaterial3D.new()      # the house's weave swims this close to the eye
+	linen.albedo_color=Color("5f6959")
+	linen.roughness=1.
+	linen.cull_mode=BaseMaterial3D.CULL_DISABLED
+	n.material_override=linen
+	view.add_child(n)
+	n.hide()
+	return n
+
+func _begin():
+	hum("air","res://audio/night/fridge.wav",-37.)
+	hum("inside","res://audio/dive/hum.wav",-23.)
+	loops.air.k=1.
+	_foley("timber",HEAD,-27)
+
+func _acoustics(bus:int):
+	super(bus)
+	AudioServer.set_bus_effect_enabled(bus,1,false)      # the hits need the room it kept back
+
+func hushed()->bool:return false
+
+func cue(what:String,seconds:=2.2):
+	if game.sfx.sfx_vol<.1 or said()=="" and mild:say("[ "+what+" ]",seconds)
+
+func to(what:String):
+	phase=what
+	since=t
+	log_lines.append([snappedf(t,.1),what])
+
+func once(id:String,at_:float)->bool:
+	if done_.has(id) or t-since<at_:return false
+	done_[id]=true
+	return true
+
+func _sees(p:Vector3,wide:=.72)->bool:return (p-cam.position).normalized().dot(-cam.global_basis.z)>wide
+
+func answer(p:Vector3,db:=-3.,speed:=1.):
+	_at(load("res://audio/shock/answer%d.wav"%ear.randi_range(0,3)),p,db-17.,speed*ear.randf_range(.97,1.02))
+	# The glass of the lamp, the pictures, his teeth.
+	if db>-6. and not soft:boot_hum=maxf(boot_hum,.5)
+
+## His rhythm again, from somewhere else. Leaves out the last `but` of them. Returns how long it takes.
+func play_back(p:Vector3,db:=-3.,speed:=1.,but:=0,extra:=0.)->float:
+	var n:=beat.size()-but
+	for i in n:_later(beat[i],answer.bind(p,db,speed))
+	var last:float=beat[maxi(0,n-1)]
+	if extra>0.:
+		_later(last+extra,answer.bind(p,db+2.,speed*.94))
+		last+=extra
+	cue("%s, %s"%["%d knock%s"%[n,"" if n==1 else "s"],"behind the wall" if p.z<.5 else "in the room"])
+	return last
+
+func at_wall()->bool:
+	return Vector2(SPOT.x-cam.position.x,SPOT.z-cam.position.z).length()<1.02 and _sees(SPOT,.62)
+
+func _frame(dt:float):
+	if exiting>=0:return
+	shock.before()
+	_expose(1.05,dt)
+	_moves()
+	if scare>=0.:_end(dt)
+	elif not job.is_empty():work(dt)
+	elif phase=="ear":_listening(t-since,dt)
+	elif t>=controls_at:walk(dt)
+	else:cam.rotation=Vector3(pitch,yaw,0)
+	if closed:return
+	if scare<0. and job.is_empty():call("_"+phase,t-since,dt)
+	_knuckles()
+	hand(dt)
+	_shine(dt)
+	var close:=1. if phase=="ear" and t-since>1. else 0.
+	level("inside",close,dt,3.)
+	level("air",1.-close*.9 if phase!="dark" and scare<0. else 0.,dt,3.)
+	if under_it>.02 and duvet.visible:
+		var b:=.045*under_it*(.5+.5*sin(t*1.25))
+		duvet.scale.y=1.+b
+		duvet.position.y=-.535*b
+	else:
+		duvet.scale.y=1.
+		duvet.position.y=0.
+	shock.frame(dt)
+
+# ---------------------------------------------------------------- his hand
+
+func _knuckles():
+	var u:=t-rap_at
+	if phase=="ear" or not job.is_empty() or u>1.25 or scare>=0.:
+		holds.erase(1)
+		return
+	# Back a little, and in. The third time he stops short: it was quicker.
+	var hit:=smoothstep(.03,.12,u)*(1.-smoothstep(.13,.24,u))
+	if held_back:hit=-.5*smoothstep(.0,.15,u)
+	var aim:=SPOT+Vector3(clampf(cam.position.x-SPOT.x,-.35,.35)+.10,0,0)
+	holds[1]={"aim":aim,"raise":1.-smoothstep(.75,1.25,u),"grip":1.,"fingers":1.12,"thumb":.85,"back":.078+.075*(1.-hit),"over":.015,"tips":Vector3(-.12,.10,-1.),"top":Vector3(.30,.92,.10)}
+	if not rap_done and u>=.12:
+		rap_done=true
+		if not held_back:
+			_at(load("res://audio/shock/knuckle%d.wav"%ear.randi_range(0,3)),aim,-15.,ear.randf_range(.97,1.03))
+
+func rap():
+	if t-rap_at<.17 or raps.size()>=6:return
+	rap_at=t
+	rap_done=false
+	raps.append(t)
+
+# ---------------------------------------------------------------- the wall
+
+func _quiet(u:float,_dt:float):
+	if once("first",4.6):
+		var q:=beat.duplicate()
+		beat=[0.,.62,1.24]
+		play_back(SPOT+Vector3(0,0,-.1),-2.)
+		beat=q
+	if once("hello",7.4):say("...Hello?")
+	if u>10.:
+		say("That's the bathroom. There's nobody else in the house.",4.2)
+		to("wall")
+
+func _wall(_u:float,_dt:float):
+	if at_wall():
+		offer("Knock")
+		nagged=t
+	elif t-nagged>11. and t-since>5.:
+		nagged=t
+		play_back(SPOT+Vector3(0,0,-.1),-2.)
+	if not raps.is_empty() and t-raps[-1]>(1.25 if round_<2 else .9):_reply()
+
+func _reply():
+	if not held_back:
+		beat=[]
+		for r in raps:beat.append(r-raps[0])
+	raps.clear()
+	round_+=1
+	to("waiting")
+	var there:=SPOT+Vector3(0,0,-.1)
+	match round_:
+		1:
+			var long:=play_back(there,-3.)
+			_later(long+1.0,say.bind("It did what I did."))
+			_later(long+2.8,to.bind("wall"))
+		2:
+			var long:=play_back(there,-3.,1.,0,1.7)
+			_later(long+1.1,say.bind("...I didn't do that last one."))
+			_later(long+3.2,to.bind("wall"))
+		3:
+			_later(.5,say.bind("I hadn't touched it yet."))
+			_later(3.6,to.bind("lean_in"))
+
+func _waiting(_u:float,_dt:float):pass
+
+func _lean_in(u:float,_dt:float):
+	if u>1. and once("nail",1.):_at(load("res://audio/shock/nails.wav"),SPOT+Vector3(.2,.1,-.1),-9.,.9)
+	if at_wall():offer("Put your ear to the wall")
+
+## Ear on the paper. What is in there is only ever heard, and it has been listening the same way.
+func _listening(u:float,dt:float):
+	var k:=smoothstep(0.,1.1,u)*(1.-smoothstep(12.1,12.6,u))
+	if u<.05 or not done_.has("ear_from"):
+		done_.ear_from=[cam.position,yaw,pitch]
+	var from:Array=done_.ear_from
+	var spot:=Vector3(SPOT.x,1.47,SPOT.z+.155)
+	cam.position=from[0].lerp(spot,k)
+	yaw=lerp_angle(from[1],-PI/2+.10+.02*sin(t*.7),k)
+	pitch=lerpf(from[2],-.06,k)
+	cam.rotation=Vector3(pitch+.003*sin(t*1.5),yaw,.17*k)
+	last_view=Vector2(pitch,yaw)
+	var inside:=SPOT+Vector3(-.05,.12,-.16)
+	if once("breath1",1.6):
+		_at(load("res://audio/shock/wall_breath.wav"),inside,-8.)
+		cue("someone breathing, very close",3.)
+	if once("drag",5.2):
+		_at(load("res://audio/shock/drag.wav"),inside+Vector3(1.2,-.9,-.5),-9.)
+		cue("something heavy, moving",3.)
+	if once("nails2",7.9):
+		_at(load("res://audio/shock/nails.wav"),inside,-5.,.82)
+	if once("passes",6.6):
+		# Something goes by between the lamp and his back.
+		_move(1.9,func(k):lights.lamp.dip=1.-.62*pow(sin(PI*k),2.))
+	if once("stop",9.0) and not soft:shock.build(3.2)
+	if once("bed",10.2):
+		under_it=1.
+		_cloth(1.)
+		shock.hush()
+		_later(.15,func():
+			shock.release()
+			play_back(HEAD+Vector3(.3,-.2,0),-1.,1.18))
+	if u>12.1 and once("pull",12.1):foley("cloth",cam.position-Vector3.UP*.4,-6.)
+	if u>=12.7:
+		cam.position.y=eye
+		to("shape")
+
+# ---------------------------------------------------------------- the bed
+
+func _cloth(him:float):
+	under_it=him
+	_throw(0. if him>0. else 1.)
+
+func _ear(_u:float,_dt:float):pass
+
+func _shape(u:float,_dt:float):
+	if once("inroom",.3):say("That was in here.",2.6)
+	if not done_.has("saw"):
+		if u>1. and _sees(BED,.80) or u>9.:
+			done_.saw=t
+			shock.build(14.)
+	else:
+		var v:float=t-done_.saw
+		if v>1.1 and once("wasnt",0.):say("I'd thrown the covers back.",3.)
+		if v>9. and once("side",0.):say("From the side. By the lamp.",3.)
+		if v>4.2 and once("again",0.):
+			play_back(BED,-6.,1.25)
+	if done_.has("saw") and cam.position.z<1.30 and cam.position.x<-2.2 and _sees(Vector3(-2.95,.6,1.8),.55):offer("Lift the cover")
+
+func _lift():
+	var x:=clampf(cam.position.x,-3.15,-2.75)
+	to("lifting")
+	reach_for(1,Vector3(x,.60,1.47),Vector3(x+.16,eye-.50,1.22),{"hold":1.15,"look":Vector3(x-.05,.58,1.78),"rise":-.5,"face":PI-.35,"shape":{"fingers":.95,"thumb":.75,"back":.075,"over":.01,"tips":Vector3(-.15,-.45,.85),"top":Vector3(0,.85,.45)},
+		"follow":func(_u):return Vector3(x,.60+.12*sin(PI*clampf(peel/.42,0.,1.)),1.47+.27*smoothstep(0.,.42,peel)),
+		"on":func():
+			_at(load("res://audio/shock/sheet.wav"),BED,-10.)
+			shock.hush()
+			shock.release()
+			_move(.95,func(k):
+				# What was under it goes out of it like air.
+				peel=.42*smoothstep(0.,1.,k)
+				under_it=0.
+				_throw(peel,1.-smoothstep(.0,.55,k)))})
+
+func _lifting(_u:float,_dt:float):
+	if once("none",.4):
+		say("Nobody.",2.)
+		_later(2.3,func():
+			_foley("switch_off",LAMP,-7)
+			lights.lamp.to=0.
+			lights.lamp.on=0.
+			lights.blue.to=.45
+			lights.night.to=.62
+			to("dark"))
+
+func _dark(u:float,_dt:float):
+	if once("d1",1.5):play_back(HEAD+Vector3(.2,.2,-.4),-4.,1.12)
+	if once("d2",4.6):
+		play_back(Vector3(-2.6,2.35,1.3),-2.,.92)
+		shock.build(12.)
+	if once("d3",7.8):
+		var b:=cam.global_basis.z
+		play_back(cam.position+Vector3(b.x*.7,-1.4,b.z*.7),0.,1.05,1)       # one short, and it doesn't come
+	if once("d4",10.6):say("...There's one missing.",3.)
+	if u>9. and Vector2(cam.position.x-LAMP.x,cam.position.z-LAMP.z).length()<1.75:offer("Turn on the lamp")
+	elif once("go",12.8):say("The lamp. By the bed.",3.)
+	if u>34.:_light()
+
+## The last knock.
+func _light():
+	to("last")
+	scare=0.
+	veil.modulate.a=0.
+	done_.from=[cam.position,yaw,pitch]
+	under_it=0.
+	cam.fov=63.
+	if soft:
+		_throw(1.)
+	else:
+		duvet.hide()
+		cover.position=STANDS
+
+func _last(_u:float,_dt:float):pass
+
+func _end(dt:float):
+	scare+=dt
+	var u:=scare
+	if once("on",.35):
+		_foley("switch_on",LAMP,-6)
+		lights.lamp.to=1.
+		if not soft:cover.show()
+	var from:Array=done_.from
+	var stand_:=Vector3(clampf(cam.position.x,-3.1,-2.2),eye,clampf(cam.position.z,.98,1.30))
+	var at_:Vector3=from[0].lerp(stand_ if from[0].z<1.45 else from[0],smoothstep(0.,1.,u))
+	at_.y=eye+.004*sin(t*2.6)
+	var a:=LAMP-at_
+	var b:=STANDS+Vector3(0,lerpf(.72,1.0,smoothstep(1.9,2.5,u)),0)-at_
+	# The lamp first. Then, because of the light on it, what is next to the lamp.
+	var over:=smoothstep(1.5,2.35,u)
+	yaw=lerp_angle(lerp_angle(from[1],atan2(-a.x,-a.z),smoothstep(0.,.5,u)),atan2(-b.x,-b.z),over)
+	pitch=lerpf(lerpf(from[2],atan2(a.y,Vector2(a.x,a.z).length()),smoothstep(0.,.5,u)),atan2(b.y,Vector2(b.x,b.z).length()) if not soft else -.2,over)
+	cam.position=at_
+	cam.rotation=Vector3(pitch,yaw,0)
+	var d:=at_-cover.position
+	cover.rotation.y=atan2(d.x,d.z)
+	if soft:
+		if once("softly",3.2):
+			shock.strike("soft")
+			_move(1.4,func(k):veil.modulate.a=k,.3)
+		if u>6.4:_over()
+		return
+	if once("none_left",1.35):shock.hush()
+	if once("out",OUT_AT):
+		# He gets as far as the folds, and a chest. Not as far as the face.
+		_later(.0,func():shock.player("knuckle2",-16.,.7))
+		lights.lamp.to=0.
+		lights.lamp.on=0.
+		for n in ["blue","night"]:
+			lights[n].to=0.
+			lights[n].on=0.
+		cover.hide()
+	if u>HIT:
+		var v:=u-HIT
+		if once("hit",HIT):
+			shock.strike("wall")
+			cover.show()
+			cover.material_override.vertex_color_use_as_albedo=true
+			shade.position=Vector3(-.09,-.13,-.02)
+			shade.omni_range=.42
+			shade.omni_attenuation=1.2
+			shade.light_color=Color("e8c79c")
+			shade.light_energy=.21
+		var k:=smoothstep(0.,.10,v)
+		cover.rotation.x=.10
+		cover.scale=Vector3.ONE*1.1
+		cover.position=cam.position-cam.global_basis.z*lerpf(.36,.125,k)+Vector3(sin(t*97.),sin(t*81.+1.),0)*.006-cover.basis*FACE
+		if v>.24:
+			veil.modulate.a=1.
+			move_child(veil,-1)
+			cover.hide()
+	if u>HIT+.24+BLACK:_over()
+
+func _over():
+	if ended:return
+	ended=true
+	leave("completed")
+
+func _press(key:int):
+	if key!=KEY_E or offered=="" or not job.is_empty() or scare>=0.:return
+	match offered:
+		"Knock":
+			if round_==2 and raps.is_empty():
+				# It has understood the game. It goes first.
+				held_back=true
+				rap()
+				answer(SPOT+Vector3(0,0,-.1),1.)
+			elif not held_back:rap()
+		"Put your ear to the wall":to("ear")
+		"Lift the cover":_lift()
+		"Turn on the lamp":_light()
+	offered=""
+
+# ---------------------------------------------------------------- where to go, and what lies about
+
+func goal()->Dictionary:
+	match phase:
+		"wall":return {"at":SPOT,"say":"The bathroom wall. I could knock back."}
+		"lean_in":return {"at":SPOT,"say":"If I put my ear to it..."}
+		"shape":return {"at":Vector3(-2.75,.7,1.75),"say":"The bed. Under the cover."} if done_.has("saw") or t-since>9. else {"at":Vector3(-2.95,.7,1.9)}
+		"dark":return {"at":LAMP,"say":"The lamp. By the bed.","light":.75,"wait":.35,"off":Vector3(0,.02,.05)} if t-since>9. else {}
+	return {}
+
+func _loose_things():
+	loose=preload("res://scripts/rooms/loose.gd").new().build(self)
+	loose.rects(solid.filter(func(r):return r.size.x<1.2 or r.size.y<1.2),2.4)
+	loose.wall(Vector3(-3.41,.28,2.21),Vector3(1.97,.56,1.5))
+	loose.fence(bounds.grow(.25))
+	loose.put("ball",Vector3(-1.15,.12,2.75))
+	loose.put("book",Vector3(-1.9,.05,3.25),.6)
+	loose.put("book",Vector3(-1.93,.09,3.22),1.1,"4a2f2b")
+	loose.put("block",Vector3(-1.05,.05,1.35),.4,"8f4f3c")
+	loose.put("block",Vector3(-1.2,.05,1.5),1.2,"5d6f73")
+	loose.put("carton",Vector3(-3.7,.15,3.5),.2)
+	loose.put("paper",Vector3(-2.1,.06,.95))

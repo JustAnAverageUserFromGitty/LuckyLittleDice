@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lucky Little Dice prototype</title>
+<meta name="claude:search" content="A playable prototype of a cute dice roguelike. Roll five dice with little faces, hold the ones you like, score poker-style hands to beat a rising target, then buy charms and special dice faces in a shop between rounds. Pastel pixel style with a pink round host character, similar to run-based roguelike deckbuilders.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600&family=Nunito:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#fdf1e4;--ink:#3d2a40;--soft:#7a6478;--pink:#e05a87;--mint:#5fb79b;--panel:#fff9f2;--line:#ead7c5;--felt:#f4d9c2}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:920px;margin:0 auto;padding:16px max(16px,4vw) 40px}
+h1{font:600 clamp(32px,6vw,46px)/1.05 'Pixelify Sans',monospace;margin:0;color:var(--pink)}
+.sub{color:var(--soft);font-size:14px;margin:4px 0 16px}
+.bar{display:flex;flex-wrap:wrap;gap:8px 18px;font-weight:700;font-size:15px}
+.bar span b{font-family:'Pixelify Sans',monospace;font-size:20px;color:var(--pink);font-weight:600}
+.meter{height:18px;background:var(--line);border-radius:9px;overflow:hidden;margin:10px 0 4px}
+.meter i{display:block;height:100%;background:var(--mint);transition:width .4s}
+.goal{font-size:14px;color:var(--soft)}
+.table{background:var(--felt);border-radius:18px;padding:18px;margin-top:14px}
+.host{display:flex;gap:14px;align-items:center}
+#pip{width:96px;height:90px;image-rendering:pixelated;flex:none;animation:bob 2.4s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-4px)}}
+.say{background:var(--panel);border-radius:14px;padding:10px 14px;font-weight:700;position:relative;flex:1}
+.say small{display:block;font-weight:400;color:var(--soft);margin-top:4px;font-size:14px}
+.dice{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:18px 0 8px}
+.d{display:flex;flex-direction:column;align-items:center;gap:4px}
+.die{width:100%;max-width:92px;aspect-ratio:1;border:3px solid var(--ink);border-radius:16px;background:var(--c);cursor:pointer;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:12%;font:600 clamp(18px,4vw,28px) 'Pixelify Sans',monospace;color:var(--ink);transition:transform .15s}
+.die:focus-visible{outline:3px solid var(--pink);outline-offset:3px}
+.die.held{transform:translateY(-8px);box-shadow:0 6px 0 var(--ink)}
+.die.txt{display:flex;align-items:center;justify-content:center}
+.die.gold{background:#ffd36e}
+.pip{width:70%;height:70%;margin:auto;border-radius:50%;background:var(--ink)}
+.nm{font-size:13px;font-weight:700}
+.st{font-size:13px;color:var(--pink);min-height:19px}
+.faces{font:13px 'Pixelify Sans',monospace;color:var(--soft);letter-spacing:.06em}
+.preview{text-align:center;font-weight:700;min-height:26px;margin:6px 0 12px}
+.btns{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+button.b{font:700 16px Nunito,sans-serif;min-height:46px;padding:0 20px;border-radius:12px;border:3px solid var(--ink);background:var(--panel);color:var(--ink);cursor:pointer}
+button.b.main{background:var(--pink);color:#fff}
+button.b:focus-visible{outline:3px solid var(--mint);outline-offset:2px}
+h2{font:600 22px 'Pixelify Sans',monospace;margin:22px 0 8px}
+.charms,.shop{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px}
+.card{background:var(--panel);border:2px solid var(--line);border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;gap:4px}
+.card b{font-family:'Pixelify Sans',monospace;font-weight:600;font-size:17px}
+.card p{margin:0;font-size:14px;color:var(--soft);flex:1}
+.empty{color:var(--soft);font-size:14px}
+.hands{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:2px 16px;font-size:14px}
+.hands div{display:flex;justify-content:space-between;border-bottom:1px dashed var(--line);padding:3px 0}
+.over{background:var(--panel);border-radius:16px;padding:16px;text-align:center;margin-top:14px}
+.keys{font-size:13px;color:var(--soft);text-align:center;margin-top:8px}
+@media (prefers-reduced-motion:reduce){#pip{animation:none}.die,.meter i{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>Lucky Little Dice</h1>
+<p class="sub">Prototype 1: testing whether the dice game is fun. No horror yet… mostly.</p>
+<div class="bar" id="bar"></div>
+<div class="meter"><i id="meter"></i></div>
+<div class="goal" id="goal"></div>
+<div class="table">
+  <div class="host"><canvas id="pip" width="20" height="20"></canvas><div class="say" id="say"></div></div>
+  <div class="dice" id="dice"></div>
+  <div class="preview" id="preview"></div>
+  <div class="btns" id="btns"></div>
+  <div class="keys">Space rolls · 1–5 hold a die · Enter scores</div>
+</div>
+<div id="extra"></div>
+<h2>Charms</h2>
+<div class="charms" id="charms"></div>
+<h2>Hands</h2>
+<div class="hands" id="hands"></div>
+</div>
+<script>
+{
+const FRIENDS=[['Bo','#9fe1cb','Slow and steady.'],['Tilly','#fac775','Leave it to me!'],['Mags','#b5d4f4','In order, everyone!'],['Biscuit','#f5c4b3','Woof?!'],['Nib','#cecbf6','…h-hi.']];
+const H={five:['Five of a kind',100,8],four:['Four of a kind',60,5],large:['Large straight',50,4],full:['Full house',40,4],small:['Small straight',30,3],three:['Three of a kind',30,3],two:['Two pair',20,2],pair:['Pair',10,2],high:['High die',5,1]};
+const BIG=['three','small','full','large','four','five'];
+const CHARMS=[
+ {id:'sixes',n:'Sixes twice',d:'Scored 6s count double.',c:5},
+ {id:'odd',n:'Odd party',d:'+2 mult if every scored die is odd.',c:4},
+ {id:'patience',n:'Patience',d:'+3 mult for each roll you didn’t use.',c:6},
+ {id:'pairs',n:'Best friends',d:'Pair and Two pair get +15 points.',c:4},
+ {id:'streak',n:'Lucky streak',d:'Straights get ×2 mult.',c:7},
+ {id:'tiny',n:'Tiny gang',d:'+4 mult if all five dice add up to 12 or less.',c:5},
+ {id:'collector',n:'Collector',d:'+5 points for every charm you own.',c:5},
+ {id:'momentum',n:'Momentum',d:'Gains +1 mult forever each time you score Three of a kind or better.',c:6},
+ {id:'still',n:'Still here',d:'It doesn’t do anything. Pip wanted you to have it.',c:1}];
+const FACES={plus:{n:'+10 face',d:'Sticker. Value 4. Scored: +10 points.',v:4,c:3,l:'+10'},gold:{n:'Gold face',d:'Sticker. Value 6. Scored: +3 coins.',v:6,c:4,l:''},x2:{n:'Double face',d:'Sticker. Value 3. Scored: ×2 mult.',v:3,c:5,l:'×2'},wild:{n:'Wild face',d:'Sticker. Counts as any value.',v:0,c:6,l:'W'}};
+const L={start:['Yay, you’re here! Let’s roll!','Hi hi! The gang missed you!','Ready? Ready! Roll!'],good:['WOW! Look at that!','You’re so good at this!','Again! Again!','The gang is so proud!'],meh:['That’s okay! Next one!','Hehe, the dice are sleepy.','Ooh, close-ish!'],win:['We did it!! Shop time!','Pick something nice for YOU!'],lose:['Aww… one more? Please?','That’s okay! One more run! Just one!','Don’t go yet! One more?'],round:['Round {r}! Bigger number, bigger fun!','Ooh, round {r}! You’ve got this!']};
+const PIPS={1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
+const $=id=>document.getElementById(id);
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const tgt=r=>Math.round(120*Math.pow(1.6,r-1)/10)*10;
+const meta=()=>{try{return JSON.parse(localStorage.getItem('llb-meta'))||{runs:0,best:0}}catch(e){return{runs:0,best:0}}};
+const saveMeta=m=>{try{localStorage.setItem('llb-meta',JSON.stringify(m))}catch(e){}};
+let S;
+const has=id=>S.charms.includes(id);
+const quiet=i=>i===0&&S.runs>3;
+
+function newRun(){
+  const m=meta();m.runs++;saveMeta(m);
+  S={runs:m.runs,best:m.best,round:1,coins:4,charms:[],momentum:0,dice:FRIENDS.map(()=>[1,2,3,4,5,6].map(v=>({v}))),shop:[],pending:null,fsay:null,last:''};
+  startRound();
+  S.say=S.runs>=3?`Run ${S.runs}! You came back!`:pick(L.start);
+  if(S.runs===5)S.say='Bo’s being quiet today! Hehe. Roll!';
+}
+function startRound(){S.target=tgt(S.round);S.score=0;S.hands=4;S.phase='play';newHand()}
+function newHand(){S.rolls=3;S.held=[false,false,false,false,false];S.cur=null}
+
+function detect(v){
+  const cnt={};v.forEach(x=>cnt[x]=(cnt[x]||0)+1);
+  const byC=c=>Object.keys(cnt).filter(k=>cnt[k]===c).map(Number);
+  const idxOf=vals=>v.map((x,i)=>vals.includes(x)?i:-1).filter(i=>i>=0);
+  const u=[...new Set(v)];
+  const run=len=>{for(let s=1;s<=7-len;s++){let ok=true;for(let k=0;k<len;k++)if(!u.includes(s+k))ok=false;if(ok)return s}return 0};
+  if(byC(5).length)return{t:'five',idx:[0,1,2,3,4]};
+  if(byC(4).length)return{t:'four',idx:idxOf(byC(4))};
+  if(run(5))return{t:'large',idx:[0,1,2,3,4]};
+  if(byC(3).length&&byC(2).length)return{t:'full',idx:[0,1,2,3,4]};
+  const ss=run(4);if(ss){const idx=[];for(let k=0;k<4;k++)idx.push(v.indexOf(ss+k));return{t:'small',idx}}
+  if(byC(3).length)return{t:'three',idx:idxOf(byC(3))};
+  if(byC(2).length===2)return{t:'two',idx:idxOf(byC(2))};
+  if(byC(2).length)return{t:'pair',idx:idxOf(byC(2))};
+  const m=Math.max(...v);return{t:'high',idx:[v.indexOf(m)]};
+}
+function calc(faces,vals){
+  const {t,idx}=detect(vals);const h=H[t];
+  let points=h[1]+idx.reduce((a,i)=>a+vals[i],0),mult=h[2],mx=1,gold=0;
+  idx.forEach(i=>{const md=faces[i].mod;if(md==='plus')points+=10;if(md==='x2')mx*=2;if(md==='gold')gold+=3;if(has('sixes')&&vals[i]===6)points+=6});
+  if(has('odd')&&idx.every(i=>vals[i]%2))mult+=2;
+  if(has('patience'))mult+=3*S.rolls;
+  if(has('pairs')&&(t==='pair'||t==='two'))points+=15;
+  if(has('streak')&&(t==='small'||t==='large'))mx*=2;
+  if(has('tiny')&&vals.reduce((a,b)=>a+b,0)<=12)mult+=4;
+  if(has('collector'))points+=5*S.charms.length;
+  if(has('momentum'))mult+=S.momentum;
+  return{t,idx,points,mult,mx,gold,total:Math.round(points*mult*mx)};
+}
+function evaluate(){
+  const faces=S.cur.map((fi,i)=>S.dice[i][fi]);
+  const wild=faces.map((f,i)=>f.mod==='wild'?i:-1).filter(i=>i>=0);
+  let best=null;const n=Math.pow(6,wild.length);
+  for(let k=0;k<n;k++){
+    const vals=faces.map(f=>f.v);let x=k;
+    wild.forEach(i=>{vals[i]=x%6+1;x=Math.floor(x/6)});
+    const r=calc(faces,vals);if(!best||r.total>best.total)best=r;
+  }
+  return best;
+}
+function roll(){
+  if(S.phase!=='play')return;
+  if(S.rolls<=0){S.say='No rolls left! Score it!';return render()}
+  S.cur=[0,1,2,3,4].map(i=>S.cur&&S.held[i]?S.cur[i]:Math.floor(Math.random()*6));
+  S.rolls--;S.fsay=null;render();
+}
+function hold(i){
+  if(S.phase==='shop'&&S.pending)return apply(i);
+  if(S.phase!=='play'||!S.cur)return;
+  if(S.rolls<=0){S.say='No rolls left to keep for! Score it!';return render()}
+  S.held[i]=!S.held[i];render();
+}
+function scoreHand(){
+  if(S.phase!=='play')return;
+  if(!S.cur){S.say='Roll first, silly!';return render()}
+  const r=evaluate();
+  S.score+=r.total;S.coins+=r.gold;S.hands--;
+  if(has('momentum')&&BIG.includes(r.t))S.momentum++;
+  S.last=`${H[r.t][0]} for ${r.total}`;
+  S.say=r.total>=S.target*0.4?pick(L.good):pick(L.meh);
+  S.fsay=null;S.held=[false,false,false,false,false];
+  if(BIG.includes(r.t)){const who=r.idx.filter(i=>!quiet(i));if(who.length){const i=pick(who);S.fsay=FRIENDS[i][0]+': “'+FRIENDS[i][2]+'”'}}
+  if(S.score>=S.target){S.coins+=3+S.hands;S.phase='shop';S.say=pick(L.win);genShop()}
+  else if(S.hands<=0){S.phase='over';const m=meta();m.best=Math.max(m.best,S.round);saveMeta(m);S.best=m.best;S.say=pick(L.lose)}
+  else newHand();
+  render();
+}
+function genShop(){
+  const cs=shuffle(CHARMS.filter(c=>!S.charms.includes(c.id))).slice(0,2).map(c=>({k:'c',id:c.id}));
+  const fs=shuffle(Object.keys(FACES)).slice(0,2).map(id=>({k:'f',id}));
+  S.shop=[...cs,...fs];
+}
+const item=it=>it.k==='c'?CHARMS.find(c=>c.id===it.id):FACES[it.id];
+function buy(j){
+  const it=S.shop[j],d=item(it);
+  if(S.pending){S.say='Stick your face on a friend first!';return render()}
+  if(S.coins<d.c){S.say='Not enough coins! Hehe.';return render()}
+  if(it.k==='c'){if(S.charms.length>=5){S.say='Your pockets are full! (5 charms max)';return render()}S.charms.push(it.id);S.say=it.id==='still'?'Yay! Keep it close, okay?':'Ooh, good pick!'}
+  else{S.pending=it.id;S.say='Click a friend to stick it on!'}
+  S.coins-=d.c;S.shop.splice(j,1);render();
+}
+function apply(i){
+  const faces=S.dice[i];let k=-1;
+  faces.forEach((f,j)=>{if(!f.mod&&(k<0||f.v<faces[k].v))k=j});
+  if(k<0){S.say=FRIENDS[i][0]+' is all covered in stickers! Pick another friend.';return render()}
+  const F=FACES[S.pending];faces[k]={v:F.v,mod:S.pending};
+  S.say=FRIENDS[i][0]+' looks so fancy now!';S.pending=null;render();
+}
+function rerollShop(){
+  if(S.pending){S.say='Stick your face on a friend first!';return render()}
+  if(S.coins<2){S.say='Rerolling the shop costs 2 coins!';return render()}
+  S.coins-=2;genShop();render();
+}
+function next(){
+  if(S.pending){S.say='Stick your face on a friend first!';return render()}
+  S.round++;startRound();S.say=pick(L.round).replace('{r}',S.round);S.fsay=null;render();
+}
+
+function faceHTML(f){
+  if(f.mod&&f.mod!=='gold')return FACES[f.mod].l;
+  return [0,1,2,3,4,5,6,7,8].map(c=>PIPS[f.v].includes(c)?'<span class="pip"></span>':'<span></span>').join('');
+}
+const faceTxt=f=>f.mod==='wild'?'W':f.mod==='x2'?'×':f.mod==='plus'?'+':f.mod==='gold'?'$':String(f.v);
+function render(){
+  $('bar').innerHTML=`<span>Run <b>${S.runs}</b></span><span>Round <b>${S.round}</b></span><span>Coins <b>${S.coins}</b></span><span>Hands <b>${S.hands}</b></span><span>Rolls <b>${S.rolls}</b></span><span>Best round <b>${S.best}</b></span>`;
+  $('meter').style.width=Math.min(100,S.score/S.target*100)+'%';
+  $('goal').textContent=`${S.score} / ${S.target} points this round${S.last?' · last: '+S.last:''}`;
+  $('say').innerHTML='';$('say').append(S.say);
+  if(S.fsay){const s=document.createElement('small');s.textContent=S.fsay;$('say').append(s)}
+  $('dice').innerHTML=FRIENDS.map((fr,i)=>{
+    const f=S.cur?S.dice[i][S.cur[i]]:null;
+    const txt=f&&f.mod&&f.mod!=='gold';
+    const cls='die'+(S.held[i]?' held':'')+(txt||!f?' txt':'')+(f&&f.mod==='gold'?' gold':'');
+    const inner=f?faceHTML(f):'?';
+    const st=S.phase==='shop'?`<div class="faces">${S.dice[i].map(faceTxt).join(' ')}</div>`:`<div class="st">${S.held[i]?'kept':''}</div>`;
+    return `<div class="d"><button class="${cls}" style="--c:${fr[1]}" data-i="${i}" aria-label="${fr[0]}">${inner}</button><div class="nm">${fr[0]}</div>${st}</div>`;
+  }).join('');
+  if(S.phase==='play'&&S.cur){const r=evaluate();$('preview').textContent=`${H[r.t][0]} · ${r.points} × ${r.mult}${r.mx>1?' × '+r.mx:''} = ${r.total}`}
+  else $('preview').textContent=S.phase==='play'?'Roll to start the hand':'';
+  $('btns').innerHTML=S.phase==='play'?`<button class="b main" id="roll">Roll (${S.rolls} left)</button><button class="b" id="score">Score hand</button>`:'';
+  let ex='';
+  if(S.phase==='shop'){
+    ex=`<h2>Shop</h2><div class="shop">${S.shop.map((it,j)=>{const d=item(it);return `<div class="card"><b>${d.n}</b><p>${d.d}</p><button class="b" data-buy="${j}">Buy · ${d.c} coins</button></div>`}).join('')||'<p class="empty">Sold out!</p>'}</div><div class="btns" style="margin-top:12px"><button class="b" id="rshop">Reroll shop · 2</button><button class="b main" id="next">Next round →</button></div>`;
+  }
+  if(S.phase==='over'){
+    ex=`<div class="over"><h2 style="margin-top:0">Run over</h2><p>You reached round ${S.round}. Best ever: round ${S.best}.</p><button class="b main" id="again">New run</button></div>`;
+  }
+  $('extra').innerHTML=ex;
+  $('charms').innerHTML=S.charms.length?S.charms.map(id=>{const c=CHARMS.find(x=>x.id===id);return `<div class="card"><b>${c.n}</b><p>${c.d}${id==='momentum'?' (now +'+S.momentum+')':''}</p></div>`}).join(''):'<p class="empty">No charms yet. Win a round to visit the shop.</p>';
+}
+$('hands').innerHTML=Object.values(H).map(h=>`<div><span>${h[0]}</span><span>${h[1]} × ${h[2]}</span></div>`).join('');
+
+document.addEventListener('click',e=>{
+  const t=e.target.closest('button');if(!t)return;
+  if(t.dataset.i!==undefined)return hold(+t.dataset.i);
+  if(t.dataset.buy!==undefined)return buy(+t.dataset.buy);
+  ({roll,score:scoreHand,rshop:rerollShop,next,again:()=>{newRun();render()}})[t.id]?.();
+});
+document.addEventListener('keydown',e=>{
+  if(e.target.tagName==='BUTTON'&&(e.key===' '||e.key==='Enter'))return;
+  if(e.key===' '){e.preventDefault();roll()}
+  else if(e.key==='Enter')scoreHand();
+  else if('12345'.includes(e.key)&&e.key.length===1)hold(+e.key-1);
+});
+
+const cv=$('pip').getContext('2d');
+for(let y=0;y<20;y++)for(let x=0;x<20;x++){
+  const dx=(x-9.5)/9.5,dy=(y-10)/9.2,d=dx*dx+dy*dy;if(d>1)continue;
+  cv.fillStyle=d>0.74?'#5a3a5e':(y<6?'#ffd3e2':'#f7a8c4');cv.fillRect(x,y,1,1);
+}
+[[6,8],[7,8],[6,9],[7,9],[6,10],[7,10],[12,8],[13,8],[12,9],[13,9],[12,10],[13,10],[8,13],[9,14],[10,14],[11,13]].forEach(([x,y])=>{cv.fillStyle='#2b1d2e';cv.fillRect(x,y,1,1)});
+[[6,8],[12,8]].forEach(([x,y])=>{cv.fillStyle='#fff';cv.fillRect(x,y,1,1)});
+[[4,12],[5,12],[14,12],[15,12]].forEach(([x,y])=>{cv.fillStyle='#ff7fa8';cv.fillRect(x,y,1,1)});
+
+const start=d=>{if(d&&d.dice)S=d;else newRun();render()};
+window.claude?.hot?.snapshot?.(()=>S);
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>

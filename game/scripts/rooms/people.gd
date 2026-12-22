@@ -1,0 +1,405 @@
+extends Node3D
+## One person from assets/people (tools/build_people.py), who moves like one.
+##   var p:=People.new(); parent.add_child(p); p.make("man_tee",{"top":"#35506b","hair":"#2b1c12"})
+##   p.play("Walk",.35)      a clip of the Universal Animation Library, blended from what they were doing
+##   p.walk_to(point,1.3)         turns, sets off, slows down. p.there when they have arrived
+##   p.watch=point or null        the head first, then the shoulders, then the feet step round. p.heed 0..1 how much of it
+##   They have no faces (the user, 2026-12-21). Everything they mean is in the head, the back and the feet.
+##   p.pose="stand" "chair" "floor" "saddle"   p.seat=where the hips are (world) for the last three
+##   p.hands[side]={"at":Transform3D (world),"w":1.}   side -1 their right, 1 their left. p.feet the same
+##   p.step(dt)                   once a frame. Nothing moves while it isn't called, so a paused room is still
+## They face +Z. Every one has their own timing, so no two do the same thing at once.
+const LIB:="res://assets/m032/anim/UAL1_Standard.glb"
+const SKIN:=preload("res://scripts/rooms/people_skin.gdshader")
+const CLOTH:=preload("res://scripts/rooms/people_cloth.gdshader")
+const HAIR:=preload("res://scripts/rooms/people_hair.gdshader")
+const FREE:=["Fixing_Kneeling","PickUp_Table","Roll","Death01"]
+static var libraries:={}                      # hip height -> AnimationLibrary
+static var paces:={}                          # clip -> metres a second, for a hip at 1 m
+var bones:Skeleton3D
+var player:AnimationPlayer
+var look:={}
+var clip:=""
+var watch=null
+var heed:=1.
+var calm:=1.                                  # breathing and small movements. 0 is not a living thing
+var hands:={}
+var feet:={}
+var lean:=Vector3.ZERO                        # extra turn of the spine: forward, twist, side
+var nod:=Vector3.ZERO                         # and of the head, on top of where they look
+var rate:=1.                                  # their own speed of living
+var there:=true
+var velocity:=0.
+var t:=0.
+var odds:=RandomNumberGenerator.new()
+var _goal:=Vector3.ZERO
+var _speed:=1.2
+var _head:=Vector2.ZERO
+var _chest:=0.
+var _late:=Vector2.ZERO
+var _dart:=Vector2.ZERO
+var _wander:=Vector2.ZERO
+var pose:="stand"
+var seat:=Vector3.ZERO
+var planted:={}
+var turning:=true                             # may they step round to face what they watch
+var _asked:=0.
+var _next_dart:=0.
+var _id:={}
+var _lag:=0.
+var _seen=null
+var _still:=1.
+var _touched:={}
+var _weight:=0.
+var _hop:=0.
+var _facing:=INF
+var _spin:=0.
+var stepped:=false                            # a foot has just come down: for the sound
+
+static func _clips(hip:float)->AnimationLibrary:
+	var key:=snappedf(hip,.01)
+	if libraries.has(key):return libraries[key]
+	var scene:Node=load(LIB).instantiate()
+	var from:AnimationPlayer=scene.find_children("*","AnimationPlayer",true,false)[0]
+	var sk:Skeleton3D=scene.find_children("*","Skeleton3D",true,false)[0]
+	var base:float=sk.get_bone_global_rest(sk.find_bone("pelvis")).origin.y
+	var out:=AnimationLibrary.new()
+	for n in from.get_animation_list():
+		var a:Animation=from.get_animation(n).duplicate(true)
+		for i in range(a.get_track_count()-1,-1,-1):
+			var bone:=str(a.track_get_path(i).get_concatenated_subnames())
+			if a.track_get_type(i)==Animation.TYPE_ROTATION_3D and bone!="root":a.track_set_path(i,NodePath("Armature/Skeleton3D:"+bone))
+			elif a.track_get_type(i)==Animation.TYPE_POSITION_3D and bone=="pelvis":
+				a.track_set_path(i,NodePath("Armature/Skeleton3D:pelvis"))
+				for k in a.track_get_key_count(i):a.track_set_key_value(i,k,a.track_get_key_value(i,k)*hip/base)
+			else:a.remove_track(i)
+		if from.get_animation(n).loop_mode!=Animation.LOOP_NONE or str(n)=="Fixing_Kneeling":a.loop_mode=Animation.LOOP_LINEAR
+		out.add_animation(n,a)
+	scene.free()
+	libraries[key]=out
+	return out
+
+func make(who:String,how:={}):
+	look=how
+	odds.seed=hash(who)+how.get("seed",0)
+	rate=odds.randf_range(.93,1.07)
+	_lag=odds.randf_range(.0,.45)
+	var scene:Node3D=load("res://assets/people/%s.glb"%who).instantiate()
+	add_child(scene)
+	bones=scene.find_children("*","Skeleton3D",true,false)[0]
+	for n in bones.get_bone_count():_id[bones.get_bone_name(n)]=n
+	for n in ["pelvis","spine_01","spine_02","spine_03","neck_01","Head","clavicle_l","clavicle_r","upperarm_l","upperarm_r","lowerarm_l","lowerarm_r","hand_l","hand_r","thigh_l","thigh_r","calf_l","calf_r","foot_l","foot_r","ball_l","ball_r"]:
+		_touched[_id[n]]=bones.get_bone_rest(_id[n]).basis.get_rotation_quaternion()
+	if HAND_L==Quaternion.IDENTITY:_hand_frames()
+	player=AnimationPlayer.new()
+	scene.add_child(player)
+	player.root_node=NodePath("..")
+	player.callback_mode_process=AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+	player.add_animation_library("",_clips(bones.get_bone_global_rest(_id.pelvis).origin.y))
+	_dress(scene,who)
+	var big:float=how.get("size",1.)
+	scene.scale=Vector3.ONE*big
+	play("Idle",0.)
+	player.seek(odds.randf()*2.4,true)
+	scene.position.y=.011*big
+
+const EXTRA:={"man_tee":["m",.55,0.],"man_shirt":["m",.25,.8],"man_still":["m",.35,0.],"man_jog":["m",.8,0.],"man_coat":["m",.15,.35],"man_gown":["m",.7,1.],"woman_blouse":["f",0.,0.],"woman_dress":["f",0.,0.],"woman_scrubs":["f",0.,0.],"woman_old":["f",0.,1.],"boy":["m",0.,0.],"girl":["m",0.,0.]}
+
+func _cloth(tone,weave:=0,how:={})->ShaderMaterial:
+	var m:=ShaderMaterial.new()
+	m.shader=CLOTH
+	m.set_shader_parameter("tone",Color(tone))
+	m.set_shader_parameter("weave",weave)
+	for k in how:m.set_shader_parameter(k,how[k])
+	return m
+
+func _dress(scene:Node,who:String):
+	var hair:=Color(look.get("hair","#2a1b11"))
+	for m in scene.find_children("*","MeshInstance3D",true,false):
+		var kind:=str(m.mesh.surface_get_material(0).resource_name) if m.mesh.surface_get_material(0) else str(m.name)
+		var mat:Material
+		match kind:
+			"skin":
+				var s:=ShaderMaterial.new()
+				s.shader=SKIN
+				var woman:bool=EXTRA[who][0]=="f"
+				var how:={"tone":Color(look.get("skin","#c99a7c")),"hair":hair,"pale":look.get("pale",0.),"scalp":look.get("scalp",.3 if who in ["man_shirt","man_gown"] else 1.),"eye":Vector3(.033,1.574,.122),"brow_line":.062 if woman else .064}
+				for k in how:s.set_shader_parameter(k,how[k])
+				mat=s
+			"hair":
+				var s:=ShaderMaterial.new()
+				s.shader=HAIR
+				s.set_shader_parameter("tone",hair)
+				s.set_shader_parameter("grey",look.get("grey",EXTRA[who][2]*.7))
+				mat=s
+			"bottom":mat=_cloth(look.get("bottom","#33445c"),look.get("bottom_weave",2),look.get("bottom_how",{}))
+			"shoes":mat=_cloth(look.get("shoes","#3a2a20"),4)
+			"coat","coat_tail":mat=_cloth(look.get("coat","#d9dcda"),1)
+			"skirt":mat=_cloth(look.get("top","#6e8494"),look.get("weave",0),look.get("top_how",{}))
+			_:mat=_cloth(look.get("top","#6e8494"),look.get("weave",0),look.get("top_how",{}))
+		m.material_override=mat
+		m.extra_cull_margin=.6
+
+func play(what:String,blend:=.35,speed:=1.):
+	if clip!=what:
+		clip=what
+		player.play(what,blend)
+		if blend<=0.:player.advance(0.)
+	player.speed_scale=speed*rate
+
+## How fast this clip carries them, from how fast the standing foot goes back under them.
+func pace(what:String)->float:
+	if not paces.has(what):
+		var a:Animation=player.get_animation(what)
+		var keep:=clip
+		var hip:float=bones.get_bone_global_rest(_id.pelvis).origin.y
+		player.play(what)
+		var was:=[]
+		var sum:=0.
+		var n:=0
+		for i in 61:
+			player.seek(a.length*i/60.,true)
+			var now:=[bones.get_bone_global_pose(_id.ball_l).origin,bones.get_bone_global_pose(_id.ball_r).origin]
+			if i>0:
+				var k:=0 if now[0].y+was[0].y<now[1].y+was[1].y else 1
+				var v:float=(was[k].z-now[k].z)/(a.length/60.)
+				if v>.1:
+					sum+=v
+					n+=1
+			was=now
+		paces[what]=sum/maxi(n,1)/hip
+		clip=""
+		play(keep if keep!="" else "Idle",0.)
+	return paces[what]*bones.get_bone_global_rest(_id.pelvis).origin.y*look.get("size",1.)
+
+func walk_to(p:Vector3,speed:=1.25):
+	_goal=p
+	_speed=speed
+	there=false
+
+func _walk(dt:float):
+	var d:=_goal-global_position
+	d.y=0.
+	var far:=d.length()
+	if there or far<.05:
+		if not there:there=true
+		velocity=move_toward(velocity,0.,dt*3.)
+	else:
+		var want:=atan2(d.x,d.z)
+		var off:=angle_difference(rotation.y,want)
+		rotation.y=lerp_angle(rotation.y,want,1.-exp(-dt*(4.5 if _speed<2.5 else 8.)))
+		velocity=move_toward(velocity,minf(_speed,.35+far*2.2)*clampf(1.25-absf(off)*.9,.12,1.),dt*(2.2 if _speed<2.5 else 9.))
+		global_position+=Vector3(sin(rotation.y),0,cos(rotation.y))*velocity*dt
+	if velocity>.12:
+		var what:="Walk" if _speed<2. else ("Jog_Fwd" if _speed<4. else "Sprint")
+		play(look.get("walk",what) if _speed<2. else what,.28,1.)
+		player.speed_scale=velocity/maxf(pace(clip),.1)
+	elif clip in ["Walk","Walk_Formal","Jog_Fwd","Sprint"]:play(look.get("rest","Idle"),.45)
+
+func head()->Vector3:return bones.global_transform*bones.get_bone_global_pose(_id.Head)*Vector3(0,.07,.09)
+
+func step(dt:float,moving:=true):
+	t+=dt
+	if moving:_walk(dt)
+	# Bones a clip leaves alone have no track, so what was added last frame is taken off first.
+	for i in _touched:bones.set_bone_pose_rotation(i,_touched[i])
+	player.advance(dt)
+	# Breath: the ribs widen and the shoulders go up a little.
+	var b:=sin(t*TAU*(.24 if velocity<2. else .62)*rate)*calm
+	_turn("spine_02",Vector3(-.010*b+lean.x*.5,lean.y*.4,lean.z*.5))
+	_turn("spine_03",Vector3(-.014*b+lean.x*.5,lean.y*.6+_chest,lean.z*.5))
+	for s in [["clavicle_l",1.],["clavicle_r",-1.]]:_turn(s[0],Vector3(0,0,.016*b*s[1]))
+	# The library stands ready for a fight. People stand with their arms down, their knees straight and their feet under
+	# them, and move their weight from one leg to the other now and then.
+	_still=lerpf(_still,1. if clip in ["Idle","Idle_Talking"] and velocity<.1 else 0.,1.-exp(-dt*7.))
+	if _still<.25:planted.clear()
+	if clip in ["Idle","Idle_Talking","Walk","Walk_Formal"]:
+		for s in [["l",1.],["r",-1.]]:_turn("upperarm_"+s[0],Vector3(.05*_still,0,(-.13-.05*_still)*s[1]*look.get("arms",1.)))
+		# hands hang half open, never clenched
+		for s in ["l","r"]:
+			if not hands.has(1 if s=="l" else -1):_grip(s,.30+.05*sin(t*.31+_lag*9.),1.)
+	if _still>.01:_stand(dt)
+	_gaze(dt)
+	for side in feet:_limb(["thigh_","calf_","foot_"],side,feet[side],Vector3(.12*side,0,1))
+	for side in hands:_limb(["upperarm_","lowerarm_","hand_"],side,hands[side],Vector3(.55*side,-1.,-.35))
+
+## A turn on top of the clip, about the person's own axes (x forward and down, y left, z towards their right shoulder).
+func _turn(bone:String,r:Vector3):
+	if r.is_zero_approx():return
+	var i:int=_id[bone]
+	var g:=bones.get_bone_global_pose(i).basis.orthonormalized()
+	bones.set_bone_pose_rotation(i,(bones.get_bone_pose_rotation(i)*(g.inverse()*Basis.from_euler(r)*g).get_rotation_quaternion()).normalized())
+
+## Sit: at a place (world, where the hips are), looking along yaw. "chair": feet on the floor below. "floor": legs in front.
+func sit(kind:String,hips:Vector3,yaw:float,floor_y:=0.,how:={}):
+	pose=kind
+	seat=hips
+	turning=false
+	velocity=0.
+	there=true
+	rotation.y=yaw
+	global_position=Vector3(hips.x,floor_y,hips.z)
+	play("Idle",0.)
+	_still=1.
+	var b:=Basis(Vector3.UP,yaw)
+	var k:float=look.get("size",1.)*bones.get_bone_global_rest(_id.pelvis).origin.y/.92
+	for s in [1,-1]:
+		if kind=="floor":
+			var cross:bool=how.get("cross",false)
+			feet[s]={"at":Transform3D(b*Basis(Vector3.UP,s*(.9 if cross else .22))*Basis(Vector3.RIGHT,.0 if cross else -.35),Vector3(hips.x,floor_y+.075,hips.z)+b*Vector3(s*(-.06 if cross else .17),0,(.36 if cross else .62)*k)),"pole":Vector3(s*(1.3 if cross else .3),1.,.2)}
+			hands[s]={"at":Transform3D(b*Basis(Vector3.UP,PI-s*.25)*Basis(Vector3.RIGHT,-.35),hips+b*Vector3(s*(.23 if cross else .16),(.13 if cross else .24)*k,(.27 if cross else .30)*k)),"grip":.35,"pole":Vector3(.8*s,-.5,-.5)}
+		else:
+			feet[s]={"at":Transform3D(b*Basis(Vector3.UP,s*.16),Vector3(hips.x,floor_y+.075,hips.z)+b*Vector3(s*.12,0,.40*k)),"pole":Vector3(s*.16,.5,1.)}
+			hands[s]={"at":Transform3D(b*Basis(Vector3.UP,PI+s*.18)*Basis(Vector3.RIGHT,-.10),hips+b*Vector3(s*.13,.135*k,.27*k)),"grip":.30,"pole":Vector3(.8*s,-.5,-.5)}
+
+func rise():
+	pose="stand"
+	turning=true
+	feet.clear()
+	hands.clear()
+	planted.clear()
+
+func _stand(dt:float):
+	var side:=sin(t*.23*rate+_lag*20.)
+	_weight=lerpf(_weight,smoothstep(-.35,.35,side)*2.-1.,1.-exp(-dt*1.3))
+	for n in ["pelvis","thigh_l","thigh_r","calf_l","calf_r","foot_l","foot_r","ball_l","ball_r"]:
+		bones.set_bone_pose_rotation(_id[n],bones.get_bone_pose_rotation(_id[n]).slerp(bones.get_bone_rest(_id[n]).basis.get_rotation_quaternion(),_still))
+	var w:=bones.global_transform
+	var up:=bones.get_bone_global_pose(bones.get_bone_parent(_id.pelvis))
+	var rest:=bones.get_bone_global_rest(_id.pelvis).origin
+	var g:=rest+Vector3(.020*_weight,-.012-.004*absf(_weight)-.020*_hop,-.004)
+	if pose=="stand":
+		# He turns on the spot only by stepping round: one foot, then the other.
+		if watch!=null and turning:
+			var d:Vector3=(watch as Vector3)-global_position
+			var off:=angle_difference(global_rotation.y,atan2(d.x,d.z))
+			_asked=_asked+dt if absf(off)>.70 else 0.
+			if _asked>.7+_lag*2.2:_facing=global_rotation.y+off*.92
+		if _facing!=INF:
+			var off:=angle_difference(rotation.y,_facing-(global_rotation.y-rotation.y))
+			_spin=move_toward(_spin,clampf(off*2.4,-1.5,1.5),dt*3.5)
+			rotation.y+=_spin*dt
+			if absf(off)<.03:
+				_facing=INF
+				_spin=0.
+		w=bones.global_transform
+	else:
+		g=w.affine_inverse()*seat
+	bones.set_bone_pose_position(_id.pelvis,bones.get_bone_pose_position(_id.pelvis).lerp(up.affine_inverse()*g,_still))
+	if pose!="stand":return
+	_turn("pelvis",Vector3(0,0,.022*_weight*_still))
+	_turn("spine_01",Vector3(0,0,-.030*_weight*_still))
+	var busy:=false
+	for s in [1,-1]:busy=busy or (planted.has(s) and planted[s].u<1.)
+	_hop=move_toward(_hop,1. if busy else 0.,dt*4.)
+	for s in [1,-1]:
+		var f:=bones.get_bone_global_rest(_id["foot_l" if s>0 else "foot_r"])
+		var home:=w*Transform3D(Basis(Vector3.UP,s*(.12+.16*look.get("toes",.5))),Vector3(f.origin.x+.012*s,f.origin.y,f.origin.z-.012*s))
+		if not planted.has(s):planted[s]={"at":home,"from":home,"to":home,"u":1.}
+		var p:Dictionary=planted[s]
+		if p.u>=1. and not busy and dt>0.:
+			var gone:float=Vector2(home.origin.x-p.at.origin.x,home.origin.z-p.at.origin.z).length()
+			var bent:=absf(angle_difference(p.at.basis.get_euler().y,home.basis.get_euler().y))
+			if gone>.085 or bent>.34:
+				p.from=p.at
+				p.to=home.translated(Vector3.ZERO).rotated_local(Vector3.UP,clampf(_spin*.16,-.25,.25))
+				p.u=0.
+				busy=true
+				stepped=true
+		if p.u<1.:
+			p.u=minf(1.,p.u+dt/.34)
+			var e:=smoothstep(0.,1.,p.u)
+			p.at=(p.from as Transform3D).interpolate_with(p.to,e)
+			p.at.origin.y+=.055*sin(PI*p.u)
+			p.at.basis=p.at.basis*Basis(Vector3.RIGHT,.25*sin(PI*p.u))
+		_limb(["thigh_","calf_","foot_"],s,{"at":p.at,"w":_still,"pole":Vector3(.25*s,0,1)},Vector3.FORWARD)
+
+func _gaze(dt:float):
+	var want:=Vector2.ZERO
+	if watch!=null:
+		# They notice a moment later, each in their own time.
+		_seen=watch if _seen==null else (_seen as Vector3).lerp(watch,1.-exp(-dt*9.))
+		var h:Transform3D=bones.global_transform*bones.get_bone_global_pose(_id.spine_03)
+		var d:Vector3=global_basis.orthonormalized().inverse()*((_seen as Vector3)-head())
+		want=Vector2(atan2(d.x,d.z),atan2(d.y,Vector2(d.x,d.z).length()))*heed
+		want.y=clampf(want.y,-.9,.7)
+	else:_seen=null
+	var turn:=clampf(want.x,-1.95,1.95)
+	_chest=lerpf(_chest,clampf(turn*.30,-.50,.50) if absf(turn)>.35 else 0.,1.-exp(-dt*1.9))
+	var goal:=Vector2(clampf(turn-_chest,-1.25,1.25),want.y)
+	_late=_late.lerp(goal,1.-exp(-dt*lerpf(7.,3.2,_lag*2.)))
+	_head=_head.lerp(_late,1.-exp(-dt*6.5))
+	if t>_next_dart:
+		_next_dart=t+odds.randf_range(1.6,5.)
+		_dart=Vector2.ZERO if watch!=null else Vector2(odds.randfn(0.,.30),odds.randfn(-.05,.09))*look.get("restless",1.)
+	_wander=_wander.lerp(_dart if watch==null else Vector2.ZERO,1.-exp(-dt*3.4))
+	_head+=_wander*(1.-exp(-dt*6.5))
+	var part:=1.09
+	# The head is held level whatever the back does; the clip only stirs it.
+	var on:=lerpf(.6,1.,heed if watch!=null else clampf(_head.length()*4.,0.,1.))*(0. if clip in FREE else 1.)
+	_turn("neck_01",Vector3(-_head.y*.35+nod.x*.4,_head.x*.42+nod.y*.4,nod.z*.4-_head.x*.03))
+	var h:int=_id.Head
+	var body:=Basis(Vector3.UP,_chest)
+	var level:=body*Basis.from_euler(Vector3(-_head.y*.9*part+nod.x,_head.x*.92*part+nod.y,nod.z-_head.x*.08))*bones.get_bone_global_rest(h).basis.orthonormalized()
+	var under:=bones.get_bone_global_pose(bones.get_bone_parent(h)).basis.orthonormalized()
+	bones.set_bone_pose_rotation(h,bones.get_bone_pose_rotation(h).slerp((under.inverse()*level).get_rotation_quaternion(),on))
+
+## Two bones to a point: a hand on something, a foot on something. The clip keeps the rest.
+func _limb(part:Array,side:int,plan:Dictionary,pole:Vector3):
+	var w:float=plan.get("w",1.)
+	if w<=.001:return
+	var s:="l" if side>0 else "r"
+	var ids:=[_id[part[0]+s],_id[part[1]+s],_id[part[2]+s]]
+	var inv:=bones.global_transform.affine_inverse()
+	var a:=bones.get_bone_global_pose(ids[0])
+	var e:=bones.get_bone_global_pose(ids[1])
+	var h:=bones.get_bone_global_pose(ids[2])
+	var goal:Transform3D=inv*(plan.at as Transform3D)
+	var to:=h.origin.lerp(goal.origin,w)
+	var l1:=a.origin.distance_to(e.origin)
+	var l2:=e.origin.distance_to(h.origin)
+	var d:=to-a.origin
+	var far:=clampf(d.length(),absf(l1-l2)+.01,l1+l2-.003)
+	d=d.normalized()
+	var p:Vector3=plan.get("pole",pole)
+	var out:=((e.origin-a.origin).lerp(p*.4,.75*w)).slide(d).normalized()
+	var along:=(l1*l1-l2*l2+far*far)/(2.*far)
+	var knee:=a.origin+d*along+out*sqrt(maxf(0.,l1*l1-along*along))
+	_aim(ids[0],e.origin-a.origin,knee-a.origin)
+	e=bones.get_bone_global_pose(ids[1])
+	h=bones.get_bone_global_pose(ids[2])
+	_aim(ids[1],h.origin-e.origin,a.origin+d*far-e.origin)
+	if plan.get("turn",true):
+		h=bones.get_bone_global_pose(ids[2])
+		var parent:=bones.get_bone_global_pose(bones.get_bone_parent(ids[2])).basis.orthonormalized()
+		var want:Quaternion=(parent.inverse()*goal.basis.orthonormalized()*Basis(HAND_L if side>0 else HAND_R) if part[2]=="hand_" else parent.inverse()*goal.basis.orthonormalized()*bones.get_bone_global_rest(ids[2]).basis.orthonormalized()).get_rotation_quaternion()
+		bones.set_bone_pose_rotation(ids[2],bones.get_bone_pose_rotation(ids[2]).slerp(want,w))
+	if part[2]=="hand_" and plan.has("grip"):_grip(s,plan.grip*w,w)
+
+## A hand's target: -Z along the fingers, +Y out of the back of the hand.
+static var HAND_L:=Quaternion.IDENTITY
+static var HAND_R:=Quaternion.IDENTITY
+func _hand_frames():
+	for s in ["l","r"]:
+		var g:=bones.get_bone_global_rest(_id["hand_"+s])
+		var tips:Vector3=(bones.get_bone_global_rest(_id["middle_01_"+s]).origin-g.origin).normalized()
+		var up:=Vector3.UP.slide(tips).normalized()
+		var mine:=Basis(up.cross(-tips),up,-tips)
+		if s=="l":HAND_L=(mine.inverse()*g.basis.orthonormalized()).get_rotation_quaternion()
+		else:HAND_R=(mine.inverse()*g.basis.orthonormalized()).get_rotation_quaternion()
+
+func _aim(i:int,from:Vector3,to:Vector3):
+	var q:=Quaternion(from.normalized(),to.normalized())
+	var g:=bones.get_bone_global_pose(i).basis.orthonormalized()
+	bones.set_bone_pose_rotation(i,(bones.get_bone_pose_rotation(i)*(g.inverse()*Basis(q)*g).get_rotation_quaternion()).normalized())
+
+func _grip(s:String,much:float,w:float):
+	for f in ["index","middle","ring","pinky","thumb"]:
+		for k in [1,2,3]:
+			var i:int=_id["%s_0%d_%s"%[f,k,s]]
+			var rest:=bones.get_bone_rest(i).basis.get_rotation_quaternion()
+			var g:=bones.get_bone_global_rest(i).basis.orthonormalized()
+			var axis:=Vector3(0,0,-1. if s=="l" else 1.)
+			var bend:float=([.0,1.15,1.35,.9][k] if f!="thumb" else [.0,.25,.45,.5][k])*much
+			if f=="thumb":axis=Vector3(0,(-1. if s=="l" else 1.),0)
+			bones.set_bone_pose_rotation(i,bones.get_bone_pose_rotation(i).slerp(rest*Quaternion(g.inverse()*axis,bend),w))

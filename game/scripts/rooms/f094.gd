@@ -1,0 +1,746 @@
+extends "res://scripts/rooms/worker.gd"
+## F094, Before the Bell. A theatre after hours, and a card that says something will jump out at the bell.
+## Nothing does. Not the first time, not in the trunk, not behind the curtain, and not at the end. Every time nothing happens, a few more
+## seats have been folded down. An empty seat in here folds itself up. docs/core/Claude-false-security.md
+const Shock:=preload("res://scripts/rooms/shock.gd")
+const Forms:=preload("res://scripts/rooms/forms.gd")
+const ROWS:=6
+const ACROSS:=9
+const PITCH:=.58                            # from seat to seat
+const FRONT:=-3.55                          # the first row
+const BACK:=.98                             # from row to row
+const RISE:=.26
+const GHOST:=Vector3(.35,0,.15)             # the light they leave on
+const CARD:=Vector3(.35,1.19,.24)
+const TRUNK:=Vector3(-2.55,.0,.75)
+const TURN:=1.0
+const ROPE:=Vector3(2.72,1.35,1.42)
+const CURTAIN:=1.72
+const MINE:=Vector2i(4,0)                   # the seat that is left: across, row
+var shock
+var phase:="enter"
+var since:=0.
+var done_:={}
+var seats:={}                               # Vector2i -> {pan, down, to, v, at, node}
+var cues:=[]                                # the three lamps beside the stage
+var ghost:OmniLight3D
+var bulb:StandardMaterial3D
+var bulb_k:=1.
+var bulb_to:=1.
+var house:SpotLight3D
+var trunk_lid:Node3D
+var halves:=[]                              # the curtain
+var parted:=0.
+var card:Label3D
+var card_node:Node3D
+var rope:Node3D
+var loops:={}
+var people:=0.
+var sitting:=0.
+var ended:=false
+var log_lines:=[]
+var velvet:NoiseTexture2D
+var mark:Node3D
+var from_:=[]
+var narrow:=0.
+
+func _title()->Array:return ["Phobophobia","Fear of being afraid"]
+
+func _build():
+	setup("6a6f86",.010)
+	eye=1.62
+	speed=1.35
+	ground="wood"
+	own_body=true
+	own_shadow=false                         # nobody is ever seen in here, not even him
+	torch.light_energy=0.
+	shade.light_energy=0.
+	var env:=cam.environment
+	env.ambient_light_energy=.24
+	env.tonemap_mode=Environment.TONE_MAPPER_FILMIC
+	env.tonemap_white=2.4
+	env.ssao_enabled=true
+	env.ssao_radius=.45
+	env.ssao_intensity=2.
+	cam.near=.03
+	lens.material.set_shader_parameter("clean",1.4)
+	velvet=NoiseTexture2D.new()
+	velvet.width=512
+	velvet.height=512
+	velvet.seamless=true
+	velvet.generate_mipmaps=true
+	velvet.noise=FastNoiseLite.new()
+	velvet.noise.frequency=.022
+	velvet.noise.fractal_octaves=4
+	velvet.color_ramp=Gradient.new()
+	velvet.color_ramp.set_color(0,Color(.50,.50,.50))
+	velvet.color_ramp.set_color(1,Color(1,1,1))
+	bounds=Rect2(-3.3,FRONT+.62,6.6,1.42-FRONT-.62)
+	_shell()
+	_seats()
+	_curtain()
+	_props()
+	make_arms()
+	shock=Shock.new(self)
+	cam.position=Vector3(-.9,eye,1.05)
+	yaw=.10
+	pitch=-.10
+	controls_at=1.
+	title_out=4.2
+
+# ---------------------------------------------------------------- the place
+
+func _cloth(tone:String,size:=3.)->StandardMaterial3D:
+	var m:=Forms.stuff(tone,.96)
+	m.albedo_texture=velvet
+	m.uv1_triplanar=true
+	m.uv1_scale=Vector3.ONE*size
+	m.rim_enabled=true                      # the pile catches light along its edges
+	m.rim=.55
+	m.rim_tint=.7
+	return m
+
+func _shell():
+	var boards:=Forms.stuff("5b4c40",.62,0.,"planks",.55)
+	var black:=Forms.stuff("35333a",.93,0.,"brick",.45,1.3)
+	var step_:=Forms.stuff("3d3530",.8,0.,"planks",.6)
+	block(Vector3(0,-.1,-.6),Vector3(9.,.2,6.2),"5b4c40").material_override=boards
+	for r in ROWS:
+		var top:=RISE*r
+		block(Vector3(0,top-.4+.0,FRONT-BACK*r-.12),Vector3(9.,.8,BACK),"3d3530").material_override=step_
+		block(Vector3(0,top-.012,FRONT-BACK*r+BACK*.5-.13),Vector3(9.,.026,.03),"8a7a5a").material_override=Forms.stuff("8a7a5a",.45,.6)
+	var far:=FRONT-BACK*ROWS-.35
+	for w in [[Vector3(-4.35,2.4,-3.6),Vector3(.3,4.9,12.)],[Vector3(4.35,2.4,-3.6),Vector3(.3,4.9,12.)],[Vector3(0,2.4,far),Vector3(9.,4.9,.3)],[Vector3(0,2.4,2.55),Vector3(9.,4.9,.3)]]:
+		block(w[0],w[1],"35333a").material_override=black
+	block(Vector3(0,4.75,-3.6),Vector3(9.,.2,12.),"17161a").material_override=Forms.stuff("17161a",1.)
+	# The window of the lighting box, up at the back. Nobody has worked in there tonight.
+	var trim:=Forms.stuff("241f1f",.6)
+	Forms.put(view,Forms.block(Vector3(1.7,.80,.10),.012),trim,Vector3(0,3.42,far+.17))
+	var glass:=Forms.stuff("06080b",.08,.3)
+	Forms.put(view,Forms.block(Vector3(1.54,.64,.02),.004,1),glass,Vector3(0,3.42,far+.225))
+	# Bars with lamps on them, all of them cold.
+	var iron:=Forms.stuff("202225",.45,.6)
+	for z in [-1.6,-4.2]:
+		Forms.put(view,Forms.pipe([Vector3(-4.2,4.02,z),Vector3(4.2,4.02,z)],.024),iron)
+		for k in 5:
+			var x:=-3.+k*1.5+.2*sin(k*3.+z)
+			var can:=Node3D.new()
+			view.add_child(can)
+			can.position=Vector3(x,3.80,z)
+			can.rotation=Vector3(-.75 if z>-2. else .75,.3*sin(k*2.),0)
+			Forms.put(can,Forms.pipe([Vector3(0,0,.16),Vector3(0,0,-.16)],.085,18),iron)
+			Forms.put(can,Forms.pipe([Vector3(0,0,-.16),Vector3(0,0,-.20)],.098,18),iron)
+			Forms.put(can,Forms.pipe([Vector3(-.11,0,0),Vector3(-.11,.16,.02),Vector3(.11,.16,.02),Vector3(.11,0,0)],.008,6),iron)
+	# Three cue lamps in a box on the wall. They count down.
+	Forms.put(view,Forms.block(Vector3(.09,.62,.20),.014),iron,Vector3(-4.16,1.95,-1.9))
+	for i in 3:
+		var m:=Forms.stuff("2a0806",.25)
+		m.emission_enabled=true
+		m.emission=Color("ff2a14")
+		m.emission_energy_multiplier=0.
+		Forms.put(view,Forms.pipe([Vector3(-4.12,2.13-.18*i,-1.9),Vector3(-4.085,2.13-.18*i,-1.9)],.055,18),iron)
+		Forms.put(view,Forms.block(Vector3(.05,.085,.085),.040,5),m,Vector3(-4.085,2.13-.18*i,-1.9))
+		var l:=_lamp(Vector3(-3.9,2.13-.18*i,-1.9),"ff3a20",4.,0.)
+		cues.append({"m":m,"l":l,"to":0.,"k":0.})
+	# and the bell over them, a thing for a school or a fire
+	Forms.put(view,Forms.block(Vector3(.10,.24,.24),.045,5),Forms.stuff("5d1c16",.4,.4,"painted",1.2,.4),Vector3(-4.14,2.56,-1.9))
+	Forms.put(view,Forms.block(Vector3(.05,.05,.05),.024,4),iron,Vector3(-4.07,2.56,-1.9))
+	house=SpotLight3D.new()
+	view.add_child(house)
+	house.position=Vector3(.6,4.4,1.1)
+	house.look_at_from_position(house.position,Vector3(0,.6,-6.4))
+	house.light_color=Color("8f9dc8")
+	house.spot_range=13.
+	house.spot_angle=48.
+	house.light_energy=5.2
+	house.shadow_enabled=true
+	house.shadow_bias=.05
+
+func _seats():
+	var wood:=Forms.stuff("4a2f22",.42,0.,"planks",1.5,.3)
+	var iron:=Forms.stuff("1f2022",.42,.65,"painted",1.4,.4)
+	var red:=_cloth("8c2a2c")
+	var back_pad:=Forms.block(Vector3(.47,.56,.085),.040,5)
+	var back_shell:=Forms.block(Vector3(.50,.60,.022),.010,3)
+	var pan_pad:=Forms.block(Vector3(.455,.095,.43),.044,5)
+	var pan_shell:=Forms.block(Vector3(.47,.018,.44),.008,2)
+	var post:=Forms.block(Vector3(.034,.62,.30),.012,2)
+	var rest:=Forms.block(Vector3(.052,.030,.36),.014,3)
+	var foot:=Forms.block(Vector3(.06,.02,.36),.006,1)
+	var hinge:=Forms.pipe([Vector3(-.262,0,0),Vector3(.262,0,0)],.014,10)
+	var pads:=[]
+	var shells:=[]
+	var posts:=[]
+	var rests:=[]
+	var feet:=[]
+	for r in ROWS:
+		for i in ACROSS:
+			var at:=_seat_at(Vector2i(i,r))
+			var lean_:=Basis(Vector3.RIGHT,-.20)               # they look toward the stage, which is +z
+			pads.append(Transform3D(lean_,at+Vector3(0,.735,-.20)))
+			shells.append(Transform3D(lean_,at+Vector3(0,.735,-.253)))
+			for s in ([-1,1] if i==0 else [1]):
+				posts.append(Transform3D(Basis(),at+Vector3(s*PITCH*.5,.31,-.02)))
+				rests.append(Transform3D(Basis(),at+Vector3(s*PITCH*.5,.635,.01)))
+				feet.append(Transform3D(Basis(),at+Vector3(s*PITCH*.5,.01,-.01)))
+			var n:=Node3D.new()
+			view.add_child(n)
+			n.position=at+Vector3(0,.42,-.16)
+			Forms.put(n,pan_pad,red,Vector3(0,.030,.225))
+			Forms.put(n,pan_shell,wood,Vector3(0,-.022,.225))
+			Forms.put(n,hinge,iron)
+			seats[Vector2i(i,r)]={"node":n,"down":0.,"to":0.,"v":0.,"at":0.,"loud":true}
+			n.rotation.x=-1.36
+	for q in [[back_pad,red,pads],[back_shell,wood,shells],[post,iron,posts],[rest,wood,rests],[foot,iron,feet]]:
+		var mm:=MultiMesh.new()
+		mm.transform_format=MultiMesh.TRANSFORM_3D
+		mm.mesh=q[0]
+		mm.instance_count=q[2].size()
+		for i in q[2].size():mm.set_instance_transform(i,q[2][i])
+		var mi:=MultiMeshInstance3D.new()
+		mi.multimesh=mm
+		mi.material_override=q[1]
+		view.add_child(mi)
+
+func _seat_at(s:Vector2i)->Vector3:return Vector3((s.x-(ACROSS-1)*.5)*PITCH,RISE*s.y,FRONT-BACK*s.y)
+
+## Somebody sits down, or gets up. wait: in how many seconds.
+func seat(s:Vector2i,down:bool,wait:=0.,loud:=true):
+	_later(wait,func():
+		var q:Dictionary=seats[s]
+		if q.to==float(down):return
+		q.to=float(down)
+		q.at=t
+		if loud:_at(load("res://audio/theatre/%s%d.wav"%["down" if down else "up",ear.randi_range(0,2)]),_seat_at(s)+Vector3(0,.5,0),-9. if s.y<2 else -5.,ear.randf_range(.92,1.06)))
+
+func taken()->int:
+	var n:=0
+	for s in seats:n+=int(seats[s].to>.5)
+	return n
+
+func _springs(dt:float):
+	for s in seats:
+		var q:Dictionary=seats[s]
+		if q.down==q.to and absf(q.v)<.001:
+			# whoever it is breathes. You would have to look for a long time.
+			if q.to>.5 and s!=MINE:q.node.rotation.x=.045+.0022*sin(t*1.5+s.x*2.1+s.y)
+			continue
+		var stiff:=34. if q.to>.5 else 62.
+		q.v+=((q.to-q.down)*stiff-q.v*(8.5 if q.to>.5 else 9.5))*dt
+		q.down+=q.v*dt
+		if q.down>1.03 or q.down<0.:
+			q.down=clampf(q.down,0.,1.03)
+			q.v*=-.18
+		if absf(q.down-q.to)<.004 and absf(q.v)<.02:
+			q.down=q.to
+			q.v=0.
+		q.node.rotation.x=lerpf(-1.36,.045,q.down)
+
+func _curtain():
+	var red:=_cloth("6e1c22",1.4)
+	red.cull_mode=BaseMaterial3D.CULL_DISABLED
+	for side in [-1,1]:
+		var n:=MeshInstance3D.new()
+		n.material_override=red
+		view.add_child(n)
+		halves.append({"node":n,"side":side,"drawn":-1.})
+	Forms.put(view,Forms.pipe([Vector3(-3.4,3.42,CURTAIN),Vector3(3.4,3.42,CURTAIN)],.022),Forms.stuff("202225",.45,.6))
+	_hang()
+
+## The cloth, gathered to `parted`. Heavy folds that get deeper as it is pushed together.
+func _hang():
+	for h in halves:
+		if absf(h.drawn-parted)<.004:continue
+		h.drawn=parted
+		var wide:=lerpf(3.25,.85,parted)
+		var st:=SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var nx:=150
+		var ny:=14
+		var deep:=lerpf(.075,.16,parted)
+		for j in ny+1:
+			var v:=j/float(ny)
+			for i in nx+1:
+				var u:=i/float(nx)
+				var a:=u*TAU*13.
+				var fold:=sin(a+.5*sin(a*.31+h.side))*(.72+.28*sin(u*9.+h.side*2.))
+				var x:float=h.side*(3.3-wide*(1.-u))
+				var z:=CURTAIN+deep*fold*(.55+.45*v)+.03*sin(u*7.+v*3.)*v
+				# the edge he pulls trails behind the rail
+				x+=h.side*-.10*parted*(1.-parted)*4.*v*(1.-u)
+				st.set_uv(Vector2(u*3.,v*3.))
+				st.add_vertex(Vector3(x,3.40-3.385*v+.012*sin(a*.5)*v,z))
+		for j in ny:
+			for i in nx:
+				var q:=j*(nx+1)+i
+				for e in [q,q+1,q+nx+1,q+1,q+nx+2,q+nx+1]:st.add_index(e)
+		st.generate_normals()
+		h.node.mesh=st.commit()
+
+func _props():
+	var iron:=Forms.stuff("26282b",.42,.6,"painted",1.4,.4)
+	# The ghost light: a stand, a cage, and a bulb that is never switched off.
+	var g:=Node3D.new()
+	view.add_child(g)
+	g.position=GHOST
+	Forms.put(g,Forms.pipe([Vector3(0,.02,0),Vector3(0,1.46,0)],.013),iron)
+	for k in 3:
+		var a:=TAU*k/3.+.4
+		Forms.put(g,Forms.pipe([Vector3(0,.16,0),Vector3(cos(a)*.24,.018,sin(a)*.24)],.010),iron)
+	Forms.put(g,Forms.pipe([Vector3(0,1.45,0),Vector3(0,1.53,0)],.022,14),Forms.stuff("a58a4c",.35,.8))
+	bulb=Forms.stuff("ffe9b8",.2)
+	bulb.emission_enabled=true
+	bulb.emission=Color("ffc878")
+	Forms.put(g,Forms.block(Vector3(.062,.092,.062),.030,6),bulb,Vector3(0,1.585,0))
+	for k in 6:
+		var a:=TAU*k/6.
+		var wire:=[]
+		for i in 9:
+			var v:=i/8.
+			wire.append(Vector3(cos(a)*.062*sin(PI*(.12+.88*v)),1.52+.155*v,sin(a)*.062*sin(PI*(.12+.88*v))))
+		Forms.put(g,Forms.pipe(wire,.0018,5),iron)
+	ghost=_lamp(GHOST+Vector3(0,1.585,0),"ffbf78",10.5,3.6)
+	ghost.shadow_enabled=true
+	ghost.shadow_bias=.03
+	ghost.shadow_normal_bias=.6
+	ghost.omni_attenuation=1.2
+	ghost.light_size=.03
+	# its lead, running off to wherever it goes
+	var lead:=[]
+	for i in 28:lead.append(GHOST+Vector3(.05+i*.135,.008,.05+.16*sin(i*.55)+.02*i))
+	Forms.put(view,Forms.pipe(lead,.006,6),Forms.stuff("151515",.8))
+	card_node=Node3D.new()
+	view.add_child(card_node)
+	card_node.position=CARD
+	card_node.rotation=Vector3(-.62,.0,.02)
+	Forms.put(card_node,Forms.block(Vector3(.23,.15,.003),.001,1),Forms.stuff("d9cfb2",.92))
+	Forms.put(card_node,Forms.pipe([Vector3(-.09,.07,-.004),Vector3(0,.12,-.035),Vector3(.09,.07,-.004)],.0012,5),Forms.stuff("6b5a3f",.9))
+	card=sign_at(Vector3.ZERO,"",.00046)
+	card.reparent(card_node,false)
+	card.position=Vector3(0,0,.0028)
+	card.rotation=Vector3.ZERO
+	card.modulate=Color("2b1d1a")
+	card.outline_size=0
+	card.shaded=false
+	_write("SOMETHING WILL\nJUMP OUT AT YOU\nAT THE BELL")
+	# The trunk.
+	var hide:=Forms.stuff("463327",.7,0.,"planks",1.2,.35)
+	var brass:=Forms.stuff("8d7440",.38,.8)
+	var tr:=Node3D.new()
+	view.add_child(tr)
+	tr.position=TRUNK
+	tr.rotation.y=TURN
+	var inside:=Forms.stuff("0b0908",1.)
+	for w in [[Vector3(.92,.44,.025),Vector3(0,.23,.27)],[Vector3(.92,.44,.025),Vector3(0,.23,-.27)],[Vector3(.025,.44,.54),Vector3(.448,.23,0)],[Vector3(.025,.44,.54),Vector3(-.448,.23,0)],[Vector3(.92,.02,.54),Vector3(0,.03,0)]]:
+		Forms.put(tr,Forms.block(w[0],.006,1),hide,w[1])
+	Forms.put(tr,Forms.block(Vector3(.87,.004,.50),.001,1),inside,Vector3(0,.045,0))
+	for x in [-.44,.44]:
+		for z in [-.265,.265]:Forms.put(tr,Forms.block(Vector3(.06,.44,.05),.010,2),brass,Vector3(x,.23,z))
+	trunk_lid=Node3D.new()
+	tr.add_child(trunk_lid)
+	trunk_lid.position=Vector3(0,.455,-.27)
+	Forms.put(trunk_lid,Forms.block(Vector3(.95,.10,.57),.022,3),hide,Vector3(0,.05,.27))
+	for x in [-.30,.30]:Forms.put(trunk_lid,Forms.block(Vector3(.05,.106,.58),.012,2),brass,Vector3(x,.05,.27))
+	Forms.put(trunk_lid,Forms.block(Vector3(.10,.10,.02),.006,2),brass,Vector3(0,-.01,.56))
+	var note:=Node3D.new()
+	tr.add_child(note)
+	note.position=Vector3(.03,.17,-.17)
+	note.rotation=Vector3(-.62,.10,.05)
+	var paper:=Forms.stuff("d9cfb2",.92)
+	paper.emission_enabled=true
+	paper.emission=Color("d9b98a")
+	paper.emission_energy_multiplier=.10
+	Forms.put(note,Forms.block(Vector3(.23,.15,.003),.001,1),paper)
+	var l:=sign_at(Vector3.ZERO,"NOT YET",.0008)
+	l.reparent(note,false)
+	note.scale=Vector3.ONE*1.45
+	l.position=Vector3(0,0,.0028)
+	l.rotation=Vector3.ZERO
+	l.modulate=Color("2b1d1a")
+	l.outline_size=0
+	l.shaded=false
+	# The rope that draws the curtain, on its pulley.
+	rope=Node3D.new()
+	view.add_child(rope)
+	rope.position=Vector3(ROPE.x,0,ROPE.z)
+	var hemp:=Forms.stuff("8f7a55",.95)
+	for x in [-.035,.15]:Forms.put(rope,Forms.pipe([Vector3(x,3.4,0),Vector3(x,.35,0)],.011,8),hemp)
+	Forms.put(rope,Forms.pipe([Vector3(-.035,.35,0),Vector3(.01,.27,0),Vector3(.058,.245,0),Vector3(.105,.27,0),Vector3(.15,.35,0)],.011,8),hemp)
+	Forms.put(rope,Forms.pipe([Vector3(-.035,1.32,0),Vector3(-.035,1.40,0)],.017,10),Forms.stuff("6e1c22",.9))
+	# A strip of tape on the boards: stand here.
+	mark=Node3D.new()
+	view.add_child(mark)
+	mark.position=Vector3(-.55,.003,-.55)
+	for a in [.75,-.75]:Forms.put(mark,Forms.block(Vector3(.30,.002,.045),.0008,1),Forms.stuff("c9c2a8",.9),Vector3.ZERO,Vector3(0,a,0))
+	# Behind the curtain: a wall. A broom.
+	Forms.put(view,Forms.pipe([Vector3(-.5,.1,2.28),Vector3(-.42,1.4,2.36)],.013),hemp)
+	Forms.put(view,Forms.block(Vector3(.34,.12,.07),.02,3),Forms.stuff("7d6540",1.),Vector3(-.5,.06,2.27))
+
+func _write(words:String):card.text=words
+
+# ---------------------------------------------------------------- sound
+
+func _begin():
+	for q in [["people","theatre/people",-13.],["room","archive/tubes",-46.]]:
+		var p:=AudioStreamPlayer.new()
+		p.stream=load("res://audio/%s.wav"%q[1])
+		p.stream.loop_mode=AudioStreamWAV.LOOP_FORWARD
+		p.stream.loop_end=int(p.stream.get_length()*p.stream.mix_rate)
+		p.bus=sound_bus
+		p.volume_db=-80.
+		add_child(p)
+		p.play()
+		loops[q[0]]={"p":p,"db":q[2],"k":0.}
+
+func _silence():
+	for n in loops:loops[n].p.stop()
+
+func level(n:String,k:float,dt:float,quick:=1.5):
+	var l:Dictionary=loops[n]
+	l.k=lerpf(l.k,k,1.-exp(-dt*quick))
+	l.p.volume_db=l.db+linear_to_db(maxf(l.k*game.sfx.sfx_vol,.0001))
+
+func _acoustics(bus:int):
+	var r:=AudioEffectReverb.new()
+	r.room_size=.66
+	r.damping=.62
+	r.wet=.24
+	r.dry=.9
+	AudioServer.add_bus_effect(bus,r)
+
+func near_sound(file:String,db:float,speed:=1.):
+	if game.sfx.sfx_vol<=0.:return
+	var p:=AudioStreamPlayer.new()
+	add_child(p)
+	p.bus=sound_bus
+	p.stream=load("res://audio/%s.wav"%file)
+	p.volume_db=db+linear_to_db(game.sfx.sfx_vol)
+	p.pitch_scale=speed
+	p.finished.connect(p.queue_free)
+	p.play()
+
+# ---------------------------------------------------------------- what happens
+
+func to(what:String):
+	phase=what
+	since=t
+	log_lines.append([snappedf(t,.1),what,taken()])
+
+func once(id:String,at_:float)->bool:
+	if done_.has(id) or t-since<at_:return false
+	done_[id]=true
+	return true
+
+func _sees(p:Vector3,wide:=.72)->bool:return (p-cam.position).normalized().dot(-cam.global_basis.z)>wide
+func _near(p:Vector3,far:=1.,wide:=.6)->bool:return Vector2(p.x-cam.position.x,p.z-cam.position.z).length()<far and _sees(p,wide)
+
+func cue(n:int,on:bool):
+	cues[n].to=float(on)
+	_at(load("res://audio/theatre/cue.wav"),Vector3(-4.1,2.,-1.9),-9.,1. if on else .86)
+
+func bell():_at(load("res://audio/theatre/bell.wav"),Vector3(-4.1,2.5,-1.9),-9. if not soft else -17.)
+
+func _frame(dt:float):
+	if exiting>=0:return
+	shock.before()
+	_moves()
+	_springs(dt)
+	_hang()
+	for q in cues:
+		q.k=lerpf(q.k,q.to,1.-exp(-dt*(16. if q.to>q.k else 7.)))
+		q.m.emission_energy_multiplier=3.*q.k
+		q.l.light_energy=.55*q.k
+		q.l.visible=q.k>.01
+	bulb_k=lerpf(bulb_k,bulb_to,1.-exp(-dt*(9. if bulb_to>bulb_k else 4.)))
+	var wavers:=1. if soft else 1.-.05*absf(sin(t*2.7)*sin(t*7.9))
+	ghost.light_energy=3.6*bulb_k*wavers
+	bulb.emission_energy_multiplier=5.*bulb_k
+	level("room",.6+.4*bulb_k,dt)
+	level("people",people,dt,1.2)
+	_expose(1.10,dt)
+	if phase in ["sit","show","leave_"]:_seated(dt)
+	elif not job.is_empty():work(dt)
+	elif t>=controls_at:walk(dt)
+	else:cam.rotation=Vector3(pitch,yaw,0)
+	if closed:return
+	if job.is_empty():call("_"+phase,t-since,dt)
+	hand(dt)
+	if figure_below:figure_below.visible=not phase in ["sit","show","leave_"]
+	shock.frame(dt)
+
+func _collide(_prev:Vector3,to_:Vector2)->Vector2:
+	for q in [[Vector2(GHOST.x,GHOST.z),.30],[Vector2(TRUNK.x,TRUNK.z),.62]]:
+		var d:Vector2=to_-q[0]
+		if d.length()<q[1]:to_=q[0]+d.normalized()*q[1]
+	if parted<.9:to_.y=minf(to_.y,CURTAIN-.42)
+	return to_
+
+func _enter(u:float,_dt:float):
+	if once("one",1.):say("They always leave one light on.",3.)
+	if u>2.6:to("card")
+
+func _card(_u:float,_dt:float):
+	if _near(CARD,1.15,.80):offer("Read the card")
+
+func _read():
+	to("wait")
+	reach_for(1,CARD+Vector3(.101,-.043,.031),Vector3(CARD.x+.02,1.50,CARD.z+.52),{"hold":2.6,"look":CARD,"rise":-.05,"face":.0,"shape":{"pinch":Vector3(.88,-.42,.12),"wrist":Vector3(.25,-.30,.90)},"on":func():
+		say("\"Something will jump out at you at the bell.\"",4.),
+		"off":func():
+			to("count")
+			_later(.6,say.bind("Funny.",1.6))})
+
+func _wait(_u:float,_dt:float):pass
+
+## Three lamps, one after the other. A bell. And then he waits for it, and so do you.
+func _countdown(u:float,first:float,each:float,name_:String)->bool:
+	for i in 3:
+		if once("%s_on"%name_,first-1.2):
+			for k in 3:cue(k,true)
+			shock.build(first+each*3.)
+		if once("%s_%d"%[name_,i],first+each*(i+1)):cue(i,false)
+	if once(name_+"_bell",first+each*3.+.5):
+		shock.hush()
+		_later(.12,func():
+			shock.release()
+			bell())
+	return u>first+each*3.+.5+4.6
+
+func _count(u:float,_dt:float):
+	if _countdown(u,2.4,2.5,"a"):
+		if once("nothing",0.):
+			say("...Nothing.",2.4)
+			# At the back, where it's dark.
+			seat(Vector2i(6,5),true,1.9)
+			seat(Vector2i(2,5),true,3.1)
+			_later(3.6,func():
+				_write("NOT THAT BELL")
+				to("creak"))
+
+func _creak(u:float,_dt:float):
+	if once("what",.9):say("Hello? We're closed.",2.6)
+	if u>4.2:to("trunk")
+
+func _trunk(u:float,_dt:float):
+	if once("bump",.6):_at(load("res://audio/table/box_move.wav"),TRUNK+Vector3(0,.3,0),-3.,.62)
+	if once("hm",1.6):say("In the trunk, then.",2.4)
+	if _near(TRUNK+Vector3(0,.45,0),1.25,.72):offer("Open the trunk")
+
+func _open_trunk():
+	to("wait")
+	shock.build(5.5)
+	var along:=Basis(Vector3.UP,TURN)
+	var lip:=TRUNK+along*Vector3(.16,.557,.255)
+	var stand_:=TRUNK+along*Vector3(.02,0,.80)
+	reach_for(1,lip,Vector3(stand_.x,eye-.34,stand_.z),{"hold":5.4,"with":trunk_lid,"look":lip,"rise":-.1,"shape":{"fingers":.28,"thumb":.8,"spread":.06,"back":.030,"over":.030,"tips":along*Vector3(-.25,-.10,-.95),"top":along*Vector3(.0,.98,-.10)},
+		"watch":func(u):return lip.lerp(TRUNK+along*Vector3(.03,.10,.03),smoothstep(1.2,3.,u)),
+		"on":func():
+			_at(load("res://audio/theatre/trunk.wav"),TRUNK+Vector3(0,.4,0),-7.)
+			_move(5.4,func(k):trunk_lid.rotation.x=-_lid_angle(k*5.4))
+			_later(2.6,shock.hush)
+			_later(3.1,shock.release)
+			_later(3.9,say.bind("\"Not yet.\"",2.2))
+			# While his back is turned.
+			var n:=0
+			for s in [Vector2i(0,5),Vector2i(5,4),Vector2i(8,4),Vector2i(3,4),Vector2i(7,5),Vector2i(4,3),Vector2i(1,4)]:
+				seat(s,true,1.2+n*.62,n in [2,5])
+				n+=1,
+		"off":func():
+			_at(load("res://audio/table/box_shut.wav"),TRUNK+Vector3(0,.4,0),-3.,.7)
+			to("notice")})
+
+func _lid_angle(u:float)->float:
+	# Slowly. It sticks halfway, and he looks in under it first.
+	return 1.25*(.36*smoothstep(.1,1.5,u)+.64*smoothstep(2.3,3.3,u))*(1.-smoothstep(4.9,5.4,u))
+
+func _notice(u:float,_dt:float):
+	if (_sees(Vector3(0,.8,-6.),.80) or u>9.) and once("saw",0.):
+		done_.saw_at=t
+		say("Those seats were up.",3.)
+	if done_.has("saw_at") and t-float(done_.saw_at)>4.2:to("rope")
+
+func _rope(u:float,_dt:float):
+	if once("moves",.5):
+		_at(load("res://audio/theatre/curtain.wav"),Vector3(-1.2,1.2,CURTAIN),-13.,1.25)
+	if once("behind",1.6):say("There's something behind the curtain.",3.)
+	if u>1.6 and _near(ROPE,1.15,.72):offer("Pull the rope")
+
+func _pull():
+	to("wait")
+	shock.build(6.5)
+	# Hand over hand: one pulls down while the other lets go and climbs.
+	var dir:=Vector3(.42,0,.62).normalized()
+	var right:=dir.cross(Vector3.UP)
+	var low:=func(u:float,s:int)->float:return .16-.34*(pow(sin(u*PI/1.4),2.) if s>0 else pow(cos(u*PI/1.4),2.))
+	var firm:=func(u:float,s:int)->float:
+		var k:=fposmod(u/1.4+(0. if s>0 else .5),1.)
+		return smoothstep(-.02,.06,k)*(1.-smoothstep(.46,.54,k)) if u>.05 or s<0 else 1.
+	var held:=func(s:int)->Dictionary:return {"fingers":.85,"thumb":.75,"back":.052,"over":.026,"tips":dir*.80-right*.42*s+Vector3(0,.18,0),"top":right*.92*s+dir*.25+Vector3(0,.12,0)}
+	reach_for(1,ROPE+Vector3(-.035,.16,0),Vector3(ROPE.x-.36,eye,ROPE.z-.50),{"hold":4.2,"look":ROPE,"rise":-.05,"face":PI+.0,"shape":held.call(1),
+		"follow":func(u):return ROPE+Vector3(-.035,low.call(u,1),0),
+		"clutch":func(u):return firm.call(u,1),
+		"other":func(u):return held.call(-1).merged({"aim":ROPE+Vector3(-.035,low.call(u,-1),0),"grip":firm.call(u,-1)}),
+		"watch":func(u):return ROPE.lerp(Vector3(0,1.3,CURTAIN+.3),smoothstep(.5,1.4,u)),
+		"on":func():
+			_at(load("res://audio/theatre/curtain.wav"),Vector3(0,1.6,CURTAIN),-5.)
+			_move(3.9,func(k):parted=.18*smoothstep(0.,.22,k)+.32*smoothstep(.33,.56,k)+.5*smoothstep(.66,1.,k))
+			_later(2.8,shock.hush)
+			_later(3.6,shock.release)
+			_later(4.4,say.bind("A wall. And a broom.",2.6))
+			var n:=0
+			for r in [5,4,3,2,1]:
+				for i in ACROSS:
+					var s:=Vector2i(i,r)
+					if seats[s].to<.5 and (r>2 or (i+r)%2==0):
+						seat(s,true,1.5+n*.16,n%4==0)
+						n+=1,
+		"off":func():to("dim")})
+
+## The light they always leave on.
+func _dim(u:float,_dt:float):
+	people=.55
+	if once("d0",1.6):say("What do you want?",2.4)
+	if once("d1",4.4):
+		bulb_to=.12 if soft else 0.
+		_at(load("res://audio/theatre/cue.wav"),GHOST+Vector3(0,1.5,0),-8.,.7)
+		house.light_energy=.9 if soft else .16
+		_later(.1,func():people=1.)
+		# In the dark, all the rest. Nearer and nearer.
+		var n:=0
+		for r in [2,1,0]:
+			for i in [8,0,7,1,6,2,5,3,4]:
+				var s:=Vector2i(i,r)
+				if s!=MINE and seats[s].to<.5:
+					seat(s,true,1.2+n*.30,true)
+					n+=1
+	if once("d2",8.4):
+		people=0.
+		shock.build(5.)
+	if once("d3",12.):shock.hush()
+	if u>13.8:
+		shock.release()
+		bulb_to=1.
+		house.light_energy=4.2
+		_write("ONE LEFT")
+		_at(load("res://audio/theatre/cue.wav"),GHOST+Vector3(0,1.5,0),-8.)
+		to("one")
+
+## Every seat is down but one.
+func _one(u:float,_dt:float):
+	people=.8 if u>3. else 0.
+	if once("o1",1.5):say("There's one left.",2.6)
+	if once("o2",9.):say("...It's for me.",2.6)
+	if _near(_seat_at(MINE)+Vector3(0,.5,0),1.35,.66):offer("Sit down")
+
+func _sit_down():
+	to("sit")
+	from_=[cam.position,yaw,pitch]
+	seat(MINE,true,.75)
+	people=0.
+
+## In the front row, between them. He sees what they have been looking at the whole time: a stage with nobody on it.
+func _seated(_dt:float):
+	var s:=_seat_at(MINE)
+	var u:=t-since if phase=="sit" else 9.
+	var there:=Vector3(s.x,1.17,s.z-.02)
+	var before:=Vector3(s.x,eye,s.z+.62)
+	var k:=smoothstep(0.,.9,u)
+	var d:=smoothstep(1.,2.,u)
+	var p:Vector3=from_[0].lerp(before,k).lerp(there,d)
+	p.y+=-.03*sin(PI*smoothstep(1.8,2.3,u))
+	cam.position=p+Vector3(0,.0025*sin(t*1.4),0)
+	var straight:=PI
+	if u<2.4:
+		yaw=lerp_angle(from_[1],straight,smoothstep(.2,1.4,u))
+		pitch=lerpf(from_[2],-.25*(1.-d)+.03,smoothstep(0.,1.,u))
+	else:
+		# He can look to both sides. Down, too.
+		yaw=straight+clampf(angle_difference(straight,yaw),-1.75,1.75)
+		pitch=clampf(pitch,-1.,.5)
+	cam.rotation=Vector3(pitch,yaw,0)
+	last_view=Vector2(pitch,yaw)
+	cam.fov=lerpf(cam.fov,63.-7.*narrow,.03)
+
+func _sit(u:float,_dt:float):
+	if u>4.2:to("show")
+
+## They sit there together and wait for it.
+func _show(u:float,_dt:float):
+	narrow=smoothstep(2.,16.,u)
+	people=.45*smoothstep(1.,4.,u) if u<11.8 else 0.
+	if once("draw",1.2):
+		parted_from=parted
+		_at(load("res://audio/theatre/curtain.wav"),Vector3(0,1.6,CURTAIN),-6.,.9)
+		_move(3.6,func(k):parted=lerpf(parted_from,0.,smoothstep(0.,1.,k)))
+	if _countdown(u,5.2,2.8,"b"):
+		pass
+	if once("open",15.2):
+		_at(load("res://audio/theatre/curtain.wav"),Vector3(0,1.6,CURTAIN),-4.,.8)
+		_move(4.4,func(k):parted=smoothstep(0.,1.,k))
+	# There it is. The same wall. The same broom. Long enough to be sure.
+	if once("exhale",23.4):
+		near_sound("theatre/exhale",-7.)
+		if not soft:near_sound("theatre/exhale",-14.,.8)
+	if u>28.:
+		narrow=0.
+		to("leave_")
+
+var parted_from:=1.
+
+## They get up and go, row by row, from the back. Only the one beside him stays.
+func _leave_(u:float,_dt:float):
+	if once("go",.6):
+		var n:=0
+		for r in [5,4,3,2,1,0]:
+			for i in ACROSS:
+				var s:=Vector2i(i,r)
+				if s==MINE or s==MINE+Vector2i(1,0):continue
+				seat(s,false,.2+r*.0+n*.115,n%3!=1)
+				n+=1
+	if once("nothing",8.2):say("Nothing happened.",2.8)
+	if once("still",12.2):say("It never does.",2.6)
+	if once("off",15.6):
+		bulb_to=0.
+		house.light_energy=.0 if not soft else .4
+		_at(load("res://audio/theatre/cue.wav"),GHOST+Vector3(0,1.5,0),-8.,.7)
+	if once("last",18.2) and not soft:
+		# And then that one goes up too.
+		seat(MINE+Vector2i(1,0),false)
+	if u>(20.6 if not soft else 17.):_over()
+
+func _over():
+	if ended:return
+	ended=true
+	leave("completed")
+
+func _press(key:int):
+	if key!=KEY_E or offered=="" or not job.is_empty():return
+	match offered:
+		"Read the card":_read()
+		"Open the trunk":_open_trunk()
+		"Pull the rope":_pull()
+		"Sit down":_sit_down()
+	offered=""
+
+# ---------------------------------------------------------------- where to go, and what lies about
+
+func goal()->Dictionary:
+	match phase:
+		"card":return {"at":CARD,"say":"There's a card on the light."}
+		"trunk":return {"at":TRUNK+Vector3(0,.5,0),"say":"The trunk. Left of the light."} if t-since>1.6 else {}
+		"notice":return {"at":Vector3(0,.8,-5.5),"say":"Something is different about the seats."} if t-since>3. else {}
+		"rope":return {"at":ROPE,"say":"The rope beside the curtain."} if t-since>1.6 else {}
+		"one":return {"at":_seat_at(MINE)+Vector3(0,.62,.1),"say":"The one in the middle, at the front."} if t-since>3. else {}
+	return {}
+
+func _loose_things():
+	loose=preload("res://scripts/rooms/loose.gd").new().build(self)
+	loose.fence(bounds.grow(.2))
+	loose.wall(TRUNK+Vector3(0,.25,0),Vector3(.95,.55,.57),Basis(Vector3.UP,TURN))
+	loose.put("ball",Vector3(1.7,.12,.7))
+	loose.put("book",Vector3(-.3,.05,.95),.6,"6b2b26")
+	loose.put("book",Vector3(1.9,.05,-.8),1.9)
+	loose.put("can",Vector3(2.3,.08,.2))
+	loose.put("paper",Vector3(-1.4,.06,-.4))
+	loose.put("paper",Vector3(.9,.06,-1.2))
+	loose.put("tile",Vector3(-1.9,.04,-1.5),.4)

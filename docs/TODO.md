@@ -1,0 +1,106 @@
+# To do
+
+Current tasks and problems. The suggested owner is a proposal until the user agrees. Claim a task in "Working now" in [AI_HANDOFF.md](AI_HANDOFF.md) before starting.
+
+## Waiting for the user
+
+- **Proposed · [Corrections](core/Corrections.md)** Review a same-run offer of missing essential records and [full continuity text](core/Continuity.md). Leave blanket discounts off. Review synthetic trailer voices and footage before any store use. Claude to review wrist and cuff art. Retest long shader waits, Marco impact, forced playback shutdown and native compositing.
+
+- **Proposed · [21 Dec review](core/StageAudit.md)** Director to review Jan 9, recording IDs, archive evidence, seven endings and one complementary first-shop discount. No balance change yet. Claude to review wrist ends and laptop grip. Reproduce desktop background with window mode, monitor and GPU recorded. Keep overlays optional.
+- **Tested blockers** Profile cold room creation separately from first draws. Investigate mirror pipeline warmup, boat loading and audio fixture shutdown warnings before a wider alpha.
+
+- **Tested prototype** · [Dice expansion](core/DiceAlpha.md). Compare first-shop choices in human trials before enabling, then review stacked scaling and the beginner gap. [Proposed continuity corrections](core/Continuity.md) await creative review.
+- **Internal alpha** · [Release checks](core/AlphaReadiness.md). Resolve knock and asset provenance, refresh inventory, rebuild with latest Claude audio and test on another PC with and without a mic before any distribution.
+
+- **Prototype · [Collapse](core/Collapse.md)** Review all eight beats, loss assignments, strings proposal, late discovery gates and music. Claude to review signals before film integration. Human-test normal play. Keep both previews off and [Friendship](core/Friendship.md) mechanics and progression thresholds frozen.
+
+- **Prototype · Like the Others** Watch or play it from F9, then decide the three points in [Pip-touch](core/Pip-touch.md). Click Pip through a few runs and say which reactions feel wrong.
+- **Prototypes · Presentation sprint** Watch the films in `docs/core/films`, then decide: which last Pip ([A, B or C](core/Pip-alive.md)), who leaves by which film ([five goodbyes](core/Goodbyes.md)) and whether they replace the ones in the story, and [who plays what](core/Friend-music.md). Say whether the drawn Pip, which now moves in normal play, is still right.
+- **Tested prototype · [Cat instrument](core/Cat-instrument.md)** Smooth cat in the original table and shop loops, less with the story, gone for good after the first friend's goodbye. Milestone approved. Needs ears on the level.
+- **Tested · [Piano farewell](core/Farewell-music.md)** Plays in the true ending. Needs ears: the piano sound, its level, and the open last phrase.
+- **Listening check · The user** The goodbye sounds and the friends' instruments, on headphones.
+- **Tested prototypes · [First memory](core/FirstMemory.md) and [pacing](core/PacingTrial.md)** Human-test friend recall, 12 hands, three after the photo, the settled-roll invitation, Later and 90 active seconds of relief. Keep Campaign test off by default.
+
+- **Headphone check · The user** Creatures, dialogue and machines. [Reel and questions](core/Bathophobia.md#headphone-check--not-done-yet)
+- **M041 performance · Done, Claude** Pip's body took about 25 ms a frame, now about 5 at 1080p. [Performance](core/Performance.md)
+- **Bathophobia and M041 · Waiting for the user** Play both from F9, then decide: the man's words and identity, real or simulated desktop. The phone ending stays for playtesting. No more large Bathophobia changes unless testers find significant problems. The campaign trigger stays off until then.
+- **M042 · Provisionally approved** menus.gd was released by Claude on 2026-12-19. Integrate [hybrid](core/title/Hybrid.png), retain JUN and title layout, move Story Tour to F9 home. Check JUN timeout, global retained/slip text, hover exit and fresh-file isolation.
+- **M044 · Provisionally accepted** Claude to review finger motion and per-object grips. Integrate in real encounters after M037. No more standalone polish.
+- **Campaign · Tested prototype** [Map](core/Sprint.md) and [Sprint 002 results](core/Sprint002.md). Keep default off. Cold-profile Marco's 3.17 s spike, verify full boat intro and swim comfort, repeat human runs across automatic deadlines. Check 0.32 floor, Round 10 exception, missed shops and recovery after manual requests. Keep untitled F014 in shutdown tests. Decide recognition, acceptance, departure and later replay behaviour before rollout. M037 and shared interaction rollout remain separate.
+
+- **Tested prototypes · Claude, 2026-12-19** Play F9 → M039 → "Real eyes (slow, as in play)" first, then the four sequences, with headphones. Decide the five points in [Horror-sequences](core/Horror-sequences.md).
+- **User decision** Test the shorter active-time window with players or retain 45 minutes. Only simulated so far.
+
+- **Tested prototype · Claude, 2026-12-19** Watch or play [Next in the Mirror](core/Spectrophobia.md) ([film](core/Mirror-encounter.mp4)). Review the new lines and four story choices. Then play it twice to judge whether it holds up once the trick is known.
+- **Tested prototypes · Claude, 2026-12-19** Watch [the mirror man](core/Mirror-man.mp4) and [the mannequin's walk](core/Mannequin-walk.mp4). Say yes or no to the father's face.
+- **Tested · Claude, 2026-12-19** Swim Out of Reach twice, with and without F9 → Core Tests → "Dive: shorter swim (tide)". Keep the original, the tide or both. Also choose teal or near-black water as the default.
+- **Proposed · Claude** Next for the realism rule: a detailed arcade for Marco, then the player's hands in Shaft and Stairs.
+
+- **Tested prototype · Marco** [Watch the gaze test](core/Marco.mp4). Compare silence, sustained observation and repeated calls with moving players. Check speaker bleed, missed words during playback and real whisper calibration on hardware. Decide between the two objectives before scheduling it. The player voice for Polo remains outstanding.
+
+- **Tested prototypes · Release 004** [Compare the six routes](core/Release004.md). Review original versus peripheral workshop, machines versus echo relays, navigation in Mirror, Shaft and Stairs, and Pip's temporary return lines. Only F001 has an approved natural entry. Decide which experiments to keep before adding schedules or permanent narrative effects. No approval assumed for the Marco objective.
+- **Proposed · Claude** Keep the boat frozen apart from blockers. If testing shorter travel, keep the original as a control. Check surface-to-dive color continuity and intermittent entry/teardown reports first.
+
+- **Prototype · 2026-12-18** Review F9 → Core Tests on disposable slots. Decide separately on the story clock, Out of Reach after workshop and admission, Marco after photo and admission, and shop builds with rising prices. All four start off. Round 10 entry stays approved. Review [the six change effects](core/Changes.mp4) in normal and reduced modes.
+- **Proposed checks** Compare real run lengths with the three simulations, especially fast scoring. Test stacked stickers and sustained charm builds before tuning. Check physical mic and headphones, return from a full dive and repeat room teardown. Marco's win objective remains open.
+
+- **Implemented** M008 and M009. Playtest the shop interruption, dive, reveal mix and underwater monitoring with headphones. Review provisional Blender character, record June and Dad, and decide how M008 maps to F011 before enabling any permanent schedule.
+
+1. Play F001, then approve or change the choices at the end of [F001-proposal.md](F001-proposal.md). The keepsake slot is not built.
+2. Decide why June left the house on January 9. GPT recommends that she meant to walk to her mom's.
+3. Say yes or no to a local Git repository. It would stay on this PC.
+4. Approve the first five fears and their build order.
+5. Check [APPROVED_FEATURES.md](APPROVED_FEATURES.md).
+6. Try F9 → Microphone test with your real microphone (calibrate, say the three phrases, try headphones with Hear yourself on). Then play Marco Polo from F9 and test the microphone. Then approve or change it.
+7. Decide how Marco Polo ends if the player wins, and whether it replaces F031 or is extra.
+8. Record "Polo" for the mannequin.
+8a. M032 (Claude, 2026-12-18): listen to the new rain and flare sounds with headphones, and say whether the storm and the two-stroke flare lighting suit the scene. Pictures are in `docs/m032/Claude-*.png`.
+8b. M032 (Claude, 2026-12-18): play F9 → Arm next shop with headphones. Say whether the gale, the screech, the stronger tape on the boat, the bigger boat and the father's hand gestures suit the scene. Pictures: `docs/m032/Claude-{bigger-boat,boat-tape,gale-hands}.png`.
+9. Release 003 Gate 1 was approved on 2026-12-17. Still to decide:
+   - whether the Worn tape filter stays the default over the new bodycam look
+   - whether to keep the invented ship name on the wreck
+
+## Priority 1: protect what exists
+
+**Proposed · M008 visual review** Compare clean frames with real reference photos before reviewing tape. Check June's facial anatomy and weight shifts, the mitten handoff, the mooring load path and the sources of underwater light. Check where coatings, corrosion and marine growth belong on each part. Gameplay tests do not establish visual approval.
+
+| Task | Suggested owner | Status |
+|---|---|---|
+| Local Git repository, ignoring `.godot`, test profiles and the two `.avi` recordings (about 436 MB) | Claude | Needs the user's yes |
+| Fix `hall_test.gd` so its 4K mode stops overwriting three preview images with grey ones | Astra | Open |
+| Safer saving: write to a temporary file, keep a backup, add a version number | Claude | Proposed with F001 |
+
+## Priority 2: finish F001
+
+| Task | Suggested owner | Status |
+|---|---|---|
+| Play it and decide on the dark round and Steady | User | Waiting |
+| Let the player skip the 3D room, and report `skipped` | Astra | Open |
+| Carry the lamp's light and crickets smoothly from the room to the table | Astra | Open. The table already has its own |
+| Comfort settings in the Settings menu. The dark round has its own Lights button | Claude | Open |
+| Long-session performance | Both | Open |
+
+## Later, in GPT's proposed order
+
+F015, then F031, F051 and F021. Do not start them before F001 is complete.
+
+**Done:** the opening questionnaire, 2026-12-17, at the user's request.
+
+**Tested · 2026-12-17** Optional first sound check, slot questions, True Reset and settings restore passed onboarding_test.gd. Confirm on a packaged build with a real mic when available.
+
+**Implemented · 2026-12-17** [Fast lookup](code-map.md) for the questionnaire, workshop, fear progress, dice and room ownership. Refresh when these entry points change.
+
+## Before any public release
+
+- [ ] `game/audio/knock/knock_real.mp3` has no known creator or licence. Replace it or find the rights.
+- [ ] Finish the missing credits listed in [fear-resources.md](fear-resources.md).
+- [ ] Review features that read the Windows username or check running apps, and their default settings.
+- [ ] Record the voice lines. No recordings are in the voice folders yet.
+- [ ] Fill in `DEV_NAME` in `game/scripts/endings.gd`, or leave it out on purpose.
+- [ ] Test an exported build, not only the editor version.
+
+## Documentation clean-up
+
+- [ ] `fear-review.md`, `fear-resources.md` and `pip-onboarding.md` still describe the Compatibility renderer. The project now uses Forward+.
+- [ ] `README.md` names the old Pixelify Sans font and predates the 3D workshop.
+- [ ] `story.md` and `lore-walkthrough.md` disagree about January 9.

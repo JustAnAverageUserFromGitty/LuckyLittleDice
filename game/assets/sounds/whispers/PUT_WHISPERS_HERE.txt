@@ -1,0 +1,10 @@
+Put real whisper recordings in this folder: .ogg, .wav or .mp3 (not .m4a).
+The quit speech plays random 2-4 second pieces of them, in one ear at a time, getting louder.
+If this folder has no recordings, there are no whispers.
+
+Best: record your own (free, and nobody can take the game down over it).
+Whisper close to the mic, a few phrases ("stay", "don't go", "bad friend", Pip's name, nonsense),
+leave a little silence between them. Several short files or one long file both work.
+
+Do NOT ship sounds ripped from YouTube. Only use sounds you made or that have a licence
+that allows use in a game you sell (for example CC0 on freesound.org).

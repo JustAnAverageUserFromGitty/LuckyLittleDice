@@ -1,0 +1,499 @@
+extends "res://scripts/rooms/room.gd"
+## Marco Polo. A test encounter: the rules are real, the building is a stand-in until Astra's
+## amusement centre is ready. Turn on three machines, then get out. Say "Marco" (or press M) and the
+## mannequin answers "Polo" where it stands, even if it is close or frozen in sight.
+
+const Clown := preload("res://scripts/rooms/clown.gd")
+const Seeker := preload("res://scripts/rooms/seeker.gd")
+const Objectives := preload("res://scripts/rooms/objectives.gd")
+const Intro := preload("res://scripts/rooms/laptop_intro.gd")
+const AMBIENT := 1.25
+const RUN := 3.35
+const WALK := 2.05
+const BLACK := 2.6            # seconds of black after being caught
+const START:=Vector2(-2,-17.4)
+const PATROL:=[Vector2(-7.5,-16),Vector2(7.4,-11),Vector2(-7.5,-4),Vector2(0,-1.5),Vector2(4,-7),Vector2(-4,-11.5)]
+const BLOCKS := [
+	Rect2(-6.6,-6.2,1.5,3.6), Rect2(-6.6,-13.4,1.5,4.6), Rect2(-2.9,-9.2,1.6,3.8), Rect2(1.3,-9.2,1.6,3.8),
+	Rect2(5.1,-6.2,1.5,3.6), Rect2(5.1,-13.4,1.5,4.6), Rect2(-3.2,-15.6,2.4,1.6), Rect2(.9,-15.6,2.4,1.6),
+	Rect2(-.7,-12.6,1.4,1.4),
+]
+
+var seeker := Seeker.new()
+var tasks := Objectives.new()
+var clown: Node3D
+var hurry := 0.0
+var machines := {}
+var way_out: OmniLight3D
+var called := 0
+var heard := []                # recent reply markers for diagnostics
+var taken := -1.0
+var thud: AudioStream
+var polo: AudioStream
+var awake:TextureRect
+var hinted := false
+var running := false
+var intro := Intro.new()
+var listening:=preload("res://scripts/rooms/alpha_listening.gd").new()
+var occluders:Array[AABB]=[]
+var observed:=false
+var echo_mode:=false
+var echo_point:=Vector2.ZERO
+var echo_until:=-1.
+var listened_from:=Vector2.ZERO
+var locks:=0
+
+func _init() -> void:
+	own_body = true
+	bearing.side_pace = 1.          # the chase keeps the speeds it was tuned for
+	bearing.back_pace = 1.
+	bearing.quick = 13.
+	crossing_in = false  # the dice game turns out to be on his laptop
+
+func _title() -> Array:
+	return ["Automatonophobia","Marco Polo"]
+
+func _words() -> Array:
+	return ["marco"]
+
+func _build() -> void:
+	echo_mode=game.menus.marco_echo_test
+	bounds = Rect2(-8.6,-18.6,17.2,18.2)
+	controls_at = Intro.END
+	title_in = Intro.END+.5
+	title_out = title_in+4.1
+	cam.position = Vector3(0,eye,-1.2)
+	cam.environment.ambient_light_color = Color("4a4560")
+	cam.environment.ambient_light_energy = 0
+	cam.environment.fog_enabled = true
+	cam.environment.fog_light_color = Color("0b0910")
+	cam.environment.fog_density = .035
+	_give_torch()
+	torch.light_energy = 7.0
+	torch.spot_range = 14
+	torch.spot_angle = 36
+	cam.environment.fog_light_energy = .6
+	_hall()
+	seeker.place(START,bounds.grow(-.3),BLOCKS)
+	seeker.patrol.assign(PATROL)
+	if deep:
+		seeker.config.notice = .65
+		seeker.config.lose = 3.6
+		seeker.config.grace = 6.0
+	clown = Clown.new()
+	view.add_child(clown)
+	clown.hide()
+	clown.position=Vector3(seeker.at.x,0,seeker.at.y)
+	seeker.stepped.connect(_thud)
+	seeker.answered.connect(_polo)
+	seeker.caught.connect(_caught)
+	tasks.add("carousel","Start the carousel",Vector3(-7.9,1,-16.6))
+	tasks.add("claw","Start the claw machine",Vector3(7.9,1,-11.0))
+	tasks.add("band","Start the music box",Vector3(-7.9,1,-4.4))
+	for item in tasks.list:
+		_machine(item)
+	tasks.finished.connect(_started)
+	tasks.all_done.connect(func():
+		way_out.light_energy = 1.6
+		say("The front door is open. Go back to the start."))
+
+## The game's music plays on through the laptop until he shuts it.
+func _music(dt: float) -> void:
+	if exiting>=0 or t>Intro.SHUT+.2:
+		super._music(dt)
+	elif t>=Intro.SHUT:
+		_music_level(0)
+	else:
+		_music_level(1.0-.6*smoothstep(Intro.PULL,Intro.SEATED,t))
+
+func _skip() -> void:
+	if t>1.0 and t<Intro.END-1.6:
+		intro.skip()
+
+func _box(at: Vector3, size: Vector3, tone: String, rough := .7, glow := 0.0) -> MeshInstance3D:
+	occluders.append(AABB(at-size*.5,size))
+	var mesh := MeshInstance3D.new()
+	var box := BoxMesh.new()
+	box.size = size
+	mesh.mesh = box
+	var paint := StandardMaterial3D.new()
+	paint.albedo_color = Color(tone)
+	paint.roughness = rough
+	if glow>0:
+		paint.emission_enabled = true
+		paint.emission = Color(tone)
+		paint.emission_energy_multiplier = glow
+	mesh.material_override = paint
+	mesh.position = at
+	view.add_child(mesh)
+	return mesh
+
+func _hall() -> void:
+	_box(Vector3(0,-.05,-9.5),Vector3(18.4,.1,20),"3a3030",.45)
+	_box(Vector3(0,3.25,-9.5),Vector3(18.4,.1,20),"1c1a22",.9)
+	for x in [-9.1,9.1]:
+		_box(Vector3(x,1.6,-9.5),Vector3(.2,3.3,20),"4d4a58",.85)
+		_box(Vector3(x*.987,1.0,-9.5),Vector3(.05,.28,20),"8a4b3c",.7)
+	for z in [.3,-19.3]:
+		_box(Vector3(0,1.6,z),Vector3(18.4,3.3,.2),"4d4a58",.85)
+	var tones := ["7d3f38","35605c","8a7440","56456b"]
+	for i in BLOCKS.size():
+		var r: Rect2 = BLOCKS[i]
+		var tall := 1.9 if i%3!=2 else 2.25
+		var mid := r.get_center()
+		_box(Vector3(mid.x,tall*.5,mid.y),Vector3(r.size.x,tall,r.size.y),tones[i%4],.5)
+		_box(Vector3(mid.x,tall+.11,mid.y),Vector3(r.size.x+.12,.22,r.size.y+.12),"b9a87e",.55)
+		for s in [-1,1]:
+			_box(Vector3(mid.x+s*(r.size.x*.5+.006),1.25,mid.y),Vector3(.02,.7,r.size.y*.8),"0c0d12",.12)
+	for p in [Vector3(-4.2,2.9,-8),Vector3(4.2,2.9,-14.6)]:
+		_lamp(p,"e8b878",9,2.4)
+	_lamp(Vector3(0,2.8,-2),"8fa6c8",8,1.8)
+	way_out = _lamp(Vector3(0,2.2,-.3),"9be0a8",4,0)
+	_box(Vector3(0,1.05,.16),Vector3(1.2,2.1,.06),"2d3a34",.5)
+
+func _machine(item: Dictionary) -> void:
+	var p: Vector3 = item.at
+	_box(Vector3(signf(p.x)*8.55,.75,p.z),Vector3(.7,1.5,1.1),"6a3550",.5)
+	var bulb := _box(Vector3(signf(p.x)*8.17,1.25,p.z),Vector3(.06,.16,.16),"c23b2e",.4,1.4)
+	var light := _lamp(Vector3(signf(p.x)*7.7,1.5,p.z),"e0503c",2.6,.5)
+	machines[item.id] = [bulb,light]
+
+func _collide(prev: Vector3, to: Vector2) -> Vector2:
+	for p in [to,Vector2(to.x,prev.z),Vector2(prev.x,to.y)]:
+		if not BLOCKS.any(func(r): return r.grow(.3).has_point(p)):
+			return p
+	return Vector2(prev.x,prev.z)
+
+func _acoustics(bus: int) -> void:
+	var space := AudioEffectReverb.new()
+	space.room_size = .78
+	space.damping = .55
+	space.wet = .24
+	space.dry = .9
+	AudioServer.add_bus_effect(bus,space)
+	# Nothing in here can jump out louder than this.
+	var cap := AudioEffectHardLimiter.new()
+	cap.ceiling_db = -5
+	AudioServer.add_bus_effect(bus,cap)
+
+func _prepare_view() -> void:
+	intro.build(self)
+	torch.hide()
+	# Draw particles on temporary emitters so the real impact still begins
+	# with empty buffers and no spent one-shots or random sound cues.
+	# His hands have to be in the picture. Skin switches the renderer to another set of pipelines,
+	# and the sparks were built again for it at the impact, which stopped the game for most of a second.
+	intro._camera(8.0,1.)
+	intro._hold(8.0)
+	var previews:=[intro.smoke.duplicate(),intro.sparks[0].duplicate(),intro.sparks[1].duplicate()]
+	for effect in previews:
+		view.add_child(effect)
+		effect.position=intro.wall
+		effect.preprocess=.25
+		effect.one_shot=false
+		effect.emitting=true
+	intro.arcs.show()
+	intro.arcs.multimesh.set_instance_transform(0,Transform3D(Basis.IDENTITY,intro.wall))
+	for i in 4:await RenderingServer.frame_post_draw
+	for hand in intro.hands:hand.hide()     # and once more as they leave the picture
+	for i in 2:await RenderingServer.frame_post_draw
+	for effect in previews:effect.queue_free()
+	intro.arcs.hide()
+	intro.arcs.multimesh.set_instance_transform(0,Transform3D.IDENTITY)
+	# The torch and the mannequin first appear when he gets up.
+	torch.show()
+	for u in [Intro.REST+.1,Intro.END-.1]:
+		intro._camera(u,1.)
+		await RenderingServer.frame_post_draw
+	var stood:=clown.transform
+	var seen:=clown.visible
+	clown.position=Vector3(cam.position.x,0,cam.position.z)-cam.global_basis.z*Vector3(3,0,3)
+	clown.show()
+	# With his hands in view, and then without them, from near and from where it really waits.
+	for with_hands in [true,false]:
+		for hand in intro.hands:hand.visible=with_hands
+		await RenderingServer.frame_post_draw
+	clown.position=Vector3(seeker.at.x,0,seeker.at.y)
+	for i in 2:await RenderingServer.frame_post_draw
+	clown.transform=stood
+	clown.visible=seen
+	torch.hide()
+	for u in [3.7,4.95,7.1,1.6,0.]:
+		intro._camera(u,smoothstep(Intro.PULL,Intro.SEATED,u))
+		intro._hold(u)
+		await RenderingServer.frame_post_draw
+
+func _begin() -> void:
+	thud = _own("thud",_make_thud)
+	polo = _own("polo",_make_polo)
+	seeker.config.again=seeker.config.pause+polo.get_length()+.28
+
+## A recording in audio/marco/ replaces the stand-in sound.
+static var _standins: Dictionary = {}
+
+func _own(sound: String, make: Callable) -> AudioStream:
+	for ext in ["ogg","wav"]:
+		var path := "res://audio/marco/%s.%s" % [sound,ext]
+		if ResourceLoader.exists(path):
+			return load(path)
+	# Share just the two immutable synthetic samples, never players or mic data.
+	if not _standins.has(sound):
+		_standins[sound] = make.call()
+	return _standins[sound]
+
+func _wave(seconds: float, f: Callable) -> AudioStreamWAV:
+	var out := AudioStreamWAV.new()
+	out.format = AudioStreamWAV.FORMAT_16_BITS
+	out.mix_rate = 22050
+	var data := PackedByteArray()
+	data.resize(int(seconds*22050)*2)
+	for i in int(seconds*22050):
+		data.encode_s16(i*2,int(clampf(f.call(i/22050.0),-1,1)*30000))
+	out.data = data
+	return out
+
+func _make_thud() -> AudioStream:
+	return _wave(.7,func(s: float) -> float:
+		var weight := sin(TAU*(74*s+9*(1-exp(-s*22))))*exp(-s*9)*.62
+		var shell := (sin(TAU*213*s)+.6*sin(TAU*337*s)+.4*sin(TAU*521*s))*exp(-s*21)*.22
+		var click := randf_range(-1,1)*exp(-s*120)*.35
+		if s>.09:
+			click += sin(TAU*1480*s)*exp(-(s-.09)*70)*.05
+		return weight+shell+click)
+
+func _make_polo() -> AudioStream:
+	# Two sung notes through a small speaker. The real voice is for the user to record.
+	return _wave(1.05,func(s: float) -> float:
+		var second := s>.44
+		var local := s-.46 if second else s-.02
+		if local<0:
+			return 0.0
+		var pitch := 262.0 if second else 330.0
+		var wave := 0.0
+		for k in range(1,9):
+			wave += sin(TAU*pitch*k*s+sin(TAU*5.5*s)*.25)/k*(1.0 if absf(pitch*k-520)<260 else .3)
+		return wave*.26*smoothstep(0,.035,local)*exp(-local*(3.4 if second else 5.5)))
+
+func _me() -> Vector2:
+	return Vector2(cam.position.x,cam.position.z)
+
+var call_hint_at:=-1.
+var safety_hint:=-1.
+
+func _frame(dt: float) -> void:
+	if exiting>=0:return
+	if taken>=0:
+		_waking(dt)
+		return
+	_expose(1.0,dt)
+	if not intro.ended:
+		if exiting<0:
+			intro.frame(dt)
+	else:
+		intro.after(dt)
+	if t<controls_at or exiting>=0 or not intro.ended:
+		return
+	running = Input.is_key_pressed(KEY_SPACE)
+	speed = RUN if running else WALK
+	var moved := walk(dt)
+	if game.mic.live:listening.step(game.mic,_me(),_noise)
+	observed=_in_view()
+	seeker.update(dt,_me(),clampf(moved/maxf(dt,.0001)/RUN,0,1),observed)
+	clown.show()
+	clown.position=Vector3(seeker.at.x,0,seeker.at.y)
+	if not observed:
+		clown.rotation.y=lerp_angle(clown.rotation.y,atan2(-seeker.facing.x,-seeker.facing.y),1-exp(-dt*9))
+		hurry=move_toward(hurry,1.0 if seeker.state=="chase" else 0.0,dt*1.8)
+		if seeker.sees(_me()):clown.look(cam.global_position)
+		clown.pose(seeker.lurch,seeker.side,hurry,dt,seeker.to)
+	if closed or taken>=0:
+		return
+	if not hinted and t>Intro.END+5:
+		hinted = true
+		say("Face a reply and press E. Catch two from different places." if echo_mode else "Turn on three machines to open the door.",4.5)
+		call_hint_at=t+5.5
+	if call_hint_at>0 and t>=call_hint_at and said()=="":
+		call_hint_at=-1.
+		say("M calls Marco. Watch it to keep it still.",5.)
+		safety_hint=t+6.
+	if safety_hint>0 and t>safety_hint and said()=="":
+		safety_hint=-1.
+		say("It hears more than a whisper. K turns the mic off." if game.mic.live else "N makes a noise. Space runs.",5.)
+	if echo_mode:
+		caption.text=""
+		if _at_door():offer("Leave")
+		elif locks<2 and echo_until>t:
+			caption.text="Polo!  [%s]"%_direction(echo_point)
+			if _aligned():offer("Catch the echo")
+		elif said()=="" and hinted:
+			if locks==2:caption.text="Return to the front door."
+			elif locks==1 and listened_from.distance_to(_me())<4:caption.text="Try another aisle."
+			else:caption.text="M  /  Call Marco"
+		return
+	var item := tasks.near(cam)
+	if not item.is_empty():
+		offer(item.label)
+	elif _at_door():
+		offer("Leave")
+
+# The same boxes used to build the arcade occlude rays in 3D, including cabinet tops.
+func _in_view()->bool:
+	for sample in [Vector3(0,1.82,0),Vector3(0,1.12,0),Vector3(.24,1.34,0),Vector3(-.24,1.34,0),Vector3(0,.46,0)]:
+		var point:Vector3=Vector3(seeker.at.x,0,seeker.at.y)+sample
+		if not cam.is_position_in_frustum(point):continue
+		var clear:=true
+		for box in occluders:
+			if box.intersects_segment(cam.global_position,point)!=null:
+				clear=false
+				break
+		if clear:return true
+	return false
+
+func _noise(point:Vector2):
+	seeker.hear(point,INF)
+
+func pause_room(value:bool):
+	listening.reset()
+	super(value)
+
+func _footfall():
+	# A long mute on every player step would disable speech while walking.
+	if not game.mic.live:super()
+	else:_at(SOLES[posmod(last_sole,SOLES.size())],cam.position-Vector3.UP*eye,-31.)
+
+func _at_door() -> bool:
+	return (locks==2 if echo_mode else tasks.left()==0) and cam.position.z>-2.0 and absf(cam.position.x)<1.6
+
+func _aligned()->bool:
+	var front:Vector3=-cam.global_basis.z
+	return Vector2(front.x,front.z).normalized().dot(_me().direction_to(echo_point))>.88
+
+func _press(key: int) -> void:
+	if taken>=0 or exiting>=0 or room_paused or not intro.ended:return
+	if key==KEY_K and game.mic.live:
+		game.mic.close()
+		listening.reset()
+		say("Microphone off. M calls Marco. N makes noise.")
+		return
+	if key==KEY_N:
+		_noise(_me())
+		say("Something heard that.",1.2)
+		return
+	if key != KEY_E:
+		return
+	if echo_mode:
+		if _at_door():leave("completed")
+		elif locks<2 and echo_until>t and _aligned():
+			if locks==1 and listened_from.distance_to(_me())<4:
+				say("Too close to the first recording. Try another aisle.")
+				return
+			locks+=1
+			listened_from=_me()
+			echo_until=-1
+			_foley("clink2",cam.position,-15)
+			if locks==2:
+				way_out.light_energy=1.6
+				say("The front door just clicked.")
+			else:say("One. Now from another aisle.")
+		return
+	var item := tasks.near(cam)
+	if not item.is_empty():
+		tasks.finish(item.id)
+	elif _at_door():
+		leave("completed")
+
+func _started(id: String) -> void:
+	machines[id][0].material_override.emission = Color("7fe39a")
+	machines[id][0].material_override.albedo_color = Color("7fe39a")
+	machines[id][1].light_color = Color("8be6a6")
+	var at: Vector3 = tasks.list.filter(func(i): return i.id==id)[0].at
+	_foley("clink2",at,-6)
+	_foley("reply",at,-12)
+	if game.mic.live:game.mic.cover(1.1)
+	if tasks.left()>0:
+		say("%d left." % tasks.left())
+
+## M and recognized speech use the same reply path.
+func _heard(word: String, _source: String) -> void:
+	if word != "marco" or t<controls_at or taken>=0 or exiting>=0 or room_paused or not intro.ended:
+		return
+	if _source=="voice":
+		if not game.mic.live or game.mic.deaf>0:return
+		listening.command(game.mic.clock)
+	if seeker.call_out(_me()):
+		echo_until=-1
+		called += 1
+		say("Marco?",1.6)
+
+func _voice(words: String) -> Color:
+	return Color("d9b45c") if words.begins_with("Polo") else Color("e4e6e1")
+
+func _polo(at: Vector2) -> void:
+	if echo_mode:
+		echo_point=at
+		echo_until=t+4.5
+	heard.append("polo")
+	if heard.size()>8:heard.pop_front()
+	if game.mic.live:game.mic.cover(polo.get_length()+.28)
+	_at(polo,Vector3(at.x,1.75,at.y),0)
+	say("Polo!  [%s]"%_direction(at) if not echo_mode and game.sfx.sfx_vol<.1 else "Polo!",1.8)
+
+func _direction(at:Vector2)->String:
+	var relative:=cam.to_local(Vector3(at.x,cam.global_position.y,at.y))
+	return "behind" if relative.z>absf(relative.x) else ("ahead" if -relative.z>absf(relative.x) else ("left" if relative.x<0 else "right"))
+
+func _thud(at: Vector2, weight: float) -> void:
+	if game.mic.live:game.mic.cover(thud.get_length()/.93+.22)
+	_at(thud,Vector3(at.x,.1,at.y),lerpf(-16,-7,weight),ear.randf_range(.93,1.05))
+
+func _title_blocked() -> bool:
+	return seeker.state=="chase"
+
+
+# ---------- Caught ----------
+# It ends in the middle of things. Black, then the dice table, as if nothing had happened.
+# Astra's awakening at the desk goes here, in place of the plain fade.
+
+func _caught() -> void:
+	taken = 0
+	scare = 0
+	game.mic.close()
+	for p in view.find_children("*","AudioStreamPlayer3D",true,false):
+		p.stop()
+	preload("res://scripts/rooms/shock.gd").new(self).strike("grab")      # the picture is already gone: it is only heard
+	veil.modulate.a = 1
+	move_child(veil,-1)
+	awake=TextureRect.new()
+	awake.texture = picture
+	awake.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	awake.size = Vector2(640,360)
+	awake.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	awake.modulate.a = 0
+	add_child(awake)
+
+func _waking(dt: float) -> void:
+	taken += dt
+	awake.modulate.a = smoothstep(BLACK-1.1,BLACK,taken)
+	_music_level(awake.modulate.a)
+	if taken>=BLACK:
+		_finish("caught")
+
+func goal() -> Dictionary:
+	if echo_mode or not intro.ended or taken>=0:return {}
+	if tasks.left()==0:return {"at":Vector3(0,1.1,-.1),"say":"The front door."}
+	var best := {}
+	var near := INF
+	for item in tasks.list:
+		var d: float = cam.position.distance_to(item.at)
+		if not item.done and d<near:
+			near = d
+			best = item
+	# The machines have their own red lamps. The mark only comes when he has been lost for a good while.
+	return {"at":best.at,"wait":2.4,"light":0.} if not best.is_empty() else {}
+
+func _loose_things() -> void:
+	loose=preload("res://scripts/rooms/loose.gd").new().build(self)
+	loose.rects(BLOCKS,2.)
+	loose.fence(bounds.grow(.2))
+	for p in [["ball",Vector3(-1.2,.12,-3.4),"7c2f2a"],["ball",Vector3(5.8,.12,-9.),"35605c"],["ball",Vector3(-6.2,.12,-13.2),"8a7440"],["can",Vector3(1.6,.07,-6.2),""],["can",Vector3(-7.4,.07,-7.6),"47543e"],["bucket",Vector3(7.9,.14,-16.8),""],["carton",Vector3(-8.1,.15,-10.4),""],["carton",Vector3(8.1,.15,-4.2),""],["paper",Vector3(.4,.05,-10.),""]]:
+		loose.put(p[0],p[1],.4,p[2])

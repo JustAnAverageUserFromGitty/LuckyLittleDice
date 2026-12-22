@@ -1,0 +1,771 @@
+extends "res://scripts/rooms/shaft.gd"
+## Sounding Line. He measures how deep it is. Every time he measures, it's deeper.
+## The counter and the dial always tell the truth. Only his eyes are fooled: looking down, the drop stretches.
+##   LOOK over the rail, BOLT, SOUND 61 m, WRITE, BOLT that never lands, SOUND 214 m, WRITE (and the line moves),
+##   SOUND the last time: the weight comes down behind him. BEHIND, BELOW (the man at the rail), LAST entry.
+enum {LOOK,BOLT,SOUND1,WRITE1,BOLT2,SOUND2,WRITE2,SOUND3,BEHIND,BELOW,LAST,DONE}
+const Maker:=preload("res://scripts/rooms/maker.gd")
+const Scrawl:=preload("res://scripts/rooms/scrawl.gd")
+const DEPTH:={SOUND1:61.,SOUND2:214.,SOUND3:388.}
+const GAP:=46.                       # from one platform to the next, in the end
+const EYE_UP:=HEIGHT-.04             # height of the line's end when the weight is standing
+const AT_WINCH:=Vector3(1.02,0,-2.74)
+const AT_LOG:=Vector3(.52,1.50,-3.80)
+const TIN:=Vector3(1.70,1.06,-3.42)
+const ROWS:=[.092,.060,.028,-.004,-.036,-.068]
+var stage:=LOOK
+var since:=0.
+var stand:=Vector3.ZERO              # where his feet are; the camera leans out from here
+var over_rail:=0.
+var gaze:=0.
+var still_mode:=false
+var paid:=.35                        # metres of line out, the truth
+var pace:=0.
+var floor_at:=61.
+var running:=false                   # the brake is off
+var rising:=false                    # the motor is on
+var at_winch:=0.
+var ticked:=0
+var landed:=false
+var bow:=0.
+var pull_back:=0.                    # line taken from the other end
+var wobble:=0.
+var needle:=0.
+var brake_at:=0.
+var crank_turn:=0.
+var weight:Node3D
+var near_weight:Node3D               # the one that comes down here
+var lower:Node3D                     # a platform below
+var upper:Node3D
+var man:Node3D
+var man_torch:SpotLight3D
+var glare:MeshInstance3D
+var others:SpotLight3D               # whoever is above, looking too
+var own_line:ShaderMaterial
+var their_line:ShaderMaterial
+var counter:Label3D
+var dial:Node3D
+var dial_face:Basis
+var bolt:Node3D
+var page:Scrawl
+var pencil:Node3D
+var written:=0.
+var bolt_at:=-1.
+var bolt_from:=Vector3.ZERO
+var second_bolt:=-1.
+var saw_at:=0.
+var up_at:=-1.
+var lift:=0.
+var hinted:=0.
+var bulb:OmniLight3D
+var sway_out:=Vector2.ZERO
+var sway_speed:=Vector2.ZERO
+var told:={}
+var fall:=0.                         # how fast it is going down, as his ears believe it: late to start, late to stop
+static var falling_tone:=true        # T: the tone that only ever goes down
+var machine_at:=0.
+var tunnel:=0.                       # how long he has been looking down: the drop goes on growing until he looks away
+var answering:=0                     # echoes still to come
+var answered:=0
+var centred:=0.                      # how well he has the man below in the middle of his sight
+var log_lines:=[]                    # [seconds, stage], for tests and pacing notes
+
+func _title()->Array:return ["Bathophobia","Sounding Line"]
+
+func _build():
+	setup("8ba0a2",.0075)
+	eye=Maker.STAND
+	speed=1.7
+	still_mode=soft
+	bounds=Rect2(-1.42,-4.16,2.72,6.75)
+	stand=Vector3(.1,eye,1.35)
+	cam.position=stand
+	cam.far=2500.
+	var env:=cam.environment
+	env.ambient_light_energy=.17
+	env.fog_light_color=Color("010203")
+	env.background_color=Color("010203")
+	env.tonemap_mode=Environment.TONE_MAPPER_FILMIC
+	env.tonemap_white=2.4
+	env.ssao_enabled=true
+	env.ssao_radius=.4
+	env.ssao_intensity=1.4
+	lens.material.set_shader_parameter("clean",.75)
+	torch.light_energy=.5
+	torch.spot_range=26.
+	torch.spot_angle=34.
+	dig()
+	_lights(deck,true)
+	weight=_take("Weight",view)
+	_take("WeightGlass",weight)
+	near_weight=weight.duplicate()
+	view.add_child(near_weight)
+	near_weight.hide()
+	bulb=_weight_light(weight)
+	_weight_light(near_weight)
+	lower=_station_copy(TURN)
+	upper=_station_copy(-TURN)
+	own_line=make_line()
+	their_line=make_line()
+	their_line.get_meta("node").hide()
+	# The instruments' faces.
+	var n:=Vector3(0,sin(.5),-cos(.5))
+	dial_face=Basis(Vector3(-1,0,0),Vector3(0,cos(.5),sin(.5)),n)
+	var head:=WINCH+Vector3(0,1.13,-.25)
+	counter=Label3D.new()
+	counter.font=preload("res://assets/fonts/DroidSerif-Bold.ttf")
+	counter.font_size=64
+	counter.pixel_size=.00066
+	counter.outline_size=0
+	counter.modulate=Color("efe6cf")
+	deck.add_child(counter)
+	counter.transform=Transform3D(dial_face,head+Vector3(.085,0,0)+n*.0562)
+	dial=_take("Needle",deck)
+	dial.position=head+Vector3(-.085,0,0)+n*.0605
+	bolt=_take("Bolt",view)
+	bolt.hide()
+	pencil=_take("Pencil",view)
+	page=Scrawl.new()
+	deck.add_child(page)
+	page.transform=Transform3D(Basis(Vector3.RIGHT,.42-PI/2),PAGE)
+	for i in 3:_enter(i,[12,19,38][i])
+	page.write(page.length)
+	written=page.length
+	_rest_pencil()
+	make_arms()
+	if not soft:
+		man=Maker.new()
+		lower.add_child(man)
+	man_torch=SpotLight3D.new()
+	lower.add_child(man_torch)
+	man_torch.light_color=Color("fffaec")
+	man_torch.light_energy=0.
+	man_torch.spot_range=30.
+	man_torch.spot_angle=26.
+	glare=spark(lower,Vector3.ZERO,"fff6e4",.9,0.)
+	others=SpotLight3D.new()
+	upper.add_child(others)
+	others.light_color=Color("fff4dc")
+	others.light_energy=0.
+	others.spot_range=90.
+	others.spot_angle=4.4
+	others.spot_attenuation=.3
+	others.shadow_enabled=true
+	_rig(0.)
+	air(0.)
+
+func _enter(row:int,metres:int):
+	page.add("%d   %d m"%[row+1,metres],Vector2(-.085,ROWS[row]),.018)
+
+func _weight_light(w:Node3D)->OmniLight3D:
+	var l:=OmniLight3D.new()
+	w.add_child(l)
+	l.position=Vector3(0,-.385,0)
+	l.light_color=Color("ffb05a")
+	l.light_energy=1.7
+	l.omni_range=15.
+	l.omni_attenuation=1.1
+	l.shadow_enabled=true
+	spark(w,Vector3(0,-.385,0),"ffa24a",1.1,1.5).material_override.set_shader_parameter("least",.024)
+	return l
+
+func _lights(to:Node3D,here:bool):
+	var l:=SpotLight3D.new()
+	to.add_child(l)
+	l.position=Vector3(1.30,2.56,-3.40)
+	l.rotation=Vector3(-PI/2+.10,0,0)
+	l.light_color=Color("ffd2a0")
+	l.light_energy=5.2
+	l.spot_range=15.
+	l.spot_angle=66.
+	l.spot_attenuation=.85
+	l.shadow_enabled=here
+	l.shadow_bias=.04
+	if not here:return
+	var small:=OmniLight3D.new()
+	to.add_child(small)
+	small.position=Vector3(.45,1.40,-4.34)
+	small.light_color=Color("ffc98c")
+	small.light_energy=.07
+	small.omni_range=1.5
+	small.shadow_enabled=true
+	small.shadow_bias=.03
+	var red:=OmniLight3D.new()
+	to.add_child(red)
+	red.position=Vector3(-.55,2.42,2.75)
+	red.light_color=Color("ff4a2c")
+	red.light_energy=.9
+	red.omni_range=4.5
+
+## Another platform like this one. Nothing on it gives away that it isn't this one.
+func _station_copy(turn:float)->Node3D:
+	var s:=Node3D.new()
+	view.add_child(s)
+	for p in deck.get_children():
+		if p is MeshInstance3D:s.add_child(p.duplicate())
+	s.set_meta("turn",turn)
+	_lights(s,false)
+	s.set_meta("lamps",[s.get_child(-1),spark(s,Vector3(1.3,2.56,-3.4),"ffc98c",1.2,.9)])
+	s.hide()
+	return s
+
+func _place(s:Node3D,y:float):
+	s.transform=station(s.get_meta("turn"),sunk(y))
+
+func _lit(s:Node3D,on:bool):
+	for l in s.get_meta("lamps"):l.visible=on
+
+func _begin():
+	for l in [["air",-17.],["line",-33.],["motor",-27.],["works",-25.],["dive",-19.],["gale",-23.],["risset",-24.]]:loop(l[0],l[1])
+	say("Once more. Just to be sure.",3.6)
+
+# ---------------------------------------------------------------- play
+
+func to_stage(s:int):
+	stage=s
+	since=t
+	hinted=t
+	log_lines.append([snappedf(t,.1),s])
+	if DEPTH.has(s):
+		floor_at=DEPTH[s]
+		landed=false
+		lower.visible=s!=SOUND3           # the weight's own lamp shows it, nothing else does
+		_lit(lower,false)
+
+func sounding()->bool:return stage in [SOUND1,SOUND2,SOUND3]
+func slack()->float:return maxf(0.,paid-floor_at)
+
+func _near(p:Vector3,reach:float,narrow:float)->bool:
+	var d:=p-cam.position
+	return Vector2(d.x,d.z).length()<reach and d.normalized().dot(-cam.global_basis.z)>narrow
+
+func _at_winch()->bool:
+	return Vector2(AT_WINCH.x-cam.position.x,AT_WINCH.z-cam.position.z).length()<1.0 and (_near(WINCH+Vector3(-.1,.9,-.3),1.9,.45) or gaze>.35)
+
+func play(_dt:float):
+	if not job.is_empty():return
+	match stage:
+		BOLT,BOLT2:
+			if bolt_at<0. and _near(TIN,1.5,.60):offer("Drop a bolt")
+		SOUND1,SOUND2,SOUND3:
+			if running:offer("Brake")
+			elif _at_winch():
+				if slack()>.45:offer("Take up the slack")
+				elif paid<floor_at-.05:offer("Let the line down" if paid<1. else "Let it down")
+		WRITE1,WRITE2:
+			if written<page.length:
+				if _near(PAGE,1.5,.55):offer("Write it down")
+			elif paid>.4 and not rising and pull_back<=0. and not told.has("busy") and _at_winch():offer("Bring it up")
+		BEHIND:
+			if lift<=0. and second_bolt<0. and _near(near_weight.position,1.9,.55):offer("Lift it")
+		LAST:
+			if _near(PAGE,1.6,.50):offer("Write it down")
+	_hints()
+
+func _hints():
+	if t-hinted<14. or said()!="" or offered!="":return
+	hinted=t
+	match stage:
+		LOOK:say("Look over the rail, by the winch.")
+		BOLT:say("Bolts. In the tin on the rail.")
+		BOLT2:
+			if bolt_at<0.:say("Try another bolt.")
+		SOUND1,SOUND2,SOUND3:
+			if not running and paid<floor_at:say("The brake's on the winch.")
+		WRITE1,WRITE2:say("Write it down." if written<page.length else "Bring the weight up.")
+		BEHIND:say("Behind me.")
+		BELOW:say("Look over the rail.")
+		LAST:say("Write it down.")
+
+func _press(key:int):
+	if key==KEY_R:
+		still_mode=true if soft else not still_mode
+		say("Steady view" if still_mode else "Depth restored",2.)
+	elif key==KEY_T:
+		falling_tone=not falling_tone
+		say("Falling tone on" if falling_tone else "Falling tone off",2.)
+	elif key==KEY_H:
+		hinted=-99.
+		line_until=t
+	if key!=KEY_E or offered=="" or not job.is_empty():return
+	match offered:
+		"Drop a bolt":do_bolt()
+		"Let the line down","Let it down":_brake(false)
+		"Brake":_brake(true)
+		"Take up the slack":do_crank()
+		"Write it down":do_write()
+		"Bring it up":do_up()
+		"Lift it":do_lift()
+
+func _brake(on:bool):
+	running=not on
+	ring("brake",WINCH+Vector3(0,.8,-.3),-15.,1. if on else 1.1)
+	if on and landed and slack()<=.45:
+		paid=floor_at
+		_measured()
+
+func _measured():
+	if stage!=SOUND1 and stage!=SOUND2:return
+	say("%d metres."%int(floor_at))
+	var first:=stage==SOUND1
+	_enter(3 if first else 4,int(floor_at))
+	to_stage(WRITE1 if first else WRITE2)
+
+# ---------------------------------------------------------------- his hands
+
+func do_bolt():
+	var first:=stage==BOLT
+	var out:=Vector3(2.02,1.20,-3.24)
+	var follow:=func(u:float)->Vector3:
+		return TIN.lerp(out,smoothstep(.25,1.15,u))+Vector3(0,.13*sin(PI*smoothstep(.15,1.15,u)),0)
+	var watch:=func(u:float)->Vector3:
+		return TIN if u<.3 else out+Vector3(.05,-.5*smoothstep(.9,1.5,u),0)
+	var on:=func():
+		ring("click1",TIN,-20.,1.5)
+		bolt.show()
+	var off:=func():
+		bolt_from=bolt.position
+		bolt_at=t
+		if first:_later(sqrt(2.*61./9.81)+61./343.,_bolt_lands)
+		else:
+			_later(7.5,func():
+				say("I didn't hear it.")
+				to_stage(SOUND2))
+	reach_for(-1,TIN,Vector3(1.46,1.52,-3.30),{"follow":follow,"watch":watch,"hold":1.75,"on":on,"off":off,"face":-PI/2,"rise":-1.0,
+		"shape":{"pinch":Vector3(-.10,.95,.12),"wrist":Vector3(-.85,.25,-.10)}})
+
+func _bolt_lands():
+	bolt.hide()
+	ring("bolt_far",LINE+Vector3(.4,-7,0),-9.)
+	bolt_at=-1.
+	_later(1.6,func():
+		say("Sixty, give or take.")
+		to_stage(SOUND1))
+
+func do_crank():
+	var from:=paid
+	var turns:=clampf(slack()/1.1,1.,4.)
+	var hub:=WINCH+Vector3(0,.78,-.36)
+	var follow:=func(_u:float)->Vector3:
+		return hub+Vector3(sin(crank_turn),cos(crank_turn),0)*.205
+	var on:=func():
+		_move(turns*.62,func(k:float):
+			crank_turn=TAU*turns*smoothstep(0.,1.,k)
+			paid=lerpf(from,floor_at,smoothstep(0.,1.,k)))
+	var off:=func():
+		crank_turn=0.
+		paid=floor_at
+		_measured()
+	reach_for(1,follow.call(0.),Vector3(1.12,1.44,-2.86),{"follow":follow,"hold":turns*.62+.15,"look":WINCH+Vector3(0,1.0,-.3),"on":on,"off":off,"face":-PI*.80,"rise":-.55,
+		"shape":{"tips":Vector3(.75,-.15,.45),"top":Vector3(-.1,.9,.2),"back":.06,"over":.035,"fingers":.66,"thumb":.5}})
+
+func do_up():
+	var button:=WINCH+Vector3(-.26,.740,-.372)
+	var on:=func():
+		piece("Up").position.z+=.006
+		ring("click0",button,-16.,.8)
+		rising=true
+	reach_for(1,button,Vector3(1.02,1.42,-2.92),{"on":on,"off":func():piece("Up").position.z-=.006,"hold":.25,"face":-PI*.62,"rise":-.5,
+		"shape":{"back":.165,"over":.018,"fingers":.50,"thumb":.45,"point":true}})
+
+func _tip()->Vector3:return page.global_transform*Vector3(page.tip.x,page.tip.y,.0005)
+
+func _rest_pencil():
+	pencil.transform=Transform3D(Basis(Vector3.RIGHT,.42)*Basis(Vector3.UP,.05)*Basis(Vector3.BACK,PI/2-.03),PAGE+Vector3(.145,-.040,.110))
+
+func do_write():
+	if stage==LAST and written>=page.length:_enter(5,0)
+	var from:=written
+	var to:=page.length
+	var secs:=(to-from)/.062+1.1
+	var pen_from:=pencil.global_transform
+	var row:float=ROWS[{WRITE1:3,WRITE2:4}.get(stage,5)]
+	var start:=page.global_transform*Vector3(-.083,row+.013,.010)
+	var beat:=[0]
+	var follow:=func(u:float)->Vector3:
+		var k:=clampf((u-.8)/(secs-1.1),0.,1.)
+		page.write(lerpf(from,to,k))
+		if k>0. and k<1. and int(u/.62)!=beat[0]:
+			beat[0]=int(u/.62)
+			ring("pencil",PAGE,-17.,ear.randf_range(.9,1.1))
+		var at:=start if k<=0. else _tip()
+		var held:=smoothstep(0.,.75,u)
+		var pose:=Transform3D(Basis(Quaternion(Vector3.UP,Vector3(.22,.86,.42).normalized())),at)
+		pencil.global_transform=pen_from.interpolate_with(pose,held) if held<1. else pose
+		return pen_from.origin.lerp(at,held)
+	var off:=func():
+		written=page.length
+		page.write(page.length)
+		var here:=pencil.global_transform
+		_rest_pencil()
+		var home:=pencil.global_transform
+		pencil.global_transform=here
+		_move(.35,func(k:float):pencil.global_transform=here.interpolate_with(home,smoothstep(0.,1.,k)))
+		match stage:
+			WRITE1:say("It was thirty-eight.")
+			WRITE2:
+				told.busy=true
+				_later(.7,_taken)
+			LAST:
+				to_stage(DONE)
+				_later(2.6,func():leave("completed"))
+	reach_for(1,pen_from.origin,AT_LOG,{"follow":follow,"hold":secs,"look":PAGE+Vector3(0,0,-.01),"off":off,"face":0.,"rise":-.62 if stage==LAST else -.35,
+		"shape":{"pinch":Vector3(.22,.86,.42),"wrist":Vector3(.62,.05,.78),"along":.034}})
+
+## While his back is turned, somebody at the other end picks the weight up and puts it down again.
+func _taken():
+	_three_clicks(0.)
+	_later(3.4,func():_move(1.1,func(k:float):pull_back=3.*(1.-k)))
+	_later(4.6,func():
+		ring("groan",LINE,-17.)
+		say("The line moved.")
+		told.erase("busy"))
+
+func _three_clicks(wait:float):
+	for i in 3:
+		_later(wait+i*.42,func():
+			ring("click%d"%i,WINCH+Vector3(0,.8,0),-9.,.92)
+			pull_back=float(i+1))
+
+func do_lift():
+	var at:=near_weight.position
+	var follow:=func(_u:float)->Vector3:return near_weight.position+Vector3(0,-.02,0)
+	var on:=func():
+		lift=.001
+		_move(.55,func(k:float):lift=maxf(.001,.11*smoothstep(0.,1.,k)))
+		_move(.5,func(k:float):lift=maxf(.001,.11*(1.-k*k)),1.55)
+		_three_clicks(.25)                # on the winch, the same three clicks as before
+		_later(2.04,func():ring("land",near_weight.position,-19.,1.1))
+	var off:=func():
+		_move(.9,func(k:float):pull_back=3.*(1.-k))
+		second_bolt=t+1.5
+	var side:=Vector3(cam.position.x-at.x,0,cam.position.z-at.z).normalized()
+	reach_for(1,follow.call(0.),Vector3(at.x,1.02,at.z)+side*.46,{"follow":follow,"watch":func(_u):return near_weight.position+Vector3(0,-.1,0),"hold":2.25,"on":on,"off":off,
+		"face":atan2(side.x,side.z),"rise":-.25,"shape":{"tips":-side+Vector3(0,-.75,0),"top":Vector3(0,.8,0)-side*.5,"back":.072,"over":.03,"fingers":.64,"thumb":.5}})
+
+# ---------------------------------------------------------------- the line
+
+func _line(dt:float):
+	if running:
+		var most:float={SOUND1:5.4,SOUND2:15.,SOUND3:18.}.get(stage,5.)
+		if stage==SOUND3:most=lerpf(4.4,18.,smoothstep(floor_at-58.,floor_at-95.,paid)) if paid>floor_at-95. else most
+		if landed:most=2.2
+		pace=move_toward(pace,most,dt*(2.6 if pace<most else 9.))
+		paid+=pace*dt
+		if paid>=floor_at and not landed:_land()
+		if slack()>5.:
+			_brake(true)
+			say("That's all it wants.")
+	elif rising:
+		pace=move_toward(pace,-9. if floor_at<100. else -26.,dt*6.)
+		if paid<30.:pace=maxf(pace,-1.2-paid*.8)
+		paid=maxf(.35,paid+pace*dt)
+		if paid<=.35:
+			rising=false
+			pace=0.
+			ring("brake",WINCH+Vector3(0,.8,0),-17.,.9)
+			lower.hide()
+			if stage==WRITE1:to_stage(BOLT2)
+			elif stage==WRITE2:
+				say("Once more. Just to be sure.")
+				to_stage(SOUND3)
+	else:pace=move_toward(pace,0.,dt*40.)
+	# The pawl counts. Too fast to hear one by one, it becomes a purr.
+	if int(paid)!=ticked:
+		ticked=int(paid)
+		if absf(pace)<7. or ticked%3==0:ring("click%d"%(absi(ticked)%3),WINCH+Vector3(0,.85,0),-21. if landed or rising else -18.,ear.randf_range(.94,1.05))
+	if stage==SOUND2 and not told.has("gone") and paid>66.:
+		told.gone=true
+		say("It was right here.")
+	if stage==SOUND3 and not told.has("lost") and paid>250.:
+		told.lost=true
+		say("I can't see the light any more.")
+	if stage==SOUND3 and paid>floor_at-GAP+2.:
+		# It also comes from above. Same speed, same line, one platform up.
+		if not near_weight.visible:
+			near_weight.show()
+			their_line.get_meta("node").show()
+			_place(upper,GAP)
+			upper.show()
+			_lit(upper,false)
+		near_weight.position=landing()+Vector3(0,EYE_UP+floor_at-paid,0)
+
+func _land():
+	landed=true
+	wobble=1.
+	pace=minf(pace,3.)
+	if stage==SOUND3:
+		# It is this floor.
+		near_weight.position=landing()+Vector3(0,EYE_UP,0)
+		ring("land",near_weight.position,-5.)
+		running=false
+		paid=floor_at
+		to_stage(BEHIND)
+	else:ring("land_far",LINE+Vector3(0,-7,0),-8. if stage==SOUND1 else -14.,1. if stage==SOUND1 else .88)
+
+func _rig(dt:float):
+	var end:=LINE+Vector3(0,-paid,0)
+	if stage>=BEHIND:end=station(TURN,-GAP)*landing()+Vector3(0,EYE_UP+lift,0)   # one platform down, where it always was
+	elif landed or stage in [WRITE1,WRITE2]:end.y=maxf(end.y,-floor_at+EYE_UP)
+	if lower.visible and stage<BEHIND:_place(lower,-floor_at)
+	var hang:=smoothstep(1.2,0.,paid)
+	end.y=sunk(end.y)
+	weight.position=end+Vector3(0,.02,0)
+	weight.rotation=Vector3(.03*sin(t*1.3)*hang,paid*.08+t*.05*hang,.024*sin(t*1.7)*hang)
+	bulb.shadow_enabled=paid<14.
+	bulb.omni_range=lerpf(15.,34.,smoothstep(8.,40.,paid))
+	bulb.light_energy=lerpf(1.7,7.,smoothstep(8.,40.,paid))
+	bow=lerpf(bow,clampf(slack()*.22+pull_back*.20+(.34 if stage>=BEHIND and lift<=0. else 0.),0.,1.1),1.-exp(-dt*5.))
+	for p in [["top",LINE],["bottom",end],["bow",bow],["hum",clampf(absf(pace)/9.,0.,1.) if not landed else 0.],["clock",t]]:own_line.set_shader_parameter(p[0],p[1])
+	if near_weight.visible:
+		if stage>=BEHIND:near_weight.position=landing()+Vector3(0,EYE_UP+lift,0)
+		for p in [["top",upper.transform*LINE],["bottom",near_weight.position],["clock",t+3.]]:their_line.set_shader_parameter(p[0],p[1])
+	counter.text="%05.1f"%maxf(0.,paid-pull_back)
+	piece("Drum").rotation.z=-paid*2.1
+	piece("Sheave").rotation.z=-paid*10.
+	piece("Crank").rotation.z=-crank_turn
+	brake_at=move_toward(brake_at,.42 if running else 0.,dt*3.2)
+	piece("Brake").rotation.z=-.16+brake_at
+	# Tension: heavy while it hangs, nothing once it stands on something.
+	var weighs:=0. if slack()>.05 or stage>=BEHIND else 1.
+	if stage in [WRITE1,WRITE2] and not rising:weighs=.3 if pull_back<=0. else 0.
+	needle=lerpf(needle,weighs,1.-exp(-dt*(9. if weighs<needle else 4.)))
+	wobble=maxf(0.,wobble-dt*.8)
+	var shake:=.02*sin(t*23.)*clampf(absf(pace)*.2,0.,1.)+wobble*.25*sin(t*19.)
+	dial.basis=dial_face*Basis(Vector3.BACK,1.1-2.2*(.06+.80*needle)-shake)
+	if bolt_at>0. and bolt.visible:
+		var f:=t-bolt_at
+		bolt.position=Vector3(bolt_from.x+.10*f,sunk(bolt_from.y-4.905*f*f),bolt_from.z)
+		bolt.rotation=Vector3(f*7.,f*3.,f*5.)
+		if f>4.5:bolt.hide()
+	elif not job.is_empty() and job.side==-1 and job.grip>.4:
+		bolt.position=job.aim
+		bolt.basis=Basis(Quaternion(Vector3.UP,job.shape.pinch.normalized()))
+
+# ---------------------------------------------------------------- the bottom
+
+func _bottom(dt:float):
+	if stage<BEHIND:return
+	if second_bolt>0. and t>second_bolt and not told.has("bolt"):
+		told.bolt=true
+		# It was dropped a few minutes ago, from here.
+		var at:=landing()+Vector3(.42,.012,-.75)
+		if not soft:ring("whoosh",at+Vector3(0,1.4,0),-16.)
+		bolt_at=-1.
+		_move(.42,func(k:float):
+			bolt.show()
+			bolt.position=at+Vector3(0,3.6*(1.-k*k),0)
+			bolt.rotation=Vector3(k*9.,k*4.,1.57))
+		_later(.42,func():ring("bolt_near",at,-19. if soft else -9.))
+		_move(.9,func(k:float):bolt.position=at+Vector3(.16*k,.05*absf(sin(k*PI*3.))*(1.-k),.10*k),.42)
+		_later(2.3,func():
+			_place(lower,-GAP)
+			lower.show()
+			_lit(lower,true)
+			_lit(upper,true)
+			ring("relay",Vector3(1.3,2.5,-3.4),-14.)
+			told.lamps=t
+			to_stage(BELOW))
+	if told.has("lamps"):
+		# Row by row, it goes on up as well.
+		var top:=clampf(-2.+16.*floorf(maxf(0.,(t-told.lamps-.6)/.55)),-2.,230.)
+		if top>lamps_to:
+			lamps_to=top
+			if top<120.:ring("relay",Vector3(0,minf(9.,top*.2),-6.),-15.-top*.12,1.-top*.001)
+	if stage>=BELOW:_mirror(dt)
+
+func _mirror(dt:float):
+	var p:=cam.position
+	var tilt:=cam.rotation.x
+	var will:={"hands":{}}
+	var mine:=grasp()
+	for side in mine:will.hands[side]={"aim":mine[side].aim,"raise":mine[side].raise,"grip":mine[side].grip}
+	var his:Vector3=lower.transform*p
+	var facing:=(his-p).normalized().dot(-cam.global_basis.z)
+	var seen:=facing>.955 and gaze>.5
+	centred=smoothstep(.990,.9992,facing)
+	if stage==BELOW and up_at<0.:
+		saw_at=saw_at+dt if seen else maxf(0.,saw_at-dt*.5)
+		if saw_at>3.4:
+			up_at=t
+			_later(.6 if soft else 3.6,_known)
+	var up:=0.
+	var blind:=0.
+	if up_at>0. and not soft:
+		var u:=t-up_at
+		up=smoothstep(0.,1.1,u)*(1.-smoothstep(4.2,5.,u))
+		blind=smoothstep(1.5,1.8,u)*(1.-smoothstep(2.1,3.1,u))     # first his face, then his torch, then his face
+	if man:
+		var d:Vector3=lower.transform.affine_inverse()*p-p
+		man.step(dt,Vector3(minf(p.x,1.62)-.06*up,p.y,p.z),lerp_angle(yaw,atan2(-d.x,-d.z),up),lerpf(tilt,1.12,up),will)
+	man_torch.position=p+Vector3(0,-.12,0)
+	man_torch.light_energy=2.2
+	man_torch.rotation=Vector3(lerpf(tilt,1.3,maxf(up*.75,blind)),yaw,0)
+	glare.position=p+Vector3(0,-.10,0)
+	glare.material_override.set_shader_parameter("strength",.10+2.6*blind)
+	glare.material_override.set_shader_parameter("size",.55+5.2*blind)
+	# And one more, above, doing what he does.
+	others.look_at_from_position(upper.transform*Vector3(1.6,1.5,-2.6),p+Vector3(0,-.3,0),Vector3.BACK)
+	var lit:=smoothstep(0.,2.4,t-since) if stage==LAST else (1. if stage==DONE else 0.)
+	others.light_energy=lerpf(others.light_energy,7.*lit,1.-exp(-dt*3.))
+
+func _known():
+	if stage!=BELOW:return
+	say("It's only me.",3.2)
+	to_stage(LAST)
+	saw_at=0.
+
+# ---------------------------------------------------------------- his eyes
+
+func _eyes(dt:float):
+	var ahead:=-cam.global_basis.z
+	var downward:=smoothstep(.50,.88,-ahead.y)
+	gaze=downward*maxf(smoothstep(.55,1.0,stand.x)*smoothstep(-.25,.02,ahead.x),smoothstep(-3.4,-3.95,stand.z)*smoothstep(-.2,.05,-ahead.z))
+	# He leans out over the rail to see. The body follows the head, late.
+	over_rail=move_toward(over_rail,gaze if job.is_empty() else 0.,dt*(.75 if gaze>over_rail else 1.3))
+	var at_bottom:=stage>=BEHIND
+	var want:=0. if still_mode or at_bottom else maxf(gaze,downward*.35)
+	pull=move_toward(pull,want,dt*(.30 if want>pull else 1.3))
+	var p:=smoothstep(0.,1.,pull)
+	lens.material.set_shader_parameter("abyss",minf(1.6,p*(1.+.45*drawn)))
+	lens.material.set_shader_parameter("edge",lerpf(.60,.16,maxf(p,smoothstep(.2,.8,gaze))))
+	var narrow:=lerpf(63.,42.,p)
+	if running and not soft:narrow=lerpf(63.,30.,p*smoothstep(6.,45.,paid))      # he follows the light down
+	if at_bottom:
+		var most:=30. if still_mode else (lerpf(15.,8.,centred) if up_at<0. else lerpf(12.,4.2,centred))
+		narrow=lerpf(63.,most,smoothstep(.4,1.,gaze)*smoothstep(0.,2.4,saw_at+.8))
+	# Between the rail and the far lamps the lens opens while the drop pulls away: near things swell, far things leave.
+	if not soft and not at_bottom:narrow+=7.*smoothstep(0.,1.6,tunnel)
+	if not job.is_empty() and not soft:narrow=50. if stage in [WRITE1,WRITE2,LAST] else 56.
+	cam.fov=lerpf(cam.fov,narrow,1.-exp(-dt*(1.15 if narrow<cam.fov else 2.6)))
+
+## The longer he looks, the further away it all is. Nothing goes dark; it only keeps going. When he looks away, the hole answers.
+func _closing(dt:float):
+	if gaze>.4 and not still_mode and job.is_empty():tunnel+=dt*gaze*(.045 if stage>=BEHIND else .085)
+	elif soft and gaze>.4:tunnel=minf(.45,tunnel+dt*gaze*.05)      # gentle: nothing moves, but it still answers once
+	elif gaze<.2 or not job.is_empty():
+		if tunnel>.22:_answer(tunnel)
+		tunnel=move_toward(tunnel*exp(-dt*2.4),0.,dt*.05)
+	drawn=0. if soft or still_mode or stage>=BEHIND else 2.2*(1.-exp(-tunnel*.55))
+
+func _answer(much:float):
+	if answering>0 or told.has("hush"):return
+	var order:=[0,1,2,3,4]
+	for i in range(4,0,-1):                          # shuffled with his own ear, so tests repeat
+		var j:=ear.randi_range(0,i)
+		var keep:int=order[i]
+		order[i]=order[j]
+		order[j]=keep
+	if soft:order=[0]
+	else:order=order.slice(0,clampi(2+int(much*1.6),2,5))
+	answering=order.size()
+	var at:=.55
+	for i in order.size():
+		var near:=float(i)/maxf(1.,order.size()-1.)
+		_later(at,_echo.bind(order[i],near,much))
+		at+=ear.randf_range(1.9,3.2)
+
+## Each one from a little higher up than the last.
+func _echo(which:int,near:float,much:float):
+	answering-=1
+	if stage==BEHIND or stage==DONE:return             # there, the silence is the point
+	answered+=1
+	var at:=LINE+Vector3(ear.randf_range(-3.,4.),lerpf(-11.,-3.5,near),ear.randf_range(-5.,3.))
+	ring("deep%d"%which,at,-17. if soft else lerpf(-9.,-3.,clampf(much*.5+near*.4,0.,1.)),ear.randf_range(.86,1.04))
+
+func _frame(dt:float):
+	if exiting>=0:return
+	if t<controls_at:
+		air(dt)
+		_rig(dt)
+		return
+	_expose(1.12+(.5*smoothstep(1.5,1.8,t-up_at)*(1.-smoothstep(2.1,3.1,t-up_at)) if up_at>0. and not soft else 0.),dt)
+	_moves()
+	holds.clear()
+	if job.is_empty():
+		cam.position=stand
+		lean=.36*smoothstep(.72,1.1,pitch)-.47*smoothstep(.72,1.1,-pitch)
+		speed=0. if running else 1.7
+		walk(dt)
+		# Working the brake keeps him at the winch, free to look.
+		at_winch=move_toward(at_winch,1. if running else 0.,dt*2.2)
+		if running:cam.position=cam.position.lerp(Vector3(AT_WINCH.x,cam.position.y,AT_WINCH.z),1.-exp(-dt*5.))
+		stand=Vector3(cam.position.x,eye,cam.position.z)
+		_balance(dt)
+	else:
+		at_winch=0.
+		over_rail=move_toward(over_rail,0.,dt*2.)
+		work(dt)
+		stand=Vector3(clampf(cam.position.x,bounds.position.x,bounds.end.x),eye,clampf(cam.position.z,bounds.position.y,bounds.end.y))
+	if at_winch>0.:
+		var knob:Vector3=piece("Brake").transform*Vector3(0,.355,0)
+		holds[1]={"aim":knob,"raise":smoothstep(0.,1.,at_winch),"grip":smoothstep(.7,1.,at_winch),"tips":Vector3(.42,-.12,.9),"top":Vector3(-.9,.22,.40),"back":.050,"over":.030,"fingers":.66,"thumb":.52}
+	if job.is_empty() and over_rail>.15 and stand.x>.75:
+		# A hand on the rail, because anyone would.
+		holds[-1]={"aim":Vector3(1.8,1.105,clampf(stand.z-.36,-4.4,2.6)),"raise":smoothstep(.15,.7,over_rail),"grip":smoothstep(.5,.8,over_rail),"tips":Vector3(.85,-.28,-.15),"top":Vector3(.2,1.,0),"back":.052,"over":.028,"fingers":.62,"thumb":.46}
+	_line(dt)
+	_rig(dt)
+	_bottom(dt)
+	if stage==LOOK:
+		if gaze>.75:saw_at+=dt
+		if saw_at>1.6:
+			saw_at=0.
+			say("There has to be a bottom.")
+			to_stage(BOLT)
+	_eyes(dt)
+	_closing(dt)
+	air(dt)
+	hand(dt)
+	_listen(dt)
+	play(dt)
+
+## Leaning out, and a body's weight that arrives after the head. The view itself always obeys at once.
+func _balance(dt:float):
+	var push:=Vector2(-sway.y,sway.x)*(0. if still_mode else 1.)
+	var left:=minf(dt,.1)
+	while left>0.:
+		var h:=minf(left,1./120.)
+		left-=h
+		sway_speed+=((push*.35-sway_out)*26.-sway_speed*5.2)*h
+		sway_out+=sway_speed*h
+	var out:=smoothstep(0.,1.,over_rail)
+	var drift:=.010*out*(0. if still_mode else 1.)
+	# Out over the rail, hips against it: past the edge there is nothing but the drop.
+	cam.position+=(Vector3(2.02-stand.x,0,0) if stand.x>.75 else Vector3(0,0,-4.82-stand.z))*out+Vector3(0,(-.20+.10*sin(out*PI))*out,0)
+	torch.light_energy=lerpf(.5,1.3,out)
+	cam.position+=cam.global_basis.x*(sway_out.x*.30+drift*sin(t*.83))+cam.global_basis.y*sway_out.y*.2
+	cam.rotation.z+=sway_out.x*.10+drift*.8*sin(t*.61+1.)
+
+func hushed()->bool:return stage==BEHIND and t-since<2.
+
+func _listen(dt:float):
+	var quiet:=stage==BEHIND and t-since<5.5
+	var far:=smoothstep(200.,388.,paid) if stage==SOUND3 else 0.
+	level("air",0. if quiet else (1.-.75*far)*(1.+.9*smoothstep(0.,1.,pull))*.8,dt,9. if quiet else 1.5)
+	level("line",clampf(pace/7.,0.,1.)*(1.-.4*far) if running and not landed else 0.,dt,18. if quiet else 6.)
+	loops["line"].pitch_scale=.75+.028*absf(pace)
+	# One descent, one sound. These loops run from the first second to the last and are only ever bent, never started.
+	var speed_now:=clampf(pace/15.,0.,1.) if running and not landed else 0.
+	fall=lerpf(fall,speed_now,1.-exp(-dt*(1.1 if speed_now>fall else 2.6)))
+	var sinking:=smoothstep(0.,1.,paid/maxf(1.,floor_at)) if sounding() else 0.
+	var hush:=0. if quiet else 1.
+	var calm:=.5 if soft else 1.
+	level("dive",sqrt(fall)*(1.-.35*far)*calm*hush,dt,14. if quiet else 4.)
+	loops["dive"].pitch_scale=lerpf(1.25,.52,sinking)*lerpf(.70,1.,smoothstep(0.,.5,fall))      # sinks with the line; sags under the brake
+	level("gale",fall*(.5+.5*gaze)*calm*hush,dt,14. if quiet else 3.)
+	loops["gale"].pitch_scale=lerpf(.7,1.25,fall)
+	var looking:=0. if soft or still_mode else smoothstep(.15,1.6,tunnel)*.55
+	level("risset",maxf(fall*.9,looking)*hush if falling_tone and not soft and stage<BEHIND else 0.,dt,14. if quiet else 1.6)
+	loops["risset"].pitch_scale=lerpf(.82,1.12,fall)
+	level("motor",1. if rising else 0.,dt)
+	loops["motor"].pitch_scale=.85+.006*absf(pace)
+	level("works",0. if quiet or stage>=BEHIND else .55+.45*smoothstep(0.,1.2,tunnel),dt,9. if quiet else .8)
+	# Somewhere in there, other machines are still running. Each sound comes from a landing that really is there.
+	if t>machine_at and t>controls_at+6.:
+		machine_at=t+ear.randf_range(8.,17.)
+		if not quiet and stage<BEHIND and answering==0:
+			var depths:=MARKS.keys()
+			var depth:int=depths[ear.randi_range(0,7)]
+			var from:=(at_wall(MARKS[depth],-depth).origin-cam.position).normalized()*9.
+			ring("mech%d"%ear.randi_range(0,3),cam.position+from,lerpf(-12.,-21.,depth/200.),ear.randf_range(.88,1.06))
+	if ear.randf()<dt*.13 and not quiet:ring("drip",cam.position+Vector3(ear.randf_range(-6.,9.),ear.randf_range(-8.,-2.),ear.randf_range(-9.,1.)),-15.,ear.randf_range(.8,1.3))

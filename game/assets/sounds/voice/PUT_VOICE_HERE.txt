@@ -1,0 +1,7 @@
+Real recorded voice lines go here (.ogg, .wav or .mp3). The game plays them if they exist.
+
+  dont_respond.ogg   "Don't respond to that."
+                     Plays after the fake "new message" pops up. Record it yourself on your
+                     phone: close to the mic, quiet, flat, slow. A real human voice is the point.
+
+Only use your own recordings, or sounds you have the rights to (CC0 / licensed). No AI voices.

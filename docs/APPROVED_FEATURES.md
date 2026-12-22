@@ -1,0 +1,208 @@
+# Approved features and creative decisions
+
+## More items, mechanics and phobias, with false security · 2026-12-21
+
+The user asked for more items and mechanics in the dice game, more phobias that are more traumatic, more false sense of security, and a jumpscare people expect but do not get. What was built for it ([report](core/Claude-false-security.md)) is **not reviewed yet**: 9 charms, 3 stickers, 3 treats, dares, cups, the sealed box, F071 and F094. Both fears stay F9 only.
+
+## "It's all your fault" moves to Pip's last transition · 2026-12-21
+
+The user asked for it at the last transition, because earlier it loses its meaning. This replaces the place at the third piece described below. The user also asked for: no TV static between table and room, natural movement and physical objects in every phobia, clearer ways to go, more wipe variants with an unsettling sound, a more likely punch, Pip acting on the cursor, and gorier insides. How each was built still awaits the user's judgement.
+
+## Pip's palm and "It's all your fault" · 2026-12-21
+
+The user asked for both in the game: Pip waves with the front of its hand, and when it tears its face the scream is muffled, then a hard cut to a bloody, disturbing screen with Pip saying it's all your fault. Asked whether it should stay at the third tear, the user left the choice to Claude ("what you think is best"). Claude kept it there, with the two lights in the eyes. Provisional until the user has seen it in the game.
+
+## Stability · 2026-12-21
+
+The user provisionally approved the previous stability sprint results. This does not activate the expanded economy, alter progression thresholds or authorize publication.
+
+## Friendship · 2026-12-20
+
+The user provisionally approved the friendship system and froze its mechanics and progression thresholds pending human playtests. The separate Collapse preview stays experimental. No approval for permanent film assignments, activation or Pip's final departure.
+
+The user approved persistent friendship memories across runs and restarts. Personalities, relationships and four Pip lines are provisionally approved. “Go on. I'm listening!” / “Did I miss a bit?” / “I thought that was our joke.” / “Tell me first next time.” Keep the experiment off by default pending human playtests and full dialogue review.
+
+## Experimental pacing · 2026-12-20
+
+- The user provisionally approved the phase dread cap, 90-second active recovery and separation of essential story events from incidental horror. Keep Campaign test off by default until human testing.
+- 2026-12-20 · The user provisionally approved first encounter scheduling. Freeze progression thresholds pending human playtesting. Normal Round 10 and the default-off campaign switch remain unchanged.
+
+## Campaign Sprint 002 · 2026-12-19
+
+- Previous campaign integration provisionally approved. Keep the campaign off by default. The shorter M039 window is authorized for developer playtests only.
+- The approved theme is misinterpreted love and learning to let go. June sought her father's attention. The Maker mistook repeated play for success. Pip eventually recognizes that same mistake. Specific bridges, new dialogue and departure remain proposals.
+- Target native UI, 1080p internal 3D with a 720p performance option, 60 FPS and preserved VHS presentation. Performance verification is tracked separately.
+
+## Provisional acceptance · 2026-12-19
+
+- M042. Preserve the cheerful title layout and JUN. Move Story Tour into F9 after Claude releases menus.gd. Fresh files must not inherit another file's transformations. Use realistic eyes over pixel Pip at intermediate stages and reserve the full face for major later events.
+- M044. Shared hand prototype provisionally accepted. Claude reviews anatomy, finger motion and per-object grips. Astra integrates the rig and interactions. Prioritize real encounters over isolated demonstrations.
+- M039. Compare both intervals in a disposable simulation only. The user has not approved a live interval or new scenes.
+
+## M044 · Permanent horror and character animation standards · Approved 2026-12-19
+
+- Every finished 3D fear needs at least one memorable, high-quality moment specific to that fear. Use environmental intimidation, convincing creatures, supernatural events, overwhelming scale, distinctive play or a well-crafted jumpscare. Prefer environmental dread when it works better. No mandatory jumpscare.
+- In 2D, build psychological and narrative horror through uncanny behaviour and supernatural abnormalities. Avoid conventional jumpscares.
+- Animate weight, balance, idle breathing, independent head, torso and limb motion, expressive gestures, reactions and planted feet. Blend poses smoothly. Show real contact on approach, grip, load and release. Reject floating objects, slipping hands, clipping and incorrect grips.
+- Extend the shared skeletal rig with individual fingers, smooth curls, adjustable blended grips, inverse kinematics, object attachment points, two-hand support and natural release. Reuse existing rigs and suitably licensed animation libraries where appropriate. Claude owns character assets, animation quality and grip poses. Astra owns shared interaction code, inverse kinematics and technical integration. Coordinate ownership before editing. Never duplicate the rig.
+- Preserve pause, quit, accessibility and comfortable sound levels. Review real runtime footage of several different object interactions before rollout. These are final encounter standards. Early alpha experiments may use provisional animation and presentation. See [review checks](quality-review.md).
+
+Only the user can approve something. Agents add an item here after the user says yes, with the date.
+
+Section 1 comes from Claude's saved notes of what the user asked for or agreed to. Claude has not read the user's chats with Astra or with GPT, the director, so decisions made there may be missing. **The user should check this list once and correct it.**
+
+## 1. Approved
+
+- **2026-12-17 · M032** Choreography and reusable sequencing approved in principle. The user approved underwater sound direction and assigned the transition and audio to Astra. Requested a worn life jacket, physical goggles with a smaller rim and more realistic character faces. Final art and release approval remain open.
+
+### Physical realism in 3D
+
+**User direction · 2026-12-17.** This standard applies to every 3D encounter. Individual assets still need review.
+
+**User direction · 2026-12-19.** "detail and humanizing matters above all thing animation and actions must be realistic". This comes before the alpha brief's allowance for unfinished animation.
+
+- Use real-world visual references throughout development. Prefer physically convincing assets when practical. Match anatomy, scale, proportions, joints and construction details at the distance the player sees them.
+- Give each imperfection a cause. Trace wear to repeated contact, corrosion to exposure, growth to suitable conditions and deformation to load or impact. Preserve machined curves and smooth finishes where appropriate.
+- Match roughness, reflectivity, texture and light response to the actual material and its condition. A wet painted rail, exposed steel and a glass lens should each catch light differently.
+- Account for where light comes from, what blocks or reflects it and how rain, mist or suspended particles scatter it.
+- Animate weight, inertia and contact. Watch how a body transfers weight, how a grip takes a load and how motion settles after release.
+- Keep the environment convincing with camera effects disabled. Tape, blur and grain should enhance a scene that already holds up.
+
+### Game and release
+| Decision | Date |
+|---|---|
+| Endless, run-based dice roguelike that starts cute and becomes psychological horror | 2026-12-13 |
+| Built in Godot, for desktop and not the browser | 2026-12-13 |
+| Budget of about $50. Free itch.io test before paying for Steam | 2026-12-13 |
+| Difficulty rebalanced at the user's request | 2026-12-13 |
+
+### Look and sound
+| Decision | Date |
+|---|---|
+| The 2D game is fully pixel art, text included. Font is DotGothic16 at size 16 or 32 | 2026-12-13 |
+| Base art stays cute and detailed. Only the late horror becomes realistic, including real eyes, mouths and hands | 2026-12-14 |
+| The user records the voices. Agents only process them | 2026-12-14 |
+| Knocks play in both ears, never from one side only | 2026-12-14 |
+| Do not download stock photos or itch.io assets without asking | 2026-12-14 |
+
+- **Release 003 Gate 1, Out of Reach underwater look** (user approved 2026-12-17). Approved:
+  - dark night water with distance colour loss and fade into the water
+  - the torch with a smooth hot spot and spill
+  - the red mooring beacon with flashing, pulse and steady settings
+  - soft drifting particles
+  - the reusable bodycam kit
+  - the scale hierarchy: buoy, container ship, sailing wreck, platform machinery, statue, columns, whale shape
+  - scan-based aged steel and the wood ageing
+
+  Pictures: `docs/r003-gate1-*.png`. Still open: the Worn tape default over the bodycam, and the invented ship name. Phase 2 layout and pacing are not covered.
+- **Release 003 Phase 2, Out of Reach dive layout and pacing** (user approved 2026-12-17, "Approve Phase 2", after the pictures and the report). Approved as shown:
+  - a 644 m shot line from the boat to the mitten, 196 m down: about 10 minutes down; a winch ascent of about 4.5 minutes
+  - stages revealed one at a time as the diver reaches them: sailing wreck, container ship hull, platform, stone figure, shark, mitten
+  - total darkness on entry, lit only by hand-held red marine flares (12 per dive, about 60 s each, can be dropped), reaching about 6 to 12 m
+  - the 90 m shark with pure black eyes, crossing overhead as a silhouette
+  - solid structures: the diver, shark and whale never pass into them
+  - the reshaped container ship (curved stern, raked bow with bulb, stepped house, oval funnel) and the smooth, swaying shot line
+  - the stronger VHS look in the dive with Tape or Worn tape (the other rooms are unchanged)
+
+  Pictures: `docs/r003-phase2-*.png`; notes: `docs/release003-phase2-claude.md`. Still open: the Worn tape default, the invented ship name, and the trial shark model's licence (it must not ship until that is confirmed). Not covered: marine life, sculpture, sound and the later directive gates.
+
+- **Pip with real eyes is the main visual transformation** (2026-12-19). Keep the pixel sprite, independent eyes, slow change and return to normal. No substantial changes until human playtesting finds a problem; only small-screen visibility and bugs. Save the fully realistic face for later, bigger story moments, and do not overuse either. Still F9 only. New dialogue and story choices are not part of this approval.
+
+### Horror and story
+| Decision | Date |
+|---|---|
+| Keep the Round 10 entry to the father's workshop (F001) | 2026-12-18 |
+| Core rule: endings and play leave the player scared of leaving, or paranoid | 2026-12-14 |
+| The eleven-stage emotional arc | 2026-12-14 |
+| The cat instrument sounds like MeowSynth (soft, smooth) and plays inside the original table and shop loops. Never in horror. It is permanently gone after the first friend's goodbye | 2026-12-20 |
+| The solo piano farewell is in the game | 2026-12-20 |
+| June died on 2020-01-09, hit by a drunk driver (D.H.). Never illness | 2026-12-14 |
+| Father and June lore only leaks through Pip's slips. Pip never explains it | 2026-12-14 |
+| Pip's face cycle: one piece torn per stage, sewn onto a friend, wrapped for a round, then a clean reveal | 2026-12-14 |
+| Pacing with calm runs, quiet gaps and the shop as a safe place | 2026-12-14 |
+| Every loss moves the story forward, and the loss spiral builds | 2026-12-14 |
+| Pip remembers the player even after a save is erased | 2026-12-13 |
+| Ambient lines never interrupt a scripted scene | 2026-12-14 |
+| Developer panel on F9 | 2026-12-13 |
+
+### Creative direction reported by GPT
+
+GPT recorded these as set by the user, in Development Direction 001 on 2026-12-17. The user sent the message on. **The user should confirm the list.**
+
+- The target is 100 distinct fear experiences, each meaningfully different.
+- Every fear has a corresponding reflection in the 2D game.
+- The 2D world is the game June's father made.
+- The 3D world explores fears through corrupted reconstructions of the father's experiences.
+- The game covers both familiar and unfamiliar fears.
+- The psychology of each fear matters more than copying how it looks.
+- The two worlds feel interconnected.
+- Approved gameplay is preserved.
+- The user makes the final creative decisions.
+
+## 2. Safety limits
+
+These stay in place whatever else changes:
+
+- Closing the game always works.
+- The game never clicks in, types into or controls the player's other apps. The cursor may only be moved briefly, and Esc releases it.
+- Consoles are drawn by the game and only type scripted lines.
+- The game deletes and changes only its own files.
+
+## 3. Built, but approval not confirmed
+
+Working in the game or as a prototype. Claude has no record of the user's approval, so treat these as open until the user confirms.
+
+- [ ] The Listener creature
+- [ ] Clean, Tape and Worn tape camera settings
+- [ ] Notebook moves (Q and W) and the shop memory album
+- [ ] The sixth chair requests
+- [ ] The tissue cleaning scene after a loss
+
+## 4. Direction given, details open
+
+- **100 fears, each with a 3D experience and a dice change.** The direction is set, but no individual fear is approved by it.
+
+## 5. Waiting for the user's decision
+
+| Question | GPT's recommendation |
+|---|---|
+| Finish five fears before the rest? | Yes |
+| Build them in the order F001, F015, F031, F051, F021? | Yes. This is build order, not story order |
+| Why did June leave on January 9? | She meant to walk to her mom's with Biscuit |
+| How should F001 change the dice game? | Link it to darkness. See [F001-proposal.md](F001-proposal.md) |
+| How should Steady work? | Permanent unlock, limited to about once per hand when equipped |
+| Set up a local Git repository? | Yes, before major gameplay changes |
+
+**Approved by the user, 2026-12-17:** Pip asks five questions before a new game, with an option to answer 20 or more for a scarier experience. The exact wording is not yet approved.
+
+**Asked for by the user, 2026-12-17:** an original clown mannequin inspired by the user's picture. The user superseded the close-range silence rule on 2026-12-18.
+
+**Requested revision, 2026-12-18** · Preserve the mannequin and laptop. Start concealed, patrol independently, freeze under unobstructed observation and answer Marco from the current position even up close. Other audible input above whisper level can give an approximate clue. Keep processing local and optional with keyboard alternatives. The objective and campaign entry remain open.
+
+### Ideas suggested but not approved
+
+- A Fear Encyclopedia of discovered experiences
+- Optional encounters and alternate routes
+- Finding all 100 fears across several playthroughs
+- The 2D game running live on a physical monitor in 3D
+- Permanent unlocks with a limit on how many are active
+- Three to five opening questions
+- Twenty to thirty optional conversations during play
+- Athazagoraphobia (being forgotten) as a possible final chapter
+- Reusable modules for horror scenes
+
+**Standing rule from the user, 2026-12-19: heavy boots in every 3D fear.** The player moves the same way in all of them. Each step is a big boot thud that shakes the view and echoes, even in a plain corridor. Machines sound like heavy metal, not ticking. Creatures growl, howl, scream and click in the throat. The rule is approved. The current sounds are a prototype the user has not heard yet.
+
+## 6. Requested for later, not now
+
+- More personal questions from Pip, such as "Are you alone?"
+- Pip stops the mouse and pulls it toward the question, saying "come closer". The safety limits above apply.
+
+## 7. Rejected
+
+| Idea | Why |
+|---|---|
+| Browser version | The user wants a desktop game |
+| Smooth, non-pixel font. Pixelify Sans | Looked wrong beside pixel art. Too chunky to read |
+| Illness as the cause of June's death | Clashes with the settled story |
+| Pip switching into the player's real apps | Behaves like malware. Replaced by a look-alike inside the game |

@@ -1,0 +1,298 @@
+extends "res://scripts/rooms/alpha_room.gd"
+## A room where the father works with his own hands. The camera is his head.
+##   reach_for(1, point, where_his_eyes_go, {...})   walk up, fold down, close the hand, do it, straighten
+##   holds[side] = {aim, raise, grip, ...}           a grip that lasts while he looks around, set every frame
+##   _move(seconds, func(k)), _later(seconds, func())  small animations. They stop while the room is paused.
+const HandModel:=preload("res://scripts/rooms/hands.gd")
+const ArmMotion:=preload("res://scripts/cinema/arm_motion.gd")
+const Touch:=preload("res://scripts/rooms/touch.gd")
+var arms:={}
+var job:={}
+var holds:={}
+var moves:=[]
+var feels:={}                                 # side -> Touch
+var elbows:={}                                # the same for his sleeves
+var felt:={}                                  # side -> where the hand really came to lie, and how each finger lies on it
+var odds:=RandomNumberGenerator.new()
+
+func make_arms():
+	for side in [-1,1]:
+		var arm:Node3D=HandModel.new()
+		cam.add_child(arm)
+		arm.make(side)
+		for part in arm.find_children("*","MeshInstance3D",true,false):part.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		arms[side]=ArmMotion.new()
+		arms[side].setup(arm,float(side))
+		arm.hide()
+		feels[side]=Touch.new(self)
+		elbows[side]=Touch.new(self)
+
+func _later(seconds:float,what:Callable):
+	moves.append([t+seconds,0.,func(_k):pass,what])
+
+func _move(seconds:float,each:Callable,wait:=0.):
+	moves.append([t+wait,seconds,each,Callable()])
+
+func _moves():
+	for m in moves.duplicate():
+		if t<m[0]:continue
+		var k:float=1. if m[1]<=0. else clampf((t-m[0])/m[1],0.,1.)
+		m[2].call(k)
+		if k>=1.:
+			moves.erase(m)
+			if m[3].is_valid():m[3].call()
+
+## `face` and `rise` are where he looks when he straightens up. on() runs when the fingers close, off() when
+## they let go. with: the thing he takes. The hand then turns and travels with it, as if it held it. clutch(u) 0..1 loosens the
+## fingers in between, and `clear` in a plan keeps the hand that far off the surface. follow(u) moves the hand's target and watch(u) his eyes, u in seconds since the fingers closed.
+func reach_for(side:int,aim:Vector3,to:Vector3,more:={}):
+	var from:=cam.position
+	var far:=Vector2(to.x-from.x,to.z-from.z).length()
+	job={"side":side,"aim":aim,"at":t,"from":from,"to":to,"yaw":yaw,"pitch":cam.rotation.x,"look":aim,"go":clampf(far/1.2,.5,1.3),"hold":.6,"raise":0.,"grip":0.,
+		"did":0,"clear":0.,"walked":travel,"far":far,"face":yaw,"rise":-.1,"shape":{}}
+	job.merge(more,true)
+	job.seen=job.look
+
+func work(dt:float):
+	var now:=job
+	var u:float=t-job.at
+	var go:float=job.go
+	var shut:float=go+.32
+	var free:float=shut+job.hold
+	var over:=free+.8
+	var there:=smoothstep(0.,go,u)
+	var rise:=smoothstep(free+.05,over,u)
+	var down:=smoothstep(go*.35,go+.22,u)*(1.-rise)
+	var at:Vector3=job.from.lerp(job.to,there)
+	at.y=lerpf(lerpf(job.from.y,eye,there),job.to.y,down)
+	var afoot:=sin(there*PI)*minf(job.far*2.,1.)
+	travel=maxf(travel,job.walked+job.far*there)
+	going=job.far/maxf(go,.1)*sin(there*PI)
+	_tread(dt,.62)
+	at.y+=.014*sin(2.*tread)*afoot+.003*sin(t*1.81)
+	# Too far for his arm: he leans in after it.
+	var lean_:=Vector3.ZERO
+	if felt.has(job.side) and felt[job.side].has("palm") and job.raise>.05:
+		var h:Transform3D=felt[job.side].palm
+		var d_:Vector3=h.origin+h.basis.z*.06-(at+cam.global_basis*Vector3(.18*job.side,-.17,.05))
+		lean_=(d_.normalized()*maxf(0.,d_.length()-.52)*job.raise).limit_length(.22)
+	job.lean=job.get("lean",Vector3.ZERO).lerp(lean_,1.-exp(-dt*8.))
+	at+=job.lean
+	cam.position=at
+	if job.has("follow") and u>shut:job.aim=job.follow.call(minf(u-shut,job.hold))
+	if job.has("watch"):job.look=job.watch.call(u-shut)
+	job.seen=job.seen.lerp(job.look,1.-exp(-dt*5.))
+	var d:Vector3=job.seen-at
+	var on_it:=smoothstep(0.,go*.85,u)
+	yaw=lerp_angle(lerp_angle(job.yaw,atan2(-d.x,-d.z),on_it),job.face,rise)
+	pitch=lerpf(lerpf(job.pitch,atan2(d.y,Vector2(d.x,d.z).length()),smoothstep(go*.1,go+.1,u)),job.rise,rise)
+	cam.rotation=Vector3(pitch,yaw,.008*sin(tread)*afoot-job.side*.02*down)
+	job.raise=smoothstep(go-.62,shut-.06,u)*(1.-smoothstep(free+.07,free+.68,u))
+	job.grip=smoothstep(shut-.16,shut+.05,u)*(1.-smoothstep(free-.05,free+.13,u))
+	if job.has("clutch") and u>shut and u<free:job.grip*=job.clutch.call(u-shut)
+	job.clear=.028*(1.-job.clutch.call(u-shut)) if job.has("clutch") and u>shut and u<free else 0.
+	if job.did==0 and u>shut+.05:
+		job.did=1
+		if job.has("on"):job.on.call()
+	elif job.did==1 and u>free:
+		job.did=2
+		if job.has("off"):job.off.call()
+	if u>over and is_same(now,job):
+		job={}
+		pitch=clampf(pitch,-1.1,1.1)
+		last_view=Vector2(pitch,yaw)
+
+## Every hand at work, in the room's space: {side: {aim, raise, grip, tips?, top?, fingers?, thumb?, back?, over?}}
+func grasp()->Dictionary:
+	var out:=holds.duplicate()
+	if not job.is_empty() and job.raise>0.:
+		var g:={"aim":job.aim,"raise":job.raise,"grip":job.grip,"id":job.at,"clear":job.clear}
+		if job.has("with"):g["with"]=job.with
+		g.merge(job.shape,true)
+		out[job.side]=g
+		if job.has("other"):
+			# The second hand of the same job: other(u) gives its aim, its shape and how tightly it is shut.
+			var h:Dictionary=job.other.call(clampf(t-job.at-job.go-.32,0.,job.hold))
+			h.merge({"raise":job.raise,"id":job.at})
+			h.clear=.028*(1.-h.grip)
+			h.grip*=smoothstep(job.go+.16,job.go+.37,t-job.at)*(1.-smoothstep(job.go+.27+job.hold,job.go+.45+job.hold,t-job.at))
+			out[-job.side]=h
+	elif loose!=null and is_instance_valid(loose.held):out.merge(loose.hands(),true)
+	return out
+
+## Where the hand comes to lie: what was asked for, moved until skin meets surface, with every finger on it.
+## Slightly different every time, as nobody takes the same knob twice in the same way.
+func _settle_hand(side:int,p:Dictionary,asked:Transform3D)->Dictionary:
+	var f:Dictionary=felt.get(side,{})
+	var id:float=p.get("id",0.)
+	if f.is_empty() or f.id!=id:
+		f={"id":id,"at":-9.,"tilt":Basis.from_euler(Vector3(odds.randf_range(-.05,.05),odds.randf_range(-.09,.09),odds.randf_range(-.06,.06)))}
+		felt[side]=f
+	var touch=feels[side]
+	touch.refresh()
+	var flat_:bool=p.get("fingers",.6)<=.3
+	asked.basis=asked.basis*f.tilt
+	var told=touch.heard()
+	if told!=null and f.has("asking"):
+		if f.asking!=null:
+			f.fix=f.asking.affine_inverse()*told.palm
+			if f.has("held_at"):f.rel=f.held_at.affine_inverse()*told.palm
+			f.bends=told.bends
+			f.touching=told.touching
+		f.erase("asking")
+	elif told!=null:f.at=-9.                       # an answer about something he has let go of
+	var holding:bool=p.has("with") and is_instance_valid(p.with)
+	if f.has("rel") and holding and p.grip>.35:
+		f.palm=p.with.global_transform.orthonormalized()*f.rel
+		return f
+	var moved:bool=f.at<0. or f.asked.origin.distance_to(asked.origin)>.004 or f.asked.basis.get_rotation_quaternion().angle_to(asked.basis.get_rotation_quaternion())>.04
+	if f.at<0. or (moved and t-f.at>.07 and (flat_ or p.grip<.35)) or (flat_ and t-f.at>.2):
+		var a=arms[side].arm
+		touch._links(a)
+		var soon:=Transform3D(asked.basis,asked.origin)
+		if touch.ask(soon.origin,.30,func(twin):return twin.grip(a,soon,p)):
+			f.at=t
+			f.asked=asked
+			f.asking=soon
+			if holding:f.held_at=p.with.global_transform.orthonormalized()
+	if not f.has("fix"):
+		f.palm=asked
+		return f
+	f.palm=p.with.global_transform.orthonormalized()*f.rel if f.has("rel") and holding else asked*f.fix
+	return f
+
+## From his hip to the thing: up first and then out to it, or out over it and then down. Nobody reaches in a straight line.
+## Gives the target that brings the blend in arm_motion onto that road.
+func _road(side:int,place:Vector3,raise:float)->Vector3:
+	if raise>=.999:return place
+	var w:=maxf(raise,.02)
+	var rest:Vector3=cam.global_transform*Vector3(side*ArmMotion.REST.x,ArmMotion.REST.y,ArmMotion.REST.z)
+	var flat_back:=(cam.global_basis.z*Vector3(1,0,1)).normalized()
+	var hip:=rest+flat_back*.20*(1.-w)
+	var d:=place-hip
+	var first:=pow(w,.55)
+	var last:=pow(w,1.6)
+	var up:=d.y>0.
+	var there:=hip+Vector3(d.x,0,d.z)*(last if up else first)+Vector3(0,d.y,0)*(first if up else last)+Vector3(0,.13*sin(PI*w),0)
+	return rest+(there-rest)/w
+
+## The sleeve goes round things.
+func _elbow(side:int,arm):
+	var a=arm.arm
+	if not a.visible:return
+	var eyes_=elbows[side]
+	var told=eyes_.heard()
+	if told!=null:arm.pole_want=told
+	if t<eyes_.get_meta("next",-9.):return
+	eyes_.set_meta("next",t+.05)
+	var wrist:Vector3=a.bones.global_transform*a.bones.get_bone_global_pose(a.bones.find_bone("hand")).origin
+	var from:=cam.global_transform*Vector3(.18*side,-.17,.05)
+	var pole:=cam.global_basis*Vector3(side,-.65,.05)
+	var now:float=arm.pole_want
+	eyes_.ask(wrist.lerp(from,.4),.24,func(twin):return twin.elbow(a,wrist,from,pole,now))
+
+## A step shakes his head, not the thing he is holding on to.
+func _boots_on(dt:float):
+	var before:=cam.transform
+	super(dt)
+	if cam.transform==before:return
+	var back:=cam.transform.affine_inverse()*before
+	for side in arms:
+		var a=arms[side]
+		if a.arm.visible and a._firm>.01:a.arm.transform=a.arm.transform.interpolate_with(back*a.arm.transform,a._firm)
+
+var warmed:=false
+func hand(dt:float):
+	if not warmed:
+		warmed=true
+		feels[1].warm([feels[-1],elbows[1],elbows[-1]])
+	var plan:=grasp()
+	var into:=cam.global_transform.affine_inverse()
+	for side in arms:
+		var arm=arms[side]
+		arm.rest()
+		if not plan.has(side) or plan[side].has("cam") or plan[side].has("pinch"):felt.erase(side)
+		if plan.has(side):
+			var p:Dictionary=plan[side]
+			var palm:Basis
+			if p.has("cam"):
+				# Held somewhere before his own eyes.
+				arm.aim(p.raise,into*_road(side,cam.global_transform*p.cam.origin,p.raise),p.cam.basis,p.get("fingers",.2),p.get("thumb",.2),p.get("spread",0.),p.get("grip",0.))
+				arm.step(t,dt)
+				continue
+			if p.has("pinch"):
+				_pinched(arm,side,p,into)
+				arm.step(t,dt)
+				_fingers(arm,p)
+				continue
+			if p.has("tips"):
+				var tips:Vector3=p.tips.normalized()
+				var top:Vector3=p.top.slide(tips).normalized()
+				palm=Basis(top.cross(-tips),top,-tips)
+			else:
+				var dir:Vector3=(p.aim-cam.global_transform*Vector3(.18*side,-.17,.05)).normalized()
+				var up:=Vector3.UP.slide(dir).normalized()
+				palm=Basis(up.cross(-dir),up,-dir)
+			var place:Vector3=p.aim+palm.z*p.get("back",.092)+palm.y*p.get("over",.026)+palm.x*p.get("across",0.)*side
+			var grip:float=p.grip
+			if p.has("curls"):
+				felt.erase(side)
+				arm.aim(p.raise,into*(place+Vector3(0,.06*sin(PI*p.raise),0)),into.basis*palm,p.get("fingers",.4),p.get("thumb",.4),.25*(1.-grip),grip)
+			else:
+				var f:=_settle_hand(side,p,Transform3D(palm,place))
+				# He brings it up in front of him first, comes at the thing from the open side of the hand, and opens it as he comes.
+				var off:=1.-smoothstep(.66,1.,p.raise)
+				place=f.palm.origin+f.palm.basis.y*.055*off+f.palm.basis.z*.04*off+f.palm.basis.y*p.get("clear",0.)
+				# Something in the way on the road there: up and back towards himself, over it, and on.
+				var hop:float=f.get("hop",0.)
+				var way:Vector3=place-cam.global_transform*arm.at
+				var block:=false
+				if p.raise<.86 and way.length()>.04:
+					var here:Vector3=cam.global_transform*arm.at
+					var next:=here+way.limit_length(.17)
+					for s in [0.,.045,-.045]:block=block or feels[side].hit(here+cam.global_basis.x*s,next+cam.global_basis.x*s)
+				hop=move_toward(hop,.20 if block else 0.,dt*(1.5 if block else .6))
+				f.hop=hop
+				place+=(Vector3.UP+cam.global_basis.z*.6)*hop*smoothstep(1.,.8,p.raise)/maxf(p.raise,.3)
+				place=_road(side,place,p.raise)
+				var flat_:bool=p.get("fingers",.6)<=.3
+				if flat_ and p.raise>.6:
+					# What it slides over is not level, and may be coming towards him. The surface pushes the hand out at once.
+					var on_:=Transform3D(f.palm.basis,place)
+					var out_:float=feels[side].pressed(on_)
+					on_.origin=cam.global_transform*arm.at
+					out_=minf(maxf(out_,feels[side].pressed(on_)),.13)
+					var now_:float=f.get("push",0.)
+					f.push=maxf(out_,now_-dt*.12)
+					place+=f.palm.basis.y*f.push
+				var ready_:=smoothstep(.25,.75,p.raise)
+				arm.aim(p.raise,into*place,into.basis*f.palm.basis,lerpf(.34,.10 if not flat_ else p.fingers*.6,ready_),lerpf(.30,.06,ready_),.45*(1.-grip)*ready_ if not flat_ else p.get("spread",.3),maxf(grip,smoothstep(.9,1.,p.raise))*(1.-smoothstep(0.,.02,p.get("clear",0.))) if flat_ else grip)
+				if f.has("bends"):arm.close_on(f.bends,smoothstep(.80,1.,p.raise)*(1.-.5*smoothstep(0.,.03,p.get("clear",0.))) if flat_ else grip)
+		arm.step(t,dt)
+		_elbow(side,arm)
+		if plan.has(side) and plan[side].has("curls"):
+			arm.arm.articulate(Vector4(arm.curl[0],arm.curl[1],arm.curl[2],arm.curl[3]).lerp(plan[side].curls,plan[side].raise),lerpf(arm.curl[4],plan[side].thumb,plan[side].raise),0.)
+
+# Something thin, between the thumb and the first finger. Measured on the model (right hand, in the palm's space):
+# with these curls the two fingertips meet at MEET, and what they hold lies back over the first knuckle, at WEB.
+const MEET:=Vector3(-.036,-.075,-.034)
+const WEB:=Vector3(-.046,-.004,-.014)
+const PINCH:=Vector4(.46,.52,.62,.70)
+
+## pinch = which way the held thing points, from the fingers up past the knuckle. wrist = where the hand comes from.
+## along = how far up the thing he holds it, from `aim`.
+func _pinched(arm,side:int,p:Dictionary,into:Transform3D):
+	var flip:=Vector3(side,1,1)
+	var a:=((WEB-MEET)*flip).normalized()
+	var b:=Vector3.BACK.slide(a).normalized()
+	var up:Vector3=p.pinch.normalized()
+	var back:Vector3=p.wrist.slide(up).normalized()
+	var palm:=Basis(up,back,up.cross(back))*Basis(a,b,a.cross(b)).transposed()
+	var place:Vector3=p.aim+up*p.get("along",0.)-palm*(MEET*flip)
+	arm.aim(p.raise,into*_road(side,place,p.raise),into.basis*palm,.46,.42,0.,p.grip)
+
+func _fingers(arm,p:Dictionary):
+	var open:=1.-smoothstep(0.,1.,p.grip)
+	var curls:=PINCH-Vector4(.20,.18,.12,.08)*open
+	var now:=Vector4(arm.curl[0],arm.curl[1],arm.curl[2],arm.curl[3]).lerp(curls,p.raise)
+	arm.arm.articulate(now,lerpf(arm.curl[4],lerpf(.42,.14,open),p.raise),.25*open*p.raise)
