@@ -1476,8 +1476,8 @@ func _press(key:int):
 	var here:=stage=="work" and _near(WARD_DOOR,1.25)
 	if offered=="Open the door" and (stage=="exam" or here):
 		var from_:=WARD_DOOR if here else EXIT
-		var lever:=from_+Vector3(.34,-.03,.118 if not here else .048)
-		reach_for(1,lever,Vector3(24.05,eye-.04,from_.z+.75),{"hold":1.5,"look":lever,"rise":.0,"go":.5,"shape":{"fingers":.72,"thumb":.5,"back":.078},
+		var lever:=from_+Vector3(.305,-.03,.118 if not here else .048)
+		reach_for(1,lever,Vector3(24.05,eye-.04,from_.z+.75),{"hold":1.5,"look":lever,"rise":.0,"go":.5,"shape":{"fingers":.95,"thumb":.5,"back":.052,"over":.036,"tips":Vector3(-.12,-.88,-.36),"top":Vector3(.06,-.30,.92)},
 			"follow":func(u:float):return lever+Vector3(0,-.022*absf(sin(u*7.5)),0),
 			"on":func():
 				_at(load("res://audio/night/cant_open.wav"),from_,-7.)
@@ -1496,7 +1496,7 @@ func _press(key:int):
 			var knob:Vector3=d.leaf.to_global(Vector3(side*.075,1.0,wide-.075))
 			var stand:Vector3=d.leaf.to_global(Vector3(side*.60,0,wide-.34))
 			stand.y=eye-.05
-			reach_for(-1 if lit else 1,knob,stand,{"hold":.75,"with":d.leaf,"look":knob,"rise":-.03,"go":.55,"shape":{"fingers":.72,"thumb":.6,"back":.078},"on":func():_move_door(d,true)})
+			reach_for(-1 if lit else 1,knob,stand,{"hold":.75,"with":d.leaf,"look":knob,"rise":-.03,"go":.55,"shape":_cup(-1 if lit else 1,_outward(d.leaf,side)),"turn":_knob,"on":func():_later(.15,_move_door.bind(d,true))})
 			return
 
 func _collide(prev:Vector3,to_:Vector2)->Vector2:

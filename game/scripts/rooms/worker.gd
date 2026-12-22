@@ -5,6 +5,7 @@ extends "res://scripts/rooms/alpha_room.gd"
 ##   _move(seconds, func(k)), _later(seconds, func())  small animations. They stop while the room is paused.
 const HandModel:=preload("res://scripts/rooms/hands.gd")
 const ArmMotion:=preload("res://scripts/cinema/arm_motion.gd")
+const Acts:=preload("res://scripts/rooms/hand_acts.gd")
 const Touch:=preload("res://scripts/rooms/touch.gd")
 var arms:={}
 var job:={}
@@ -44,7 +45,8 @@ func _moves():
 
 ## `face` and `rise` are where he looks when he straightens up. on() runs when the fingers close, off() when
 ## they let go. with: the thing he takes. The hand then turns and travels with it, as if it held it. clutch(u) 0..1 loosens the
-## fingers in between, and `clear` in a plan keeps the hand that far off the surface. follow(u) moves the hand's target and watch(u) his eyes, u in seconds since the fingers closed.
+## fingers in between, and `clear` in a plan keeps the hand that far off the surface. follow(u) moves the hand's target,
+## turn(u) rolls the hand about the way it points (radians, asked with u<0 while it is still on its way), and watch(u) his eyes, u in seconds since the fingers closed.
 func reach_for(side:int,aim:Vector3,to:Vector3,more:={}):
 	var from:=cam.position
 	var far:=Vector2(to.x-from.x,to.z-from.z).length()
@@ -106,12 +108,29 @@ func work(dt:float):
 		pitch=clampf(pitch,-1.1,1.1)
 		last_view=Vector2(pitch,yaw)
 
+## A door knob: round, the latch gives, and back again while the door goes.
+func _knob(u:float)->float:
+	return Acts.wound(1.05,Acts.twist(u,.24)*(1.-smoothstep(.34,.62,u)))
+## A button: the first finger, straight, its tip on it.
+const POKE:={"poke":true}
+## A round knob is taken from the front: the palm on it, the fingers slanting up and round it, the arm below. out: away from the door.
+func _cup(side:int,out:Vector3)->Dictionary:
+	var right:=Vector3.UP.cross(out).normalized()
+	return {"tips":Vector3.UP*.74-right*side*.62-out*.16,"top":out,"axis":-out*side,"back":.036,"over":.050,"fingers":.9,"thumb":.8}
+func _outward(leaf:Node3D,side:float)->Vector3:return (leaf.global_basis.x*side).normalized()
+## One that will not turn: he tries it, tries it harder, waits, and tries again.
+func _tries(u:float)->float:
+	var hard:=0.
+	for q in [[.10,.85],[1.45,2.35],[3.0,4.2]]:hard=maxf(hard,smoothstep(q[0],q[0]+.12,u)*(1.-smoothstep(q[1]-.15,q[1],u)))
+	return -.12+.36*hard*Acts.shake(u,3.1).x
+
 ## Every hand at work, in the room's space: {side: {aim, raise, grip, tips?, top?, fingers?, thumb?, back?, over?}}
 func grasp()->Dictionary:
 	var out:=holds.duplicate()
 	if not job.is_empty() and job.raise>0.:
 		var g:={"aim":job.aim,"raise":job.raise,"grip":job.grip,"id":job.at,"clear":job.clear}
 		if job.has("with"):g["with"]=job.with
+		if job.has("turn"):g["turn"]=job.turn.call(minf(t-job.at-job.go-.32,job.hold))
 		g.merge(job.shape,true)
 		out[job.side]=g
 		if job.has("other"):
@@ -140,14 +159,28 @@ func _settle_hand(side:int,p:Dictionary,asked:Transform3D)->Dictionary:
 	if told!=null and f.has("asking"):
 		if f.asking!=null:
 			f.fix=f.asking.affine_inverse()*told.palm
-			if f.has("held_at"):f.rel=f.held_at.affine_inverse()*told.palm
+			if f.has("held_at"):
+				if f.has("rel"):
+					f.was=f.rel
+					f.since=t
+				f.rel=f.held_at.affine_inverse()*told.palm
 			f.bends=told.bends
 			f.touching=told.touching
 		f.erase("asking")
 	elif told!=null:f.at=-9.                       # an answer about something he has let go of
 	var holding:bool=p.has("with") and is_instance_valid(p.with)
 	if f.has("rel") and holding and p.grip>.35:
-		f.palm=p.with.global_transform.orthonormalized()*f.rel
+		# Picked up, there is no floor in the way of his fingers any more: he takes it properly once, as one does.
+		if p.grip<.99 or p.get("busy",false):f.air=t
+		elif p.with is RigidBody3D and not f.has("again") and t-f.get("air",t)>.16:
+			var a=arms[side].arm
+			var here:=asked
+			if touch.ask(here.origin,.30,func(twin):return twin.grip(a,here,p)):
+				f.again=true
+				f.asked=asked
+				f.asking=here
+				f.held_at=p.with.global_transform.orthonormalized()
+		f.palm=p.with.global_transform.orthonormalized()*(f.rel if not f.has("was") else f.was.interpolate_with(f.rel,smoothstep(0.,.22,t-f.since)))
 		return f
 	var moved:bool=f.at<0. or f.asked.origin.distance_to(asked.origin)>.004 or f.asked.basis.get_rotation_quaternion().angle_to(asked.basis.get_rotation_quaternion())>.04
 	if f.at<0. or (moved and t-f.at>.07 and (flat_ or p.grip<.35)) or (flat_ and t-f.at>.2):
@@ -215,7 +248,7 @@ func hand(dt:float):
 	for side in arms:
 		var arm=arms[side]
 		arm.rest()
-		if not plan.has(side) or plan[side].has("cam") or plan[side].has("pinch"):felt.erase(side)
+		if not plan.has(side) or plan[side].has("cam") or plan[side].has("pinch") or plan[side].has("poke"):felt.erase(side)
 		if not plan.has(side):_pump(arm,side)
 		if plan.has(side):
 			var p:Dictionary=plan[side]
@@ -238,6 +271,14 @@ func hand(dt:float):
 				var dir:Vector3=(p.aim-cam.global_transform*Vector3(.18*side,-.17,.05)).normalized()
 				var up:=Vector3.UP.slide(dir).normalized()
 				palm=Basis(up.cross(-dir),up,-dir)
+			if p.has("poke"):
+				# Forefinger out, the rest in his fist. The tip lands on the thing itself, and gives a little as it presses.
+				var tip:Vector3=feels[side].chain(arm.arm,Transform3D(palm,Vector3.ZERO),0,Touch.joints(0,.10))[0][3]
+				var short_:float=.05*(1.-smoothstep(.75,1.,p.raise))+.012*(1.-p.grip)
+				arm.aim(p.raise,into*_road(side,p.aim-tip+palm.z*short_,p.raise),into.basis*palm,.5,.5,0.,p.grip)
+				arm.shape(Vector4(.10,.78,.86,.92),.62,0.,p.raise)
+				arm.step(t,dt)
+				continue
 			var place:Vector3=p.aim+palm.z*p.get("back",.092)+palm.y*p.get("over",.026)+palm.x*p.get("across",0.)*side
 			var grip:float=p.grip
 			if p.has("curls"):
@@ -246,6 +287,11 @@ func hand(dt:float):
 				arm.shape(p.curls,p.thumb,0.,p.raise)
 			else:
 				var f:=_settle_hand(side,p,Transform3D(palm,place))
+				if p.has("turn"):
+					# About the thing in his hand, not about his wrist.
+					var c:Vector3=f.palm*((f.fix.affine_inverse() if f.has("fix") else Transform3D())*Vector3(0,-p.get("over",.026),-p.get("back",.092)))
+					var q:=Basis(p.get("axis",palm.z),p.turn)
+					f.palm=Transform3D(q*f.palm.basis,c+q*(f.palm.origin-c))
 				# He brings it up in front of him first, comes at the thing from the open side of the hand, and opens it as he comes.
 				var off:=1.-smoothstep(.66,1.,p.raise)
 				place=f.palm.origin+f.palm.basis.y*.055*off+f.palm.basis.z*.04*off+f.palm.basis.y*p.get("clear",0.)
@@ -273,7 +319,7 @@ func hand(dt:float):
 					place+=f.palm.basis.y*f.push
 				var ready_:=smoothstep(.25,.75,p.raise)
 				arm.aim(p.raise,into*place,into.basis*f.palm.basis,lerpf(.34,.10 if not flat_ else p.fingers*.6,ready_),lerpf(.30,.06,ready_),.45*(1.-grip)*ready_ if not flat_ else p.get("spread",.3),maxf(grip,smoothstep(.9,1.,p.raise))*(1.-smoothstep(0.,.02,p.get("clear",0.))) if flat_ else grip)
-				if f.has("bends"):arm.close_on(f.bends,smoothstep(.80,1.,p.raise)*(1.-.5*smoothstep(0.,.03,p.get("clear",0.))) if flat_ else grip)
+				if f.has("bends"):arm.close_on(p.get("bends",f.bends),smoothstep(.80,1.,p.raise)*(1.-.5*smoothstep(0.,.03,p.get("clear",0.))) if flat_ else grip)
 		arm.step(t,dt)
 		_elbow(side,arm)
 
@@ -305,6 +351,7 @@ func _pinched(arm,side:int,p:Dictionary,into:Transform3D):
 	var up:Vector3=p.pinch.normalized()
 	var back:Vector3=p.wrist.slide(up).normalized()
 	var palm:=Basis(up,back,up.cross(back))*Basis(a,b,a.cross(b)).transposed()
+	if p.has("turn"):palm=Basis(p.get("axis",back),p.turn)*palm        # a small knob goes round between his fingers
 	var place:Vector3=p.aim+up*p.get("along",0.)-palm*(MEET*flip)
 	arm.aim(p.raise,into*_road(side,place,p.raise),into.basis*palm,.46,.42,0.,p.grip)
 

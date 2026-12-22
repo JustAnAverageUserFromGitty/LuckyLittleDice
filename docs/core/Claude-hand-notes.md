@@ -32,9 +32,9 @@ Notes for every hand in the 3D rooms. **(study)** comes from published measureme
 | Middle joint first, last joint at 0.7, neighbours come along, bone by bone contact | `rooms/long_hand.gd`, the hand in the archive |
 | Walking on fingertips: each fingertip stays on its spot while the palm moves on | `rooms/held.gd`, the second hand |
 | Fingers past the edge and hooked from behind, palm and thumb outside | `rooms/siege.gd`, the man at the door |
-| Little finger first, wrist late, grip shifts | `cinema/arm_motion.gd`, his own hands. Not changed this time |
+| Thumb and middle joint first, wrist late, grip shifts | `cinema/arm_motion.gd`, his own hands. Changed on 2026-12-22 |
 
-His own hands close the little finger first, and all joints knuckle first. The studies say middle joint first. Worth trying next, but it touches every room.
+Until 2026-12-22 his own hands closed the little finger first and every joint knuckle first. Now they follow the studies: [Claude-walking-and-hands](Claude-walking-and-hands.md).
 
 ## Sources
 

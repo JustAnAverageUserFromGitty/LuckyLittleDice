@@ -25,6 +25,7 @@ var height:=0.
 var opening:=false
 var into:Node                                # where block() puts things
 var tally:MultiMesh
+var stands:=0.
 var man                                      # somebody going down in front of him, as fast as he does
 var gap:=0.
 var stood:=0.
@@ -88,6 +89,7 @@ func _build():
 	view.add_child(man)
 	man.make("man_still",{"top":"#36424c","bottom":"#23262b","hair":"#231812","seed":4})
 	man.turning=false
+	man.ground=step_at
 	man.hide()
 	redraw_marks()
 	say("Remember the marks under 04. Go down a flight.",5.)
@@ -98,6 +100,11 @@ func block(p:Vector3,s:Vector3,color:String,texture:="",lit:=0.,parent:Node=null
 	return n
 
 ## How high the stairs are here.
+## The step under a place, as against the slope that he himself is carried down.
+func step_at(p:Vector3)->float:
+	var along:=maxf(-p.z,0.)
+	return -height*(floorf(along/RUN)+minf(floorf(fmod(along,RUN)/TREAD)+1.,N)/N) if p.z<0. else 0.
+
 func floor_at(z:float)->float:
 	var along:=maxf(-z,0.)
 	return -height*(floorf(along/RUN)+clampf(fmod(along,RUN)/(N*TREAD),0.,1.))
@@ -160,14 +167,16 @@ func _ahead(dt:float):
 	gap=d if gap==0. or cos(yaw)<-.2 else gap
 	man.show()
 	var z:=cam.position.z-gap
-	man.position=Vector3(.42*sin(marks*2.),floor_at(z),z)
+	# Walking he is carried down the slope and his legs find the steps. Standing, he stands on one.
+	stands=move_toward(stands,0. if absf(speed_now)>.12 else 1.,dt*3.5)
+	man.position=Vector3(.42*sin(marks*2.),0,z)
+	man.position.y=lerpf(floor_at(z),step_at(man.position),smoothstep(0.,1.,stands))
 	man.rotation.y=PI
 	var pace:=absf(speed_now)
 	stood=0. if pace>.12 else stood+dt
 	man.velocity=pace
 	if pace>.12:
-		man.play("Walk",.25)
-		man.player.speed_scale=pace/maxf(man.pace("Walk"),.1)
+		man.amble(pace)
 	else:man.play("Idle",.35)
 	# If one waits long enough, the head comes round.
 	man.watch=cam.position if stood>2.4 and marks>1 and cos(yaw)>.3 else null

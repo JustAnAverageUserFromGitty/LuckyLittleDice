@@ -578,8 +578,10 @@ func _timer(_u:float,_dt:float):
 
 func _lights_on():
 	to("wait")
-	reach_for(1,KNOB+Vector3(0,0,-.03),Vector3(KNOB.x-.12,eye-.05,1.42),{"hold":.55,"with":knob,"look":KNOB,"face":-.95,"rise":-.05,"shape":{"fingers":.7,"thumb":.6,"back":.075},"on":func():
-		_move(.4,func(k):knob.rotation.z=-1.57*smoothstep(0.,1.,k))
+	# Too small and too close to the wall for a whole hand: thumb and first finger take the bar and go round with it.
+	reach_for(1,KNOB+Vector3(0,0,-.026),Vector3(KNOB.x-.12,eye-.05,1.42),{"hold":.62,"look":KNOB,"face":-.95,"rise":-.05,"shape":{"pinch":Vector3(0,1,0),"wrist":Vector3(-.30,-.35,-.90),"axis":Vector3.BACK},
+		"turn":func(_u):return -.25+knob.rotation.z*.85,"on":func():
+		_move(.4,func(k):knob.rotation.z=1.57*Acts.twist(k*.4,.4))
 		_later(.35,func():
 			for n in 3:_later(n*.42,light.bind(n,true))
 			to("fetch"))})

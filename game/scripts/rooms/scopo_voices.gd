@@ -73,11 +73,10 @@ func frame(dt:float):
 		var far:float=at.distance_to(ears)
 		if far>19.:continue
 		if f.p.velocity>.45:
-			# A step for every step's length they have gone. Runners land harder, children are lighter.
+			# A step when a foot comes down. Runners land harder, children are lighter.
 			var run:bool=f.p.velocity>2.
-			feet[f]=feet.get(f,0.)+f.p.velocity*dt
-			if feet[f]>(1.05 if run else .68)*f.k:
-				feet[f]=0.
+			if feet.get(f,0)!=f.p.footfalls:
+				feet[f]=f.p.footfalls
 				var on:="concrete" if absf(at.x)<6.6 and at.z>-70. or absf(at.x)<1.1 else "grass"
 				r._at(load("res://audio/steps/%s/%d.wav"%[on,randi()%3]),at+Vector3(0,.05,0),(-7. if run else -14.)+(0. if f.k>.8 else -4.),randf_range(.92,1.08)*(1. if f.k>.8 else 1.22))
 				if run and f.k>.8 and far<9.:r._at(load("res://audio/scopo/pant%d.wav"%(randi()%2)),f.p.head(),-20.,1.15)

@@ -29,7 +29,7 @@ The arm angles, the hip turn, the bounce and the lean of the ordinary run are se
 - `_run()`: lean from the acceleration, half the bounce, hips and shoulders against each other, the carrying foot goes back as fast as the ground does.
 - `_arms()`: driven by the opposite leg.
 
-It applies to everybody who jogs or sprints. To look at it: `run_look -- side shots x`, `-- front shots x`, `-- film`.
+It applies to everybody who jogs or sprints. Walking, jogging and hands: [Claude-walking-and-hands](Claude-walking-and-hands.md). To look at it: `run_look -- side shots x`, `-- front shots x`, `-- film`.
 
 ## Tests
 

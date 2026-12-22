@@ -105,6 +105,11 @@ func run():
 	var before:=var_to_str([m.cur,m.held,m.score,m.target,m.hands,m.rolls,m.round_n,m.runs,m.coins,m.dice])
 	m.fears.open_room(args[0],true)
 	r=m.meta.hall
+	if OS.get_cmdline_user_args().has("knobs"):
+		var q=load("res://tests/knob_sheet.gd").new()
+		q.room=func():return r
+		q.every=OS.get_cmdline_user_args().has("every")
+		root.add_child(q)
 	if args.has("clip"):load("res://tests/clip_watch.gd").new().watch(r)
 	check(r!=null,"opens")
 	r.done.connect(func(x):result=x)

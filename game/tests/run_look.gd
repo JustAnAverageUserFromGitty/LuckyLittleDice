@@ -1,13 +1,19 @@
 extends SceneTree
-## One man on a lawn, seen close from the side and from the front: how he turns round and how he breaks into a run.
-## -- side|front shots x [fine]   pictures user://run_N.png, forty-odd moments; prints what the body does.   -- film: both, one after the other
+## One person on a lawn, seen close from the side and from the front: how they turn round and break into a run.
+## go=1.25 who=woman_blouse   they walk (or jog, from 2 on) from standing at that speed instead, and stop.
+## -- side|front shots x [fine]   pictures user://run_N.png, forty-odd moments; prints what the body does.   -- film [everybody]: one after the other
 const People:=preload("res://scripts/rooms/people.gd")
 var p
 var cam:Camera3D
+var pace_:=0.
+var who:="man_still"
 func _init():go.call_deferred()
 func go():
 	var args:=OS.get_cmdline_user_args()
 	var front:=args.has("front")
+	for a in args:
+		if a.begins_with("go="):pace_=float(a.substr(3))
+		if a.begins_with("who="):who=a.substr(4)
 	root.size=Vector2i(1280,720)
 	var w:=Node3D.new()
 	root.add_child(w)
@@ -32,9 +38,9 @@ func go():
 		w.add_child(m)
 	p=People.new()
 	w.add_child(p)
-	p.make("man_still",{"seed":3})
+	p.make(who,{"seed":3})
 	p.look.restless=0.
-	p.rotation.y=PI
+	p.rotation.y=PI if pace_==0. else 0.
 	cam=Camera3D.new()
 	cam.fov=34.
 	w.add_child(cam)
@@ -47,14 +53,16 @@ func go():
 	var u:=0.
 	var last:=0.
 	if args.has("film"):
-		for view in [false,true]:
-			front=view
+		# everybody: walkers, slow and quick, joggers, and one who turns and sprints
+		for take in ([[who,1.3,false],["woman_blouse",1.25,true],["woman_old",.65,false],["man_jog",2.8,false],["boy",2.6,true],[who,0.,false]] if args.has("everybody") else [[who,0.,false],[who,0.,true]]):
+			front=take[2]
+			pace_=take[1]
 			p.queue_free()
 			p=People.new()
 			w.add_child(p)
-			p.make("man_still",{"seed":3})
+			p.make(take[0],{"seed":3})
 			p.look.restless=0.
-			p.rotation.y=PI
+			p.rotation.y=PI if pace_==0. else 0.
 			for i in 60:p.step(1./60.)
 			u=0.
 			while u<4.9:
@@ -86,7 +94,7 @@ func go():
 			if n%16==0:
 				sheet.save_png("user://run_%d.png"%k)
 				k+=1
-			print("U %.2f yaw %4d head %4d v %.2f clip %s"%[u,rad_to_deg(p.rotation.y),rad_to_deg(p._head.x),p.velocity,p.clip])
+			print("U %.2f yaw %4d head %4d v %.2f clip %s falls %d"%[u,rad_to_deg(p.rotation.y),rad_to_deg(p._head.x),p.velocity,p.clip,p.footfalls])
 	if n%16!=0:sheet.save_png("user://run_%d.png"%k)
 	print("PASS run_look")
 	quit()
@@ -95,6 +103,9 @@ func place(front:bool):
 	cam.position=c+(Vector3(4.6,1.15,0) if not front else Vector3(.9,1.25,4.6))
 	cam.look_at(c+Vector3(0,.92,0))
 func act(u:float,dt:float,eye:Vector3):
+	if pace_>0.:
+		if u>.3 and u<.3+dt*1.5:p.walk_to(Vector3(0,0,pace_*3.3),pace_)
+		return
 	if u<=dt*1.5:
 		p.watch=eye
 		p.calm=.15

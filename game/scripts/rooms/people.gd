@@ -11,6 +11,7 @@ extends Node3D
 ##   p.step(dt)                   once a frame. Nothing moves while it isn't called, so a paused room is still
 ## They face +Z. Every one has their own timing, so no two do the same thing at once.
 const LIB:="res://assets/m032/anim/UAL1_Standard.glb"
+const Acts:=preload("res://scripts/rooms/hand_acts.gd")
 const SKIN:=preload("res://scripts/rooms/people_skin.gdshader")
 const CLOTH:=preload("res://scripts/rooms/people_cloth.gdshader")
 const HAIR:=preload("res://scripts/rooms/people_hair.gdshader")
@@ -69,6 +70,13 @@ var _stride:=1.                               # how long the steps are, against 
 var _ran:=0.                                  # how far since he started
 var _swing:=0.                                # which leg is in front: 1 the left one, -1 the right one
 const RUNS:=["Jog_Fwd","Sprint"]
+const WALKS:=["Walk","Walk_Formal"]
+var _amble:=0.                                # the same for walking
+var _late_arm:=0.
+var _carry:=0.                                # which leg carries: 1 the left one
+var _set:=0.                                  # getting ready before they run
+var footfalls:=0                              # how often a foot has come down while they walk or run
+var _up:={1:false,-1:false}
 var stepped:=false                            # a foot has just come down: for the sound
 
 static func _clips(hip:float)->AnimationLibrary:
@@ -211,6 +219,13 @@ func _walk(dt:float):
 		lean.z=lerpf(lean.z,-_spin*velocity*.030,1.-exp(-dt*5.))
 		var to:=minf(_speed,.35+far*2.2)*clampf(1.25-absf(off)*.9,.12,1.)
 		var was:=velocity
+		# Nobody runs out of standing straight. Down a little, over the feet, and off.
+		if _speed>=2.5 and velocity<.1 and clip not in RUNS and brace<.6 and pose=="stand":
+			if _set<=0.:ready_(1 if odds.randf()<.5 else -1)
+			_set+=dt
+			brace=.62*smoothstep(0.,.30,_set)
+			if _set<.30:return
+		_set=0.
 		# A runner gains most in the first steps and less and less after them.
 		velocity=move_toward(velocity,to,dt*(1.7 if _speed<2.5 else clampf(absf(to-velocity)*1.55+.6,1.,7.6)))
 		_push=lerpf(_push,(velocity-was)/maxf(dt,.001),1.-exp(-dt*9.))
@@ -227,14 +242,27 @@ func _walk(dt:float):
 			_back.clear()
 			_ran=0.
 		_ran+=velocity*dt
-		play(look.get("walk",what) if _speed<2. else what,.28,1.)
-		var quick:=velocity/maxf(pace(clip),.1)
 		if what in RUNS:
+			play(what,.28,1.)
+			var quick:=velocity/maxf(pace(clip),.1)
 			# Slow running is short steps, not slow ones: three and more in a second from the first one on.
-			player.speed_scale=clampf(quick,1.02 if what=="Sprint" else .92,1.17)
+			player.speed_scale=clampf(quick,1.02 if what=="Sprint" else 1.22,1.17 if what=="Sprint" else 1.36)
 			_stride=quick/player.speed_scale
-		else:player.speed_scale=quick
+		else:amble(velocity)
 	elif clip in ["Walk","Walk_Formal","Jog_Fwd","Sprint"]:play(look.get("rest","Idle"),.45)
+
+## The walk for this speed. Somebody slow takes shorter steps and only a few less of them, somebody quick longer ones and more.
+func amble(v:float):
+	var what:String=look.get("walk","Walk")
+	if clip not in WALKS:
+		pace(what)
+		play(what,.30,1.)
+		# One foot is just coming past the other: that is how a first step looks.
+		player.seek(player.get_animation(what).length*(.70 if odds.randf()<.5 else .20),false)
+	play(what,.28,1.)
+	var quick:=v/maxf(pace(clip),.1)
+	player.speed_scale=maxf(pow(quick,.58),.46)*(1.45 if ground.is_valid() else 1.)      # on stairs short quick steps
+	_stride=quick/player.speed_scale
 
 func head()->Vector3:return bones.global_transform*bones.get_bone_global_pose(_id.Head)*Vector3(0,.07,.09)
 
@@ -263,12 +291,18 @@ func step(dt:float,moving:=true):
 	if _still>.01:_stand(dt)
 	_go=lerpf(_go,1. if clip in RUNS and velocity>.1 else 0.,1.-exp(-dt*(20. if clip in RUNS else 8.)))
 	if clip in RUNS:brace=move_toward(brace,0.,dt*4.)
+	_amble=lerpf(_amble,1. if clip in WALKS and velocity>.05 else 0.,1.-exp(-dt*9.))
+	if _amble>.01 and _go<.5:_stroll(dt)
 	if _go>.01:_run()
 	elif brace>.01:_arms((_back.get(-1,0.)-_back.get(1,0.))*2.6,brace*.85)
+	if velocity>.2 and _still<.5:_falls()
 	_gaze(dt)
 	# A raised arm takes its shoulder with it, up and forward.
 	for side in reach:_turn("clavicle_l" if side>0 else "clavicle_r",Vector3(0,-.20*side,.17*side)*reach[side])
 	for side in feet:_limb(["thigh_","calf_","foot_"],side,feet[side],Vector3(.12*side,0,1))
+	for side in [1,-1]:
+		if hands.has(side):_close(side,dt)
+		else:_shut.erase(side)
 	for side in hands:_limb(["upperarm_","lowerarm_","hand_"],side,hands[side],Vector3(.55*side,-1.,-.35))
 
 ## A turn on top of the clip, about the person's own axes (x forward and down, y left, z towards their right shoulder).
@@ -307,12 +341,96 @@ func rise():
 	hands.clear()
 	planted.clear()
 
+func _falls():
+	var tall:=bones.get_bone_global_rest(_id.pelvis).origin.y/1.038
+	for s in [1,-1]:
+		var f:=bones.get_bone_global_pose(_id["foot_l" if s>0 else "foot_r"]).origin
+		var high:=f.y>(.15 if clip in WALKS else .24)*tall
+		if _up[s] and not high and f.z>bones.get_bone_global_pose(_id.pelvis).origin.z-.05*tall:footfalls+=1
+		if high or f.z>bones.get_bone_global_pose(_id.pelvis).origin.z-.05*tall:_up[s]=high
+
+## Walking, on top of the clip. It lifted the feet as high as somebody on stairs, and its hips neither turned nor tipped.
+## What people do: docs/core/Claude-walking-and-hands.md
+## On stairs: takes a place in the world, gives the height of the step there. Each foot then goes down on a step of its own.
+var ground:=Callable()
+var _tread:={}
+var _sink:=0.
+func _on_step(s:int,at:Vector3,dt:float)->float:
+	var ahead:=(global_basis.z*Vector3(1,0,1)).normalized()
+	# In the air the whole sole has to clear them. Standing, what is under the heel and the arch carries.
+	var up_:=smoothstep(.10,.16,at.y-global_position.y-_tread.get(s,0.))
+	var most:=-9.
+	for q in [-.05,.02,.14]:
+		if q<.1 or up_>.5:most=maxf(most,ground.call(at+ahead*q))
+	most-=global_position.y
+	# Up at once, down no faster than a leg is let down.
+	var was:float=_tread.get(s,most)
+	_tread[s]=most if absf(most-was)>.8 else (minf(most,was+dt*4.) if most>was else maxf(most,was-dt*1.9))
+	return _tread[s]
+
+func _stroll(dt:float):
+	var w:=_amble*(1.-_go)
+	var tall:=bones.get_bone_global_rest(_id.pelvis).origin.y/1.038
+	var hip:=bones.get_bone_global_pose(_id.pelvis).origin
+	var at_:={}
+	var toe:={}
+	for s in [1,-1]:
+		at_[s]=bones.get_bone_global_pose(_id["foot_l" if s>0 else "foot_r"])
+		toe[s]=bones.get_bone_global_pose(_id["ball_l" if s>0 else "ball_r"]).origin.y-at_[s].origin.y
+	_swing=clampf((at_[1].origin.z-at_[-1].origin.z)/(.68*tall),-1.,1.)*minf(_stride,1.15)
+	var down:=func(s):return 1.-smoothstep(.125*tall,.20*tall,at_[s].origin.y)
+	_carry=lerpf(_carry,down.call(1)-down.call(-1),1.-exp(-dt*11.))
+	var own:float=.85+.3*fposmod(_lag*37.,1.)                    # everybody has their own walk
+	# The hips ride over the leg that carries, sink on the other side, and go forward with the leg that swings.
+	var up:=bones.get_bone_global_pose(bones.get_bone_parent(_id.pelvis))
+	var y:=1.021*tall+(hip.y-1.008*tall)*minf(_stride,1.)*.85-maxf(_stride-1.,0.)*.07*tall
+	if ground.is_valid():
+		for s in [1,-1]:_on_step(s,bones.global_transform*at_[s].origin,dt)
+		_sink=lerpf(_sink,.55*maxf(0.,-minf(_tread[1],_tread[-1])),1.-exp(-dt*9.))
+		y-=_sink
+	bones.set_bone_pose_position(_id.pelvis,up.affine_inverse()*Vector3(hip.x+.024*_carry*tall*w,lerpf(hip.y,y,w),hip.z))
+	var neck:=bones.get_bone_global_pose(_id.neck_01).origin
+	var upright:=(.045+.02*_stride-atan2(neck.z-hip.z,neck.y-hip.y))*.7*w
+	_turn("pelvis",Vector3(0,-.085*_swing*own,.058*_carry*own)*w)
+	_turn("spine_01",Vector3(upright*.5,.045*_swing*own*w,-.040*_carry*own*w))
+	_turn("spine_02",Vector3(upright*.5,.045*_swing*own*w,-.022*_carry*own*w))
+	hip=bones.get_bone_global_pose(_id.pelvis).origin
+	for s in [1,-1]:
+		var f:Transform3D=at_[s]
+		var rest:=bones.get_bone_global_rest(_id["foot_l" if s>0 else "foot_r"])
+		var z:=f.origin.z-hip.z
+		var low:=rest.origin.y*tall/tall
+		# The heel comes up behind. From there on the foot goes past close to the ground, its toes held up.
+		var behind:=smoothstep(-.06*tall,-.28*tall,z)
+		var air:=smoothstep(low+.02*tall,low+.12*tall,f.origin.y)
+		var flat_:=f.basis.orthonormalized().slerp(Basis(Vector3.RIGHT,-.10)*rest.basis.orthonormalized(),.72*air*(1.-behind)*w)
+		var h:=lerpf(f.origin.y,low+(f.origin.y-low)*lerpf(.34,.80,behind),w)
+		h=maxf(h,.026*tall-toe[s]*(1.-.72*air*(1.-behind)))
+		if ground.is_valid():h+=_tread[s]*w
+		var goal:=Vector3(f.origin.x*lerpf(1.,.80,w),h,hip.z+z*lerpf(1.,_stride,w))
+		_limb(["thigh_","calf_","foot_"],s,{"at":bones.global_transform*Transform3D(flat_,goal),"turn":false,"pole":Vector3(.08*s,0,1)},Vector3.FORWARD)
+		var i:int=_id["foot_l" if s>0 else "foot_r"]
+		var over:=bones.get_bone_global_pose(bones.get_bone_parent(i)).basis.orthonormalized()
+		bones.set_bone_pose_rotation(i,(over.inverse()*flat_).get_rotation_quaternion())
+	# An arm hangs, and goes with the other leg like a pendulum: 27 degrees from the shoulder in all. The elbow gives a little
+	# on the way forward and is nearly straight behind.
+	_late_arm=lerpf(_late_arm,_swing,1.-exp(-dt*14.))
+	for s in [1,-1]:
+		if hands.has(s):continue
+		var fore:float=clampf(-_late_arm*s,-1.,1.)
+		_arm(s,(-.10+.235*fore)*lerpf(.7,1.25,fposmod(_lag*53.,1.))*lerpf(.75,1.,minf(_stride,1.)),.30+.125*fore,.105,-.03+.10*maxf(fore,0.),w)
+		var n:="l" if s>0 else "r"
+		_grip(n,.35,w,[.28,.36,.43,.48,1.05])
+		bones.set_bone_pose_rotation(_id["hand_"+n],bones.get_bone_pose_rotation(_id["hand_"+n]).slerp(bones.get_bone_rest(_id["hand_"+n]).basis.get_rotation_quaternion(),.75*w))
+
 ## Running, on top of the clip. Its arms never came in front of him and stood out to the sides, its hips went up and down by
 ## fifteen centimetres and never turned, and it leaned by the same 34 degrees at any speed.
 ## What people do: docs/core/Claude-running-notes.md
 func _run():
 	var tall:=bones.get_bone_global_rest(_id.pelvis).origin.y/1.038
 	var hard:=clampf(_push/7.6,0.,1.)
+	# Somebody who jogs keeps low: small arms, heels no higher than the calf, hardly off the ground.
+	var all:=maxf(smoothstep(2.4,5.2,velocity),hard*.8)
 	var hip:=bones.get_bone_global_pose(_id.pelvis).origin
 	var feet_:={}
 	for s in [1,-1]:
@@ -324,7 +442,7 @@ func _run():
 	var now:=atan2(neck.z-hip.z,neck.y-hip.y)
 	var more:=(.16+1.02*atan(_push/9.8)*(1. if clip=="Sprint" else .6)-now)*_go
 	var up:=bones.get_bone_global_pose(bones.get_bone_parent(_id.pelvis))
-	var at:=Vector3(hip.x,lerpf(hip.y,(.985+(hip.y/tall-.985)*.5-.055*hard)*tall,_go),hip.z)
+	var at:=Vector3(hip.x,lerpf(hip.y,(.985+(hip.y/tall-.985)*lerpf(.30,.5,all)-.055*hard)*tall,_go),hip.z)
 	bones.set_bone_pose_position(_id.pelvis,up.affine_inverse()*at)
 	# The hip goes forward with its leg, the shoulders go against it.
 	_turn("pelvis",Vector3(more*.30,-.15*_swing*_go,.035*_swing*_go))
@@ -336,32 +454,34 @@ func _run():
 		var on:=1.-smoothstep(.17*tall,.32*tall,f.origin.y)       # it carries him
 		# The one that carries goes back as fast as the ground does. The free one swings through whatever the speed is.
 		var z:=(f.origin.z-hip.z)*lerpf(maxf(_stride,.74),_stride,on)-(.34*on*smoothstep(.05,.75,_ran)-.07*(1.-on))*hard*tall
-		var goal:=Vector3(f.origin.x*lerpf(1.,.72,_go),f.origin.y-.02*on*_go*tall,lerpf(f.origin.z,hip.z+z,_go))
+		var goal:=Vector3(f.origin.x*lerpf(1.,.72,_go),lerpf(f.origin.y,.106*tall+(f.origin.y-.106*tall)*lerpf(.60,1.,all),_go*(1.-on))-.02*on*_go*tall,lerpf(f.origin.z,hip.z+z,_go))
 		_limb(["thigh_","calf_","foot_"],s,{"at":bones.global_transform*Transform3D(f.basis,goal),"turn":false,"pole":Vector3(.05*s,0,1)},Vector3.FORWARD)
 		var i:int=_id["foot_l" if s>0 else "foot_r"]
 		var over:=bones.get_bone_global_pose(bones.get_bone_parent(i)).basis.orthonormalized()
 		bones.set_bone_pose_rotation(i,(over.inverse()*f.basis.orthonormalized()).get_rotation_quaternion())
-	_arms(_swing,_go)
+	_arms(_swing*lerpf(.50,1.,all),_go)
 
 ## Arms go against the legs, from the shoulder: the fist up to the chin in front, the elbow up behind, close to the body.
 func _arms(leg:float,w:float):
+	for s in [1,-1]:
+		if hands.has(s):continue
+		var fore:float=clampf(-leg*s,-1.,1.)
+		_arm(s,-.14+.80*fore,deg_to_rad(180.-(94.-19.*fore-8.*fore*fore)),.24-.06*fore,.16+.20*maxf(fore,0.),w)
+		_grip("l" if s>0 else "r",.7,w,[.62,.70,.76,.80,1.75])
+
+## One arm from the shoulder: a = forward of hanging down, bend = the elbow, out = the elbow away from the ribs, in_ = the hand across.
+func _arm(s:int,a:float,bend:float,out:float,in_:float,w:float):
+	var n:="l" if s>0 else "r"
 	var hip:=bones.get_bone_global_pose(_id.pelvis).origin
 	var chest:=bones.get_bone_global_pose(_id.neck_01).origin
 	var up:=(chest-hip).normalized()
 	var front:=Vector3.BACK.slide(up).normalized()
-	for s in [1,-1]:
-		if hands.has(s):continue
-		var n:="l" if s>0 else "r"
-		var fore:float=clampf(-leg*s,-1.,1.)
-		var a:=-.14+.80*fore
-		var bend:=deg_to_rad(180.-(94.-19.*fore-8.*fore*fore))
-		var out:=Vector3(s,0,0)
-		var one:=(-up*cos(a)+front*sin(a)+out*(.24-.06*fore)).normalized()
-		var two:=(-up*cos(a+bend)+front*sin(a+bend)-out*(.16+.20*maxf(fore,0.))).normalized()
-		for q in [["upperarm_","lowerarm_",one],["lowerarm_","hand_",two]]:
-			var from:=(bones.get_bone_global_pose(_id[q[1]+n]).origin-bones.get_bone_global_pose(_id[q[0]+n]).origin).normalized()
-			_aim(_id[q[0]+n],from,from.slerp(q[2],w) if from.dot(q[2])>-.98 else q[2])
-		_grip(n,.7,w,[.62,.70,.76,.80,1.75])
+	var side:=Vector3(s,0,0)
+	var one:=(-up*cos(a)+front*sin(a)+side*out).normalized()
+	var two:=(-up*cos(a+bend)+front*sin(a+bend)-side*in_).normalized()
+	for q in [["upperarm_","lowerarm_",one],["lowerarm_","hand_",two]]:
+		var from:=(bones.get_bone_global_pose(_id[q[1]+n]).origin-bones.get_bone_global_pose(_id[q[0]+n]).origin).normalized()
+		_aim(_id[q[0]+n],from,from.slerp(q[2],w) if from.dot(q[2])>-.98 else q[2])
 
 func _stand(dt:float):
 	var side:=sin(t*.23*rate+_lag*20.)
@@ -508,6 +628,22 @@ func _gaze(dt:float):
 	var under:=bones.get_bone_global_pose(bones.get_bone_parent(h)).basis.orthonormalized()
 	bones.set_bone_pose_rotation(h,bones.get_bone_pose_rotation(h).slerp((under.inverse()*level).get_rotation_quaternion(),on))
 
+## Fingers take time. The thumb sets off first and arrives last, the middle joints go ahead of the knuckles and the tips.
+var _shut:={}                                 # side: [the middle joints, the others], each index to thumb
+func _close(side:int,dt:float):
+	var plan:Dictionary=hands[side]
+	if not plan.has("grip"):return
+	var to:Array=plan.get("curl",[])
+	if to.is_empty():to=[plan.grip*.95,plan.grip,plan.grip*1.03,plan.grip*1.07,plan.grip]
+	var w:float=plan.get("w",1.)
+	if not _shut.has(side):_shut[side]=[to.duplicate(),to.duplicate(),w] if w>.98 else [[.28,.34,.40,.44,.5],[.28,.34,.40,.44,.5],w]
+	var q:Array=_shut[side]
+	if w<.98 and w>q[2]-.0001:to=Acts.open_for(to,w)
+	q[2]=w
+	for i in 5:
+		q[0][i]=lerpf(q[0][i],to[i],1.-exp(-dt*[27.,30.,27.,24.,17.][i]))
+		q[1][i]=lerpf(q[1][i],q[0][i],1.-exp(-dt*24.))
+
 ## Two bones to a point: a hand on something, a foot on something. The clip keeps the rest.
 func _limb(part:Array,side:int,plan:Dictionary,pole:Vector3):
 	var w:float=plan.get("w",1.)
@@ -538,7 +674,7 @@ func _limb(part:Array,side:int,plan:Dictionary,pole:Vector3):
 		var parent:=bones.get_bone_global_pose(bones.get_bone_parent(ids[2])).basis.orthonormalized()
 		var want:Quaternion=(parent.inverse()*goal.basis.orthonormalized()*Basis(HAND_L if side>0 else HAND_R) if part[2]=="hand_" else parent.inverse()*goal.basis.orthonormalized()*bones.get_bone_global_rest(ids[2]).basis.orthonormalized()).get_rotation_quaternion()
 		bones.set_bone_pose_rotation(ids[2],bones.get_bone_pose_rotation(ids[2]).slerp(want,w))
-	if part[2]=="hand_" and plan.has("grip"):_grip(s,plan.grip*w,w,plan.get("curl",[]))
+	if part[2]=="hand_" and plan.has("grip"):_grip(s,plan.grip*w,w,_shut[side][0] if _shut.has(side) else plan.get("curl",[]),_shut[side][1] if _shut.has(side) else [])
 
 ## A hand's target: -Z along the fingers, +Y out of the back of the hand.
 static var HAND_L:=Quaternion.IDENTITY
@@ -558,7 +694,7 @@ func _aim(i:int,from:Vector3,to:Vector3):
 	bones.set_bone_pose_rotation(i,(bones.get_bone_pose_rotation(i)*(g.inverse()*Basis(q)*g).get_rotation_quaternion()).normalized())
 
 ## curl: each finger by itself, index to thumb. 0 straight, 1 closed.
-func _grip(s:String,much:float,w:float,curl:=[]):
+func _grip(s:String,much:float,w:float,curl:=[],late:=[]):
 	for n in 5:
 		var f:String=["index","middle","ring","pinky","thumb"][n]
 		if not curl.is_empty():much=curl[n]*w
@@ -567,6 +703,6 @@ func _grip(s:String,much:float,w:float,curl:=[]):
 			var rest:=bones.get_bone_rest(i).basis.get_rotation_quaternion()
 			var g:=bones.get_bone_global_rest(i).basis.orthonormalized()
 			var axis:=Vector3(0,0,-1. if s=="l" else 1.)
-			var bend:float=([.0,1.15,1.35,.9][k] if f!="thumb" else [.0,.25,.45,.5][k])*much
+			var bend:float=([.0,1.15,1.35,.9][k] if f!="thumb" else [.0,.25,.45,.5][k])*(much if late.is_empty() or k==2 else late[n]*w)
 			if f=="thumb":axis=Vector3(0,(-1. if s=="l" else 1.),0)
 			bones.set_bone_pose_rotation(i,bones.get_bone_pose_rotation(i).slerp(rest*Quaternion(g.inverse()*axis,bend),w))

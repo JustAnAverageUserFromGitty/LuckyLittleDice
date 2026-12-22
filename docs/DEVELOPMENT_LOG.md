@@ -2,6 +2,14 @@
 
 Newest first. Add an entry after every session.
 
+## 2026-12-22 · Claude · How everybody walks, and what hands do (branch feature/phobias-round-2)
+
+Changed: the new run is on every person in the 3D rooms. New walk and jog. His hand now really holds door knobs, the light switch, the drawer, the lever and buttons. It used to stop beside them. Knobs are twisted, a locked door is tried, fists swing from the shoulder, his fingers close thumb and middle joint first. New: holding E crushes, shakes or smashes what he has in his hand.
+Files: rooms/{people,hand_acts,loose,worker,siege,scopo,scopo_voices,trypano,trypano_deep,f014,f051,f071}.gd, cinema/arm_motion.gd, audio/hands, tools/hand_sound.py, tests/{hand_acts_test,hand_life_test,knob_look,knob_sheet,run_look,stairs_look}.gd, docs/core/Claude-walking-and-hands.md
+Tests: [list and results](core/Claude-walking-and-hands.md#tests)
+Failed or untested: no human playtest, no headphones, one graphics card.
+Needs a decision: whether it looks right, and whether holding E stays.
+
 ## 2026-12-22 · Claude · How people turn and run (branch feature/phobias-round-2)
 
 Changed: people turn head first and with their feet after it. Before a run they set one foot back and lean. The run has working arms, turning hips, short quick first steps and a lean that follows the acceleration.

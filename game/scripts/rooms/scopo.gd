@@ -1163,7 +1163,7 @@ func _key(d:Dictionary):
 	var knob:Vector3=d.leaf.to_global(Vector3(side*.075,1.0,wide-.075))
 	var stand:Vector3=d.leaf.to_global(Vector3(side*.50,0,wide-.32))
 	stand.y=eye-.08
-	reach_for(1,knob,stand,{"hold":long_,"look":knob,"rise":-.04,"go":.45,"shape":{"fingers":.72,"thumb":.6,"back":.078},"on":func():
+	reach_for(1,knob,stand,{"hold":long_,"look":knob,"rise":-.04,"go":.45,"shape":_cup(1,_outward(d.leaf,side)),"turn":_tries,"on":func():
 		sound("keys",d.at,-3.)
 		if hunt.has("hid"):
 			# And now, at the far end of the street, he turns round.
@@ -1265,7 +1265,7 @@ func _use_knob(d:Dictionary,open:bool):
 	var stand:Vector3=d.leaf.to_global(Vector3(side*.58,0,wide-.32))
 	if not open:stand=Vector3(cam.position.x,0,cam.position.z)
 	stand.y=eye-.05
-	reach_for(1,knob,stand,{"hold":.75,"with":d.leaf,"look":knob,"rise":-.04,"go":.55,"shape":{"fingers":.72,"thumb":.6,"back":.078},"on":func():_move_door(d,open)})
+	reach_for(1,knob,stand,{"hold":.75,"with":d.leaf,"look":knob,"rise":-.04,"go":.55,"shape":_cup(1,_outward(d.leaf,side)),"turn":_knob,"on":func():_later(.15,_move_door.bind(d,open))})
 
 func _collide(prev:Vector3,to_:Vector2)->Vector2:
 	var p:=Vector2(prev.x,prev.z)

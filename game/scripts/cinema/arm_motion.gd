@@ -1,8 +1,8 @@
 extends RefCounted
 ## Moves one of the father's arms (rooms/hands.gd) like a limb rather than a prop. aim() gives a
 ## target; step() follows it with a damped spring, lets the wrist trail the arm, and closes the
-## fingers one after another, little finger last to let go. The wrist is on a spring too: it arrives late and settles.
-## Every joint of a finger follows by itself, knuckle first. Fingers lag when the hand moves, and a hand that holds
+## fingers one after another, the thumb first and last. The wrist is on a spring too: it arrives late and settles.
+## Every joint of a finger follows by itself, the middle one first. Fingers lag when the hand moves, and a hand that holds
 ## something shifts its grip now and then. shape() asks for exact curls instead (a rope, a pen, a needle).
 const REST := Vector3(.31, -.74, -.12)      # hanging at his side, out of view
 const FINGERS := ["index", "middle", "ring", "little"]
@@ -20,7 +20,7 @@ var _open := 0.
 var _firm := 0.
 var _weight := 0.
 var _ready := false
-## Where each joint stops on what he holds: five fingers, three bends (rooms/touch.gd). Little finger first to shut.
+## Where each joint stops on what he holds: five fingers, three bends (rooms/touch.gd). Thumb first.
 var grasp := []
 var pole_want := 0.                          # how far the elbow swings to keep the sleeve out of things
 var pole_turn := 0.
@@ -101,9 +101,9 @@ func step(t: float, dt: float):
 	pole_turn = lerpf(pole_turn, pole_want, 1.-exp(-dt*7.))
 	if _grasp < .04: _closing = t
 	for i in 5:
-		# The little finger first, the first finger last, and the thumb over it.
-		var due: bool = t-_closing > [.15, .10, .05, 0., .19][i]
-		_shut[i] = lerpf(_shut[i], _grasp if due else minf(_grasp, _shut[i]), 1.-exp(-dt*[13., 15.5, 18., 20.5, 12.][i]))
+		# The thumb sets off first and arrives last. The fingers come close behind one another, the little finger last.
+		var due: bool = t-_closing > [.045, .02, .05, .10, 0.][i]
+		_shut[i] = lerpf(_shut[i], _grasp if due else minf(_grasp, _shut[i]), 1.-exp(-dt*[18., 20., 17.5, 15.5, 11.][i]))
 		if grasp.is_empty(): continue
 		for k in 3: _bend[i][k] = grasp[i][k] if _shut[i] < .03 else lerpf(_bend[i][k], grasp[i][k], 1.-exp(-dt*16.))
 	arm.visible = _weight > .0005 or at.y > -.6
@@ -146,7 +146,7 @@ func step(t: float, dt: float):
 	pole = pole.rotated((shoulder-place).normalized(), pole_turn+.030*sin(t*1.55+side)+.018*sin(t*.71+side*2.))
 	arm.reach(Transform3D(how, place), shoulder, pole)
 
-## Knuckle first, fingertip last, and the little finger behind the first one.
+## The middle joint leads, the knuckle and the tip come after it, and the little finger is behind the first one.
 func _follow(i: int, part: int, to: float, dt: float, at_once: bool):
-	var rate: float = [24., 15., 10.][part]*[1.1, 1., .92, .84, 1.][i]*(1.+1.4*_shape_w)
+	var rate: float = [15., 24., 13.][part]*[1.1, 1., .92, .84, 1.][i]*(1.+1.4*_shape_w)
 	_joint[i][part] = to if at_once else lerpf(_joint[i][part], to, 1.-exp(-dt*rate))

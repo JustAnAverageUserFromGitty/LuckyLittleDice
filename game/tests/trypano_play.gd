@@ -96,6 +96,11 @@ func run():
 	if gentle:m.menus.flashes_ok=false
 	check(m.fears.open_room("TRYPANO",true),"opens")
 	r=m.meta.hall
+	if args.has("knobs"):
+		var q=load("res://tests/knob_sheet.gd").new()
+		q.room=func():return r
+		q.every=OS.get_cmdline_user_args().has("every")
+		root.add_child(q)
 	r.done.connect(func(v):result=str(v))
 	while not r.visible:await process_frame
 	check(r.soft==gentle,"gentle")

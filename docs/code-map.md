@@ -162,7 +162,7 @@ Godot 4.8 per README. Paths below are relative to game/. project.godot launches 
 - **Checks for every 3D room:** `escape_test -- ROOM shots x` (walks everywhere: holes, walls, head in things), `layers_test` (two surfaces in one place), `doors_test`, `eyes_test`, `parse_all` (every script loads). Run them after moving furniture. A room has to call `kit.solid` for what stands in it.
 - **Charms that unsettle Pip:** rules in `rules.gd`, lines in `scripts/uneasy.gd`.
 - **Trypanophobia:** the ward behind the hospital is `rooms/trypano_deep.gd`. `rooms/trypano.gd` (stages, `_needles`, `_focus`, `_s_lamp`), `trypano_staff.gd` (people at work), `trypano_kit.gd` (furniture, `needle`), `trypano_things.gd` (signs and everything on the walls). Test `trypano_play`. `room_speed` measures either room.
-- **People:** `rooms/people.gd`: clips, `watch`, `face`, `sit`, `walk_to`, hand and foot targets. Models from `tools/build_people.py`.
+- **People:** `rooms/people.gd`: clips, `watch`, `face`, `sit`, `walk_to`, hand and foot targets, `_stroll` (walk), `_run`. What hands do (take, twist, shake, crush, strike): `rooms/hand_acts.gd`, used by `worker.gd`, `loose.gd`, `siege.gd`, `f071.gd`. Sounds: `tools/hand_sound.py`. Tests: `hand_acts_test`, `people_turn`. Models from `tools/build_people.py`.
 - **Save files:** `save_file.gd` reads, writes, backs up and erases every slot and Pip's memory. Never open those files directly. `main.save_path` is empty until `start_file`. `main.rolled` counts rolls made this hand. Test `save_safety_test`.
 - **Desktop Pip windows:** `pixel_cut.gd` cuts `desk_pip.gd` and `outside.gd` windows to the visible pixels. Test `edge_shape_test`.
 

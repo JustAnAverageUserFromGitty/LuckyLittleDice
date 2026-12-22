@@ -628,7 +628,7 @@ func do_up():
 		ring("click0",button,-16.,.8)
 		rising=true
 	reach_for(1,button,Vector3(1.02,1.42,-2.92),{"on":on,"off":func():piece("Up").position.z-=.006,"hold":.25,"face":-PI*.62,"rise":-.5,
-		"shape":{"back":.165,"over":.018,"fingers":.50,"thumb":.45,"point":true}})
+		"shape":POKE})
 
 func _tip()->Vector3:return page.global_transform*Vector3(page.tip.x,page.tip.y,.0005)
 

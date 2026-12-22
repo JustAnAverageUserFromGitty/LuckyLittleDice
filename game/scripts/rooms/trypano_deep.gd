@@ -465,14 +465,14 @@ func press()->bool:
 					r.say(["Excuse me. Which way is out?","Sorry. How do I get out of here?","The exit. Please.","Which way? Please, just...","Out. Where's out?"][mini(asked,4)],1.8)
 					return true
 		"Turn it off":
-			r.reach_for(1,tv.at,tv.at+Vector3(.62,r.eye-.05-tv.at.y,.02),{"hold":.35,"look":tv.at,"rise":-.05,"go":.6,"shape":{"fingers":.25,"thumb":.5,"back":.10},"on":func():
+			r.reach_for(1,tv.at,tv.at+Vector3(.62,r.eye-.05-tv.at.y,.02),{"hold":.35,"look":tv.at,"rise":-.05,"go":.6,"shape":r.POKE.merged({"tips":Vector3(-.95,.10,-.12),"top":Vector3(.12,.97,.10)}),"on":func():
 				tv.on=false
 				tv.off=r.t
 				r._at(load("res://audio/night/switch_on.wav"),tv.at,-2.,.7)})
 			return true
 		"Open the drawer":
 			var h:Vector3=drawer.home+Vector3(.255,.05,0)
-			r.reach_for(1,h,Vector3(h.x+.62,r.eye-.16,h.z+.05),{"hold":1.0,"look":h+Vector3(-.05,-.06,0),"rise":-.45,"go":.6,"shape":{"fingers":.66,"thumb":.35,"back":.088},
+			r.reach_for(1,h,Vector3(h.x+.62,r.eye-.16,h.z+.05),{"hold":1.0,"look":h+Vector3(-.05,-.06,0),"rise":-.45,"go":.6,"shape":{"fingers":.95,"thumb":.5,"back":.052,"over":.036,"tips":Vector3(-.34,-.90,.12),"top":Vector3(.92,-.30,.10)},      # down over the bar and up behind it
 				"follow":func(_u:float):return drawer.node.position+Vector3(.238,.05,0),
 				"on":func():
 					drawer.open=true

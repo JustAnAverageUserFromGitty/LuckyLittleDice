@@ -8,6 +8,7 @@
 - The man at the door: "whatever makes him more creepy".
 - He needs a reason to leave the player alone for a while so that they can get out, and he must not stop chasing and walk away without an explanation.
 - The man in the park stands farther away, and when he turns he sprints. He does not walk. Turning and running must look like a real body.
+- The same running for every other person in the 3D rooms. Walking, and hands that grab, twist, shake, crunch and smash, must move as people's do.
 
 The result still needs the user's approval.
 

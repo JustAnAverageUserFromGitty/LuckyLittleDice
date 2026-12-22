@@ -48,8 +48,8 @@ func _init():
 	print("hand there after ",snappedf(hand_at,.01),"  wrist after ",snappedf(wrist_at,.01),"  swings on by ",snappedf(past,.001)," rad")
 	print("closed after ",got)
 	ok(got.size()==15 and got.values().max()<.55,"every joint gets there, in time")
-	ok(got.index2>got.index0 and got.little2>got.little0,"knuckle first, tip last")
-	ok(got.index1-got.little1>=.08,"not all fingers at once")
+	ok(got.index1<got.index0 and got.index0<got.index2 and got.little1<got.little0 and got.little0<got.little2,"middle joint first, tip last")
+	ok(got.little1-got.index1>=.08,"not all fingers at once, the little one last")
 	ok(past>.004 and past<.25,"the wrist settles instead of stopping dead")
 	ok(a.at.origin.distance_to(to_)<.002,"the hand is where it holds")
 	# He holds on, for a while.

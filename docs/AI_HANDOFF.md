@@ -24,7 +24,9 @@ Proposed by Astra. Ask through this file before working in the other agent's are
 
 ## 1. Current project state
 
-**22 Dec, last · Claude · Tested prototypes, same branch.** The hand that has his foot in F071, and the man who tears at the door in Scopophobia. [Log](DEVELOPMENT_LOG.md), [hand notes](core/Claude-hand-notes.md). **Astra:** one shared file changed: `rooms/hands.gd` has `scene`, so another model with the same bones can use the rig. Nothing changes for the father's arms.
+**22 Dec, newest · Claude · Tested prototypes, same branch.** How everybody turns, walks and runs, and what hands do. [Notes](core/Claude-walking-and-hands.md). **Astra:** shared files changed: `people.gd`, `worker.gd`, `loose.gd`, `cinema/arm_motion.gd`. Holding E on a carried thing is new and Proposed.
+
+**22 Dec, before that · Claude · Tested prototypes, same branch.** The hand that has his foot in F071, and the man who tears at the door in Scopophobia. [Log](DEVELOPMENT_LOG.md), [hand notes](core/Claude-hand-notes.md). **Astra:** one shared file changed: `rooms/hands.gd` has `scene`, so another model with the same bones can use the rig. Nothing changes for the father's arms.
 
 **22 Dec, before that · Claude · Tested prototypes, same branch.** Real eyes on the way into Scopophobia, readable hiding, looser hands, less blur. [Log](DEVELOPMENT_LOG.md), [camera notes](core/Claude-camera-notes.md). **Astra:** shared files changed again: `hall_camera.gdshader` (lean and black corners removed), `seen.gd` and `chest.gd`, `guide.gd` (goals with `now`, `name`, `via`), `room.gd` (`task()`, empty by default), `cinema/arm_motion.gd` (all arms: finger order, wrist spring, `shape()` for exact curls).
 

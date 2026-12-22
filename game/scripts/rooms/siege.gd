@@ -20,6 +20,7 @@ const PEEKS:=5.7                              # and is back
 const SNAP:=9.3                               # the other door again, and now he believes it
 const GONE:=10.05
 const AGAIN:=6.75                             # there are no boards left to tear the second time: this much is left out
+const Acts:=preload("res://scripts/rooms/hand_acts.gd")
 var room
 var h:={}
 var open:=0.                                  # how far the door has come open under him
@@ -127,6 +128,7 @@ func frame(s,u:float,dt:float,held:bool):
 	hit=maxf(0.,hit-dt*3.4)
 	var near:=.60
 	var lean:=.10
+	var turned:=0.                             # his shoulders go with the blow
 	var pull:=0.
 	var mouth:=.34
 	var over:float=mid                         # where along the door he stands
@@ -155,11 +157,15 @@ func frame(s,u:float,dt:float,held:bool):
 		for i in FISTS.size():
 			var q:float=FISTS[i]
 			var side:=1 if i%2==0 else -1
-			if u>q-.30 and u<q+.24:
-				var up:=smoothstep(q-.30,q-.10,u)*(1.-smoothstep(q-.075,q,u))
-				var where:=spot(mid+.17*side*hand_+.05*sin(i*2.1),1.50+.10*sin(i*3.7),.062+.30*up)+Vector3.UP*.17*up
-				_hand(s,side,where,Vector3.UP-o*.25*up,o+Vector3.UP*.3*up,1.,smoothstep(q-.30,q-.18,u)*(1.-smoothstep(q+.12,q+.24,u)))
-				lean+=.05*(1.-up)
+			if u>q-Acts.DRAWS and u<q+.24:
+				# The side of the fist, from the shoulder: body first, elbow after it, and the wrist lets go last.
+				var k:=Acts.strike(u-q)
+				var hard:=.85+.07*i
+				var where:Vector3=spot(mid+.17*side*hand_+.05*sin(i*2.1),1.50+.10*sin(i*3.7),.062+hard*(.32*k.back+.045*k.off))+Vector3.UP*(.19*k.back*hard-.015*k.off)
+				_hand(s,side,where,Vector3.UP+o*(.95*k.cock-.10),o-Vector3.UP*.2*k.cock,1.,smoothstep(q-Acts.DRAWS,q-.20,u)*(1.-smoothstep(q+.13,q+.24,u)),[.92,.96,1.,1.,1.5])
+				s.hands[side].pole=Vector3(1.05*side,-.7+.75*k.back,-.35)
+				lean+=.055*(1.-k.trunk)
+				turned+=.20*side*k.trunk
 			if u>=q and once("fist%d"%i):
 				_blow(.45+.05*i,held)
 				_sound("bang%d"%(i%4),spot(mid,1.5,.05),6.+.4*i)
@@ -168,11 +174,13 @@ func frame(s,u:float,dt:float,held:bool):
 		# He takes it by the gap and shakes it.
 		if u>SHAKES[0]-.35 and u<SHAKES[1]+.12:
 			var k:=smoothstep(SHAKES[0]-.35,SHAKES[0],u)*(1.-smoothstep(SHAKES[1],SHAKES[1]+.12,u))
-			var jerk:=sin(u*27.)*.6+sin(u*41.)*.4
-			near=lerpf(near,.50+.035*jerk,k)
+			var how:=Acts.shake(u-SHAKES[0],3.9)
+			var jerk:=clampf(how.x,-1.,1.)
+			near=lerpf(near,.50+.045*how.y,k)
+			lean+=.05*how.y*k
 			pull=maxf(pull,k*(.55+.45*jerk))
 			for side in [-1,1]:_take(s,side,0,1.46+.10*side,.8,k)
-			s.nod=Vector3(-.08*jerk*k,0,0)
+			s.nod=Vector3(-.15*how.z*k,0,.05*sin(u*9.)*k)
 			if once("rattle"):
 				_sound("rattle",from,6.)
 				_sound("strain",s.head(),2.)
@@ -313,6 +321,7 @@ func frame(s,u:float,dt:float,held:bool):
 	open=lerpf(open,goal_,1.-exp(-dt*26.))
 	s.velocity=0.
 	s.lean.x=lerpf(s.lean.x,lean,1.-exp(-dt*14.))
+	s.lean.y=lerpf(s.lean.y,turned,1.-exp(-dt*24.))
 	near+=.10*far_
 	stand=lerpf(stand,near,1.-exp(-dt*(20. if u<STOPS else 4.)))
 	var p:=spot(over,0.,stand)
