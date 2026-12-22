@@ -2,7 +2,10 @@ extends SceneTree
 ## Real frame times of a room at full size, no vertical sync. Run alone. -s tests/room_speed.gd -- ID shots x
 const SPOTS:={"SCOPO":[["house",Vector3(-16,1.66,6),Vector3(-13.5,1.4,3.1),"house"],["street",Vector3(-9,1.66,5.5),Vector3(0,1.6,-40),"street"],
 	["picnic",Vector3(6.4,1.66,-20),Vector3(9.6,.6,-26),"street"],["gate",Vector3(0,1.66,-70),Vector3(-3,1,-95),"park"],["back",Vector3(2,1.66,-100),Vector3(0,1.4,-40),"alone"],["window",Vector3.ZERO,Vector3.ZERO,"window"]],
-	"TRYPANO":[]}
+	"TRYPANO":[],
+	"MARCO":[["door",Vector3(0,1.6,-1.2),Vector3(0,1.4,-12),""],["aisle",Vector3(-4,1.6,-3),Vector3(-4,1.4,-15),""],["back",Vector3(0,1.6,-18),Vector3(0,1.4,-2),""]],
+	"F051":[["top",Vector3(0,1.6,-.6),Vector3(0,-6,-20),""],["low",Vector3(0,-1.,-4.),Vector3(0,-9,-24),""]],
+	"F094":[["seats",Vector3(0,1.62,1.),Vector3(0,1,-8),""],["stage",Vector3(0,1.62,-2.6),Vector3(0,1.2,2),""]]}
 var m
 var r
 func _init():
@@ -35,7 +38,14 @@ func run():
 	r.speed_spot({}) if r.has_method("speed_spot") else null
 	var spots:Array=SPOTS[id] if not SPOTS[id].is_empty() else r.SPOTS
 	for s in spots:
-		r.speed_spot({"at":s[1],"to":s[2],"stage":s[3]})
+		if r.has_method("speed_spot"):r.speed_spot({"at":s[1],"to":s[2],"stage":s[3]})
+		else:
+			if "intro" in r:r.intro.ended=true
+			r.t=maxf(r.t,60.)
+			r.controls_at=0.
+			r.cam.look_at_from_position(s[1],s[2])
+			r.yaw=r.cam.rotation.y
+			r.pitch=r.cam.rotation.x
 		await create_timer(.9).timeout
 		var all:=[]
 		var gpu:=0.

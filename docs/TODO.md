@@ -40,7 +40,8 @@ Current tasks and problems. The suggested owner is a proposal until the user agr
 - **Tested prototype · Claude, 2026-12-19** Watch or play [Next in the Mirror](core/Spectrophobia.md) ([film](core/Mirror-encounter.mp4)). Review the new lines and four story choices. Then play it twice to judge whether it holds up once the trick is known.
 - **Tested prototypes · Claude, 2026-12-19** Watch [the mirror man](core/Mirror-man.mp4) and [the mannequin's walk](core/Mannequin-walk.mp4). Say yes or no to the father's face.
 - **Tested · Claude, 2026-12-19** Swim Out of Reach twice, with and without F9 → Core Tests → "Dive: shorter swim (tide)". Keep the original, the tide or both. Also choose teal or near-black water as the default.
-- **Proposed · Claude** Next for the realism rule: a detailed arcade for Marco, then the player's hands in Shaft and Stairs.
+- **Tested prototypes · Claude** [Second pass on every phobia](core/Claude-every-phobia.md), including Marco's arcade. Needs the user to play them.
+- **Proposed · Claude** Next for the realism rule: the player's hands in the Stairs, and the clipping left in F095.
 
 - **Tested prototype · Marco** [Watch the gaze test](core/Marco.mp4). Compare silence, sustained observation and repeated calls with moving players. Check speaker bleed, missed words during playback and real whisper calibration on hardware. Decide between the two objectives before scheduling it. The player voice for Polo remains outstanding.
 

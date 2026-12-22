@@ -19,11 +19,13 @@ Wakes in the afternoon → house → street, residents notice one after another 
 
 Empty waiting room → corridor → dark corner, flashlight → narrow corridor of needles → occupied ward → everyone stops, one nurse turns → past the moving beds → examination room, locked exit → lamp and needle, cut before contact.
 
-- The looming effect is geometry only. Six mounted needles find one of his eyes, come out, wait and let him by. Tips stop 7 cm away or more. There is no injury and no fullscreen picture.
+- The looming effect is geometry only. Since the [second pass](Claude-every-phobia.md) there are about 27,800 needles that make way for him. The mounted ones find one of his eyes, come out, wait and let him by. Tips stop 7 cm away or more. There is no injury and no fullscreen picture.
 - Focus moves between the tip and the background. His head moves aside by itself.
 - **Reduced motion or flashes off:** no focus shifts, no flicker, no head tilt, needles stay in, and tips stop 16 cm away or more.
 
 ## Tests
+
+These are the first version's. Newer ones are in the [second pass](Claude-every-phobia.md).
 
 | Test | Result, 21 December |
 |---|---|

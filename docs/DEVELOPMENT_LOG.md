@@ -2,6 +2,14 @@
 
 Newest first. Add an entry after every session.
 
+## 2026-12-21 · Claude · Every phobia, second pass (branch feature/phobias-round-2)
+
+Changed: about 27,800 needles in Trypanophobia. Marco's arcade built in place of the boxes. The stairs rebuilt around someone ahead of him. A new moment in F001, F002, F065, F071, F094, F095, M008 and Scopophobia. F014 left alone. F9 only.
+Files: rooms/arcade* (new), rooms/trypano*, rooms/{marco,f002,f051,f065,f071,f094,f095,scopo,scopo_town}.gd, rooms/house_glass.gdshader, rooms/dive/out_of_reach.gd, hall.gd, tests/{arcade_look,moments_look,tour_film}.gd (new)
+Tests: [list and results](core/Claude-every-phobia.md)
+Failed or untested: no human playtest, no headphones, one graphics card. Hands still clip at times.
+Needs a decision: whether any of it is approved.
+
 ## 2026-12-21 · Claude · Save safety and Bo's roll (branch fix/save-safety)
 
 Changed: found by an outside code review, all three reproduced first. (1) Closing on the content warning overwrote File 1 with an empty game: nothing is saved now until a file has been opened. (2) A damaged save showed as New File: saves and Pip's memory are now written beside the old file, checked and swapped, with one backup that opens by itself. If both are unreadable the title says "Can't be read", and only Erase clears it. (3) The one-roll dare counted what was left instead of rolls made, so Bo's or Biscuit's extra roll broke it. Resting costs a roll but no longer counts as rolling.

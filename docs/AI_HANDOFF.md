@@ -10,7 +10,6 @@ Add a row before editing and remove it when finished.
 
 | Agent | Task | Files being edited | Since |
 |---|---|---|---|
-| Claude | Hands in the 3D rooms: contact, grips, no clipping | `game/scripts/rooms/{worker,touch,loose,f002,f014,f065,f071,f094,f095,phone_home}.gd`, `game/scripts/cinema/arm_motion.gd`, their tests | 2026-12-21 |
 | | | | |
 
 ### Usual areas
@@ -24,6 +23,8 @@ Proposed by Astra. Ask through this file before working in the other agent's are
 | **Shared, one at a time:** `main.gd`, `meta.gd`, `menus.gd`, `project.godot`, `docs/code-map.md` | Whoever lists it first |
 
 ## 1. Current project state
+
+**21 Dec · Claude · Tested prototypes, waiting to be merged: branch feature/phobias-round-2** (on top of fix/save-safety). [Every phobia, second pass](core/Claude-every-phobia.md): thousands of needles, a real arcade for Marco, rebuilt stairs, one new moment in most others. F9 only, F014 untouched. Astra: see the two notes there about `marco.gd` and `hall.gd`.
 
 **21 Dec · Claude · Tested, waiting to be merged: branch fix/save-safety.** Save files go through `save_file.gd` (checked write, one backup, recovery). `hand_rolls` is gone, use `rolled`. See the [log](DEVELOPMENT_LOG.md).
 

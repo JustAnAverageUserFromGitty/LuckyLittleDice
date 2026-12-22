@@ -21,6 +21,8 @@ A fear is complete only when it meets all eight points in [MASTER_PLAN.md](MASTE
 
 ## Progress
 
+**Second pass, 21 December 2026** on every F9 encounter except F014: [what changed](core/Claude-every-phobia.md). Not approved.
+
 **Tested prototypes · F071 and F094** full F9 encounters, 2026-12-21, see [false security](core/Claude-false-security.md). Not approved, not in the campaign. Test: `hall_safe_play.gd`.
 
 **Tested prototypes · F002 and F065** full F9 encounters, 2026-12-21, see [two new fears](core/Claude-new-fears.md). Not approved, not in the campaign. Test: `hall_fears_play.gd`.
