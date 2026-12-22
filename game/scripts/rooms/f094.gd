@@ -16,6 +16,7 @@ const TRUNK:=Vector3(-2.55,.0,.75)
 const TURN:=1.0
 const ROPE:=Vector3(2.72,1.35,1.42)
 const CURTAIN:=1.72
+const BOX:=Vector3(.42,3.42,0)               # behind that glass
 const MINE:=Vector2i(4,0)                   # the seat that is left: across, row
 var shock
 var phase:="enter"
@@ -43,6 +44,13 @@ var velvet:NoiseTexture2D
 var mark:Node3D
 var from_:=[]
 var narrow:=0.
+var spot:SpotLight3D                         # the lamp in the box at the back. Somebody is working it
+var lens_:StandardMaterial3D
+var spot_k:=0.
+var spot_to:=0.
+var spot_at:=Vector3(0,1.6,-7.6)
+var spot_v:=Vector3.ZERO
+var spot_goal:=Vector3(0,1.6,-7.6)
 
 func _title()->Array:return ["Phobophobia","Fear of being afraid"]
 
@@ -56,7 +64,7 @@ func _build():
 	torch.light_energy=0.
 	shade.light_energy=0.
 	var env:=cam.environment
-	env.ambient_light_energy=.24
+	env.ambient_light_energy=.34
 	env.tonemap_mode=Environment.TONE_MAPPER_FILMIC
 	env.tonemap_white=2.4
 	env.ssao_enabled=true
@@ -118,6 +126,22 @@ func _shell():
 	Forms.put(view,Forms.block(Vector3(1.7,.80,.10),.012),trim,Vector3(0,3.42,far+.17))
 	var glass:=Forms.stuff("06080b",.08,.3)
 	Forms.put(view,Forms.block(Vector3(1.54,.64,.02),.004,1),glass,Vector3(0,3.42,far+.225))
+	lens_=Forms.stuff("0c0e12",.2)
+	lens_.emission_enabled=true
+	lens_.emission=Color("ffe9c4")
+	lens_.emission_energy_multiplier=0.
+	Forms.put(view,Forms.pipe([Vector3(BOX.x,BOX.y,far+.23),Vector3(BOX.x,BOX.y,far+.25)],.085,22),lens_)
+	spot=SpotLight3D.new()
+	view.add_child(spot)
+	spot.position=Vector3(BOX.x,BOX.y,far+.34)
+	spot.light_color=Color("ffe6bd")
+	spot.spot_range=15.
+	spot.spot_angle=5.6
+	spot.spot_angle_attenuation=.22
+	spot.spot_attenuation=.35
+	spot.light_energy=0.
+	spot.shadow_enabled=true
+	spot.shadow_bias=.04
 	# Bars with lamps on them, all of them cold.
 	var iron:=Forms.stuff("202225",.45,.6)
 	for z in [-1.6,-4.2]:
@@ -440,11 +464,54 @@ func cue(n:int,on:bool):
 
 func bell():_at(load("res://audio/theatre/bell.wav"),Vector3(-4.1,2.5,-1.9),-9. if not soft else -17.)
 
+## Where whoever is up there points it. They look for him, and they are always a little late.
+func light(on:bool,at_:=Vector3.INF):
+	if soft and not on and spot_to==0.:return
+	if on!=(spot_to>0.):_at(load("res://audio/theatre/cue.wav"),spot.position,-3. if not soft else -10.,.62 if on else .52)
+	spot_to=1. if on else 0.
+	if at_!=Vector3.INF:
+		spot_goal=at_
+		if spot_k<.02:spot_at=at_
+
+func _follow(dt:float):
+	var u:=t-since
+	match phase:
+		"creak":
+			# along the last row, to the seats that went down
+			if u>1.6:light(true,_seat_at(Vector2i(6,5))+Vector3(0,.5,0))
+			if u>3.:light(true,_seat_at(Vector2i(2,5))+Vector3(0,.5,0))
+		"trunk":light(true,TRUNK+Vector3(0,.35,0))
+		"notice":
+			if u>.3:light(true,[_seat_at(Vector2i(8,4)),_seat_at(Vector2i(5,4)),_seat_at(Vector2i(3,4)),_seat_at(Vector2i(4,3))][int(u/1.15)%4]+Vector3(0,.5,0))
+		"rope":light(true,ROPE+Vector3(-.3,.1,.2))
+		"dim":
+			if u>2.6:light(true,cam.position-Vector3(0,.45,0))
+			if u>4.4:light(false)
+		"one":
+			if u>.9:light(true,_seat_at(MINE)+Vector3(0,.55,0))
+		"show":
+			if u<15.:light(true,Vector3(sin(u*.5)*.5,1.5,CURTAIN))
+			elif u<27.:light(true,Vector3(.6*sin(u*.45),.05,1.0) if u<21. else (mark.global_position if mark else Vector3(0,0,.6)))
+		"leave_":
+			# There is nothing on the stage. So it comes to look at him.
+			if u>9.6:light(true,Vector3(lerpf(0.,_seat_at(MINE).x,smoothstep(9.6,12.,u)),lerpf(.05,.75,smoothstep(9.6,12.,u)),lerpf(.8,_seat_at(MINE).z+.35,smoothstep(9.6,12.,u))))
+			if u>15.6:light(false)
+	# A heavy thing on a pivot, and a hand on it.
+	spot_v+=((spot_goal-spot_at)*16.-spot_v*6.2)*dt
+	spot_at+=spot_v*dt
+	spot_k=lerpf(spot_k,spot_to,1.-exp(-dt*(11. if spot_to>spot_k else 6.)))
+	var shake:=Vector3(sin(t*1.9)+.5*sin(t*4.3),sin(t*1.5+1.),0)*.022
+	spot.look_at(spot_at+shake,Vector3.UP)
+	spot.light_energy=24.*spot_k*(.55 if soft else 1.)
+	spot.visible=spot_k>.01
+	lens_.emission_energy_multiplier=5.*spot_k
+
 func _frame(dt:float):
 	if exiting>=0:return
 	shock.before()
 	_moves()
 	_springs(dt)
+	_follow(dt)
 	_hang()
 	for q in cues:
 		q.k=lerpf(q.k,q.to,1.-exp(-dt*(16. if q.to>q.k else 7.)))
@@ -698,7 +765,7 @@ func _leave_(u:float,_dt:float):
 				seat(s,false,.2+r*.0+n*.115,n%3!=1)
 				n+=1
 	if once("nothing",8.2):say("Nothing happened.",2.8)
-	if once("still",12.2):say("It never does.",2.6)
+	if once("still",12.2):say("...Who's working the light?" if not soft else "It never does.",2.8)
 	if once("off",15.6):
 		bulb_to=0.
 		house.light_energy=.0 if not soft else .4

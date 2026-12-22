@@ -533,6 +533,7 @@ func _before(n:String)->float:
 	return l.z if l.z>0. and absf(l.x)<.6 else 99.
 
 func _story(dt:float):
+	_prints()
 	quiet=maxf(0.,quiet-dt*.2)
 	if t-hinted>16. and act=="" and job.is_empty() and said()=="":_hint()
 	match stage:
@@ -558,6 +559,20 @@ func _story(dt:float):
 				foley("creak",Vector3(-2.2,.2,2.6),-9.,.86)
 				_later(.7,func():house_sound("weight",Vector3(-2.2,.4,2.4),-19.,.9))
 		CROWD:_crowd(dt)
+
+## Every glass he has turned his back on keeps something: a hand, flat against it, from the other side.
+func _prints():
+	for n in OTHERS+["bath"]:
+		var d:Dictionary=glasses[n]
+		if d.has("pressed") or n=="hand" or n!="bath" and not d.told or stage<HOUSE:continue
+		if d.glass.in_view() or cam.position.distance_to(d.glass.global_position)<1.6:continue
+		d.pressed=t
+		_log("hand on "+n)
+		var m:ShaderMaterial=d.faces[0]
+		var s:Vector2=m.get_shader_parameter("size")
+		m.set_shader_parameter("print_at",Vector2(s.x*.13,-s.y*.05))
+		m.set_shader_parameter("print",.75 if soft else 1.)
+		if n in ["window","bath"] and not soft:house_sound("wood_tap",d.glass.global_position,-24.,.62)
 
 func _tell(n:String):
 	glasses[n].told=true

@@ -7,6 +7,7 @@ const Clown := preload("res://scripts/rooms/clown.gd")
 const Seeker := preload("res://scripts/rooms/seeker.gd")
 const Objectives := preload("res://scripts/rooms/objectives.gd")
 const Intro := preload("res://scripts/rooms/laptop_intro.gd")
+const Arcade := preload("res://scripts/rooms/arcade.gd")
 const AMBIENT := 1.25
 const RUN := 3.35
 const WALK := 2.05
@@ -42,6 +43,7 @@ var echo_point:=Vector2.ZERO
 var echo_until:=-1.
 var listened_from:=Vector2.ZERO
 var locks:=0
+var arcade:=Arcade.new()
 
 func _init() -> void:
 	own_body = true
@@ -128,23 +130,22 @@ func _box(at: Vector3, size: Vector3, tone: String, rough := .7, glow := 0.0) ->
 	view.add_child(mesh)
 	return mesh
 
+## The occluders are these boxes. What one sees of them is arcade.gd, which fills them exactly.
 func _hall() -> void:
-	_box(Vector3(0,-.05,-9.5),Vector3(18.4,.1,20),"3a3030",.45)
-	_box(Vector3(0,3.25,-9.5),Vector3(18.4,.1,20),"1c1a22",.9)
+	_box(Vector3(0,-.05,-9.5),Vector3(18.4,.1,20),"3a3030",.45).material_override=arcade.surface(0)
+	_box(Vector3(0,3.25,-9.5),Vector3(18.4,.1,20),"1c1a22",.9).material_override=arcade.surface(2)
+	var wall:=arcade.surface(1)
 	for x in [-9.1,9.1]:
-		_box(Vector3(x,1.6,-9.5),Vector3(.2,3.3,20),"4d4a58",.85)
-		_box(Vector3(x*.987,1.0,-9.5),Vector3(.05,.28,20),"8a4b3c",.7)
+		_box(Vector3(x,1.6,-9.5),Vector3(.2,3.3,20),"4d4a58",.85).material_override=wall
 	for z in [.3,-19.3]:
-		_box(Vector3(0,1.6,z),Vector3(18.4,3.3,.2),"4d4a58",.85)
-	var tones := ["7d3f38","35605c","8a7440","56456b"]
+		_box(Vector3(0,1.6,z),Vector3(18.4,3.3,.2),"4d4a58",.85).material_override=wall
 	for i in BLOCKS.size():
 		var r: Rect2 = BLOCKS[i]
 		var tall := 1.9 if i%3!=2 else 2.25
 		var mid := r.get_center()
-		_box(Vector3(mid.x,tall*.5,mid.y),Vector3(r.size.x,tall,r.size.y),tones[i%4],.5)
-		_box(Vector3(mid.x,tall+.11,mid.y),Vector3(r.size.x+.12,.22,r.size.y+.12),"b9a87e",.55)
-		for s in [-1,1]:
-			_box(Vector3(mid.x+s*(r.size.x*.5+.006),1.25,mid.y),Vector3(.02,.7,r.size.y*.8),"0c0d12",.12)
+		_box(Vector3(mid.x,tall*.5,mid.y),Vector3(r.size.x,tall,r.size.y),"000000").hide()
+		_box(Vector3(mid.x,tall+.11,mid.y),Vector3(r.size.x+.12,.22,r.size.y+.12),"000000").hide()
+	arcade.build(self,BLOCKS)
 	for p in [Vector3(-4.2,2.9,-8),Vector3(4.2,2.9,-14.6)]:
 		_lamp(p,"e8b878",9,2.4)
 	_lamp(Vector3(0,2.8,-2),"8fa6c8",8,1.8)
@@ -157,6 +158,7 @@ func _machine(item: Dictionary) -> void:
 	var bulb := _box(Vector3(signf(p.x)*8.17,1.25,p.z),Vector3(.06,.16,.16),"c23b2e",.4,1.4)
 	var light := _lamp(Vector3(signf(p.x)*7.7,1.5,p.z),"e0503c",2.6,.5)
 	machines[item.id] = [bulb,light]
+	arcade.machine(item.id,p)
 
 func _collide(prev: Vector3, to: Vector2) -> Vector2:
 	for p in [to,Vector2(to.x,prev.z),Vector2(prev.x,to.y)]:
@@ -298,6 +300,7 @@ func _frame(dt: float) -> void:
 	var moved := walk(dt)
 	if game.mic.live:listening.step(game.mic,_me(),_noise)
 	observed=_in_view()
+	arcade.step(dt,cam.global_position,cam.is_position_in_frustum)
 	seeker.update(dt,_me(),clampf(moved/maxf(dt,.0001)/RUN,0,1),observed)
 	clown.show()
 	clown.position=Vector3(seeker.at.x,0,seeker.at.y)
@@ -403,6 +406,7 @@ func _press(key: int) -> void:
 		leave("completed")
 
 func _started(id: String) -> void:
+	arcade.start(id)
 	machines[id][0].material_override.emission = Color("7fe39a")
 	machines[id][0].material_override.albedo_color = Color("7fe39a")
 	machines[id][1].light_color = Color("8be6a6")
@@ -436,6 +440,7 @@ func _polo(at: Vector2) -> void:
 	if heard.size()>8:heard.pop_front()
 	if game.mic.live:game.mic.cover(polo.get_length()+.28)
 	_at(polo,Vector3(at.x,1.75,at.y),0)
+	arcade.stare()
 	say("Polo!  [%s]"%_direction(at) if not echo_mode and game.sfx.sfx_vol<.1 else "Polo!",1.8)
 
 func _direction(at:Vector2)->String:

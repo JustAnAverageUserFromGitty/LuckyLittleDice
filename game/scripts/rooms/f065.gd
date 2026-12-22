@@ -28,6 +28,7 @@ var nagged:=0.
 var peel:=0.
 var ended:=false
 var log_lines:=[]
+var hung:=[]                                 # pictures on that wall: {n, a, v, down}
 
 func _title()->Array:return ["Phonophobia","Fear of sounds"]
 
@@ -67,6 +68,7 @@ func _build():
 	lights.lamp.on=1.
 	_throw(1.)
 	cover=_figure()
+	for q in [[-2.06,1.70,.26,.34,-.02],[-1.17,1.66,.22,.28,.03],[-1.63,1.93,.17,.21,-.01]]:_hang(q)
 	cam.position=Vector3(-1.75,eye,2.55)
 	yaw=.35
 	pitch=-.10
@@ -168,12 +170,79 @@ func once(id:String,at_:float)->bool:
 
 func _sees(p:Vector3,wide:=.72)->bool:return (p-cam.position).normalized().dot(-cam.global_basis.z)>wide
 
+## A picture on one nail. It moves when the wall does.
+func _hang(q:Array):
+	var n:=Node3D.new()
+	view.add_child(n)
+	n.position=Vector3(q[0],q[1]+q[3]*.5,.300)
+	var wood:=StandardMaterial3D.new()
+	wood.albedo_color=Color("4a3222")
+	wood.roughness=.5
+	var paper:=StandardMaterial3D.new()
+	paper.albedo_color=Color(["8d9aa0","b3a98c","7d8a74"][hung.size()])
+	paper.roughness=.35
+	var mount:=StandardMaterial3D.new()
+	mount.albedo_color=Color("d8d0bd")
+	for b in [[Vector3(0,-q[3]*.5,.006),Vector3(q[2]-.02,q[3]-.02,.008),mount],[Vector3(0,-q[3]*.5,.011),Vector3(q[2]*.62,q[3]*.60,.002),paper],
+		[Vector3(0,-.010,.012),Vector3(q[2],.022,.022),wood],[Vector3(0,-q[3]+.010,.012),Vector3(q[2],.022,.022),wood],
+		[Vector3(-q[2]*.5+.011,-q[3]*.5,.012),Vector3(.022,q[3],.022),wood],[Vector3(q[2]*.5-.011,-q[3]*.5,.012),Vector3(.022,q[3],.022),wood]]:
+		var m:=MeshInstance3D.new()
+		var box:=BoxMesh.new()
+		box.size=b[1]
+		m.mesh=box
+		m.material_override=b[2]
+		n.add_child(m)
+		m.position=b[0]
+	hung.append({"n":n,"a":q[4],"v":0.,"rest":q[4],"down":-1.,"tall":q[3],"drop":0.})
+
+func _pictures(dt:float):
+	for h in hung:
+		if h.down>=0.:
+			# off its nail: down the wall, on to one corner, and still
+			var low:float=h.tall*.80+.02
+			if h.n.position.y>low:
+				h.down+=dt
+				h.n.position.y=maxf(low,h.n.position.y-9.8*h.down*dt)
+				h.n.rotation.z=h.a+h.down*.9
+				if h.n.position.y<=low:_foley("wood_tap",h.n.position,-6.)
+			continue
+		h.v+=(-(h.a-h.rest)*64.-h.v*1.7)*dt
+		h.a+=h.v*dt
+		h.n.rotation.z=h.a
+
 func answer(p:Vector3,db:=-3.,speed:=1.):
+	for h in hung:h.v+=ear.randf_range(.7,1.3)*(1. if ear.randf()<.5 else -1.)*clampf(1.5-h.n.position.distance_to(p)*.45,.15,1.3)*(.4 if soft else 1.)
+	_dust(p)
 	_at(load("res://audio/shock/answer%d.wav"%ear.randi_range(0,3)),p,db-17.,speed*ear.randf_range(.97,1.02))
 	# The glass of the lamp, the pictures, his teeth.
 	if db>-6. and not soft:boot_hum=maxf(boot_hum,.5)
 
 ## His rhythm again, from somewhere else. Leaves out the last `but` of them. Returns how long it takes.
+func _dust(p:Vector3):
+	if p.z>.5 or soft:return
+	var d:=CPUParticles3D.new()
+	view.add_child(d)
+	d.position=Vector3(p.x,p.y+.25,.315)
+	d.one_shot=true
+	d.amount=26
+	d.lifetime=1.5
+	d.explosiveness=.8
+	d.emission_shape=CPUParticles3D.EMISSION_SHAPE_BOX
+	d.emission_box_extents=Vector3(.5,.45,.004)
+	d.direction=Vector3(0,-.2,1)
+	d.initial_velocity_min=.05
+	d.initial_velocity_max=.22
+	d.gravity=Vector3(0,-1.6,0)
+	var q:=QuadMesh.new()
+	q.size=Vector2(.005,.005)
+	var m:=StandardMaterial3D.new()
+	m.albedo_color=Color("cfc8b8")
+	m.billboard_mode=BaseMaterial3D.BILLBOARD_ENABLED
+	q.material=m
+	d.mesh=q
+	d.emitting=true
+	_later(2.2,d.queue_free)
+
 func play_back(p:Vector3,db:=-3.,speed:=1.,but:=0,extra:=0.)->float:
 	var n:=beat.size()-but
 	for i in n:_later(beat[i],answer.bind(p,db,speed))
@@ -200,6 +269,7 @@ func _frame(dt:float):
 	if closed:return
 	if scare<0. and job.is_empty():call("_"+phase,t-since,dt)
 	_knuckles()
+	_pictures(dt)
 	hand(dt)
 	_shine(dt)
 	var close:=1. if phase=="ear" and t-since>1. else 0.
@@ -277,7 +347,9 @@ func _reply():
 			_later(long+1.1,say.bind("...I didn't do that last one."))
 			_later(long+3.2,to.bind("wall"))
 		3:
-			_later(.5,say.bind("I hadn't touched it yet."))
+			for k in 3:_later(k*.21,answer.bind(there,0.,.86))
+			_later(.45,func():hung[1].down=.0)
+			_later(1.3,say.bind("I hadn't touched it yet."))
 			_later(3.6,to.bind("lean_in"))
 
 func _waiting(_u:float,_dt:float):pass

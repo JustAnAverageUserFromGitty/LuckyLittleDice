@@ -490,10 +490,33 @@ func _lamp_pose(dt: float, busy: bool):
 
 ## Light and colour of the water at this depth. `murk` is stirred-up water under the waves: the
 ## first thing the diver sees is haze, and the giants come out of it one by one.
+var over := 0.                 # how much of the light something up there is taking
+var over_s := -1.
+
+## After the whale has gone by, the light goes too, for a while. Whatever it was swimming away from
+## passes between him and the surface. It is never seen. It takes eleven seconds.
+func _above(dt: float):
+	if over_s < 0.:
+		if collected or acts.now=="whale" or line_progress(cam.position) < 266. or line_progress(cam.position) > 300.: return
+		over_s = 0.
+		var call_ := AudioStreamPlayer3D.new()
+		add_child(call_)
+		call_.stream = world.life.voice.stream
+		call_.bus = "Fx"
+		call_.unit_size = 70.
+		call_.max_distance = 900.
+		call_.pitch_scale = .34
+		call_.volume_db = linear_to_db(maxf(game.sfx.sfx_vol, .0001))-(9. if reduced else 1.)
+		call_.position = cam.position+Vector3(0, 60., 40.)
+		call_.finished.connect(call_.queue_free)
+		call_.play()
+	over_s += dt
+	over = smoothstep(1., 3.6, over_s)*(1.-smoothstep(8.4, 12., over_s))*(.6 if reduced else 1.)
+
 func _water(metres: float):
 	var deep := smoothstep(70., 190., metres)
 	# Every metre down is a little darker than the last, all the way to the mitten.
-	var left := exp(-metres/128.)*lerpf(.8, 1., smoothstep(0., 14., metres))*lerpf(1., .018, blackness)*(1.-.94*acts.murk)
+	var left := exp(-metres/128.)*lerpf(.8, 1., smoothstep(0., 14., metres))*lerpf(1., .018, blackness)*(1.-.94*acts.murk)*(1.-.93*over)
 	absorb.set_shader_parameter("path", lerpf(lerpf(1., .5, clearing), 16., acts.murk*acts.murk))
 	for paint in [sea_sky,inscatter]:
 		paint.set_shader_parameter("crown", TEAL[0].lerp(BLUE[0], deep))
@@ -789,6 +812,7 @@ func _swim(dt: float):
 	# The whale overtakes on the open side while the diver is between the ship and the rig.
 	if acts.now=="whale" and world.life.whale_s < 0.: world.life.pass_by(game.sfx.sfx_vol)
 	if acts.now!="whale" and acts.murk>.95: world.life.whale.hide()
+	_above(dt)
 	world.life.step(dt)
 	if crossing<0 and acts.now=="shark": crossing = 14.     # already on its way in, still out of sight
 	if crossing>=0: crossing+=dt

@@ -599,14 +599,46 @@ func _sideways(dt:float):
 	dusk=lerpf(dusk,(.0 if phase=="let_go" else .20*(1.-lungs)*k+(.62*smoothstep(3.,8.5,t-since) if phase=="stuck" else 0.)),1.-exp(-dt*3.))
 	veil.modulate.a=dusk
 
+## Somebody is in the next aisle with a torch. It comes along the shelves on the other side, stops where he is, and goes on.
+## He only ever gets what falls through between the boxes.
+var beyond:SpotLight3D
+var walk_at:=0.
+func _next_aisle(u:float):
+	if soft or u<9.:return
+	if beyond==null:
+		beyond=SpotLight3D.new()
+		view.add_child(beyond)
+		beyond.light_color=Color("ffe9c8")
+		beyond.spot_range=5.
+		beyond.spot_angle=30.
+		beyond.shadow_enabled=true
+		beyond.shadow_bias=.03
+	var v:=u-9.
+	var side:=1.                             # the way he faces
+	var here:=cam.position.z
+	# up to him, a long look, and away
+	var z:=lerpf(-LONG+.3,here+.10,smoothstep(0.,6.2,v)) if v<11. else lerpf(here+.10,.6,smoothstep(11.,15.,v))
+	beyond.position=Vector3(side*(gap*.5+DEEP+.62),1.42+.02*sin(t*2.1),z)
+	var aim:=Vector3(0,1.35+.18*sin(t*.8),z+.5*sin(t*.63)*(1.-smoothstep(5.6,6.4,v))) if v<11. else Vector3(0,1.2,z+1.)
+	beyond.look_at(aim,Vector3.UP)
+	beyond.light_energy=5.5*smoothstep(0.,.8,v)*(1.-smoothstep(14.,15.2,v))
+	beyond.visible=beyond.light_energy>.01
+	if v<15. and not (v>6.2 and v<11.) and t>walk_at:
+		walk_at=t+.62
+		_at(steps.pick("res://audio/boots/concrete"),Vector3(beyond.position.x,.1,z),-13.,.86)
+	if v>7.4 and once("sniff",0.):_at(load("res://audio/archive/in1.wav"),beyond.position,-9.,.72)
+	if v>8.6 and once("please",0.):say("Hey. I'm in here. Please.",2.4)
+
 func _squeeze(u:float,_dt:float):
 	if side_on<1.:return
+	_next_aisle(u)
 	if lungs>.45 and not must:offer("Hold to breathe out")
 	if once("s0",.1):say("[ D  moves you sideways, but only while your lungs are empty ]",6.)
 	if once("s1",7.):say("Breathe out. Then move.",3.)
 	if once("s2",15.):say("It doesn't give it back. When I breathe in, it doesn't give it back.",4.5)
 	if once("s3",30.):say("Don't look at how far.",3.)
 	if cam.position.z>-1.12 or u>75.:
+		if beyond:beyond.hide()
 		to("stuck")
 		shove(maxf(.30,gap-.03),.03)
 

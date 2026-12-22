@@ -3,6 +3,7 @@ extends "res://scripts/rooms/house.gd"
 ## There is a sixth outline. What fills it stands in the room, throws a shadow and is never drawn (SHADOWS_ONLY), so its shadow obeys
 ## the lamp: when it grows, the thing has come closer to the lamp, and the player is between the lamp and the wall.
 const Shock:=preload("res://scripts/rooms/shock.gd")
+const People:=preload("res://scripts/rooms/people.gd")
 const WALL_Z:=-3.
 const LAMP_Z:=2.10
 const LAMP_Y:=1.50
@@ -42,6 +43,7 @@ var own_grab:=0.
 var own_at:=Vector3.ZERO
 var ended:=false
 var log_lines:=[]
+var crowd:=[]                                # shadows with nobody to throw them: [person, where to, when]
 
 func _title()->Array:return ["Sciophobia","Fear of shadows"]
 
@@ -625,9 +627,43 @@ func _again(u:float,_dt:float):
 
 func _alone(_u:float,_dt:float):pass
 
+const COME:=2.7
+const STAY:=5.2
+const GUESTS:=[["woman_dress",-1,-1.75,-1.1],["man_shirt",1,1.85,-1.5],["girl",-1,-1.05,-1.9],["man_coat",1,1.25,-.7],["woman_old",-1,-2.35,-1.7],["boy",1,.72,-2.1],["man_gown",-1,-1.45,.0],["woman_blouse",1,2.3,-1.0]]
+
+func _gather(u:float,dt:float):
+	if u<=0.:return
+	if crowd.is_empty():
+		for i in GUESTS.size() if not soft else 3:
+			var g:Array=GUESTS[i]
+			var p=People.new()
+			view.add_child(p)
+			p.make(g[0],{"seed":i*3})
+			for part in p.find_children("*","MeshInstance3D",true,false):
+				part.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+				part.extra_cull_margin=4.
+			p.global_position=Vector3(g[1]*3.6,0,g[3])
+			p.rotation.y=-g[1]*PI*.5
+			crowd.append([p,Vector3(g[2],0,g[3]),.25+i*.42])
+	for q in crowd:
+		if u<q[2]:continue
+		if q.size()<4:
+			q.append(true)
+			q[0].walk_to(q[1],1.15)
+		if q[0].there:
+			q[0].watch=own_at          # all of them look at his
+			q[0].turning=true
+		if q[0].stepped:_at(steps.pick("res://audio/boots/wood"),q[0].global_position,-21.,.9)
+		q[0].step(dt)
+	if u>1.2 and not done_.has("more"):
+		done_.more=t
+		say("...No. No, there were five.",2.6)
+
 func _end(dt:float):
 	scare+=dt
-	var u:=scare
+	# First they come in, one after another, from both sides of the light. Then what was going to happen happens.
+	var u:=scare if scare<COME else maxf(COME,scare-STAY)
+	_gather(clampf(scare-COME,0.,99.),dt)
 	var from:Array=done_.from
 	yaw=lerp_angle(from[1],.10,smoothstep(0.,.7,u))
 	pitch=lerpf(from[2],.04,smoothstep(0.,.7,u))

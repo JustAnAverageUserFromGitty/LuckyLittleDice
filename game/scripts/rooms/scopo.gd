@@ -249,6 +249,18 @@ func _people(dt:float):
 	var after:=notices.size()>=5 or stage in ["park","alone","turned","chase"]
 	if stage!="window" and stage!="end":town.cycle(dt,3.4 if stage in ["chase","turned"] else 4.3,me if after else null)
 	town.stranger.step(dt)
+	for w in town.behind:
+		var d:Vector3=w.p.global_position+Vector3(0,1.5,0)-me
+		if not w.p.visible:
+			if notices.size()>=w.after and stage!="wake" and fwd.dot(d.normalized())<.25:
+				w.p.show()
+				w.p.watch=me
+				w.p.step(.4)
+			continue
+		if d.length()>42.:continue
+		w.p.watch=me
+		w.p.heed=1.
+		w.p.step(dt)
 	for q in town.sprinklers:q.rotation.y+=dt*1.1
 
 func _notice(f):

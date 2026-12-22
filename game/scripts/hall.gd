@@ -449,6 +449,68 @@ func _reveal():
 		glimpse.light_energy=0.
 		_tilt(0)
 
+## Two small lights where the torch only just reaches, as high as a tall man's eyes. Point it at them and they shut.
+var shine:Node3D
+var shine_at:=-1.
+var shine_next:=24.
+var shine_shut:=-1.
+var shines:=0
+func _eyeshine(dt:float):
+	if mild:return
+	if shine==null:
+		shine=Node3D.new()
+		view.add_child(shine)
+		var m:=StandardMaterial3D.new()
+		m.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.albedo_color=Color(1.5,1.7,1.2)
+		m.disable_fog=true
+		var ball:=SphereMesh.new()
+		ball.radius=.015
+		ball.height=.030
+		for s in [-1,1]:
+			var e:=MeshInstance3D.new()
+			e.mesh=ball
+			e.material_override=m
+			e.position.x=s*.036
+			e.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			shine.add_child(e)
+		shine.hide()
+	if warning>=0 or scare>=0 or hushed() or glimpse_time>=0.:
+		shine.hide()
+		shine_at=-1.
+		return
+	var ahead:=-cam.global_basis.z
+	if shine_at<0.:
+		if t<shine_next or shines>=4:return
+		var way:=-1. if ahead.z<0. else 1.
+		var p:=Vector3((-1. if ear.randf()<.5 else 1.)*ear.randf_range(.45,.8),1.86+.07*shines,cam.position.z+way*ear.randf_range(5.6,7.6))
+		var k:=ahead.dot(cam.position.direction_to(p))
+		if p.z<-19. or p.z>-2. or k<.90 or k>.985:return
+		shine.position=p
+		shine.look_at(cam.position)
+		shine.scale=Vector3.ONE
+		shine.show()
+		shine_at=t
+		shine_shut=-1.
+		shines+=1
+		return
+	var k:=ahead.dot(cam.position.direction_to(shine.position))
+	# a blink of its own, now and then
+	var lid:=1.-smoothstep(.06,.0,absf(fposmod(t-shine_at,3.1)-2.4))
+	if shine_shut<0. and (k>.991 or k<.3 or cam.position.distance_to(shine.position)<3.4 or t-shine_at>9.):shine_shut=t
+	if shine_shut>=0.:
+		lid=minf(lid,1.-(t-shine_shut)/.11)
+		if lid<=0.:
+			shine.hide()
+			shine_at=-1.
+			shine_next=t+ear.randf_range(16.,30.)
+			for i in 3:
+				var where:=shine.position+Vector3(0,-1.8,signf(shine.position.z-cam.position.z)*.6*i)
+				get_tree().create_timer(.18+.46*i,false).timeout.connect(func():
+					if is_instance_valid(self) and exiting<0 and not room_paused:_at(SOLES[ear.randi()%SOLES.size()],where,-13.-2.*i,.66))
+			return
+	shine.scale.y=maxf(.02,lid)
+
 # Real door jambs hide the body. Only check at intervals, never on mouse motion.
 func _periphery(dt:float):
 	if warning>=0 or mild:
@@ -777,6 +839,7 @@ func _frame(dt: float) -> void:
 	if z < -2.3 and peek < 0 and warning<0:
 		_try_peek()
 	_filament(dt,moved>.0001)
+	_eyeshine(dt)
 	lurker.update(self,dt)
 	chores.update(dt)
 	if not back:

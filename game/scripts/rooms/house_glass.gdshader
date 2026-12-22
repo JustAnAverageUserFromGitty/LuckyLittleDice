@@ -19,6 +19,9 @@ uniform float steam=0.;
 uniform float age=.25;
 uniform float ring=0.;         // something touches the surface from the other side
 uniform vec2 ring_at=vec2(.5);
+uniform float print=0.;        // a hand that was pressed to the other side
+uniform vec2 print_at=vec2(0.);
+float pill(vec2 p,vec2 a,vec2 b,float r){vec2 d=b-a;return length(p-a-d*clamp(dot(p-a,d)/dot(d,d),0.,1.))-r;}
 float h1(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 vec2 h2(vec2 p){return vec2(h1(p),h1(p+17.3));}
 float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+vec2(1,1)),f.x),f.y);}
@@ -94,5 +97,16 @@ void fragment(){
 	float facing=pow(1.-clamp(dot(normalize(VIEW),normalize(NORMAL)),0.,1.),4.);
 	c=base+c*mix(strength,1.,facing*(1.-strength));
 	c+=touch*.02;
+	if(print>.001){
+		vec2 q=(p-print_at)*vec2(1.,-1.);
+		float d=pill(q,vec2(-.010,-.035),vec2(.014,-.020),.034);
+		d=min(d,pill(q,vec2(-.034,.030),vec2(-.046,.078),.0075));d=min(d,pill(q,vec2(-.012,.036),vec2(-.016,.096),.0080));
+		d=min(d,pill(q,vec2(.010,.036),vec2(.014,.092),.0078));d=min(d,pill(q,vec2(.030,.026),vec2(.041,.070),.0068));d=min(d,pill(q,vec2(-.038,-.030),vec2(-.078,.012),.0090));
+		float skin=smoothstep(.002,-.004,d)*smoothstep(.25,.6,fb(q*120.));
+		float fog=smoothstep(.055,-.01,d);
+		float L=dot(c,vec3(.3,.6,.1));
+		c=mix(c,(c*.35+L*vec3(.58,.56,.50)),fog*.5*print);
+		c=mix(c,L*vec3(1.75,1.66,1.45),skin*.5*print);
+	}
 	ALBEDO=c;
 }

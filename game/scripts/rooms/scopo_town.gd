@@ -27,6 +27,8 @@ var sprinklers:=[]
 var tall:=[]                                # Rect2: what one can't see through
 var home:Node3D
 var mow
+var houses:=[]
+var behind:=[]                              # {p, how many residents have to have looked first, there}: people at their windows
 var gone:=0.                                # metres the cyclist has gone round
 
 func _init(v:Node):
@@ -71,6 +73,7 @@ func _houses():
 	var right:Node3D=kit.home(Vector3(13.5,0,-29),PI,{"name":"right","tone":"d9c9b2","door":"34465a","sofa":"58664c","carpet":"86766a","quilt":"6a7a5c","roof":"474a50"})
 	var big:=[kit.big_house(Vector3(-13.5,0,-14),0.,{"tone":"b9c6cf"}),kit.big_house(Vector3(-13.5,0,-50),0.,{"wall":"brick","tone":"8a4a3c","shutter":"26352c"}),
 		kit.big_house(Vector3(13.5,0,8),PI,{"tone":"d8cfb4","roof":"5c4334"}),kit.big_house(Vector3(13.5,0,-10),PI,{"tone":"c4cbb8","base":true}),kit.big_house(Vector3(13.5,0,-47),PI,{"tone":"dcd6c8","shutter":"5a3a34"})]
+	houses=big
 	tall=kit.solids.slice(n0)
 	for n in [home,left,right]+big:kit.bake(n)
 	# far ones: the same houses again, standing where nobody goes
@@ -227,6 +230,14 @@ func populate():
 	rider.pose="saddle"
 	bike=kit.bicycle(view)
 	bike.node.set_meta("moves",true)
+	# At the windows. They are only there once he has been looked at a few times, and never seen to come.
+	for q in [[0,"woman_old",Vector3(-.52,.39,-2.75),1],[3,"man_shirt",Vector3(-.52,.39,-2.3),2],[0,"girl",Vector3(-.50,3.06,2.6),3],[1,"woman_dress",Vector3(-.50,3.06,-2.6),4],[4,"man_shirt",Vector3(-.52,.39,-2.7),4],[4,"woman_blouse",Vector3(-.50,3.06,2.6),5],[1,"man_tee",Vector3(-.52,.39,-2.3),5],[3,"boy",Vector3(-.50,3.06,-2.6),6]]:
+		if q[1] in ["girl","boy"]:q[2].y+=.42       # on something, to see over the sill
+		var p=person(q[1],houses[q[0]].to_global(q[2]),houses[q[0]].global_rotation.y+PI*.5,{"seed":40+behind.size()})
+		p.turning=false
+		p.calm=.5
+		p.hide()
+		behind.append({"p":p,"after":q[3]})
 	# and the one at the far end
 	stranger=person("man_still",Vector3(1.6,0,-103.),PI,{"seed":3})
 	stranger.calm=.55

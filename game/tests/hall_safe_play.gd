@@ -74,6 +74,7 @@ func shelves():
 		hold(KEY_E,false)
 		await until(func():return r.lungs>=.98 or r.phase!="squeeze",6.,"full")
 		n+=1
+		if n in [2,3,4]:await shot("beyond%d"%n)
 		if n==3:await look2(-PI*.5-1.0,-.05)
 		if n==5:await look2(-PI*.5+.2,.05)
 	hold(KEY_D,false)

@@ -142,6 +142,11 @@ func play_F051():
 		await frames(4)
 		key(KEY_E)
 		assert(r.marks==i+1)
+		r.yaw=0
+		r.pitch=-.12
+		await frames(80)
+		await snap("round%d"%(i+1))
+		r.yaw=PI
 		await frames(4)
 	var nodes:int=r.view.get_child_count()
 	for turn in 100:
@@ -152,3 +157,6 @@ func play_F051():
 	print("Stair meshes ",meshes," after ",r.loops," flights")
 	key(KEY_E)
 	assert(r.opening)
+	for i in 6:
+		await frames(26)
+		if is_instance_valid(r):await snap("open%d"%i)

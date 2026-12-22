@@ -187,6 +187,8 @@ func run():
 	await go(Vector3(-5.9,0,-46.),.6)
 	await look(func():return folk("sweep").p.head(),1.6)
 	await shot("sweeper")
+	await go(Vector3(-3.,0,-46.),.5,Vector3(-14.,2.6,-52.))
+	await shot("windows")
 	print("NOTICED ",r.notices.map(func(q):return q[0]))
 	var street:=r.notices.size() as int
 	check(street>=7,"most of the street has noticed")
