@@ -1042,12 +1042,14 @@ func show_shell(kind := "inventory") -> void:
 	if archive_visible() or (is_instance_valid(shell) and not shell.closed):
 		return
 	var guest := int(m.hz.answers.get("last_seat", -1))
-	var cue: String = m.FRIENDS[guest]["n"] if guest >= 0 and guest < 5 else "Pip"
-	var count := int(m.hz.answers.get("seat_count", 0))
+	var name_ := real_name()
+	# Only read, only drawn, never kept: the account's name, and nothing at all while streaming.
+	var who := {"user": name_ if name_ != "" else "user", "host": OS.get_environment("COMPUTERNAME") if name_ != "" and not m.menus.streamer else "DESKTOP-4F1K0S2", "guest": (m.FRIENDS[guest]["n"] if guest >= 0 and guest < 5 else "Pip").to_lower(),
+		"pid": OS.get_process_id(), "start": Time.get_unix_time_from_system()-Time.get_ticks_msec()*.001}
 	shell = PipShell.new()
 	add_child(shell)
 	var native: bool = m.menus.outside_ok and not m.menus.streamer and not m.skip_menu and DisplayServer.get_name() != "headless" and DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_WINDOWED
-	shell.present(native, PipShell.scene_for(kind, cue, count))
+	shell.present(native, PipShell.scene_for(kind, who))
 
 
 func devlog_lines() -> Array:
