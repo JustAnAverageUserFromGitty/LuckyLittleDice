@@ -58,7 +58,7 @@ func build(cam:Camera3D):
 	over.shader=ON
 	_night(cam)
 	await _breath()
-	_ground()
+	await _ground()
 	await _breath()
 	await _his_house()
 	await _street()
@@ -125,6 +125,20 @@ func _ground():
 	# Finer near the way, coarse out in the field.
 	var xs:=_rows(-46.,104.,func(v:float):return .55 if v>-8. and v<82. else 3.)
 	var zs:=_rows(-52.,46.,func(v:float):return .55 if v>-19. and v<13. else 2.4)
+	# Worked out on another processor core: the picture need not wait for a field.
+	var made:=[null]
+	var work:=WorkerThreadPool.add_task(func():made[0]=_field_of(xs,zs),false,"the snow")
+	while breathe.is_valid() and not WorkerThreadPool.is_task_completed(work):await Engine.get_main_loop().process_frame
+	WorkerThreadPool.wait_for_task_completion(work)
+	await _breath()
+	var g:=MeshInstance3D.new()
+	g.mesh=ArrayMesh.new()
+	g.mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,made[0])
+	g.material_override=snow_mat
+	g.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	view.add_child(g)
+
+func _field_of(xs:Array,zs:Array)->Array:
 	var st:=SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for z in zs:
@@ -136,11 +150,7 @@ func _ground():
 			var q:=j*xs.size()+i
 			for e in [q,q+1,q+xs.size(),q+1,q+xs.size()+1,q+xs.size()]:st.add_index(e)
 	st.generate_normals()
-	var g:=MeshInstance3D.new()
-	g.mesh=st.commit()
-	g.material_override=snow_mat
-	g.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	view.add_child(g)
+	return st.commit_to_arrays()
 
 func _rows(a:float,b:float,gap:Callable)->Array:
 	var out:=[a]

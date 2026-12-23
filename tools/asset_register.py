@@ -51,6 +51,8 @@ RULES = [
     (r'audio/place/nextdoor', 'CC0', "hospital waiting room, rthijs, Freesound 614805, with the user's own vent, tools/clean_sounds.py, "+FS),
     (r'audio/place/chair', 'CC0', 'Chair scrape, Freesound 325278, tools/found_sounds.py'),
     (r'audio/place/(house_air|pipe)', 'OWN', "the user's own recordings, tools/real_takes.py"),
+    (r'audio/gantry/', 'CC0', 'Freesound recordings cut by tools/gantry_sounds.py, tools/sources/cc0_freesound/SOURCES.md, '+FS),
+    (r'audio/shop/', 'CC0', 'Freesound recordings cut by tools/shop_sounds.py, tools/sources/cc0_freesound/SOURCES.md, '+FS),
     (r'audio/scopo/park', 'CC0', 'Greenwich park, ilmari_freesound, Freesound 703427, tools/found_sounds.py'),
     (r'audio/scopo/(scream|screech)[23]', 'CC0', "monster scream 1, nincamindza07, Freesound 844763, under the user's own scream, tools/found_sounds.py"),
     (r'audio/(pip_rattle|pip_unwind)', 'OWN', "the user's own recording 47"),

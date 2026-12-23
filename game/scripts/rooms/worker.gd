@@ -81,7 +81,7 @@ func work(dt:float):
 		var d_:Vector3=h.origin+h.basis.z*.06-(at+cam.global_basis*Vector3(.18*job.side,-.17,.05))
 		lean_=(d_.normalized()*maxf(0.,d_.length()-.52)*job.raise).limit_length(.22)
 		# What he holds swings away from him faster than he follows: he lets go of it while his arm still reaches.
-		if job.has("with") and u>shut+.06 and u<free and d_.length()>.74:
+		if job.has("with") and u>shut+.06 and u<free and d_.length()>job.get("arm",.74):          # arm: how far he may reach for it before he has to let go
 			job.hold=u-shut
 			job.erase("with")
 	job.lean=job.get("lean",Vector3.ZERO).lerp(lean_,1.-exp(-dt*8.))
