@@ -73,8 +73,9 @@ The room for the next fear is made while the player rolls dice. On a new compute
 
 | Longest standstill at the table while a room is made, 1080p | Before | After |
 |---|---|---|
-| Very first launch, spiders | 2.0 s | 0.4 s |
-| Very first launch, dolls | 0.6 s | 0.6 s |
+| Very first launch, spiders | 2.0 s | 0.4 s (exported game) |
+| Very first launch, dolls | 0.6 s | 0.4 s (exported game) |
+| Very first launch, the start picture | nothing | 0.4 s (exported game) |
 | Later launches, the shadows | 0.8 s | 0.3 s |
 | Later launches, Marco Polo | 0.8 s | 0.3 s |
 | Later launches, the depth | 0.7 s | 0.2 s |
@@ -93,6 +94,8 @@ All on 23 December, after the last change to the file they test, unless it says 
 - **Older rooms, played from start to end after their building was split:** `house_play`, `shaft_play`, `hall_fears_play` F002 and F065, `hall_safe_play` F071 and F094, `trypano_play x`, `scopo_play shots`, `marco_room_test` PASS. The gentle versions of needles and Scopophobia: first part only. `alpha_test F051` PASS.
 - **Weak graphics part** (built into the processor, 1080p window, picture drawn at 45 percent): dolls 21 to 30 ms a picture. Spiders were 30 to 43 ms. Leaves outside no longer cast shadows and the trees have half as many, which took the card's time from 40 to 26 ms.
 - `stage_checks`: everything passes but the two questions about see-through windows, which the hidden test screen cannot answer. One check still looked for a hand that fades, and since the new hands it is hidden instead. The check was corrected, not the game.
+
+- **The exported game** `builds/DiceAlpha`, rebuilt after the last commit of code: starts from an empty profile, and `story_rooms` F002 F032 F042 F014 ROUTE9 PASS on its own file.
 
 ## Open
 
