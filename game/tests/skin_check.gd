@@ -1,7 +1,7 @@
 extends SceneTree
 ## Does anybody's body come through their clothes? Everybody walks, stands and sits, with the skin bright pink and the clothes grey.
 ##   -s tests/skin_check.gd [-- plain]          Pictures: user://skin_<who>.png: three ways round, six moments.  plain: in their own colours
-const WHO := ["man_tee","man_shirt","man_still","man_jog","man_coat","man_gown","woman_blouse","woman_dress","woman_scrubs","woman_old","boy","girl"]
+const WHO := ["man_tee","man_shirt","man_still","man_jog","man_coat","man_gown","woman_blouse","woman_dress","woman_scrubs","woman_old","boy","girl", "june", "dad"]
 const People := preload("res://scripts/rooms/people.gd")
 func _init():
 	if not OS.get_user_data_dir().replace("\\","/").contains("/.wipe-check/core/"):
@@ -59,8 +59,8 @@ func run():
 			for w in 3:
 				var a: float = [PI,PI*.5,0.][w]         # from behind, from the side, from the front
 				var at: Vector3 = p.global_position+Vector3(0,.80,0)
-				cam.position = at+Vector3(sin(a),.12,cos(a))*(3.7 if who not in ["boy","girl"] else 3.0)
-				cam.look_at(at-Vector3(0,.02 if who not in ["boy","girl"] else .18,0))
+				cam.position = at+Vector3(sin(a),.12,cos(a))*(3.7 if who not in ["boy","girl","june"] else 3.0)
+				cam.look_at(at-Vector3(0,.02 if who not in ["boy","girl","june"] else .18,0))
 				await process_frame
 				await RenderingServer.frame_post_draw
 				var im := v.get_texture().get_image()

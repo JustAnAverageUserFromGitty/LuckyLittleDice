@@ -4,7 +4,7 @@ The colour is given in the game (people_hair.gdshader). Run:  python tools/hair_
 import sys, os, numpy as np
 from PIL import Image
 src, root = sys.argv[1:3]; out = os.path.join(root, 'game/assets/people/hair'); os.makedirs(out, exist_ok=True)
-for style, size in dict(short01=1024, short02=1024, short04=1024, bob01=1024, bob02=1024, long01=1024, ponytail01=1024).items():
+for style, size in dict(short01=1024, short02=1024, short04=1024, braid01=1024, bob01=1024, bob02=1024, long01=1024, ponytail01=1024).items():
     im = Image.open(os.path.join(src, style+'_diffuse.png')).convert('RGBA'); a = np.asarray(im, np.float32)/255; l = (a[..., :3]@np.array([.3, .59, .11], np.float32))**.8; w = a[..., 3]
     def soft(x, r):                                         # three plain averages one after the other are as good as a round one
         for ax in (0, 1, 0, 1, 0, 1): n = 2*r+1; c = np.cumsum(np.pad(x, [(r+1, r) if i == ax else (0, 0) for i in (0, 1)], 'edge').astype(np.float64), ax); x = ((np.take(c, range(n, c.shape[ax]), ax)-np.take(c, range(0, c.shape[ax]-n), ax))/n).astype(np.float32)

@@ -367,7 +367,7 @@ var rig_fish: Node3D
 var far_fish: Node3D
 var reef_sharks: Node3D
 ## A drowned pinnacle beside the line, its flat top crusted with coral: the last ordinary place.
-func _reef(at: Vector3):
+func _reef(at: Vector3, rest: Callable):
 	var noise := FastNoiseLite.new()
 	noise.frequency = .09
 	noise.fractal_octaves = 5
@@ -384,11 +384,17 @@ func _reef(at: Vector3):
 		var d := noise.get_noise_3dv(p*1.1)*3.4+absf(noise.get_noise_3dv(p*3.+Vector3(40,0,0)))*2.2
 		var out := d*smoothstep(.02,.16,u)
 		return p+Vector3(cos(a)*out, d*.55, sin(a)*out)
+	var known := []                       # every point once, not once for each triangle on it
+	for k in rows+1:
+		for j in seg: known.append(spot.call(float(k), float(j)))
+		if k%20==19: await rest.call()
 	for k in rows:
 		for j in seg:
-			for w in [[k,j],[k,j+1],[k+1,j+1],[k,j],[k+1,j+1],[k+1,j]]: st.add_vertex(spot.call(float(w[0]),float(w[1]%seg)))
+			for w in [[k,j],[k,j+1],[k+1,j+1],[k,j],[k+1,j+1],[k+1,j]]: st.add_vertex(known[w[0]*seg+w[1]%seg])
+	await rest.call()
 	st.index()
 	st.generate_normals()
+	await rest.call()
 	rock.mesh = st.commit()
 	rock.position = at
 	add_child(reef)
@@ -445,7 +451,7 @@ void fragment(){
 """, {"branch": job[2]})
 		reef.add_child(inst)
 
-func _ready():
+func build(rest: Callable):
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 40
 	# Moon jellies thicken beside the ship, on the open side of the line, then thin out.
@@ -459,12 +465,16 @@ func _ready():
 	giant_jelly = jellies(self, [Transform3D(Basis.from_euler(Vector3(.16,0,-.1)).scaled(Vector3.ONE*34.), Vector3(46,-88,-398))], jelly_mesh(90,2.3,.0028), .05, .16, Vector3(.75,.62,.6))
 	rig_fish = shoal(self, Vector3(-62,-84,-430), 900, .5, 1.5, 24., 44., 15.)
 	far_fish = shoal(self, Vector3(-6,-112,-880), 1700, 3.4, 7., 145., 225., 42., Vector3(1.15,1,.95))
+	await rest.call()
 	_coil(Vector3(-118,-128,-520))
-	_reef(Vector3(1,-91,-318))
+	await rest.call()
+	await _reef(Vector3(1,-91,-318), rest)
+	await rest.call()
 	reef_sharks = shoal(self, Vector3(1,-87.5,-318), 5, 2., .75, 6.5, 12.5, 1.4, Vector3.ONE, 1)
 	shoal(self, Vector3(-30,-58,-150), 3, 5.2, 1.5, 12., 24., 4., Vector3.ONE, 2)
 	shoal(self, Vector3(-38,-97,-372), 1, 13., .5, 9., 11., .1, Vector3.ONE, 3)
 	shoal(self, Vector3(-2,-166,-566), 420, .16, .5, 4., 17., 9., Vector3.ONE, 4)
+	await rest.call()
 	add_child(whale)
 	var body := MeshInstance3D.new()
 	body.mesh = whale_mesh()

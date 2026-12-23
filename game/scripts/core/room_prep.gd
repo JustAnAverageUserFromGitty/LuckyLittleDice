@@ -4,7 +4,7 @@ const People:=preload("res://scripts/rooms/people.gd")
 # A single confirmed transition. Never request a second room during normal play.
 const MODELS := {
 	"hall.gd":"night metal_office_desk workstation long_structure wooden_crate_01 workshop water chair shroud blackout_cloth",
-	"out_of_reach_intro.gd":"dive cabin ocean mooring intake anchor mitten leviathan",
+	"out_of_reach_intro.gd":"dive mooring intake whalebones anchor helmet amphorae mine,m032 Set Door Vest Pull Lantern Goggles,people june dad",
 	"out_of_reach.gd":"dive cabin ocean mooring intake anchor mitten leviathan",
 	"f095.gd":"house house",
 	"f014.gd":"shaft shaft",

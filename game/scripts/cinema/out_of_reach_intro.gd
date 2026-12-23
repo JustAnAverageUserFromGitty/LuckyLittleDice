@@ -2,6 +2,7 @@ extends "res://scripts/rooms/dive/out_of_reach.gd"
 ## Extends only the entry, controls and effects. Dive gameplay + exit stay in the original room.
 const Take=preload("res://scripts/cinema/boat_take.gd")
 const Sequence=preload("res://scripts/cinema/sequence.gd")
+const Morning=preload("res://scripts/cinema/morning.gd")
 var take
 var sequence
 var rim:=ShaderMaterial.new()
@@ -11,9 +12,11 @@ var settling:=false
 var showing_pause:=false
 var paused_music:=false
 var room_started:=false
+var morning                                   # the ending on the boat, made out of sight while he swims back
+var _film_at:=0.
 
 func _build():
-	super()
+	await super()
 	# The tape and optics are already part of the original room's draw order.
 	var copy:=BackBufferCopy.new()
 	copy.copy_mode=BackBufferCopy.COPY_MODE_VIEWPORT
@@ -28,25 +31,32 @@ func _build():
 	view.add_child(water_audio)
 	water_audio.setup(null,cam)
 
-## The boat itself is only made in _begin. The card gets to know all of it before, or the film stands still for its first second.
+func _filmed()->bool:
+	return true
+
+## The whole boat is made here, in steps, while the loading picture still stands. The card learns all of it from the film's own camera.
 func _prepare_view():
 	await super()
 	if not entry in ["Shop","Opening"]:return
-	var some:=Node3D.new()
-	view.add_child(some)
-	for key in ["Set","Reflection","Door","Vest","Pull","Lantern"]:
-		var path:String="res://assets/m032/"+key+".glb"
-		if ResourceLoader.exists(path):some.add_child(load(path).instantiate())
-	some.add_child(Take.Actor.new())
-	var rain:=Take.Storm.new()
-	var sea:=ShaderMaterial.new()
-	sea.shader=preload("res://scripts/cinema/surface.gdshader")
-	some.add_child(rain)
-	rain.setup(sea,0.)
-	for puffs in rain.spray:some.add_child(puffs)
+	sequence=Sequence.new()
+	add_child(sequence)
+	sequence.level=game.sfx.sfx_vol
+	water_audio.bank=sequence
+	take=Take.new()
+	await take.setup(self,sequence)
+	if closed or is_queued_for_deletion():return
+	if ahead:
+		# He is still playing. The boat's first picture takes the card almost half a second, so it gets the boat a few pieces at a time.
+		var parts:Array=take.stage.find_children("*","GeometryInstance3D",true,false).filter(func(p):return p.visible)
+		for p in parts:p.hide()
+		for i in parts.size():
+			parts[i].show()
+			if i%12<11 and i<parts.size()-1:continue
+			await Card.settle()
+			view.render_target_update_mode=SubViewport.UPDATE_ONCE
+			await RenderingServer.frame_post_draw
+			if closed or is_queued_for_deletion():return
 	await Card.settle()
-	for i in 3:await RenderingServer.frame_post_draw
-	some.queue_free()
 
 func _begin():
 	super()
@@ -55,14 +65,10 @@ func _begin():
 	if entry in ["Shop","Opening"]:
 		world.cabin.hide()
 		cam_kit.use("clean")
-		sequence=Sequence.new()
-		add_child(sequence)
 		sequence.level=game.sfx.sfx_vol
-		water_audio.bank=sequence
 		# The boat is old family tape: rougher than the dive. Clean stays clean, Tape is milder.
 		if lens.material:lens.material.set_shader_parameter("vhs",[0.,1.,1.7][clampi(game.menus.camera_filter,0,2)])
-		take=Take.new()
-		take.setup(self,sequence)
+		take.go()
 		if entry=="Opening":
 			snapshot.hide()
 			sequence.time=7.46
@@ -71,6 +77,40 @@ func _begin():
 			sequence.advance(0.)
 	else:
 		start_controls()
+
+## The ending takes place on the real boat, with the real June (cinema/morning.gd). It is made as soon as he has the mitten.
+func _make_morning():
+	if morning!=null:return
+	morning=Morning.new()
+	morning.setup(self)
+	morning.stage.hide()
+	cam.make_current()
+
+func _change(which:String):
+	super(which)
+	if which!="Ending":return
+	_make_morning()
+	world.cabin.hide()
+	arm.hide()
+	morning.reduced=reduced
+	morning.begin()
+	_film_at=0.
+	rim.set_shader_parameter("amount",0.)
+	if lens.material:lens.material.set_shader_parameter("vhs",[0.,1.,1.7][clampi(game.menus.camera_filter,0,2)])
+
+func _film(u:float):
+	if scene!="Ending" or morning==null:
+		super(u)
+		return
+	while next_line<script_lines.size() and u>=script_lines[next_line][0]:
+		var beat=script_lines[next_line]
+		caption.text=(beat[1]+"   " if beat[1]!="" else "")+beat[2]
+		next_line+=1
+	morning.frame(u,maxf(u-_film_at,0.))
+	_film_at=u
+	fx.set_shader_parameter("blur",0. if reduced else smoothstep(32.2,35.,u)*3.4)
+	veil.modulate.a=maxf(1.-smoothstep(0.,1.2,u),smoothstep(33.6,35.,u))
+	if u>35.:leave(true)
 
 func start_controls():
 	sequence=Sequence.new()

@@ -15,9 +15,10 @@ const Acts:=preload("res://scripts/rooms/hand_acts.gd")
 const SKIN:=preload("res://scripts/rooms/people_skin.gdshader")
 const CLOTH:=preload("res://scripts/rooms/people_cloth.gdshader")
 const HAIR:=preload("res://scripts/rooms/people_hair.gdshader")
+const KNIT:=preload("res://scripts/rooms/knit.gdshader")
 ## Which hairstyle each of them was made with (tools/build_people.py): the picture of its strands.
 const STYLE:={"man_tee":"short02","man_shirt":"short04","man_still":"short04","man_jog":"short01","man_coat":"short02","man_gown":"short04",
-	"woman_blouse":"long01","woman_dress":"bob01","woman_scrubs":"ponytail01","woman_old":"bob02","boy":"short02","girl":"ponytail01"}
+	"woman_blouse":"long01","woman_dress":"bob01","woman_scrubs":"ponytail01","woman_old":"bob02","boy":"short02","girl":"ponytail01","june":"braid01","dad":"short04"}
 const FREE:=["Fixing_Kneeling","PickUp_Table","Roll","Death01"]
 static var libraries:={}                      # hip height -> AnimationLibrary
 static var paces:={}                          # clip -> metres a second, for a hip at 1 m
@@ -152,7 +153,7 @@ func make(who:String,how:={}):
 	player.seek(odds.randf()*2.4,true)
 	scene.position.y=.011*big
 
-const EXTRA:={"man_tee":["m",.55,0.],"man_shirt":["m",.25,.8],"man_still":["m",.35,0.],"man_jog":["m",.8,0.],"man_coat":["m",.15,.35],"man_gown":["m",.7,1.],"woman_blouse":["f",0.,0.],"woman_dress":["f",0.,0.],"woman_scrubs":["f",0.,0.],"woman_old":["f",0.,1.],"boy":["m",0.,0.],"girl":["m",0.,0.]}
+const EXTRA:={"man_tee":["m",.55,0.],"man_shirt":["m",.25,.8],"man_still":["m",.35,0.],"man_jog":["m",.8,0.],"man_coat":["m",.15,.35],"man_gown":["m",.7,1.],"woman_blouse":["f",0.,0.],"woman_dress":["f",0.,0.],"woman_scrubs":["f",0.,0.],"woman_old":["f",0.,1.],"boy":["m",0.,0.],"girl":["m",0.,0.],"june":["m",0.,0.],"dad":["m",.8,.25]}
 
 func _cloth(tone,weave:=0,how:={})->ShaderMaterial:
 	var m:=ShaderMaterial.new()
@@ -168,7 +169,7 @@ func _dress(scene:Node,who:String):
 		var kind:=str(m.mesh.surface_get_material(0).resource_name) if m.mesh.surface_get_material(0) else str(m.name)
 		var mat:Material
 		match kind:
-			"skin":
+			"skin","skin_l":
 				var s:=ShaderMaterial.new()
 				s.shader=SKIN
 				var woman:bool=EXTRA[who][0]=="f"
@@ -182,6 +183,20 @@ func _dress(scene:Node,who:String):
 				s.set_shader_parameter("grey",look.get("grey",EXTRA[who][2]*.7))
 				s.set_shader_parameter("strands",load("res://assets/people/hair/%s.png"%STYLE[who]))
 				mat=s
+			"mitten":
+				var k:=ShaderMaterial.new()
+				k.shader=KNIT
+				var how:={"tone":Color(look.get("mitten","#c8476e")),"own":1,"gauge":Vector2(.0045,.0034),"heart":1.}
+				how.merge(look.get("mitten_how",{}),true)
+				for q in how:k.set_shader_parameter(q,how[q])
+				mat=k
+			"boots":mat=_cloth(look.get("boots","#8f2a22"),4)
+			"top" when look.has("knit"):
+				var k:=ShaderMaterial.new()
+				k.shader=KNIT
+				k.set_shader_parameter("tone",Color(look.get("top","#b98a1e")))
+				for q in look.knit:k.set_shader_parameter(q,look.knit[q])
+				mat=k
 			"bottom":mat=_cloth(look.get("bottom","#33445c"),look.get("bottom_weave",2),look.get("bottom_how",{}))
 			"shoes":mat=_cloth(look.get("shoes","#3a2a20"),4)
 			"coat","coat_tail":mat=_cloth(look.get("coat","#d9dcda"),1)
@@ -207,6 +222,7 @@ func pace(what:String)->float:
 		var was:=[]
 		var sum:=0.
 		var n:=0
+		var low:=[]                              # in a run: [how high the ball of the foot is, how fast it goes back]
 		for i in 61:
 			player.seek(a.length*i/60.,true)
 			var now:=[bones.get_bone_global_pose(_id.ball_l).origin,bones.get_bone_global_pose(_id.ball_r).origin]
@@ -216,7 +232,15 @@ func pace(what:String)->float:
 				if v>.1:
 					sum+=v
 					n+=1
+					low.append([minf(now[k].y+was[k].y,9.),v])
 			was=now
+		if what in RUNS and low.size()>6:
+			# Both feet are in the air for a good part of a run. Only the foot that really stands says how fast the ground goes by.
+			low.sort_custom(func(a,b):return a[0]<b[0])
+			var stands:=low.slice(0,maxi(5,low.size()/4)).map(func(x):return x[1])
+			stands.sort()
+			sum=stands[stands.size()/2]
+			n=1
 		paces[what]=sum/maxi(n,1)/hip
 		clip=""
 		play(keep if keep!="" else "Idle",0.)

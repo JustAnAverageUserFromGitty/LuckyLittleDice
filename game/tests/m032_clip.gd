@@ -28,7 +28,7 @@ func begin():
 	table.dive_armed = true
 	table._dive_shop(2.6)
 	for i in 600:                              # the room is prepared out of sight first
-		if is_instance_valid(table.dive_room) and table.dive_room.sequence!=null:break
+		if is_instance_valid(table.dive_room) and table.dive_room.room_started:break
 		await process_frame
 	room = table.dive_room
 	room.unfocused = false
@@ -92,6 +92,7 @@ func _hit(who: String, t: float, shape: Shape3D, at: Transform3D):
 		if not mesh.is_visible_in_tree(): continue   # hidden stand-ins
 		var part: String = h.collider.get_meta("part", "?")
 		# The father wears the vest and its pull tab: they are on him, not in his way.
+		if who.begins_with("June hand") and part.begins_with("Goggles/"): continue   # she carries his mask
 		if who.begins_with("father") and (part.begins_with("Vest/") or part.begins_with("Pull/")): continue
 		var k := who+" | "+part
 		if OS.get_environment("TRACE") != "": print("HIT %.2f %s at %s eye %s" % [t, k, (h.collider as Node3D).global_position, take.cam.global_position.snapped(Vector3.ONE*.01)])
@@ -119,7 +120,7 @@ func _probe(t: float):
 	if take.june.visible:
 		var joint := SphereShape3D.new()
 		joint.radius = .045
-		for part in ["Hips", "Head", "LeftHand", "RightHand", "LeftLowerLeg", "RightLowerLeg", "LeftLowerArm", "RightLowerArm"]:
+		for part in ["pelvis", "Head", "hand_l", "hand_r", "calf_l", "calf_r", "lowerarm_l", "lowerarm_r"]:
 			_hit("June "+part, t, joint, Transform3D(Basis.IDENTITY, take.june.point(part)))
 
 ## Floor plan of what is solid at knee and hip height (# solid, . free), 5 cm cells.

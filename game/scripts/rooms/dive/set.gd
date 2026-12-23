@@ -90,12 +90,90 @@ func light(parent: Node, p: Vector3, c: String, energy: float, reach: float):
 	l.omni_range = reach
 	return l
 
+## The one she lost: knitted by the same hands as the one she still has (tools/build_people.py, rooms/knit.gdshader).
 func mitten(parent: Node) -> Node3D:
-	return model(parent,"mitten")
+	var it: Node3D = preload("res://assets/people/mitten.glb").instantiate()
+	parent.add_child(it)
+	var wool := ShaderMaterial.new()
+	wool.shader = preload("res://scripts/rooms/knit.gdshader")
+	var how := {"tone": Color("#c8476e"), "own": 1, "gauge": Vector2(.0045, .0034), "cuff": .046, "heart": 1., "wet": .7}
+	for k in how: wool.set_shader_parameter(k, how[k])
+	for m in it.find_children("*", "MeshInstance3D", true, false): m.material_override = wool
+	return it
 
-func _ready():
+var ashore := false                   # the small old cabin is made too: only without the film on the boat (cinema/)
+## Made in steps, so the window goes on answering: `rest` is the room's breathe().
+func build(rest: Callable, with_cabin: bool):
 	add_child(cabin)
 	add_child(sea)
+	if with_cabin: _cabin()
+	await rest.call()
+	sea.add_child(shark)
+	# Our own sculpt for both the crossing and the stare; the licence-pending trial model is not loaded.
+	shark.dress()
+	await rest.call()
+	sea.add_child(life)
+	await life.build(rest)
+	life.rock.material_override = wreck._colossal("reef", 1., Vector3(.15,.155,.135))
+	await wreck._solid(life.rock.get_parent(), rest)
+	await rest.call()
+	_relics()
+	await rest.call()
+	fish=life.shoal(sea, Vector3(-9,-11,-20), 170, .26, 1.1, 3.5, 8.5, 2.2)
+	await rest.call()
+	var moor := model(sea,"mooring")
+	# Move the mooring weight and its rope down to the new depth; the boat stays on the surface.
+	for obj in moor.find_children("*","MeshInstance3D",true,false):
+		if (obj.global_transform*obj.get_aabb()).get_center().y < -5.: obj.global_position += DROP-OLD_DROP
+	if beacon.position!=Vector3.ZERO: beacon.position += DROP-OLD_DROP
+	sea.add_child(bottom)
+	# Far below and behind the mitten, clear of the two hands.
+	var mouth := model(bottom,"intake",DROP+Vector3(0,-64,-58))
+	mouth.scale = Vector3.ONE*1.9
+	for part in mouth.find_children("*","MeshInstance3D",true,false):
+		part.material_override = wreck._colossal("intake", 1., Vector3(.27,.33,.31), 0., .25)
+	await rest.call()
+	# No floodlights on the giant things: only the torch, the boat and the beacon light the sea.
+	light(sea,Vector3(0,-1.35,0),"fff2bb",2.6,9)
+	for s in [-1,1]:
+		var rig := Node3D.new()
+		bottom.add_child(rig)
+		# Each hand has its own side: open, 60 m long, reaching up past the mitten and never
+		# touching it, each other or the mouth behind (checked in tests/dive_test.gd).
+		rig.position = DROP+Vector3(s*44,-34 if s<0 else -41,-16)
+		rig.scale = Vector3.ONE*300
+		rig.rotation = Vector3(1.39,.3*s,-s*.34)
+		var hand = Hand.new().make(s)
+		rig.add_child(hand)
+		hand.fold(.28,.2,.9)
+		giants.append(hand)
+		for obj in hand.model.find_children("*","MeshInstance3D",true,false):
+			obj.material_override=wreck._colossal("bighand", obj.global_basis.get_scale().x, Vector3(.44,.5,.48))
+		await rest.call()
+	await wreck._solid(bottom, rest)
+	sea.add_child(eye)
+	await rest.call()
+	eye.position = Vector3(17.5,-172,-563)
+	pink = mitten(sea)
+	pink.position = DROP+Vector3(0,.07,.04)
+	pink.rotation.z = .4
+	sea.add_child(beacon)
+	if beacon.position==Vector3.ZERO: beacon.position = DROP+Vector3(-.97,.1,0)
+	beacon.light_color = Color("ff2a14")
+	beacon.omni_range = 7.5
+	beacon.omni_attenuation = 1.6
+	beacon.light_volumetric_fog_energy = 2.2
+	_snow()
+	_haze()
+	await rest.call()
+	_line()
+	await rest.call()
+	sea.add_child(wreck)
+	await wreck.build(rest)
+	sea.hide()
+
+func _cabin():
+	ashore = true
 	model(cabin,"cabin")
 	model(cabin,"ocean")
 	model(cabin,"glass")
@@ -128,58 +206,6 @@ func _ready():
 	rain.mesh.material=StandardMaterial3D.new()
 	rain.mesh.material.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
 	rain.mesh.material.albedo_color=Color("476177")
-	sea.add_child(shark)
-	# Our own sculpt for both the crossing and the stare; the licence-pending trial model is not loaded.
-	shark.dress()
-	sea.add_child(life)
-	life.rock.material_override = wreck._colossal("reef", 1., Vector3(.15,.155,.135))
-	life.rock.create_trimesh_collision()
-	_relics()
-	fish=life.shoal(sea, Vector3(-9,-11,-20), 170, .26, 1.1, 3.5, 8.5, 2.2)
-	var moor := model(sea,"mooring")
-	# Move the mooring weight and its rope down to the new depth; the boat stays on the surface.
-	for obj in moor.find_children("*","MeshInstance3D",true,false):
-		if (obj.global_transform*obj.get_aabb()).get_center().y < -5.: obj.global_position += DROP-OLD_DROP
-	if beacon.position!=Vector3.ZERO: beacon.position += DROP-OLD_DROP
-	sea.add_child(bottom)
-	# Far below and behind the mitten, clear of the two hands.
-	var mouth := model(bottom,"intake",DROP+Vector3(0,-64,-58))
-	mouth.scale = Vector3.ONE*1.9
-	for part in mouth.find_children("*","MeshInstance3D",true,false):
-		part.material_override = wreck._colossal("intake", 1., Vector3(.27,.33,.31), 0., .25)
-	# No floodlights on the giant things: only the torch, the boat and the beacon light the sea.
-	light(sea,Vector3(0,-1.35,0),"fff2bb",2.6,9)
-	for s in [-1,1]:
-		var rig := Node3D.new()
-		bottom.add_child(rig)
-		# Each hand has its own side: open, 60 m long, reaching up past the mitten and never
-		# touching it, each other or the mouth behind (checked in tests/dive_test.gd).
-		rig.position = DROP+Vector3(s*44,-34 if s<0 else -41,-16)
-		rig.scale = Vector3.ONE*300
-		rig.rotation = Vector3(1.39,.3*s,-s*.34)
-		var hand = Hand.new().make(s)
-		rig.add_child(hand)
-		hand.fold(.28,.2,.9)
-		giants.append(hand)
-		for obj in hand.model.find_children("*","MeshInstance3D",true,false):
-			obj.material_override=wreck._colossal("bighand", obj.global_basis.get_scale().x, Vector3(.44,.5,.48))
-	wreck._solid(bottom)
-	sea.add_child(eye)
-	eye.position = Vector3(17.5,-172,-563)
-	pink = mitten(sea)
-	pink.position = DROP+Vector3(0,.07,.04)
-	pink.rotation.z = .4
-	sea.add_child(beacon)
-	if beacon.position==Vector3.ZERO: beacon.position = DROP+Vector3(-.97,.1,0)
-	beacon.light_color = Color("ff2a14")
-	beacon.omni_range = 7.5
-	beacon.omni_attenuation = 1.6
-	beacon.light_volumetric_fog_energy = 2.2
-	_snow()
-	_haze()
-	_line()
-	sea.add_child(wreck)
-	sea.hide()
 
 ## Our own wreckage (tools/build_relics.py): a whale's skeleton, an anchor, a diving helmet and
 ## amphorae on the pinnacle, then a field of old contact mines on their chains below the rig.
@@ -241,9 +267,9 @@ func _line():
 	rope.top_radius = .007
 	rope.bottom_radius = .007
 	rope.height = 1.
-	rope.radial_segments = 6
 	rope.rings = 1
-	rope.material = _sway_paint(Color(.62,.52,.22), .95)
+	rope.material = _sway_paint(Color(.62,.52,.22), .95, 1.)
+	rope.radial_segments = 10
 	var tag := BoxMesh.new()
 	tag.size = Vector3(.06,.12,.004)
 	tag.material = _sway_paint(Color(.85,.84,.8), .6)
@@ -252,18 +278,21 @@ func _line():
 	var next_tag := 10.
 	# A smooth curve through the line's points (Catmull-Rom), never a kink, with a little slack
 	# hanging between them. The current moves it in the vertex shader.
-	var pts: Array = LINE.slice(0, LINE.size()-1)
-	var prev: Vector3 = pts[0]
+	# It comes down from its float beside the boat, an arm's length in front of him where he goes in.
+	var pts: Array = [Vector3(.64,-1.9,-.60)]+LINE.slice(1, LINE.size()-1)
+	var prev: Vector3 = Vector3(.62,.5,-.45)
 	for i in pts.size()-1:
 		var p0: Vector3 = pts[maxi(i-1, 0)]
 		var p1: Vector3 = pts[i]
 		var p2: Vector3 = pts[i+1]
 		var p3: Vector3 = pts[mini(i+2, pts.size()-1)] if i+2 < pts.size() else LINE[-1]
-		var n := maxi(4, ceili(p1.distance_to(p2)/1.2))
+		var n := maxi(4, ceili(p1.distance_to(p2)/(1.2 if i>0 else .4)))
 		for k in range(1, n+1):
 			var u := float(k)/n
 			var p := 0.5*((2.*p1)+(p2-p0)*u+(2.*p0-5.*p1+4.*p2-p3)*u*u+(3.*p1-p0-3.*p2+p3)*u*u*u)
 			p += Vector3.DOWN*sin(PI*u)*p1.distance_to(p2)*.015
+			if i==0:                                   # straight down from the float at first, then away
+				p = p1.bezier_interpolate(p1+Vector3(.02,-4.,-.2), p2-(p3-p1)/6., p2, u) if k>0 else p1
 			var d := p-prev
 			var up := d.normalized()
 			var side := up.cross(Vector3.RIGHT if absf(up.x) < .9 else Vector3.FORWARD).normalized()
@@ -277,7 +306,7 @@ func _line():
 ## A rope in water never hangs still: a slow sway along its length, strongest mid-water, with
 ## the boat end and the weighted end steady. Offsets depend only on world position, so the
 ## pieces stay joined.
-func _sway_paint(c: Color, rough: float) -> ShaderMaterial:
+func _sway_paint(c: Color, rough: float, laid := 0.) -> ShaderMaterial:
 	var paint := ShaderMaterial.new()
 	paint.shader = Shader.new()
 	paint.shader.code = """
@@ -285,6 +314,7 @@ shader_type spatial;
 render_mode world_vertex_coords;
 uniform vec3 tint;
 uniform float rough;
+uniform float laid;       // three strands, seen from near by
 void vertex() {
 	float y = VERTEX.y;
 	float amp = .6*sin(3.14159*clamp((-y-2.)/155., 0., 1.));
@@ -292,7 +322,9 @@ void vertex() {
 	VERTEX.z += .8*amp*sin(TIME*.16+y*.037+1.7);
 }
 void fragment() {
-	ALBEDO = tint;
+	float strand = fract(UV.x*3.+UV.y*52.);
+	float near = laid*clamp(1.4-fwidth(UV.y*52.)*2.2, 0., 1.);
+	ALBEDO = tint*mix(1., .30+.95*smoothstep(0., .3, strand)*smoothstep(1., .7, strand), near);
 	ROUGHNESS = rough;
 }
 void light() {
@@ -304,6 +336,7 @@ void light() {
 """
 	paint.set_shader_parameter("tint", Vector3(c.r, c.g, c.b))
 	paint.set_shader_parameter("rough", rough)
+	paint.set_shader_parameter("laid", laid)
 	return paint
 
 func _line_meshes(rope: Mesh, pieces: Array, tag: Mesh, tags: Array):

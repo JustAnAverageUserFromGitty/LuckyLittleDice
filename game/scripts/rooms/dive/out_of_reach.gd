@@ -91,10 +91,15 @@ func _init():
 func _title():
 	return ["MEGALOPHOBIA","Fear of enormous things"]
 
+## The scene on the boat is a film of its own (cinema/out_of_reach_intro.gd), and the small old cabin isn't needed.
+func _filmed() -> bool:
+	return false
+
 func _build():
 	guided = false                      # it has its own way of showing where to go
 	reduced = mild or not game.menus.flashes_ok
 	view.add_child(world)
+	await world.build(breathe, not _filmed())
 	cam.far = 760
 	cam.near = .035
 	cam_kit.attach(self,"underwater",game.menus.bodycam)
@@ -250,6 +255,9 @@ func _build():
 	snapshot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(snapshot)
 
+func _table_known():
+	snapshot.texture = picture
+
 func _begin():
 	add_child(soundscape)
 	hint.size = Vector2(640,65)
@@ -301,7 +309,7 @@ func _change(which: String):
 		cam.environment.background_color = Color("0b2339")
 		cam.environment.fog_light_color = Color("030812")
 		cam.environment.ambient_light_energy = .098
-		world.june.glove.visible = which!="Ending"
+		if world.ashore: world.june.glove.visible = which!="Ending"
 		script_lines = Lines.ending(submerged) if which=="Ending" else Lines.WAKE
 		world.clock.text = "08:47" if which=="Ending" else "04:03"
 		if which=="Return": leave(true)

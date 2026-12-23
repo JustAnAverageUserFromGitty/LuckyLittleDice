@@ -73,7 +73,7 @@ func relic(file: String, parent: Node, at: Transform3D, fade := .35, silt := .7,
 			mesh.set_surface_override_material(s, cache[key])
 	return item
 
-func _ready():
+func build(rest: Callable):
 	noise = NoiseTexture2D.new()
 	noise.width = 512
 	noise.height = 512
@@ -90,17 +90,15 @@ func _ready():
 	ship.rotation = Vector3(0, PI/2, 0)
 	ship.rotate_object_local(Vector3.RIGHT, deg_to_rad(-11))
 	ship.rotate_object_local(Vector3.BACK, deg_to_rad(-3.5))
-	_hull(ship)
-	_fittings(ship)
-	_cargo(ship)
-	_house(ship)
-	_stern(ship)
-	_chain(ship)
+	for part in [_hull, _fittings, _cargo, _house, _stern, _chain]:
+		part.call(ship)
+		await rest.call()
 	# An old sailing ship that came down on the newer wreck's foredeck, lying on its side among the boxes.
 	# Seen first, from the line, before the diver understands what it is lying on.
 	var t := Transform3D(Basis.from_euler(Vector3(0, -.35, 1.12)), Vector3(70, 1.5, 3))
 	landmarks.sailing = relic("dutch_ship_large_01/dutch_ship_large_01_2k.gltf", ship, t, .45, .8, .6)
 	landmarks.ship = ship
+	await rest.call()
 	var ship_stage := Node3D.new()
 	ship_stage.name = "ship"
 	add_child(ship_stage)
@@ -108,13 +106,18 @@ func _ready():
 	ship_stage.add_child(ship)
 	stages.ship = ship_stage
 	_buoy()
+	await rest.call()
 	_staged("platform", func(): _platform(Vector3(-62, 0, -430)))
+	await rest.call()
 	_staged("statue", func():
 		_statue(Vector3(-6, -127, -910)))
+	await rest.call()
 	_staged("columns", func(): _columns(Vector3(85, 0, -560)))
 	_staged("shafts", func(): _shafts())
+	await rest.call()
 	_staged("whale", func(): _whale())
-	_solid(self)
+	await rest.call()
+	await _solid(self, rest)
 
 # ---------------- the container ship ----------------
 
@@ -655,7 +658,8 @@ func _staged(key: String, build: Callable):
 ## Solid structures: nothing that swims may pass into them. Simple shapes for boxes and
 ## cylinders, the real triangles for everything else; small fittings (rungs, anodes, clamps) are
 ## left out. The whale is an animal, not a structure.
-func _solid(root: Node):
+## With `rest` in steps: the shape of a big mesh takes a tenth of a second.
+func _solid(root: Node, rest := Callable()):
 	var shapes := {}
 	for n in root.find_children("*", "GeometryInstance3D", true, false):
 		if whale.is_ancestor_of(n) or n == whale: continue
@@ -672,22 +676,38 @@ func _solid(root: Node):
 		if maxf(size.x, maxf(size.y, size.z)) < 3.: continue
 		if not shapes.has(mesh):
 			if mesh is BoxMesh:
-				shapes[mesh] = BoxShape3D.new()
-				shapes[mesh].size = mesh.size
+				var box := BoxShape3D.new()
+				box.size = mesh.size
+				shapes[mesh] = [box]
 			elif mesh is CylinderMesh:
-				shapes[mesh] = CylinderShape3D.new()
-				shapes[mesh].radius = maxf(mesh.top_radius, mesh.bottom_radius)
-				shapes[mesh].height = mesh.height
+				var post := CylinderShape3D.new()
+				post.radius = maxf(mesh.top_radius, mesh.bottom_radius)
+				post.height = mesh.height
+				shapes[mesh] = [post]
 			else:
-				shapes[mesh] = mesh.create_trimesh_shape()
-		if shapes[mesh] == null: continue
+				shapes[mesh] = await _skin(mesh, rest)
+		if shapes[mesh].is_empty(): continue
 		var body := StaticBody3D.new()
 		n.add_child(body)
 		for t in spots:
-			var col := CollisionShape3D.new()
-			col.shape = shapes[mesh]
-			col.transform = t
-			body.add_child(col)
+			for shape in shapes[mesh]:
+				var col := CollisionShape3D.new()
+				col.shape = shape
+				col.transform = t
+				body.add_child(col)
+	if rest.is_valid(): await rest.call()
+
+## A mesh as something solid, in pieces of 3000 triangles.
+func _skin(mesh: Mesh, rest := Callable()) -> Array:
+	if rest.is_valid(): await rest.call()
+	var faces := mesh.get_faces()
+	var out := []
+	for i in range(0, faces.size(), 9000):
+		var piece := ConcavePolygonShape3D.new()
+		piece.set_faces(faces.slice(i, i+9000))
+		out.append(piece)
+		if rest.is_valid(): await rest.call()
+	return out
 
 func _stone(key: String) -> ShaderMaterial:
 	if cache.has(key): return cache[key]

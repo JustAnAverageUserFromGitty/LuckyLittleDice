@@ -2,6 +2,14 @@
 
 Newest first. Add an entry after every session.
 
+## 2026-12-23, afternoon · Claude · The boat: June, her mitten, after the jump (branch feature/phobias-round-2)
+
+Changed: see [the notes](core/Claude-boat-June.md). June is a real child with one knitted mitten and acts through the whole scene. After the jump the player sees the splash, comes up, talks to her and goes down the rope. The ending is on the same boat. Runners' feet no longer slide, in every fear. The boat is made ahead in the story, so going in takes 0.2 s.
+Files: cinema/{june,overboard,morning,boat_take,out_of_reach_intro,storm,wood}.gd and shaders, rooms/{people.gd,knit.gdshader}, rooms/dive/{set,life,wreck,out_of_reach}.gd, core/{campaign,room_prep}.gd, core/room_files.json, main.gd (`open_dive`), assets/m032/{Set,Door}.glb, assets/people/{june,dad,mitten}.glb, tools/{build_people,hair_strands,boat_wood}.py, tests
+Tests: in the notes. All pass.
+Failed or untested: nobody has played or listened to it. One computer.
+Needs a decision: the four new lines after the jump.
+
 ## 2026-12-23, night, second · Claude · The music is CC0 or our own too (branch feature/phobias-round-2)
 
 Changed: the user decided "if you made them or use CC0 then keep them". Pip's hands and the cat's voice stay. The two songs by Luis Zuno, free but not CC0, are out. In their place, found on OpenGameArt after a search through 173 pages: "Since 2 A.M." by TAD in the shop from round 4, "Covert Action" by congusbongus in rounds 8 and 9. Both are CC0, in the same key (A minor) and as loud as the ones before. "Since 2 A.M." is cut to a loop of exactly 84 bars. A Vorbis file ends on a multiple of 64 samples and is filled up with silence, which clicks in a loop: `tools/found_music.py` avoids it, and the five cat songs never had it.

@@ -9,6 +9,8 @@ uniform vec4 waves[6];            // direction x, direction z, wave number, ampl
 uniform float speeds[6];
 uniform vec3 murk : source_color = vec3(.027,.052,.075);
 uniform vec3 lamp = vec3(0.,2.8,-8.1);
+uniform vec3 water : source_color = vec3(.03,.14,.20);  // what the sea looks like far off, from inside
+uniform bool under = false;       // his head is below it (overboard.gd)
 varying vec3 pos;                 // world
 varying vec2 at;                  // the sea's own frame
 varying float lift;
@@ -86,6 +88,20 @@ void fragment(){
 	vec2 pit=(vec2(noise(at*37.+seconds*9.),noise(at*37.+71.-seconds*8.))-.5)*.5*near;
 	vec3 n=normalize(vec3(-s.x-fine.x+pit.x,1.,-s.z-fine.y+pit.y));
 	vec3 v=normalize(CAMERA_POSITION_WORLD-pos);
+	if(under){
+		// From below: a round window on to the night, where the deck lamp breaks up, and a dark mirror all round it.
+		vec3 out_=refract(-v,-normalize(vec3(n.x*.8,n.y,n.z*.8)),1.33);
+		vec3 to_=normalize(lamp-pos);
+		float open=step(.01,dot(out_,out_));
+		float hit=max(dot(out_,to_),0.);
+		float reach=1./(1.+dot(lamp-pos,lamp-pos)*.05);
+		float froth=smoothstep(.45,.8,noise(at*1.9+seconds*.35)*.5+noise(at*4.7-seconds*.5)*.3+noise(at*11.+seconds)*.2);
+		vec3 c=mix(vec3(.0016,.0085,.0135),vec3(.007,.020,.027),open);
+		c+=open*vec3(.95,.86,.62)*reach*(1.7*pow(hit,90.)+.30*pow(hit,9.)+.05*pow(hit,2.));
+		c+=vec3(.05,.075,.075)*froth*(.25+1.6*reach);
+		c+=rings(at*3.2,seconds)*vec3(.03,.036,.034)*reach*open;
+		ALBEDO=mix(water,c,exp(-far*.13));
+	}else{
 	vec3 r=reflect(-v,n);
 	float fresnel=.03+.97*pow(1.-clamp(dot(n,v),0.,1.),5.);
 	vec3 sky=mix(vec3(.012,.02,.028),vec3(.034,.053,.07),smoothstep(-.1,.75,r.y));
@@ -107,10 +123,14 @@ void fragment(){
 	// Broken water heaped along the planking.
 	float hull=length(max(abs(pos.xz-vec2(0.,-3.5))-vec2(3.,5.1),vec2(0.)));
 	foam=max(foam,smoothstep(1.1,.0,hull)*smoothstep(.3,.6,web));
+	// Close to, foam is lace: holes in it, and small bubbles along the edges.
+	float lace=noise(at*23.+seconds*.2)*.5+noise(at*51.-seconds*.3)*.3+noise(at*117.)*.2;
+	foam*=mix(.25+1.1*smoothstep(.34,.60,lace),1.,smoothstep(2.5,11.,far));
 	col=mix(col,vec3(.058,.074,.085)*(.6+.6*web)+vec3(.3,.25,.2)*fall*.5,foam*.85);
 	vec2 rp=at*2.5;
 	float ring=rings(rp,seconds)+.7*rings(rp*1.6+13.,seconds*1.27);
 	col+=ring*near*vec3(.012,.016,.021);
 	// Rain and torn spray close the view down: past a few waves there is nothing but murk.
 	ALBEDO=mix(murk,col,exp(-pow(far*.026,1.25)));
+	}
 }

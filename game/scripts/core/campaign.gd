@@ -437,7 +437,12 @@ func launch(id:String):
 			made_id=""
 			m.meta._start_hall(true,false,there)
 			if there and m.meta.hall!=there:there.queue_free()
-		"M008":m.open_dive("Shop",true)
+		"M008":
+			var boat:Node=made if is_instance_valid(made) and made_id==id else null
+			made=null
+			made_id=""
+			if boat:boat.make_fast=true
+			m.open_dive("Shop",true,boat)
 		_:
 			var ready:Node=made if is_instance_valid(made) and made_id==id else null
 			made=null
@@ -479,7 +484,7 @@ func make_next():
 	var id:=""
 	if is_instance_valid(m.meta.hall) or leading or pending!="" and not story:return
 	for next in ROUTES:
-		if next=="M008" or data().resolved.has(next) or not open(next) or not allowed(next):continue
+		if data().resolved.has(next) or not open(next) or not allowed(next):continue
 		if id=="" or _turn(next)<_turn(id):id=next
 	if is_instance_valid(made):
 		if made_id!=id:unmake()
@@ -487,7 +492,7 @@ func make_next():
 	if id=="" or m.phase!="play":return
 	# Until he has been in one, the next comes a few hands later, whatever room_due says: so it is made at once.
 	if not opening() and data().seconds<room_due()-Memories.MADE_EARLY:return
-	var path:String="res://scripts/hall.gd" if id=="F001" else m.fears.Registry.room_path(id)
+	var path:String={"F001":"res://scripts/hall.gd","M008":m.dive_path()}.get(id,m.fears.Registry.room_path(id))
 	if path=="":return
 	if asked_for!=id:
 		asked_for=id
@@ -499,8 +504,13 @@ func make_next():
 	if res==null:return
 	made=res.instantiate() if res is PackedScene else res.new()
 	made_id=id
-	m.meta.add_child(made)
-	m.fears.ready_room(made,id)
+	if id=="M008":
+		m.add_child(made)
+		made.entry="Shop"
+		made.mild=m.fears.taste().eligibility(DIVE.TAGS)=="gentle"
+	else:
+		m.meta.add_child(made)
+		m.fears.ready_room(made,id)
 	made.start(m,true)
 
 func unmake():

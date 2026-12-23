@@ -4,6 +4,8 @@ Current tasks and problems. The suggested owner is a proposal until the user agr
 
 ## Waiting for the user
 
+- **Tested prototype · [The boat with June](core/Claude-boat-June.md), 23 December** Play it from F9 with headphones, to the end. Decide: how June looks, the four new lines after the jump, and whether somebody may stand beside her when he looks up a last time.
+
 - **Tested prototype · [Harder scares in every fear](core/Claude-harder-hits.md), 23 December** Play the full game with headphones, in the dark. Get caught in the arcade once, and open the door at the end of the archive (F071). Decide: too loud, too often, or not enough.
 - **Tested prototypes · [The whole story, spiders, dolls](core/Claude-story-and-new-fears.md), 23 December** Play both new fears from F9 with headphones, then the story from a new file. Decide: the new lines, June's notes, the ending and its name, the order. Listen to the new sounds, nobody has.
 - **Proposed · Astra or Claude** The dice changes of F042 and F032. June's reason for going out is told in two ways ([Continuity](core/Continuity.md)).

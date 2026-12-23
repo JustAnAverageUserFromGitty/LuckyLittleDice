@@ -1107,22 +1107,28 @@ var dive_armed := false
 var dive_wait := 0.
 var dive_seen := false
 
-func open_dive(entry: String, story_entry:=false) -> void:
+func dive_path() -> String:
+	return "res://scripts/cinema/out_of_reach_intro.gd" if ProjectSettings.get_setting("story/m032_intro",true) else "res://scripts/rooms/dive/out_of_reach.gd"
+
+## `ready`: the story has made it already while he was playing (core/campaign.gd).
+func open_dive(entry: String, story_entry:=false, ready: Node=null) -> void:
 	if is_instance_valid(dive_room) or mic.live or meta.blocking() or menus.blocking_menu():
+		if ready: ready.queue_free()
 		return
-	const OriginalDive = preload("res://scripts/rooms/dive/out_of_reach.gd")
-	var Dive = OriginalDive
-	if ProjectSettings.get_setting("story/m032_intro",true):
-		var intro=load("res://scripts/cinema/out_of_reach_intro.gd")
+	var Dive = preload("res://scripts/rooms/dive/out_of_reach.gd")
+	if ready==null and dive_path().contains("cinema"):
+		var intro=load(dive_path())
 		if intro and intro.can_instantiate():Dive=intro
 	var mode: String = fears.taste().eligibility(Dive.TAGS)
 	if mode=="avoid":
+		if ready: ready.queue_free()
 		say("We'll stay on dry land.", "normal")
 		return
-	var dive = Dive.new()
+	var dive = ready if ready else Dive.new()
 	dive_room = dive
-	dive.entry = entry
-	dive.mild = mode=="gentle"
+	if ready==null:
+		dive.entry = entry
+		dive.mild = mode=="gentle"
 	if story_entry:
 		var slot=hz
 		dive.done.connect(func(result):
@@ -1130,13 +1136,14 @@ func open_dive(entry: String, story_entry:=false) -> void:
 				hz.answers["m008_complete"]=true
 				_save()
 			,CONNECT_ONE_SHOT)
-	add_child(dive)
+	if ready==null: add_child(dive)
 	if story_entry and campaign.live():
 		campaign.started("M008",dive)
 		dive.done.connect(func(result):
 			campaign.finish("M008","completed" if result==true or str(result)=="completed" else "cancelled")
 			,CONNECT_ONE_SHOT)
-	dive.start(self)
+	if ready: dive.go_on()
+	else: dive.start(self)
 
 func _dive_shop(delta: float) -> void:
 	if campaign.enabled and not dive_armed:return

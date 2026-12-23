@@ -28,7 +28,7 @@ func begin():
 	table.dive_armed=true
 	table._dive_shop(2.6)
 	for i in 600:                              # the room is prepared out of sight first
-		if is_instance_valid(table.dive_room) and table.dive_room.sequence!=null:break
+		if is_instance_valid(table.dive_room) and table.dive_room.room_started:break
 		await process_frame
 	room=table.dive_room
 	if not is_instance_valid(room) or not "take" in room:
@@ -42,7 +42,8 @@ func begin():
 	for a in args.slice(1):
 		var at:=float(a)
 		while time<at-.0001:
-			var dt:=minf(1./30.,at-time)
+			# Long before the first picture the steps may be longer: only what has settled by then counts.
+			var dt:=minf(1./12. if time<float(args[1])-4. else 1./30.,at-time)
 			frame(dt)
 			time+=dt
 		await RenderingServer.frame_post_draw

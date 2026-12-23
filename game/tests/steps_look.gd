@@ -25,7 +25,7 @@ func run():
 	load("res://scripts/core/first_light.gd").strike(m)
 	await create_timer(3.).timeout
 	for id in OS.get_cmdline_user_args():
-		var path: String = "res://scripts/hall.gd" if id == "F001" else m.fears.Registry.room_path(id)
+		var path: String = {"F001": "res://scripts/hall.gd", "M008": m.dive_path()}.get(id, m.fears.Registry.room_path(id))
 		ResourceLoader.load_threaded_request(path)
 		while ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_IN_PROGRESS: await process_frame
 		var a := Time.get_ticks_usec()
@@ -33,7 +33,8 @@ func run():
 		var room = res.instantiate() if res is PackedScene else res.new()
 		var made := (Time.get_ticks_usec()-a)/1000.
 		m.meta.add_child(room)
-		if id != "F001": m.fears.ready_room(room, id)
+		if id == "M008": room.entry = "Shop"
+		elif id != "F001": m.fears.ready_room(room, id)
 		Room.made_in = []
 		a = Time.get_ticks_usec()
 		room.start(m, true)

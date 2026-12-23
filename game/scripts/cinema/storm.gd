@@ -36,6 +36,7 @@ var slammed := Callable()                 # called with the strength of each blo
 var _last_rise := 0.
 var _next_slam := 4.
 var level := 1.
+var drowned := 0.                         # 1 with his ears under water: the gale is only felt
 
 ## The boat frame gets the spray emitters (spray); this node holds the sea and rain.
 func setup(sea_paint: ShaderMaterial, sfx_level: float):
@@ -178,7 +179,7 @@ func step(t: float, cam: Camera3D, inside: float, paused: bool):
 	rain_paint.set_shader_parameter("sea_normal", sea_up)
 	rain_paint.set_shader_parameter("sea_point", sea_at)
 	# Inside: the roof drums and the sea outside is dulled. On deck: the downpour itself.
-	var g := level
+	var g := level*(1.-.93*drowned)
 	outside_sound.volume_db = linear_to_db(maxf(.0001, g * lerpf(.72, .13, inside)))
 	roof_sound.volume_db = linear_to_db(maxf(.0001, g * lerpf(.12, .7, inside)))
 	gale_sound.volume_db = linear_to_db(maxf(.0001, g * lerpf(.95, .24, inside) * lerpf(.6, 1., calm)))

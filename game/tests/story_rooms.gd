@@ -87,18 +87,17 @@ func run():
 		for o in c.ROUTES: if o != id: d.resolved[o] = "completed"
 		if id == "ROUTE9": a["m013"]["story"] = 38
 		c.sync()
-		if id == "M008": m.phase = "shop"
 		var from := Time.get_ticks_msec()
 		tick = 0
 		slow = []
 		process_frame.connect(_tick)
 		d.room_due = d.seconds + 40.
-		if id != "M008":
-			if not await until(func():
-				c.make_next()
-				return is_instance_valid(c.made) and c.made.made_ready, 100, "made ahead: " + id):
-				process_frame.disconnect(_tick)
-				continue
+		if not await until(func():
+			c.make_next()
+			return is_instance_valid(c.made) and c.made.made_ready, 100, "made ahead: " + id):
+			process_frame.disconnect(_tick)
+			continue
+		if id == "M008": m.phase = "shop"          # the boat comes in the shop, and is made in the round before
 		var made_ms := Time.get_ticks_msec() - from
 		process_frame.disconnect(_tick)
 		slow.sort()

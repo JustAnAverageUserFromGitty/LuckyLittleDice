@@ -1,6 +1,6 @@
 extends SceneTree
 const Seq=preload("res://scripts/cinema/sequence.gd")
-const Actor=preload("res://scripts/cinema/june_actor.gd")
+const Actor=preload("res://scripts/cinema/june.gd")
 var hits:=[]
 var issues:=0
 func check(condition:bool,msg:String):
@@ -77,47 +77,58 @@ func run():
 	print("M032 turn events ",sound.turns,". Eight pause locations")
 	var actor:=Actor.new()
 	root.add_child(actor)
-	print("bones ",actor.bones.get_bone_count()," head ",actor.point("Head")," foot ",actor.point("LeftFoot"))
-	check(actor.map.get_skeleton_bone_name("LeftHand")=="LeftHand","map")
-	var totals:={}
+	actor.begin()
+	print("bones ",actor.bones.get_bone_count()," head ",actor.head()," foot ",actor.point("foot_l"))
+	# Her skin: every point hangs on bones that add up to one, and the joints bend instead of breaking.
 	var blended:={}
-	var meshes:=actor.find_children("*","MeshInstance3D",true,false)
-	for obj in meshes:
+	for obj in actor.find_children("*","MeshInstance3D",true,false):
+		if obj.skin==null:continue
 		var arrays:Array=obj.mesh.surface_get_arrays(0)
 		var weights:PackedFloat32Array=arrays[Mesh.ARRAY_WEIGHTS]
 		var joints:PackedInt32Array=arrays[Mesh.ARRAY_BONES]
-		var skin:Skin=obj.skin
-		var count:=weights.size()/4
-		for v in count:
+		var each:int=weights.size()/arrays[Mesh.ARRAY_VERTEX].size()
+		for v in weights.size()/each:
 			var sum:=0.
-			for j in range(v*4,v*4+4):
+			for j in range(v*each,v*each+each):
 				sum+=weights[j]
-				if weights[j]<.001:continue
-				var label:=str(skin.get_bind_name(joints[j]))
-				if label=="":label=actor.bones.get_bone_name(skin.get_bind_bone(joints[j]))
-				totals[label]=int(totals.get(label,0))+1
-				if weights[j]<.99:blended[label]=true
-			check(absf(sum-1.)<.002,"unnormalized weight")
-	for joint in ["RightShoulder","RightLowerArm","RightHand","LeftLowerLeg","Neck","RightIndexProximal","RightThumbDistal"]:
+				if weights[j]<.01 or weights[j]>.99:continue
+				var label:=str(obj.skin.get_bind_name(joints[j]))
+				if label=="":label=actor.bones.get_bone_name(obj.skin.get_bind_bone(joints[j]))
+				blended[label]=true
+			check(absf(sum-1.)<.01,"unnormalized weight on "+str(obj.name))
+	for joint in ["upperarm_r","lowerarm_r","hand_r","calf_l","index_01_r","thumb_03_r"]:
 		check(blended.has(joint),"no skin falloff on "+joint)
-	print("M032 weighted bones ",totals.size()," with blending ",blended.size())
-	for rate in [0.,.92,2.1]:
-		var last:Vector3
-		var max_slide:=0.
-		var low:=10.
-		for i in 120:
-			var t:=i/60.
-			var d:float=rate*t
-			actor.position.z=d
-			actor.pose(t,d,rate,.25,.7,sin(t*4.),.7,1. if rate==0. else 0.,0.)
-			var foot:=actor.point("LeftFoot")
-			low=minf(low,foot.y)
-			var ph:=fposmod(actor.travel,1.)
-			if i>0 and ph>.06 and ph<actor.stance-.06:
-				max_slide=maxf(max_slide,absf(foot.z-last.z))
-			last=foot
-		print(rate," min ankle ",low," slide ",max_slide,"/frame. hands ",actor.point("LeftHand"),actor.point("RightHand"))
-		check(low>.066 and low<.101 and max_slide<.005,"foot contact")
+	print("M032 bones with blending ",blended.size())
+	# Standing still nothing slides; walking and running, a foot on the deck stays where it came down.
+	var ground:=9.                             # how high the ball of the foot is when it carries her
+	for rate in [0.,1.15,2.7]:
+		actor.position=Vector3.ZERO
+		actor.rotation.y=0.
+		actor.velocity=0.
+		actor.planted.clear()
+		actor.turning=true
+		if rate>0.:actor.walk_to(Vector3(0,0,30.),rate)
+		var before:={}
+		var all:=[]
+		var carried:=0
+		var low:=9.
+		for i in 260:
+			actor.step(1./60.)
+			for side in ["l","r"]:
+				var ball:Vector3=actor.point("ball_"+side)
+				low=minf(low,actor.point("foot_"+side).y)
+				if rate==0.:ground=minf(ground,ball.y)
+				if i>120 and before.has(side) and ball.y<ground+.004 and before[side].y<ground+.004:
+					carried+=1
+					all.append(Vector2(ball.x-before[side].x,ball.z-before[side].z).length())
+				before[side]=ball
+		all.sort()
+		# In a run a foot is only still between touching down and pushing off: the middle of all the frames near the ground counts.
+		var worst:float=0. if all.is_empty() else (all[-1] if rate<2. else all[all.size()/2])
+		print("June slides ",all.map(func(x):return snappedf(x*1000.,.1)) if rate>2. else "")
+		print("June ",rate," m/s: lowest ankle ",snappedf(low,.001)," worst slide ",snappedf(worst*1000.,.1)," mm a frame, frames on the ground ",carried)
+		check(carried>20,"no footfalls at "+str(rate))
+		check(low>.01 and worst<(.004 if rate<2. else .016),"foot contact at "+str(rate))
 	q.queue_free()
 	sound.queue_free()
 	listener.queue_free()

@@ -79,7 +79,7 @@ func exercise():
 		quit(1)
 		return
 	for i in 900:                              # rooms load behind the table (core/room_prep.gd)
-		if room.visible and (not "take" in room or room.take != null): break
+		if room.visible and (not "take" in room or room.room_started): break
 		await process_frame
 	room.set_process(false)
 	room.unfocused = false
@@ -88,12 +88,12 @@ func exercise():
 	await snap("shop")
 	var cinematic:bool="take" in room
 	advance(14.72 if cinematic else 7.5)
-	var figure=room.take.shade if cinematic else room.world.silhouette
+	var figure=room.take.june if cinematic else room.world.silhouette
 	check(figure.is_visible_in_tree() and room.soundscape.whisper.playing,"opening anomaly")
 	advance(4.8)
 	check(room.scene=="Opening" and room.spoken.text.contains("June"),"wake subtitles")
 	await snap("wake")
-	advance(108 if cinematic else 95)
+	advance(127.5 if cinematic else 95)
 	check(room.scene=="Dive" and not m.mic.live,"dive without mic")
 	advance(2)
 	await snap("water")

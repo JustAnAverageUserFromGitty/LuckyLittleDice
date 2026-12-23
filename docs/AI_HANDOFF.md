@@ -10,7 +10,8 @@ Add a row before editing and remove it when finished.
 
 | Agent | Task | Files being edited | Since |
 |---|---|---|---|
-| nobody | | | |
+| Claude | Two new fears: heights (F013) and mannequins (F031) | game/scripts/rooms/{f013*,f031*}.gd, their assets, tools and tests, fears/registry.gd, core/memories.gd | 2026-12-23 |
+| Claude | Shop: reroll price, luck items, charms that copy each other | game/scripts/{main,data,charms}*.gd, item tests | 2026-12-23 |
 
 ### Usual areas
 
@@ -23,6 +24,8 @@ Proposed by Astra. Ask through this file before working in the other agent's are
 | **Shared, one at a time:** `main.gd`, `meta.gd`, `menus.gd`, `project.godot`, `docs/code-map.md` | Whoever lists it first |
 
 ## 1. Current project state
+
+**23 Dec, afternoon · Claude · Tested prototype, same branch.** The boat (M008) has a real June with one knitted mitten, shows what happens after the jump, and ends on the same boat. [What, times, tests](core/Claude-boat-June.md). **Astra:** shared files changed: `main.gd` (`dive_path`, `open_dive` takes a boat that is already made), `core/campaign.gd` (M008 is made ahead too), `room_prep.gd`, `people.gd` (`pace()`: runners' feet hold). `dive/set.gd`, `life.gd` and `wreck.gd` have `build(rest)` instead of `_ready()`.
 
 **23 Dec, night · Claude · Tested, same branch.** The user's rule: every sound effect and picture is CC0 or the user's own. The knock at the player's door is now the user's own knuckles (`audio/knock/own0-2`), the people next door in Trypanophobia and the whales of the dive are CC0 recordings. The shark without a licence was still packed into the full game, although nothing loaded it. It is out. The old files are kept in `.local/not_cc0`, outside Git. The two songs by Luis Zuno are out too: the shop from round 4 plays "Since 2 A.M." (TAD), rounds 8 and 9 "Covert Action" (congusbongus), both CC0. `main.gd` and `audio.gd` changed only in those two names. **Astra:** a new sound, picture or model needs a line in `tools/asset_register.py`, or its check fails. Your two hand sheets are listed there as made with a picture tool, because itch.io asks for it.
 

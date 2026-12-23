@@ -233,7 +233,7 @@ def hang(p, mid, taper, bins=40, rows=70, start=None):
         if start is None or y1-q*h < start: R[q] = np.maximum(R[q], R[q-1]-taper*h)
     R = (R+np.roll(R, 1, 1)+np.roll(R, -1, 1))/3; w = np.maximum(R[j, i], r)/np.maximum(r, 1e-4); o = p.copy(); o[:, 0] = mid[0]+(p[:, 0]-mid[0])*w; o[:, 2] = mid[1]+(p[:, 2]-mid[1])*w; return o
 
-def cloth(P, inside, cut, off, ease=6, soft=.5, drape=None, fold=.0028, hem=.012, collar=0., loose_fit=False, least=None, over=None, seed=0):
+def cloth(P, inside, cut, off, ease=6, soft=.5, drape=None, fold=.0028, hem=.012, collar=0., loose_fit=False, least=None, over=None, seed=0, grow=0.):
     """Cut from the body: faces with inside() > 0, pulled to a clean edge, eased, hung, folded, hemmed."""
     b, v = P['b'], P['v']; full = P['place']; g = inside(full); use = [p for p in b['f'] if max(g[i] for i in p) > -.022]; ids = sorted({i for p in use for i in p}); at = {a: i for i, a in enumerate(ids)}; f = [tuple(at[i] for i in p) for p in use]; ids = V(ids)
     p0 = full[ids].copy(); p = v[ids].copy(); W = b['W'][ids].copy(); n = P['skin'].n[ids]; base = over or P['skin']
@@ -253,7 +253,7 @@ def cloth(P, inside, cut, off, ease=6, soft=.5, drape=None, fold=.0028, hem=.012
         if collar and neck:
             rows = [c+V([0, .020, 0])*collar+nn[l]*.001, c+V([0, .034, 0])*collar+nn[l]*.004, c+V([0, .030, 0])*collar+nn[l]*.009, c+V([0, .000, 0])+nn[l]*(.013+.004*collar), c+V([0, -.012, 0])*collar+nn[l]*.012]
         else: rows = [c-nn[l]*.0030, c-nn[l]*.0036-up*hem]
-        for r in rows: v2.append(r); p02.append(p0[l]); W2.append(W[l])
+        for r in rows: v2.append(r); p02.append(p0[l]+(np.concatenate([(r-c)/grow, np.zeros((k, p0.shape[1]-3))], 1) if grow else 0.)); W2.append(W[l])
         prev = l
         for r in range(len(rows)):
             cur = N+r*k+np.arange(k); f += [(prev[(i+1) % k], prev[i], cur[i], cur[(i+1) % k]) for i in range(k)]; prev = cur
@@ -410,7 +410,7 @@ def write(name, parts, J, eyes, extra):
     for part in parts:
         v = part['v']; f = part['f']; n = part.get('n'); n = normals(v, f) if n is None else n; W = part['W']; W = np.concatenate([W, np.zeros((len(W), 2))], 1) if W.shape[1] == len(BONES) else W
         idx = np.argsort(-W, 1)[:, :4]; w = np.take_along_axis(W, idx, 1); w = w/w.sum(1, keepdims=True); tri = V([t for p in f for t in ([(p[0], p[1], p[2])]+([(p[0], p[2], p[3])] if len(p) == 4 else []))]); p0 = part['p0']
-        a = {'POSITION': G.add(v.astype('<f4'), 'VEC3', 5126, 34962, True), 'NORMAL': G.add(n.astype('<f4'), 'VEC3', 5126, 34962), 'TEXCOORD_0': G.add(p0[:, :2].astype('<f4'), 'VEC2', 5126, 34962), 'TEXCOORD_1': G.add(np.stack([p0[:, 2], np.zeros(len(p0))], 1).astype('<f4'), 'VEC2', 5126, 34962),
+        a = {'POSITION': G.add(v.astype('<f4'), 'VEC3', 5126, 34962, True), 'NORMAL': G.add(n.astype('<f4'), 'VEC3', 5126, 34962), 'TEXCOORD_0': G.add(p0[:, :2].astype('<f4'), 'VEC2', 5126, 34962), 'TEXCOORD_1': G.add(np.stack([p0[:, 2], p0[:, 3] if p0.shape[1] > 3 else np.zeros(len(p0))], 1).astype('<f4'), 'VEC2', 5126, 34962),
             'JOINTS_0': G.add(idx.astype('<u2'), 'VEC4', 5123, 34962), 'WEIGHTS_0': G.add(w.astype('<f4'), 'VEC4', 5126, 34962)}; prim = {'attributes': a, 'indices': G.add(tri.astype('<u4').ravel(), 'SCALAR', 5125, 34963), 'material': len(mats)}; mats.append({'name': part['name'], 'doubleSided': True}); m = {'name': part['name'], 'primitives': [prim]}
         if 'morph' in part: prim['targets'] = [{'POSITION': G.add(x.astype('<f4'), 'VEC3', 5126, 34962, True)} for x in part['morph'].values()]; m['weights'] = [0.]*len(part['morph']); m['extras'] = {'targetNames': list(part['morph'])}
         meshes.append(m); nodes.append({'name': part['name'], 'mesh': len(meshes)-1, 'skin': 0}); kids.append(len(nodes)-1)
@@ -444,22 +444,25 @@ def person(name, sex, spec, look, wear, style, seed):
         return f, ax
     def slide(ax): return lambda p: -ax(p)*-1.
     mid = V([0, .0]); parts = []; hidden = np.zeros(len(v)); extra = {}
-    def top(sleeve, low, neck, off, vee=0., collar=0., taper=.10, name_='top', over=None, loose=.0, cut_in=None):
+    def top(sleeve, low, neck, off, vee=0., collar=0., taper=.10, name_='top', over=None, loose=.0, cut_in=None, cuff=0., grow=0.):
         f, ax = top_cut(sleeve, low, neck, vee)
-        def o(p): q = p/s0; arm = p[:, 3] > .5; a = A(p); return np.where(arm, off+loose*.6+.004*np.clip(a, 0, 2), off+loose*smooth(1.40, 1.25, q[:, 1]))
+        def o(p): q = p/s0; arm = p[:, 3] > .5; a = A(p); return np.where(arm, (off+loose*.6+.004*np.clip(a, 0, 2))*(1-cuff*smooth(sleeve-.20, sleeve-.10, a)), off+loose*smooth(1.40, 1.25, q[:, 1]))
         def dr(p, p0):
             m = p0[:, 3] < .35; r = p.copy(); c = ring(J['spine_02'][1])[2]; r[m] = hang(p[m], c, taper, start=J['spine_03'][1]+.10*tall); return r
-        c = cloth(P, f, ax, o, drape=dr, collar=collar, over=over, least=.004 if over is None else .006, seed=seed); c['name'] = name_; parts.append(c); hidden[:] = np.maximum(hidden, f(P['place'])); return c
-    def bottom(low, off, taper=.05):
+        c = cloth(P, f, ax, o, drape=dr, collar=collar, over=over, least=.004 if over is None else .006, seed=seed, grow=grow); c['name'] = name_; parts.append(c); hidden[:] = np.maximum(hidden, f(P['place'])); return c
+    def bottom(low, off, taper=.05, slim=0.):
         f = lambda p: np.minimum(np.where(on_near(p), -1., 1.05-p[:, 1]/s0), p[:, 1]/s0-low)
         def on_near(p): return p[:, 3] > .3
         def dr(p, p0):
             r = p.copy()
             for s in (-1, 1):
                 m = (p0[:, 0]*s > .0) & (p0[:, 1]/s0 < .80); q = p[m].copy(); T, C, A_ = (J[x]*V([s, 1, 1]) for x in ('thigh_l', 'calf_l', 'foot_l')); ax = np.stack([np.interp(q[:, 1], [A_[1], C[1], T[1]], [A_[i], C[i], T[i]]) for i in (0, 2)], 1); q[:, 0] -= ax[:, 0]; q[:, 2] -= ax[:, 1]; q = hang(q, (0, 0), taper); q[:, 0] += ax[:, 0]; q[:, 2] += ax[:, 1]; r[m] = q; r[m, 0] = np.where(r[m, 0]*s < .006, s*.006, r[m, 0])
+            if slim:                               # tucked into boots
+                for s in (-1, 1):
+                    m = (p0[:, 0]*s > .0) & (p0[:, 1]/s0 < .56); q = r[m]; C, A_ = (J[x]*V([s, 1, 1]) for x in ('calf_l', 'foot_l')); t = np.clip((q[:, 1]-A_[1])/(C[1]-A_[1]), 0, 1.3)[:, None]; ax = A_[None, [0, 2]]*(1-t)+C[None, [0, 2]]*t; d = q[:, [0, 2]]-ax; l = np.maximum(np.hypot(d[:, 0], d[:, 1]), 1e-4); most = slim+.05*smooth(.40, .56, p0[m][:, 1]/s0); k_ = np.minimum(1, most/l); r[m, 0] = ax[:, 0]+d[:, 0]*k_; r[m, 2] = ax[:, 1]+d[:, 1]*k_
             return r
         c = cloth(P, f, lambda p: np.where((p[:, 1:2]/s0 > .9), up, -up), lambda p: off+.004*smooth(.9, .5, p[:, 1]/s0), drape=dr, seed=seed+3, ease=5); c['name'] = 'bottom'; parts.append(c); hidden[:] = np.maximum(hidden, f(P['place']))
-    def shoes(high=.085):
+    def shoes(high=.085, more=None, off=.010, name_='shoes'):
         f = lambda p: high-p[:, 1]/s0+.35*np.clip(p[:, 2]/s0-.02, 0, .06)
         def cap(p, p0):
             # one round shape over all the toes, and a flat sole
@@ -471,16 +474,90 @@ def person(name, sex, spec, look, wear, style, seed):
                 for _ in range(4): R = np.maximum(R, .97*np.maximum(np.roll(R, 1, 1), np.roll(R, -1, 1)))
                 for _ in range(3): R = (R*2+np.roll(R, 1, 1)+np.roll(R, -1, 1))/4; R[1:-1] = (R[:-2]+2*R[1:-1]+R[2:])/4
                 k = smooth(J['foot_l'][2]+.01, J['foot_l'][2]+.05, z)*low; n_ = d*(1-k)+R[j, i]*k; f_ = n_/np.maximum(d, 1e-4); r[m, 0] = c+(q[:, 0]-c)*f_; r[m, 1] = h+(q[:, 1]-h)*f_
-            return r
-        c = cloth(P, f, None, .010, ease=5, soft=.6, drape=cap, fold=.0004, hem=.02, loose_fit=True); q = c['v']; q[:, 1] = np.where(q[:, 1] < .018, -.011, q[:, 1]); c['name'] = 'shoes'; parts.append(c); hidden[:] = np.maximum(hidden, f(P['place'])*(b['v'][:, 1] < .2))
+            return more(r, p0) if more else r
+        c = cloth(P, f, None, off, ease=5, soft=.6, drape=cap, fold=.0004, hem=.02, loose_fit=True); q = c['v']; q[:, 1] = np.where(q[:, 1] < .018, -.011, q[:, 1]); c['name'] = name_; parts.append(c); hidden[:] = np.maximum(hidden, f(P['place'])*(b['v'][:, 1] < .2))
     def under(top_, low):
         # What a skirt or a gown hangs over is not there: walking, the seat came out through the cloth. It stops a little above the hem, where one could look in.
         y = b['v'][:, 1]; hidden[:] = np.maximum(hidden, np.where(on_arm < .3, np.minimum(y-(low+.05), top_+.06-y), -1.))
-    env = dict(top=top, bottom=bottom, shoes=shoes, under=under, P=P, J=J, parts=parts, tube=tube, s0=s0, tall=tall, Skin=Skin, seed=seed); wear(env)
+    env = dict(top=top, bottom=bottom, shoes=shoes, under=under, hidden=hidden, A=A, split=False, P=P, J=J, parts=parts, tube=tube, s0=s0, tall=tall, Skin=Skin, seed=seed); wear(env)
     keep = [p for p in b['f'] if not all(hidden[i] > .022 for i in p)]; ids = sorted({i for p in keep for i in p}); at = {a: i for i, a in enumerate(ids)}; ids = V(ids); jaw = np.zeros_like(v); e = b['eyes'][0]; g = b['v']; y = g[:, 1]-e[1]
-    parts.insert(0, dict(name='skin', v=v[ids], f=[tuple(at[i] for i in p) for p in keep], n=skin.n[ids], p0=g[ids]/s0*V([1, 1, 1]), W=b['W'][ids]))
+    def bare(faces, name_):
+        ids = sorted({i for p in faces for i in p}); at = {a: i for i, a in enumerate(ids)}; ids = V(ids); parts.insert(0, dict(name=name_, v=v[ids], f=[tuple(at[i] for i in p) for p in faces], n=skin.n[ids], p0=g[ids]/s0*V([1, 1, 1]), W=b['W'][ids]))
+    left = (A(P['place']) > 1.93) & (v[:, 0] > 0) & (on_arm > .5)
+    if env['split']: bare([p for p in keep if all(left[i] for i in p)], 'skin_l'); keep = [p for p in keep if not all(left[i] for i in p)]
+    bare(keep, 'skin')
     if style: h = wig(P, style) if 'mesh' in style else hair(P, style, rnd); h['name'] = 'hair'; parts.append(h)
     ey = eyes[0]; extra.update(tall=float(v[:, 1].max()), hip=float(J['pelvis'][1]), eye=[float(x) for x in b['eyes'][0]/s0], sex=sex, head=float(k)); write(name, parts, J, eyes, extra)
+
+def nets(d, lo, h):
+    """The surface where a field is zero: one point in every cell it passes through, joined to its neighbours."""
+    s = d < 0; X, Y, Z = d.shape; c = np.zeros((X-1, Y-1, Z-1, 3)); n = np.zeros((X-1, Y-1, Z-1)); at = [(i, j, k) for i in (0, 1) for j in (0, 1) for k in (0, 1)]; cut = lambda A, o: A[o[0]:X-1+o[0], o[1]:Y-1+o[1], o[2]:Z-1+o[2]]
+    for a in at:
+        for ax in range(3):
+            if a[ax]: continue
+            b = tuple(a[i]+(i == ax) for i in range(3)); da, db = cut(d, a), cut(d, b); on = cut(s, a) != cut(s, b); t = np.where(on, da/np.where(on, da-db, 1), 0); q = np.stack([a[i]+(t if i == ax else 0*t) for i in range(3)], -1); c += q*on[..., None]; n += on
+    ids = np.full(n.shape, -1); w = np.argwhere(n > 0); ids[tuple(w.T)] = np.arange(len(w)); v = lo+h*(w+c[tuple(w.T)]/n[tuple(w.T)][:, None]); f = []
+    for ax in range(3):
+        u, w_ = (ax+1) % 3, (ax+2) % 3; e = np.argwhere(np.diff(s.astype(np.int8), axis=ax) != 0)
+        for p in e:
+            if p[u] < 1 or p[w_] < 1: continue
+            q = []
+            for a, b in ((0, 0), (1, 0), (1, 1), (0, 1)): r = p.copy(); r[u] -= a; r[w_] -= b; q.append(int(ids[tuple(r)]) if all(r[i] < ids.shape[i] for i in range(3)) else -1)
+            if min(q) >= 0: f.append(tuple(q if s[tuple(p)] else q[::-1]))
+    return v, f
+def stick(p, a, b, ra, rb=None):
+    """How far from a tapering stick with round ends, and where along it."""
+    ab = b-a; t = np.clip(((p-a)@ab)/(ab@ab), 0, 1); return np.linalg.norm(p-a-t[..., None]*ab, axis=-1)-(ra+((ra if rb is None else rb)-ra)*t), t
+def melt(ds, k): return -k*np.log(sum(np.exp(-np.clip(d, -.2, .2)/k) for d in ds))
+def boots(e, high=.215, wide=.0535):
+    """Rubber boots, a size too big: a round toe, a flat sole with a heel, and a shaft that is a tube and does not follow the leg."""
+    P, J = e['P'], e['J']; V_, F_, P0, W_ = [], [], [], []; h = .0043; n = 0; I = {x: i for i, x in enumerate(BONES)}
+    for s in (1, -1):
+        g = lambda b: J[b+'_l']*V([s, 1, 1]); A_, B, C = g('foot'), g('ball'), g('calf'); toe = g('ball_leaf'); way = unit((toe-A_)*V([1, 0, 1])); t = (high-A_[1])/(C[1]-A_[1]); top_ = A_*(1-t)+C*t; at = lambda f, u, y: (A_+way*f+V([way[2], 0, -way[0]])*u)*V([1, 0, 1])+V([0, y, 0]); long_ = ((toe-A_)*V([1, 0, 1])@way)
+        lo = np.minimum(np.minimum(A_, toe), top_)-V([.09, .02, .10]); lo[1] = -.022; hi = np.maximum(np.maximum(A_, toe), top_)+V([.09, .03, .09]); size = np.ceil((hi-lo)/h).astype(int); G = lo+h*np.stack(np.meshgrid(*[np.arange(k) for k in size], indexing='ij'), -1)
+        foot = [stick(G, at(-.022, 0, .036), at(long_*.45, 0, .032), .037, .036)[0], stick(G, at(long_*.45, 0, .031), at(long_+.004, 0, .031), .037, .0345)[0], stick(G, at(-.006, 0, .075), at(long_*.62, 0, .038), .041, .034)[0]]
+        shaft = stick(G, A_*V([1, 0, 1])+V([0, .085, 0]), top_+V([0, .05, 0]), wide*.90, wide*1.02)[0]; d = melt(foot+[shaft], .0085); d = np.maximum(d, -(G[..., 1]-.0))
+        flat = lambda a, b, r1, r2: stick(G*V([1, 0, 1]), a*V([1, 0, 1]), b*V([1, 0, 1]), r1, r2)[0]; plan = melt([flat(at(-.022, 0, 0), at(long_*.45, 0, 0), .0385, .0365), flat(at(long_*.45, 0, 0), at(long_+.005, 0, 0), .0385, .0365)], .006); ahead = (G-A_)@way
+        sole = np.maximum(np.maximum(plan-.0035, G[..., 1]-.010), -G[..., 1]-np.where(ahead < long_*.18, .012, np.where(ahead > long_*.45, .012, .006))); d = np.minimum(d, sole); v, f = nets(d, lo, h); idx, w = around(f, len(v))
+        for i in range(3): m = (v[:, 1] > .013)[:, None]; v = np.where(m, v*.5+(v[idx]*w[:, :, None]).sum(1)*.5, v)
+        v[:, 1] = np.where(v[:, 1] > high-.004, np.maximum(v[:, 1], 0), v[:, 1]); v, f, _ = clip(v, f, high-v[:, 1], [])
+        q = V_ and 0; y = v[:, 1]; up_ = smooth(A_[1]-.004, A_[1]+.075, y); fore = smooth(long_*.42, long_*.70, (v-A_)@way)*(1-up_); W = np.zeros((len(v), len(BONES))); k = 'l' if s > 0 else 'r'; W[:, I['calf_'+k]] = up_; W[:, I['foot_'+k]] = (1-up_)*(1-fore); W[:, I['ball_'+k]] = (1-up_)*fore
+        F_ += [tuple(a+n for a in p) for p in f]; n += len(v); V_.append(v); W_.append(W); P0.append(v+V([0, .030, 0]))
+    v = np.concatenate(V_); e['parts'].append(dict(name='boots', v=v, f=F_, p0=np.concatenate(P0), W=np.concatenate(W_))); y = e['P']['v'][:, 1]; e['hidden'][:] = np.maximum(e['hidden'], np.where(e['P']['b']['v'][:, 1] < .40*e['s0'], (high-.02-y)*3, -1.)); print('  boots', len(v))
+def mitten(e, name='mitten'):
+    """A knitted mitten on their left hand: four fingers in one, the thumb by itself, the ribbed cuff up under the sleeve.
+    Every point keeps where it lies on the mitten (across, along, out of the back of the hand), so the stitches can be counted: people knit in rounds."""
+    P, J = e['P'], e['J']; F = ('index', 'middle', 'ring', 'pinky'); g = lambda n: J[n+'_l']; H = g('hand'); back = H+(g('lowerarm')-H)*.30; k1 = [g(f+'_01') for f in F]; tips = [g(f+'_04_leaf')+unit(g(f+'_04_leaf')-g(f+'_03'))*(.004, 0, .003, .010)[i] for i, f in enumerate(F)]; r = .0105
+    thumb = [(g('thumb_01'), g('thumb_02'), .0125, .0110), (g('thumb_02'), g('thumb_03'), .0110, .0102), (g('thumb_03'), g('thumb_04_leaf'), .0102, .0085)]; palm = [(H, x, .0165, .0120) for x in k1]; bones = [(back, H, .0205, .0200, 'lowerarm_l')]+[(*x, 'hand_l') for x in palm]
+    for i, f in enumerate(F):
+        q = [g(f'{f}_0{n}') for n in (1, 2, 3)]+[tips[i]]; bones += [(q[n], q[n+1], r+.0012, r, f'{f}_0{n+1}_l') for n in range(3)]
+    web = [((k1[i]+k1[i+1])/2, (tips[i]+tips[i+1])/2*.93+(k1[i]+k1[i+1])/2*.07, r, r*.95) for i in range(3)]; every = np.concatenate([V([x[0], x[1]]) for x in bones+[(*t, '') for t in thumb]]); h = .0021; lo = every.min(0)-.03; size = np.ceil((every.max(0)+.03-lo)/h).astype(int); G = lo+h*np.stack(np.meshgrid(*[np.arange(n) for n in size], indexing='ij'), -1)
+    main = melt([stick(G, *x[:4])[0] for x in bones]+[stick(G, *x)[0] for x in web], .0075); th = melt([stick(G, *x)[0] for x in thumb], .0025); v, f = nets(melt([main, th], .0030), lo, h)
+    idx, w = around(f, len(v))
+    for i in range(15): v = v*.35+(v[idx]*w[:, :, None]).sum(1)*.65 if i < 14 else v; v = P['skin'].push(v, .0030)
+    D = np.stack([stick(v, *x[:4])[0] for x in bones], 1); T = np.stack([stick(v, *x)[0] for x in thumb], 1); on_thumb = (T[:, 1:].min(1) < D.min(1)-.001) | (T.min(1) < D.min(1)-.004); W = np.zeros((len(v), len(BONES))); I = {x: i for i, x in enumerate(BONES)}
+    for i, x in enumerate(bones): W[:, I[x[4]]] += np.exp(-(np.maximum(D[:, i]+.012, 0)/.013)**2)
+    for i in range(3): W[:, I[f'thumb_0{i+1}_l']] += np.exp(-(np.maximum(T[:, i]+.010, 0)/.0085)**2)*np.where(on_thumb, 4., .25)
+    line = [back, H]+[np.mean([g(f'{f}_0{n}') for f in F], 0) for n in (1, 2, 3)]+[np.mean(tips, 0)*1.0]; side = k1[0]-k1[3]
+    def local(p, line, side):
+        best = np.full(len(p), 9.); out = np.zeros((len(p), 3)); run = 0.
+        for a, b in zip(line[:-1], line[1:]):
+            t_ = unit(b-a); l = np.linalg.norm(b-a); s_ = unit(side-t_*(side@t_)); n_ = np.cross(t_, s_); n_ = n_ if n_[0] > 0 else -n_; u = (p-a)@t_; c = np.clip(u, -9 if a is line[0] else 0, 9 if b is line[-1] else l); d = np.linalg.norm(p-a-c[:, None]*t_, axis=1); m = d < best; best[m] = d[m]; q = p-a-c[:, None]*t_; out[m] = np.stack([q@s_, run+c, q@n_], 1)[m]; run += l
+        return out
+    p0 = local(v, line, side); tl = [thumb[0][0], thumb[1][0], thumb[2][0], thumb[2][1]]; p0[on_thumb] = local(v[on_thumb], tl, V([0, 0, 1.])); p0 = np.concatenate([p0, on_thumb[:, None]*1.], 1); keep = np.where(on_thumb, 1., p0[:, 1]-.002)
+    v, f, (p0, W) = clip(v, f, keep, [p0, W]); print('  mitten', len(v), 'long', p0[:, 1].max().round(3)); e['parts'].append(dict(name=name, v=v, f=f, n=normals(v, f), p0=p0, W=W)); e['split'] = True
+
+def lost_mitten():
+    """The other one, for her right hand: empty, so it lies flat, with its cuff open. Fingers up, the back of the hand towards +Z."""
+    h = .0021; lo = V([-.095, -.110, -.045]); size = np.ceil(V([.17, .215, .09])/h).astype(int); G = lo+h*np.stack(np.meshgrid(*[np.arange(n) for n in size], indexing='ij'), -1); x, y, z = G[..., 0], G[..., 1], G[..., 2]
+    z1 = z-.010*np.sin(y*21+.6)-.004*np.sin(x*50+y*30); q = np.stack([x, y, z1/.52], -1); s = lambda a, b, r1, r2: stick(q, V(a), V(b), r1, r2)[0]
+    hand = melt([s((u*.9, -.015, 0), (u+.002, t, 0), .0215, .0185) for u, t in ((-.021, .042), (-.007, .054), (.008, .053), (.021, .040))], .006); wool = melt([hand, s((0, -.030, 0), (0, -.10, 0), .0325, .0335)], .008); th = s((-.020, -.018, 0), (-.052, .018, 0), .0150, .0125); d = melt([wool, th], .0035)
+    d = np.maximum(d, -.092-y); inner = np.maximum(melt([hand+.0045, s((0, -.030, 0), (0, -.12, 0), .0285, .0295)], .008), y+.035); d = np.maximum(d, -inner); v, f = nets(d*.75, lo, h); idx, w = around(f, len(v))
+    for i in range(6): v = v*.45+(v[idx]*w[:, :, None]).sum(1)*.55
+    near = lambda a, b: stick(v*V([1, 1, 1/.52]), V(a), V(b), 0, 0); on = (near((-.026, -.012, 0), (-.052, .018, 0))[0] < .0195) & (v[:, 0] < -.031) & (v[:, 1] > -.022); p0 = np.stack([v[:, 0], v[:, 1]+.092, (v[:, 2]-.010*np.sin(v[:, 1]*21+.6))/.62, on*1.], 1); t_ = unit(V([-.032, .036, 0])); r = v[on]-V([-.020, -.018, 0]); p0[on] = np.stack([r@V([t_[1], -t_[0], 0]), r@t_, r[:, 2]/.62, np.ones(on.sum())], 1)
+    n = normals(v, f); G_ = Glb(); tri = V([t for p in f for t in ([(p[0], p[1], p[2]), (p[0], p[2], p[3])])]); a = {'POSITION': G_.add(v.astype('<f4'), 'VEC3', 5126, 34962, True), 'NORMAL': G_.add(n.astype('<f4'), 'VEC3', 5126, 34962), 'TEXCOORD_0': G_.add(p0[:, :2].astype('<f4'), 'VEC2', 5126, 34962), 'TEXCOORD_1': G_.add(p0[:, 2:].astype('<f4'), 'VEC2', 5126, 34962)}
+    j = {'asset': {'version': '2.0', 'generator': 'build_people.py'}, 'scene': 0, 'scenes': [{'nodes': [0]}], 'nodes': [{'name': 'mitten', 'mesh': 0}], 'meshes': [{'name': 'mitten', 'primitives': [{'attributes': a, 'indices': G_.add(tri.astype('<u4').ravel(), 'SCALAR', 5125, 34963), 'material': 0}]}], 'materials': [{'name': 'mitten', 'doubleSided': True}], 'accessors': G_.acc, 'bufferViews': G_.views, 'buffers': [{'byteLength': len(G_.bin)+(-len(G_.bin) % 4)}]}
+    b = json.dumps(j, separators=(',', ':')).encode(); b += b' '*(-len(b) % 4); G_.bin += b'\0'*(-len(G_.bin) % 4); open(f'{ROOT}/game/assets/people/mitten.glb', 'wb').write(struct.pack('<III', 0x46546C67, 2, 28+len(b)+len(G_.bin))+struct.pack('<II', len(b), 0x4E4F534A)+b+struct.pack('<II', len(G_.bin), 0x004E4942)+bytes(G_.bin)); print('MADE the lost mitten', len(v), v.min(0).round(3), v.max(0).round(3))
 
 short = dict(n=1700, len=lambda q: .016+.026*smooth(-.01, .09, q[1]), comb=(.45, .1, .0), lift=.30, fall=.07, wild=.06, thick=.007, wide=.0055, seg=5)
 side = dict(n=1700, len=lambda q: .018+.050*smooth(.01, .09, q[1]), comb=(1.1, .1, -.15), lift=.24, fall=.08, wild=.035, thick=.009, wide=.0060, seg=6, part=.028)
@@ -497,6 +574,8 @@ def dress(e):
     c = e['top'](.45, .98, 1.38, .006, loose=.004, taper=.25); y = 1.0*e['s0']*e['tall']; t = e['tube'](e['P'], y, .47*e['tall'], .008, flare=1.9, gather=.011, seed=e['seed']); t['name'] = 'skirt'; e['parts'].append(t); e['under'](1.0*e['s0'], .47); e['shoes'](.05)
 def coat(e):
     e['bottom'](.045, .010, .04); c = e['top'](1.80, .90, 1.425, .006, loose=.006, collar=1., taper=.10); o = e['top'](1.86, .97, 1.405, .017, vee=.16, loose=.020, taper=.02, name_='coat', collar=.8); t = e['tube'](e['P'], .99*e['tall'], .50*e['tall'], .030, front=.13, flare=.55, gather=.006, seed=e['seed']); t['name'] = 'coat_tail'; e['parts'].append(t); e['shoes']()
+def jumper(e): e['bottom'](.20, .008, .10, slim=.0385); e['top'](1.90, .825, 1.445, .011, loose=.017, taper=.0, collar=1.25, cuff=.42, grow=e['tall']); boots(e); mitten(e)
+def wool_man(e): e['bottom'](.045, .010, .05); e['top'](1.93, .84, 1.44, .009, loose=.012, taper=.04, collar=1.5, cuff=.4, grow=e['tall']); e['shoes']()
 def gown(e): c = e['top'](.85, .98, 1.40, .012, loose=.022, taper=.0); t = e['tube'](e['P'], 1.0*e['tall'], .44*e['tall'], .030, flare=.6, gather=.009, seed=e['seed']); t['name'] = 'skirt'; e['parts'].append(t); e['under'](1.0, .44)
 def kid(h): s = h/1.69; return dict(Head=(.93, .93), neck=(.62, .60), torso=(s*.98, s*1.02), leg=(s*.93, s*.93), arm=(s*.95, s*.90), hand=(s*1.02, s*1.02), foot=(s*1.05, s*1.08))
 child = dict(jaw=-1.6, chin=-1.6, nose=-.7, nose_long=-.55, bridge=-.6, cheek=1.6, brow=-1.6, brows=.6, brow_thick=.6)
@@ -507,6 +586,8 @@ WHO = {
     'man_coat': ('m', big(1.06), dict(jaw=-.2, nose_long=.7, old=.4), coat, dict(mesh='short02'), 53), 'man_gown': ('m', big(1.0, .95), dict(old=1.2, cheek=-1.2), gown, dict(mesh='short04'), 61),
     'woman_blouse': ('f', big(1.01), dict(lash=1.1, brow_thick=.65), blouse, dict(mesh='long01', short=.42), 71), 'woman_dress': ('f', big(1.0), dict(cheek=.6, lash=1.1, brow_thick=.7), dress, dict(mesh='bob01'), 83),
     'woman_scrubs': ('f', big(1.02), dict(jaw=-.4, lash=.9, brow_thick=.6), scrubs, dict(mesh='ponytail01', short=.8), 97), 'woman_old': ('f', big(.96, 1.08) | dict(belly=.03), dict(old=1.3, nose=.5, lash=.5, brow_thick=.6, brows=.7), blouse, dict(mesh='bob02'), 101),
-    'boy': ('m', kid(1.27), child, shorts, dict(mesh='short02'), 113), 'girl': ('m', kid(1.20), child | dict(lash=1.1, lips=.4), dress, dict(mesh='ponytail01', short=.7), 127), }
+    'boy': ('m', kid(1.27), child, shorts, dict(mesh='short02'), 113), 'girl': ('m', kid(1.20), child | dict(lash=1.1, lips=.4), dress, dict(mesh='ponytail01', short=.7), 127),
+    'june': ('m', kid(1.17), child | dict(cheek=1.9), jumper, dict(mesh='braid01', short=.8), 131), 'dad': ('m', big(1.05, 1.02), dict(jaw=.3, old=.4), wool_man, dict(mesh='short04'), 137), }
 for n, (sex, spec, look, wear, style, seed) in WHO.items():
     if not ONLY or n in ONLY: person(n, sex, spec, look, wear, style, seed)
+if not ONLY or 'mitten' in ONLY: lost_mitten()
