@@ -18,13 +18,13 @@ const LOG := """LUCKY LITTLE DICE - dev log
 2020-01-09
 2020-02-14  leave it running. the mascot keeps the room lit.
 2020-02-15  servers stay up. retention holds without J.
-2020-04-02  DAU 1. it's me. i'm the 1.
 2020-03-20  the driver: D.H. blood alcohol 0.16. pleaded guilty.
+2020-04-02  DAU 1. it's me. i'm the 1.
 2020-06-02  sentenced. 14 months. he never looked at me once.
 2020-08-15  out early. good behaviour. he plays games online. every night. like she did.
+2020-09-09  she would have wa  [the rest is scratched out, hard enough to tear the paper]
 2020-10-31  new build. Pip asks for a name. Pip reads the computer's name.
             if it's him: never let him stop.
-2020-09-09  she would have wa  [the rest is scratched out, hard enough to tear the paper]
 2020-12-01  the guilt loop works on anyone. i proved it. on her.
 2021-??-??  (no message)
 """

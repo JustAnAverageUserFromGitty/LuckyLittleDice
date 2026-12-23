@@ -1,5 +1,5 @@
 extends Control
-## THE ENDINGS. Seven of them, each a different kind of horror-game ending:
+## THE ENDINGS. Eight of them, each a different kind of horror-game ending:
 ##  fake     "Thanks for Playing!"     a fake happy ending with credits, then "just kidding"   (run 15)
 ##  retained "Retained"                the bad ending: you played until nothing was left        (Hungry)
 ##  kind     "Brought Back"            the good-but-not-true ending: Pip tells you who the Five were
@@ -7,14 +7,15 @@ extends Control
 ##  maker    "The Last Entry"          the Maker's last memory (suicide, implied, never shown)
 ##  erased   "Erased"                  you delete Pip; Pip erases everything else first
 ##  june     "For Whoever Plays Next"  secret: June's last drawing (after 3 other endings)
+##  ninth    "Somebody Came"           the end of the story: after January 9 (rooms/route9.gd). Pip has nothing after that part
 ## Which endings you have seen is kept in Pip's memory (survives erasing). Nothing here touches
 ## any real file except the game's own save and memory.
 
 const U := preload("res://scripts/uncanny_art.gd")
 const J := preload("res://scripts/june.gd")
-const ORDER := ["fake", "retained", "kind", "away", "maker", "erased", "june"]
+const ORDER := ["fake", "retained", "kind", "away", "maker", "erased", "june", "ninth"]
 const NAMES := {"fake": "Thanks for Playing!", "retained": "Retained", "kind": "Brought Back", "away": "Put the Dice Down",
-	"maker": "The Last Entry", "erased": "Erased", "june": "For Whoever Plays Next"}
+	"maker": "The Last Entry", "erased": "Erased", "june": "For Whoever Plays Next", "ninth": "Somebody Came"}
 const DEV_NAME := ""  # your name for the real credits. Empty = left out.
 
 var m  # main.gd
@@ -34,6 +35,8 @@ var torn: Array = []  # the two halves of the credits, after Pip rips them
 var _go := false
 var _choice := -1
 var typing := false
+var mitts: TextureRect  # hers. Both of them
+var closes := true  # "Go" closes the game (tests don't)
 
 
 func _ready() -> void:
@@ -64,6 +67,14 @@ func _ready() -> void:
 	pip.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	pip.pivot_offset = Vector2(64, 64)
 	add_child(pip)
+	mitts = TextureRect.new()
+	mitts.texture = mittens()
+	mitts.size = Vector2(96, 56)
+	mitts.position = Vector2(272, 226)
+	mitts.stretch_mode = TextureRect.STRETCH_SCALE
+	mitts.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	mitts.modulate.a = 0.0
+	add_child(mitts)
 	credits = VBoxContainer.new()
 	credits.position = Vector2(0, 360)
 	credits.custom_minimum_size = Vector2(640, 0)
@@ -136,6 +147,7 @@ func _open(col: Color) -> void:
 	pip.modulate = Color.WHITE
 	pip.scale = Vector2.ONE
 	pip.position = Vector2(256, 70)
+	mitts.modulate.a = 0.0
 	big.text = ""
 	text.text = ""
 	hint.visible = false
@@ -300,6 +312,7 @@ func play(id: String) -> void:
 		"maker": await _maker()
 		"erased": await _erased()
 		"june": await _june()
+		"ninth": await _ninth()
 
 
 # ---------- 1. Thanks for Playing! (fake ending) ----------
@@ -556,6 +569,69 @@ func visit() -> bool:
 	m.hz.answers.erase("ended")
 	_close()
 	return true
+
+
+# ---------- 8. Somebody Came (after January 9) ----------
+
+## A pair of child's mittens, side by side. 24 x 14.
+static func mittens() -> Texture2D:
+	const ONE := ["....oooo...", "...oPPPPo..", "..oPLPPPPo.", "..oPLPPPPo.", "..oPPPPPPo.", "oooPPPPPPo.", "oPPoPPPPPo.",
+		"oPPPPPPPPo.", ".oPPPPPPPo.", "..ooPPPPo..", "...oWWWWo..", "...oDWDWo..", "...oWWWWo..", "....oooo..."]
+	var tones := {"o": Color("7d3350"), "P": Color("ec86aa"), "L": Color("f8b6cb"), "W": Color("fbe3ea"), "D": Color("e2a9bd")}
+	var im := Image.create(24, 14, false, Image.FORMAT_RGBA8)
+	for y in ONE.size():
+		for x in 11:
+			if tones.has(ONE[y][x]):
+				im.set_pixel(10 - x, y, tones[ONE[y][x]])
+				im.set_pixel(13 + x, y, tones[ONE[y][x]])
+	return ImageTexture.create_from_image(im)
+
+
+## Pip only slips here. He never says what happened, and he is not funny about it.
+func _ninth() -> void:
+	_open(Color.BLACK)
+	pip.modulate.a = 0.0
+	pip.texture = m.A.pip("blink")
+	await wait(2.4)
+	var tw := create_tween()
+	tw.tween_property(bg, "color", Color("1e1a24"), 2.2)
+	tw.parallel().tween_property(pip, "modulate:a", 1.0, 2.2)
+	await tw.finished
+	pip.texture = m.A.pip("normal")
+	await wait(1.4)
+	await line("That isn't how it goes.", m.A.pip("normal"))
+	await line("He doesn't get up. ...Nobody gets up. It's a dice game.", m.A.pip("normal"))
+	await line("I don't have anything after that part.", m.A.pip("worried"))
+	text.text = ""
+	await wait(1.6)
+	await line("Was it cold?", m.A.pip("worried"))
+	text.text = ""
+	pip.texture = m.A.pip("blink")
+	await wait(2.6)
+	await line("So. You can go. ...Look. I'm not holding anything.", m.A.pip("normal"))
+	text.text = ""
+	var i := await choose(["Go", "Not yet"])
+	if i == 1:
+		await line("Okay.", m.A.pip("normal"))
+		text.text = ""
+		pip.texture = m.A.pip("blink")
+		await wait(5.0)
+	# He is the one who goes. What was on the table the whole time stays.
+	tw = create_tween()
+	tw.tween_property(pip, "modulate:a", 0.0, 3.2)
+	await tw.finished
+	pip.texture = null
+	await wait(1.6)
+	tw = create_tween()
+	tw.tween_property(mitts, "modulate:a", 1.0, 2.4)
+	await tw.finished
+	await wait(2.6)
+	await card("January 10", 2.6, Color("b9b2bd"))
+	m.meta.G["came"] = 1  # the next title screen has nobody at the table (menus.gd)
+	mitts.modulate.a = 0.0
+	await finish("ninth")
+	if i == 0 and closes and not m.tour.active:
+		get_tree().quit()
 
 
 # ---------- 5. The Last Entry (after the Maker's last memory) ----------

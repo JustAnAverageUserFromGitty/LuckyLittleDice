@@ -214,7 +214,7 @@ func _make_steps() -> void:
 			func():
 				m.hz.notes = [0, 1, 2, 3, 4, 5]
 				m.menus.open_ledger()],
-		["ACT 5: THE ENDINGS. There are 7. First the fake one (in the real game it comes at run 15): a happy ending with credits... that isn't. Click through.",
+		["ACT 5: THE ENDINGS. There are 8. First the fake one (in the real game it comes at run 15): a happy ending with credits... that isn't. Click through.",
 			func():
 				m.menus.ledger_panel.visible = false
 				m.endings.play("fake")],
@@ -232,4 +232,6 @@ func _make_steps() -> void:
 			func(): m.endings.play("away")],
 		["FOR WHOEVER PLAYS NEXT, the secret one: after 3 other endings, June's save on the title screen finally opens. Finish goes back to the title.",
 			func(): m.endings.play("june")],
+		["SOMEBODY CAME, the end of the story: what Pip says after January 9 (Route 9). The title screen after it has nobody at the table, once, and JUN says 4,813.",
+			func(): m.endings.play("ninth")],
 	]

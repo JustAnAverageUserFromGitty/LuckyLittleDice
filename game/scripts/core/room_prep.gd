@@ -6,6 +6,7 @@ const MODELS := {
 	"out_of_reach.gd":"dive cabin ocean mooring intake anchor mitten leviathan",
 	"f095.gd":"house house",
 	"f014.gd":"shaft shaft",
+	"route9.gd":"house house",
 }
 var keep:Array[Resource]=[]
 var pause_requested:=false

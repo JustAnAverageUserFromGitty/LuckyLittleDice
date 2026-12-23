@@ -194,7 +194,11 @@ func open_room(id: String, preview := false, made: Node = null) -> bool:
 	opened(id, preview)
 	room.done.connect(func(result):
 		m.meta.hall = null
-		room_result(id, result, preview)
+		var how := room_result(id, result, preview)
+		if id == "ROUTE9" and how == "completed":  # out of the dark and straight on, without the table in between
+			m._save()
+			m.endings.play("ninth")
+			return
 		if preview or m.campaign.story:
 			if not is_instance_valid(follows):
 				follows = preload("res://scripts/follows.gd").new()

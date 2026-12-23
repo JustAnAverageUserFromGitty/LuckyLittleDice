@@ -10,6 +10,7 @@ Add a row before editing and remove it when finished.
 
 | Agent | Task | Files being edited | Since |
 |---|---|---|---|
+| Claude | F042 spiders, F032 dolls, chases with the Fears to Fathom notes | `rooms/f042*.gd`, `rooms/f032*.gd`, `fears/registry.gd`, `core/campaign.gd`, `rooms/hall.gd`, `rooms/f065.gd`, `rooms/scopo.gd` | 2026-12-23 |
 
 ### Usual areas
 

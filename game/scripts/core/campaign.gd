@@ -229,11 +229,14 @@ func candidate()->String:
 	var best:=""
 	for id in ROUTES:
 		if (m.phase=="shop")!=(id=="M008"):continue
-		if not open(id) or d.resolved.has(id) or not allowed(id):continue
+		if not open(id) or d.resolved.has(id) or not allowed(id) or not built(id):continue
 		if not story:return id
 		# One he was already in, or put off, waits until he has met the others.
 		if best=="" or _turn(id)<_turn(best):best=id
 	return best
+
+## A fear of the list that has no room yet is not offered.
+func built(id:String)->bool:return id=="M008" or preload("res://scripts/fears/registry.gd").room_path(id)!=""
 
 func _turn(id:String)->int:
 	return int(data().starts.get(id,0))*10+int(data().get("put_off",{}).get(id,0))
@@ -357,7 +360,12 @@ func opportunity():
 	manual=false
 	pending=id
 	note(id,"offered")
-	if story:m.meta.ask(Memories.line(id),Memories.YES,decide)
+	if story:
+		# The last time he asks, every letter is where it belongs.
+		var was:bool=m.meta.speaking
+		m.meta.speaking=was or id==Memories.LAST
+		m.meta.ask(Memories.line(id),Memories.YES,decide)
+		m.meta.speaking=was
 	else:m.meta.ask("Visit memory — "+TITLES[id]+"?",["Visit","Later","Skip"],decide)
 
 func decide(index:int):
@@ -422,7 +430,7 @@ func finish(id:String,outcome:String):
 	scene_node=null
 	quiet=0.
 	m._save()
-	if outcome in ["completed","caught"]:survey.offer(id)
+	if outcome in ["completed","caught"] and id!=Memories.LAST:survey.offer(id)
 
 ## The next room is made a little at a time while he plays, so that going in takes no time. (the same way the demo does it)
 func make_next():

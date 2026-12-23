@@ -137,6 +137,8 @@ func rect() -> TextureRect:
 	if preview.is_empty() and m.menus:
 		var o = m.menus.opening
 		if is_instance_valid(o) and o.is_inside_tree() and o.face.is_visible_in_tree() and o.face.texture: return o.face
+		var e = m.endings
+		if is_instance_valid(e) and e.active and e.pip.texture and e.pip.modulate.a > .05 and e.pip.is_visible_in_tree(): return e.pip
 		var q = m.menus.title_pip
 		if is_instance_valid(q) and q.is_visible_in_tree(): return q
 	return m.pip_rect

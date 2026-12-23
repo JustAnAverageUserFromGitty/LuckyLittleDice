@@ -24,6 +24,19 @@ func until(f: Callable, secs: float, what: String) -> bool:
 		await process_frame
 	return true
 
+## After the last one there is no table to come back to: his goodbye, and a title screen without him.
+func _goodbye():
+	var e = m.endings
+	e.closes = false
+	check(e.active, "his goodbye follows at once")
+	m.text_speed = 9999.
+	await until(func():
+		if e.hint.visible: e._go = true
+		if e.choice_row.get_child_count() > 0: (e.choice_row.get_child(0) as Button).pressed.emit()
+		return not e.active, 60, "his goodbye ends")
+	check(m.menus.title.visible and m.menus.title_mitts.visible and not m.menus.title_pip.visible, "nobody at the table")
+	print("ROOM ROUTE9  and his goodbye")
+
 func run():
 	preload("res://scripts/rooms/room.gd").leave_mouse = true
 	m = load("res://main.tscn").instantiate()
@@ -82,6 +95,9 @@ func run():
 		else: place.call().leave(true)
 		await until(func(): return not is_instance_valid(place.call()) and c.current == "", 40, "closes: " + id)
 		check(c.data().resolved.get(id, "") == "completed", id + " counts")
+		if id == "ROUTE9":
+			await _goodbye()
+			continue
 		if id == "M008": m.phase = "play"
 		check(before == [m.cur, m.held, m.score, m.hands, m.rolls, m.round_n, m.coins], "the table is the same after " + id)
 		check(m.process_mode != Node.PROCESS_MODE_DISABLED, "the table goes on after " + id)

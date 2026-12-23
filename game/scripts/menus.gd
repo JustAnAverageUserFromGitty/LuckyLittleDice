@@ -12,6 +12,7 @@ var speed_i := 1
 
 var title: Control
 var title_pip: TextureRect
+var title_mitts: TextureRect  # what lies there instead, the first time after January 9
 var file_btns: Array = []
 var erase_btns: Array = []
 var settings_panel: PanelContainer
@@ -225,6 +226,14 @@ func _build_title() -> void:
 	title_pip.size = Vector2(80, 80)
 	title_pip.position = Vector2(280, 14)
 	title.add_child(title_pip)
+	title_mitts = TextureRect.new()
+	title_mitts.texture = preload("res://scripts/endings.gd").mittens()
+	title_mitts.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	title_mitts.stretch_mode = TextureRect.STRETCH_SCALE
+	title_mitts.size = Vector2(72, 42)
+	title_mitts.position = Vector2(284, 42)
+	title_mitts.visible = false
+	title.add_child(title_mitts)
 	var tl := _title_label("Lucky Little Dice")
 	title_lbl = tl
 	tl.position = Vector2(0, 96)
@@ -368,6 +377,14 @@ func title_extras() -> void:
 		m.meta.save_mem()
 	var months := int((Time.get_unix_time_from_system() - float(m.meta.G["born"])) / (30.0 * 86400.0))
 	var jun_runs := 4812 + (1 if m.meta.G.get("jun_loaded", false) else 0) + months
+	# Somebody finished it (endings.gd, "ninth"). Exactly one more, once; nobody at the table, and no music, until a file is opened.
+	var gone := int(m.meta.G.get("came", 0)) == 1
+	if int(m.meta.G.get("came", 0)) > 0:
+		jun_runs = 4813 if gone else maxi(4813, jun_runs)
+	title_pip.visible = not gone
+	title_mitts.visible = gone
+	if gone:
+		m.sfx.music.stream_paused = true
 	jun_btn.text = "JUN        %s runs" % _commas(jun_runs)
 	# Very rarely, after the story has really started: the title she drew. Three seconds.
 	if int(m.meta.G["total_runs"]) >= 11 and (randf() < 1.0 / 150.0 or m.meta.G.get("dev_secret", false)):
@@ -439,6 +456,12 @@ func _pick_file(k: int) -> void:
 		title_pip.texture = m.pip_tex["normal"]
 		jun_t = 1.4
 		return
+	if int(m.meta.G.get("came", 0)) == 1:
+		m.meta.G["came"] = 2
+		m.meta.save_mem()
+		title_pip.visible = true
+		title_mitts.visible = false
+		m.sfx.music.stream_paused = false
 	if m.tour.active:
 		m.tour.active = false
 		m.tour.bar.visible = false
@@ -1235,7 +1258,7 @@ func _build_dev() -> void:
 	g4.add_theme_constant_override("h_separation", 4)
 	g4.add_theme_constant_override("v_separation", 4)
 	v2.add_child(g4)
-	for spec in [["Fake", "fake"], ["Retained", "retained"], ["Kind", "kind"], ["Away", "away"], ["Maker", "2021"], ["Erased", "erased"], ["June", "june"]]:
+	for spec in [["Fake", "fake"], ["Retained", "retained"], ["Kind", "kind"], ["Away", "away"], ["Maker", "2021"], ["Erased", "erased"], ["June", "june"], ["Ninth", "ninth"]]:
 		var b4 := _btn(spec[0], _dev_ending.bind(spec[1]), false, 20)
 		b4.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		g4.add_child(b4)
@@ -1667,7 +1690,7 @@ func _process(delta: float) -> void:
 		# Dice / Die: once Pip has known you a while, the title slips for a moment.
 		var tr := int(m.meta.G.get("total_runs", 0))
 		var every := 12.0 if tr < 36 else 5.0
-		var slip := tr >= 16 and fmod(t, every) < (0.14 if tr < 36 else 0.9)
+		var slip := title_pip.visible and tr >= 16 and fmod(t, every) < (0.14 if tr < 36 else 0.9)
 		if not secret_on:
 			title_lbl.text = "Lucky You Should DIE" if slip or m.meta.G.get("retained", false) else "Lucky Little Dice"
 		if jun_t > 0.0:

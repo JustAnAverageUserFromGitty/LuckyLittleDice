@@ -9,7 +9,7 @@ Original files: `tools/foley_src/`. `tools/foley.py` cuts them into the game's f
 | [Metal Footsteps](https://freesound.org/people/SoftDistortionFX/sounds/398937/) | SoftDistortionFX | `steps/steel` |
 | [Footsteps_Boots_Gritty_Ground_(Gravel)](https://freesound.org/people/Nox_Sound/sounds/530589/) | Nox_Sound | `steps/gravel` |
 | [Footsteps](https://opengameart.org/content/footsteps-0) (already in the game) | GboxMikeFozzy | `steps/concrete`, with Kenney's |
-| [Impact Sounds](https://kenney.nl/assets/impact-sounds) | Kenney | `steps/{concrete,wood,carpet,grass}`. Licence text beside the files |
+| [Impact Sounds](https://kenney.nl/assets/impact-sounds) | Kenney | `steps/{concrete,wood,carpet,grass,snow}`. Licence text beside the files |
 | [Noisy Creaky Floor](https://freesound.org/people/ID_23/sounds/680639/) | ID_23 | `foley/creak`, under wood now and then |
 | [Clothes movements (walking foley)](https://freesound.org/people/xkeril/sounds/788342/) | xkeril | `foley/cloth`, between steps and with large movements |
 | [Clothes rustling when running](https://freesound.org/people/xkeril/sounds/611276/) | xkeril | `foley/rustle`, bedclothes and effort on the rope |

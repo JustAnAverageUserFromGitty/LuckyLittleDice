@@ -32,7 +32,7 @@ good = [p for p, _ in all_]; l = np.array([loud(p) for p in good]); h = np.array
 steps('steel', keep[::max(1, len(keep)//14)][:14])
 x = load('530589.ogg'); on = hits(x, .7); steps('gravel', [cut(x, a, min(.75, (b-a)/SR-.02)) for a, b in zip(on, on[1:]+[len(x)])])
 more = {'concrete': sorted(glob.glob(P+'/game/audio/night/0*footstep*.ogg'))}                  # GboxMikeFozzy's, already in the game
-for k in ('concrete', 'wood', 'carpet', 'grass'): steps(k, [load(os.path.basename(f)) for f in sorted(glob.glob(SRC+'footstep_%s_*.ogg' % k))]+[load(os.path.relpath(f, SRC)) for f in more.get(k, [])], {'carpet': -24, 'grass': -22}.get(k, -17))
+for k in ('concrete', 'wood', 'carpet', 'grass', 'snow'): steps(k, [load(os.path.basename(f)) for f in sorted(glob.glob(SRC+'footstep_%s_*.ogg' % k))]+[load(os.path.relpath(f, SRC)) for f in more.get(k, [])], {'carpet': -24, 'grass': -22}.get(k, -17))
 
 def bits(name, src, gap, s, n, db, start=0., floor=.16, tail=.15):
     x = low(load(src)); x = x[int(start*SR):]; on = [a for a in hits(x, gap, 1.6, floor) if a+s*SR < len(x)]; on = sorted(sorted(on, key=lambda a: -loud(cut(x, a, s)))[:n])

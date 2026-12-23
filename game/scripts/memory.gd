@@ -783,7 +783,7 @@ func _build_paper() -> void:
 	shoulders.size = Vector2(52, 44)
 	paper.add_child(shoulders)
 	var body := Label.new()
-	body.text = "An 8-year-old girl was struck on Route 9 just after midnight while walking her dog. Her father told police he did not hear her leave the house. The driver, D.H., 34, had twice the legal limit."
+	body.text = "An 8-year-old girl was struck on Route 9 shortly before midnight while walking her dog. Her father told police he did not hear her leave the house. The driver, D.H., 34, had twice the legal limit."
 	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	body.position = Vector2(114, 118)
 	body.size = Vector2(316, 140)
