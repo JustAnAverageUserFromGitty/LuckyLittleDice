@@ -2,6 +2,14 @@
 
 Newest first. Add an entry after every session.
 
+## 2026-12-22 · Claude · Speed, human moments, breath (branch feature/phobias-round-2)
+
+Changed: Scopophobia and Trypanophobia open two to four times faster and are playable on a weak graphics chip, without looking different. People fidget and freeze when they notice him. His hand goes to a wall he walks beside. His breath is twenty single breaths of the user's. Sounds behind walls are muffled. A park, a scream, bed creaks, a chair and people in the next room, all found by the user, and the user's own knocking on doors. The demo has a hand that shows what to press. A logo replaces Godot's as icon and start picture.
+Files: rooms/{room,forms,touch,worker,people,scopo,scopo_kit,scopo_town,scopo_folk,trypano,trypano_deep,trypano_kit,trypano_staff,fidgets,wall_hand,lungs}.gd, scopo_leaf.gdshader, core/{graphics,room_prep}.gd, scripts/{demo,demo_guide}.gd, project.godot, export_presets.cfg, icon.png, icon.ico, assets/{logo,start,demo_hand}*, tools/{leaf_cards,found_sounds,real_takes,real_combos,logo,demo_hand}.py, audio/{breath,hands/brush,scopo,shock,place,foley,ambience}, assets/plants
+Tests: [speed](core/Performance.md), [human moments](core/Claude-human-moments.md#tests), [demo guide](core/Claude-deaths-messages-demo.md)
+Failed or untested: one PC, no real weak computer, nobody has watched or listened. Two whale clips are left out until their source is known.
+Needs a decision: whether it feels right in play.
+
 ## 2026-12-22 · Claude · The user's own recordings (branch feature/phobias-round-2)
 
 Changed: 16 recordings by the user are cut and in the game: the shout and scream in F014 (far away, echoing), something huge that breathes under the shaft, a rumble before scares, 57 computed sounds rebuilt from combinations of them, doors, switches, typing, knuckles, breath, bare feet, a blind, a tap, pipes, vents, an office chair.

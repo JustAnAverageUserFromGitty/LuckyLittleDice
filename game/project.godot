@@ -13,6 +13,11 @@ config_version=5
 config/name="Lucky Little Dice"
 run/main_scene="res://main.tscn"
 config/features=PackedStringArray("4.8", "Forward Plus")
+config/icon="res://icon.png"
+config/windows_native_icon="res://icon.ico"
+boot_splash/bg_color=Color(0.984314, 0.933333, 0.870588, 1)
+boot_splash/image="res://assets/start.png"
+boot_splash/use_filter=false
 
 [audio]
 

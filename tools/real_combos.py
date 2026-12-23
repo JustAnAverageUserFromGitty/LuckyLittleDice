@@ -104,3 +104,19 @@ va=take('Vents again'); vw=take('Vent weak'); sway=lambda n,hz:np.interp(np.aran
 n=S(11); t=np.arange(n)/R; wind=lambda x,lo,hi:even(band(x,lo,hi)); w1=wind(va[S(1):S(1)+n],90,380); w2=wind(va[S(6):S(6)+n],300,1100); e=np.exp(-((t-5)/2.1)**2)
 fit('place/gust',(w1*e+.55*w2*e**1.8)*(1+.22*sway(n,2.)),11.,-27.4,-8.)
 m=S(12.); x=wind(vw[S(1.):S(1.)+m],50,300)*(1+.18*sway(m,.8))+.4*wind(va[S(4):S(4)+m],200,700)*(1+.3*sway(m,.6)); fit('goodbye/draft',ring(x,1.),11.,-32.1,-14.,True)
+# ------------------------------------------------ his palm along a wall: a bare foot that slides, without its weight, higher and longer
+for v,(a,p) in enumerate([(4.92,.80),(7.11,.74),(9.28,.86),(11.40,.70)]):
+    y=np.concatenate([cut(f,a+.06,a+.34,.05,.08)]*1); y=band(speed(y,p),700,5200); hiss=z.normal(size=S(.62)); grain=band(hiss,900,4200)*(.55+.45*np.clip(sway(S(.62),9.),-1,1))
+    fit(f'hands/brush{v}',lay(.62,[(0,even(swell(grain,.16,.34)),.55),(.05,even(swell(y,.05,.16)),.8)]),.62,-30.,-12.)
+# ------------------------------------------------ his fist on a door (recorded later the same evening: "the audio is kinda peaking". Only the very tips are cut)
+kn=band(take('Door knocking'),28,14000)
+def hit(when,secs,before=.004):                                          # from the moment it lands
+    i=S(when-.05); j=i+int(np.abs(kn[i:i+S(.16)]).argmax()); a=j
+    while a>j-S(.03) and np.abs(kn[a-S(.002):a]).max()>.08*np.abs(kn[j]):a-=S(.001)
+    x=kn[a-S(before):a-S(before)+S(secs)].copy(); x[:S(before)]*=np.linspace(0,1,S(before)); m=S(secs*.35); x[-m:]*=np.linspace(1,0,m)**1.5; return x
+deep=[one(hit(w,.20)) for w in (22.98,23.57,18.88)]
+for v,w in enumerate([25.54,25.84,26.19,20.46,20.75,21.09,5.30,13.96]):   # the man at the door. Under each, the lowest of them, for his weight
+    y=lay(.55,[(0,one(hit(w,.24)),1.),(0,speed(deep[v%3],.80),.55),(.024+.004*(v%3),one(hit(w,.12))*.5,.35)]); fit(f'scopo/bang{v}',hall(y,.45,.14,3000),.75,-10.,-1.2)
+for v,w in enumerate([16.10,16.33,16.55,2.35]):fit(f'shock/knuckle{v}',hit(w,.20),.5,-19.7,-1.9)
+for v,w in enumerate([7.73,7.95,8.15,5.09]):fit(f'shock/answer{v}',hall(band(lay(.5,[(0,speed(one(hit(w,.22)),.84),1.)]),40,520),.5,.35,480),.9,-18.2,-1.4)
+save('ambience/real_knock',peak(cut(kn,16.0,17.1,.01,.25),-4.),22050)

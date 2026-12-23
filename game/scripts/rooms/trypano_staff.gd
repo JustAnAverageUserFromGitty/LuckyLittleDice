@@ -2,6 +2,8 @@ extends RefCounted
 ## One person in the occupied wing. kinds: walk push read write sit lie stand nurse
 ## Ordinary work, done a little too often. halt() and they stop in the middle of it, all at once.
 const People:=preload("res://scripts/rooms/people.gd")
+const Fidgets:=preload("res://scripts/rooms/fidgets.gd")
+var fid                               # what they do with themselves while they wait
 var p
 var kind:=""
 var o:={}
@@ -65,6 +67,8 @@ func _init(kit_,parent:Node,who:String,look:Dictionary,what:String,how:={}):
 			prop.set_meta("moves",true)
 			kit.syringe(prop,Vector3(0,0,-.05),1.9)
 			p.turning=false
+	# Waiting for a needle: more restless than on a park bench. Not the ones who have needles in their arms.
+	if kind in ["sit","stand"] and not o.has("quills") and not o.has("pins"):fid=Fidgets.new(p,look.get("seed",0),{"restless":1.7})
 	if o.has("mask"):mask(o.mask)
 	if o.has("pins"):pins(o.pins)
 
@@ -308,9 +312,11 @@ func frame(dt:float,eye:Vector3,gaze:=false):
 		p.watch=eye if gaze and since>.0 else null
 		p.turning=false
 	call("_"+kind,dt)
+	if fid!=null:fid.step(dt,not halted and p.watch==null and pointing<=0.)
 	_point(dt)
 	_quill(dt,eye)
 	p.step(dt)
+	if fid!=null:fid.after()
 
 func _stand(_dt:float):pass
 func _sit(_dt:float):pass

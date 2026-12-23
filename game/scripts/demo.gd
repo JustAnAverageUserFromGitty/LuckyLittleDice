@@ -10,6 +10,8 @@ const ROOMS := {5: ["SCOPO", "Everybody looks at you when you win. Have you noti
 const GROWTH := 1.28
 var m
 var door
+var guide := preload("res://scripts/demo_guide.gd").new()   # a hand that shows what to press
+var leading := false
 
 static func on() -> bool: return OS.has_feature("demo") or (OS.is_debug_build() and "demo" in OS.get_cmdline_user_args())
 
@@ -28,6 +30,8 @@ func start(main) -> void:
 	l.add_theme_color_override("font_color", m.INK)
 	l.position = Vector2(452, 104)
 	m.menus.title.add_child(l)
+	add_child(guide)
+	guide.start(m)
 
 ## A round has begun: is one of the two fears due? Once per file, and never one the player has switched off.
 func round_begins() -> void:
@@ -46,8 +50,11 @@ func seen() -> Array:
 
 func lead_in(id: String, line: String) -> void:
 	m.say(line, "normal")
+	leading = true
 	await get_tree().create_timer(3.4).timeout
-	if m.menus.title.visible or m.phase != "play": return
+	if m.menus.title.visible or m.phase != "play":
+		leading = false
+		return
 	var top := CanvasLayer.new()
 	top.layer = 130
 	add_child(top)
@@ -64,6 +71,7 @@ func lead_in(id: String, line: String) -> void:
 	await get_tree().process_frame
 	await get_tree().process_frame
 	top.queue_free()
+	leading = false
 
 # ---------- the door ----------
 

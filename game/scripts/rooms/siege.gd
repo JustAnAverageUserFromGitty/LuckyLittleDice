@@ -168,7 +168,7 @@ func frame(s,u:float,dt:float,held:bool):
 				turned+=.20*side*k.trunk
 			if u>=q and once("fist%d"%i):
 				_blow(.45+.05*i,held)
-				_sound("bang%d"%(i%4),spot(mid,1.5,.05),6.+.4*i)
+				_sound("bang%d"%(i%8),spot(mid,1.5,.05),6.+.4*i)
 		if u>1.0 and once("scream1"):_sound("scream1",s.head(),5.)
 		if u>1.0 and u<2.7:mouth=1.
 		# He takes it by the gap and shakes it.

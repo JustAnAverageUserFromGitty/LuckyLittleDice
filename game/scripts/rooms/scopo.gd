@@ -4,6 +4,7 @@ extends "res://scripts/rooms/worker.gd"
 ## They have no faces (the user, 2026-12-21): a stare is a head, a pair of shoulders and two feet that have turned.
 const Town:=preload("res://scripts/rooms/scopo_town.gd")
 const Shock:=preload("res://scripts/rooms/shock.gd")
+const Lungs:=preload("res://scripts/rooms/lungs.gd")
 const HOME:=Town.HOME
 const BED:=Vector3(-20.25,.0,3.10)
 const DOOR:=Vector3(-13.5,1.03,6.)          # his own front door
@@ -75,6 +76,7 @@ func _build():
 func _begin():
 	loop("birds","birds",-17.)
 	loop("wind","leaves",-23.)
+	loop("park","park",-19.)                     # the air of a real one. It stops when the birds do
 	loop("children","children",-13.,Vector3(-6,1.4,-84),26.)
 	loop("mower","mower",-7.,Vector3(9,.4,-46),9.)
 	loop("hose","hose",-15.,Vector3(-9.,.4,-12.),2.6)
@@ -83,6 +85,7 @@ func _begin():
 	loop("sprinkler","sprinkler",-14.,Vector3(8.6,.3,-90),4.)
 	loop("cars","cars",-29.)
 	loop("breath","breath",-80.)
+	Lungs.into(self)
 	loop("cello","cello",-80.)
 	loop("chase","../place/chase",-6.)
 	loop("near","../place/chase_near",-7.)
@@ -136,16 +139,19 @@ func _loops(dt:float):
 	for n in loops:
 		var l:Dictionary=loops[n]
 		l.k=move_toward(l.k,l.to,dt*l.get("rate",.6))
-		var gain:float=l.k*(.32 if indoors and n in ["birds","wind","cars"] else 1.)
+		var gain:float=l.k*(.32 if indoors and n in ["birds","wind","cars","park"] else 1.)
 		var on:=smoothstep(-.4,1.6,t)*(1.-smoothstep(0.,1.,exiting) if exiting>=0. else 1.)*(1.-black)
 		if l.at!=Vector3.INF:
 			if t>=float(l.get("ask",-99.)):       # four times a second
 				l.ask=t+.25
 				l.wall=behind_wall(l.p.position)
-			if l.wall>.5:gain*=.35
+			gain*=_muffle(l,l.wall,9000.,dt)
+		if n=="breath" and l.p is Lungs:l.p.step(dt,l.k*on,bearing)
 		l.p.volume_db=l.db+linear_to_db(maxf(.0001,gain*on*game.sfx.sfx_vol))
 	if loops.has("wheel"):loops.wheel.p.position=town.bike.node.position+Vector3(0,.4,0)
 	if loops.has("mower"):loops.mower.p.position=_folk("mow").p.position+Vector3(0,.3,.9)
+
+func feels_walls()->bool:return stage in ["house","home"] and _inside(cam.position)!=""
 
 ## What goes on around him, one sound at a time, each from the child or the thing that makes it.
 func _life()->Array:
@@ -185,6 +191,7 @@ func still(n:String,k:=0.,rate:=.5):
 	if loops.has(n):
 		loops[n].to=k
 		loops[n].rate=rate
+	if n=="birds":still("park",k,rate)
 
 func _silence():
 	for n in loops:loops[n].p.stop()
@@ -248,7 +255,7 @@ func _wake(u:float):
 	lid.material.set_shader_parameter("sleep",1.-smoothstep(4.8,8.4,u))
 	lid.visible=u<9.4
 	for q in [["bed",5.,-15.],["rustle",5.6,-15.],["bed",8.9,-11.],["rustle",9.6,-12.],["bed",12.7,-12.],["bed",17.7,-10.],["cloth",18.1,-11.]]:
-		if u>q[1] and once("w%s"%q[1]):_at(load("res://audio/foley/%s%d.wav"%[q[0],randi()%5]),cam.position-Vector3(0,.4,0),q[2])
+		if u>q[1] and once("w%s"%q[1]):_at(steps.pick("res://audio/foley/"+q[0]),cam.position-Vector3(0,.4,0),q[2])
 	for q in [13.7,14.1,18.9]:
 		if u>q and once("f%s"%q):steps.land(self,"carpet",cam.position-Vector3(0,1.2,0),.8,true)
 	holds.clear()
@@ -1006,7 +1013,7 @@ func _fooled(dt:float):
 		if u>q-.20 and u<q+.16:
 			var up:=smoothstep(q-.20,q-.07,u)*(1.-smoothstep(q-.06,q,u))
 			siege._hand(s,side,(k.door as Vector3)*Vector3(1,0,1)-out*(.60-.28*up)-across*.16*side+Vector3(0,1.48+.18*up,0),Vector3.UP,out,1.,smoothstep(q-.20,q-.12,u)*(1.-smoothstep(q+.07,q+.16,u)))
-		if u>q and _first("fist%d"%i):sound("bang%d"%(i%4),k.door,loud+2.)
+		if u>q and _first("fist%d"%i):sound("bang%d"%(i%8),k.door,loud+2.)
 	if not mild and _first("slam"):sound("slam0",k.door,loud+3.)
 	if not mild and u>1.4 and _first("howl"):
 		sound("scream1",s.head(),loud)
@@ -1069,7 +1076,7 @@ func _cry(often:=1.):
 	var far:float=s.global_position.distance_to(cam.position)
 	var n:int=hunt.get("cries",0)
 	hunt.cries=n+1
-	var what_:String=["screech1","yell0","scream1","screech2","yell1","screech0","scream0","yell2"][n%8]
+	var what_:String=["screech1","yell0","scream1","screech2","yell1","screech0","scream0","yell2","scream2","yell1","screech3","scream3"][n%12]
 	hunt.cry=t+(3.1+1.5*absf(sin(n*2.3)))/often
 	sound(what_,s.head(),lerpf(5.,15.,smoothstep(4.,26.,far)),.95+.09*sin(n*5.1))
 	hunt.gape=t+(1.7 if what_.begins_with("sc") else .6)

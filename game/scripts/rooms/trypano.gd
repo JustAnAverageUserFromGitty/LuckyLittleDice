@@ -3,6 +3,7 @@ extends "res://scripts/rooms/worker.gd"
 ## Nothing ever touches him and no injury is shown (the director's brief). What frightens is a point coming towards one's own eye:
 ## real geometry, true perspective, a tip that stops a hand's breadth short. docs/core/Claude-needles-and-neighbours.md
 const Kit:=preload("res://scripts/rooms/trypano_kit.gd")
+const Lungs:=preload("res://scripts/rooms/lungs.gd")
 const Staff:=preload("res://scripts/rooms/trypano_staff.gd")
 const Things:=preload("res://scripts/rooms/trypano_things.gd")
 var things
@@ -515,12 +516,12 @@ func _front():
 		front.append(Staff.new(kit,view,who,look,what,how))
 	var teal:={"top":"#3f7f80","bottom":"#3f7f80"}
 	var blue:={"top":"#5b7fa6","bottom":"#5b7fa6"}
-	add.call("man_tee",{},"sit",{"at":Vector3(-2.54,.50,-.47),"yaw":PI})
-	add.call("woman_old",{},"sit",{"at":Vector3(-1.42,.50,-.47),"yaw":PI})
-	add.call("woman_dress",{},"sit",{"at":Vector3(.44,.50,-.47),"yaw":PI})
-	add.call("man_shirt",{},"sit",{"at":Vector3(1.56,.50,-.47),"yaw":PI})
-	add.call("woman_blouse",{},"sit",{"at":Vector3(.80,.50,-4.74),"yaw":PI*.5})
-	add.call("man_jog",{},"sit",{"at":Vector3(.80,.50,-3.62),"yaw":PI*.5})
+	add.call("man_tee",{"top":"#8a5a44","bottom":"#3a3d45","hair":"#2a1d15"},"sit",{"at":Vector3(-2.54,.50,-.47),"yaw":PI})
+	add.call("woman_old",{"top":"#8c7f9c","bottom":"#55504c","hair":"#cfcac2"},"sit",{"at":Vector3(-1.42,.50,-.47),"yaw":PI})
+	add.call("woman_dress",{"top":"#6b7a55","hair":"#3b2418"},"sit",{"at":Vector3(.44,.50,-.47),"yaw":PI})
+	add.call("man_shirt",{"top":"#c9c2b0","bottom":"#4a4038","hair":"#8f8c88"},"sit",{"at":Vector3(1.56,.50,-.47),"yaw":PI})
+	add.call("woman_blouse",{"top":"#b98a7a","bottom":"#2f3440","hair":"#6a4a2c"},"sit",{"at":Vector3(.80,.50,-4.74),"yaw":PI*.5})
+	add.call("man_jog",{"top":"#5d6b6e","bottom":"#6d6a62","hair":"#1d1a18"},"sit",{"at":Vector3(.80,.50,-3.62),"yaw":PI*.5})
 	add.call("woman_scrubs",blue.duplicate(),"type",{"at":Vector3(4.45,.52,-3.5),"yaw":-PI*.5})
 	add.call("man_coat",{},"read",{"at":Vector3(2.55,0,-6.5),"yaw":-2.3})
 	add.call("man_gown",{},"sit",{"at":Vector3(.42,.78,-14.75),"yaw":-PI*.5})
@@ -707,7 +708,9 @@ func _begin():
 	loop("cart","trolley",-13.,Vector3.ZERO,2.2)
 	loop("servo","servo",-15.,Vector3.ZERO,1.1)
 	loop("work","work",-19.,Vector3(25,1.2,-33.),4.)
+	loop("nextdoor","../place/nextdoor",-9.,Vector3(5.6,1.5,-11.5),2.6)   # people in a room one never gets into
 	loop("breath","../scopo/breath",-80.)
+	Lungs.into(self)
 	loop("cello","../scopo/cello",-80.)
 	for n in ["bed","cart","servo","work"]:
 		loops[n].to=0.
@@ -740,13 +743,19 @@ func still(n:String,k:=0.,rate:=.5):
 	loops[n].to=k
 	loops[n].rate=rate
 
+func feels_walls()->bool:return stage=="wait"
+
 func _loops(dt:float):
+	# They stop in the middle of a word when the corridor goes dark.
+	loops.nextdoor.to=1. if stage in ["wake","wait","hall"] and gone_<0. else 0.
+	loops.nextdoor.rate=.5 if gone_<0. else 9.
 	for n in loops:
 		var l:Dictionary=loops[n]
 		l.k=move_toward(l.k,l.to,dt*l.rate)
 		var on:=smoothstep(-.4,1.6,t)*(1.-smoothstep(0.,1.,exiting) if exiting>=0. else 1.)*(1.-black)
 		var gain:float=l.k
-		if l.at!=Vector3.INF and behind_wall(l.p.position)>.5:gain*=.3
+		if l.at!=Vector3.INF:gain*=_muffle(l,behind_wall(l.p.position),5000.,dt)
+		if n=="breath" and l.p is Lungs:l.p.step(dt,l.k*on,bearing)
 		l.p.volume_db=l.db+linear_to_db(maxf(.0001,gain*on*game.sfx.sfx_vol))
 
 func _silence():
@@ -1633,6 +1642,8 @@ func _life()->Array:
 	var heads:=_near_heads(15.)
 	return [{"s":["res://audio/place/cough0.wav","res://audio/place/cough1.wav","res://audio/place/cough2.wav"],"at":[Vector3(7,1.3,-20),Vector3(-6,1.3,-34),Vector3(9,1.3,-30)],"every":[9.0, 24.0],"db":-10.0,"pace":0.08,"if":empty},
 		{"s":["res://audio/place/door0.wav","res://audio/place/door1.wav","res://audio/place/door2.wav"],"at":[Vector3(6,1.4,-34),Vector3(-7,1.4,-12),Vector3(16,1.4,-40)],"every":[13.0, 31.0],"db":-8.0,"pace":0.08},
+		{"s":["res://audio/place/chair0.wav","res://audio/place/chair1.wav","res://audio/place/chair2.wav"],"at":[Vector3(5.6,.3,-11.5),Vector3(-6.,.3,-20)],"every":[21.0, 48.0],"db":-9.0,"pace":0.07,"if":empty},
+		{"s":["res://audio/place/chair3.wav","res://audio/place/chair4.wav","res://audio/place/chair1.wav"],"at":[Vector3(29.5,.3,-31.),Vector3(18.,.3,-37.)],"every":[17.0, 40.0],"db":-11.0,"pace":0.07,"if":wards},
 		{"s":["res://audio/place/lift.wav"],"at":[Vector3(-8,1.4,-28)],"every":[30.0, 64.0],"db":-10.0,"pace":0.06},
 		{"s":["res://audio/trypano/intercom.wav"],"at":[Vector3(0,2.9,-14),Vector3(24,2.9,-36)],"every":[38.0, 80.0],"db":-15.0,"pace":0.02,"if":empty},
 		{"s":["res://audio/place/mutter0.wav","res://audio/place/mutter1.wav","res://audio/place/mutter2.wav","res://audio/place/mutter3.wav"],"at":heads,"every":[1.4, 4.2],"db":-9.0,"pace":0.1,"if":wards},

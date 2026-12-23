@@ -39,6 +39,20 @@ The Freesound files are the site's preview encodings (OGG), which carry the page
 
 Nobody has listened to these in the game. They need headphones and speakers before anyone calls them finished.
 
+## Found by the user, 2026-12-22
+
+Licences read on their own pages on that day. The first four are CC0 1.0. Cut by `tools/found_sounds.py`. The originals are not in Git.
+
+| Recording | Now |
+|---|---|
+| [2023-09-23-greenwich-park-003](https://freesound.org/people/ilmari_freesound/sounds/703427/) by ilmari_freesound | `scopo/park`: the air of Scopophobia's street and park, under the birds. Goes quiet when they do |
+| [monster scream 1](https://freesound.org/people/nincamindza07/sounds/844763/) by nincamindza07 | `scopo/scream2`, `scream3`, `screech3`: behind the user's own scream, for the man who runs |
+| [Foley_Natural_Wood_Bed_Creaks_Mono](https://freesound.org/people/Nox_Sound/sounds/570599/) by Nox_Sound | `foley/bed6-13`, next to the six that were there: beds in Scopophobia and F095 |
+| [Chair scrape](https://freesound.org/people/deleted_user_2104797/sounds/325278/) by deleted_user_2104797 | `place/chair0-4`: other rooms of the hospital. `ambience/real_scrape`: the player's own room |
+| [People talking from Distant](https://pixabay.com/sound-effects/people-people-talking-from-distant-271396/) by Kunal_Acharjee, **Pixabay Content License, not CC0** | `place/nextdoor`: people in the next room in Trypanophobia. Allowed in a game, not allowed to be passed on by itself, so it is only there low, through a wall, mixed with the user's vent |
+
+Not in the game and not in the repository: two whale clips the user sent as CC0 (a killer whale, AWI / Van Opzeeland, and a humpback, NOAA). No page that says so was found. They wait for their source.
+
 ## The user's own recordings
 
 Recorded and given by the user, 2026-12-22. All rights are theirs. List: [real recordings](core/Claude-real-recordings.md). Combinations of them: `tools/real_combos.py`.

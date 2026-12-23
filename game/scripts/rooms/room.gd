@@ -686,17 +686,17 @@ func _cancel_room():
 	pause_room(false)
 	leave(false)
 
-var _slow := 0.0
-var _watched := 0.0
+var _frames_slow := 0.0
+var _frames_since := 0.0
 ## Every two seconds: has the card been too slow for most of it? Then a little less resolution (core/graphics.gd).
 func _watch_speed(dt: float) -> void:
 	if view.size.x == 0: return
-	_watched += dt
-	if RenderingServer.viewport_get_measured_render_time_gpu(view.get_viewport_rid()) > Graphics.SLOW: _slow += dt
-	if _watched < 2.0: return
-	if _slow > _watched*.7: Graphics.watch(RenderingServer.viewport_get_measured_render_time_gpu(view.get_viewport_rid()))
-	_watched = 0.0
-	_slow = 0.0
+	_frames_since += dt
+	if RenderingServer.viewport_get_measured_render_time_gpu(view.get_viewport_rid()) > Graphics.SLOW: _frames_slow += dt
+	if _frames_since < 2.0: return
+	if _frames_slow > _frames_since*.7: Graphics.watch(RenderingServer.viewport_get_measured_render_time_gpu(view.get_viewport_rid()))
+	_frames_since = 0.0
+	_frames_slow = 0.0
 
 func _process(dt: float) -> void:
 	if closed or not visible or game == null or room_paused:

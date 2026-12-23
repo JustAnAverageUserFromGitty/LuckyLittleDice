@@ -97,6 +97,9 @@ for n,(p,q) in enumerate([(2.94,3.45),(6.46,6.68),(7.52,7.74),(15.56,15.74),(17.
 save('hands/joint_run',peak(cut(k,8.68,9.06,.004,.05),-4.),44100)
 # ------------------------------------------------ breath
 b=quiet('Breathing',12,6,110)
+# single breaths, for his own lungs (rooms/lungs.gd): in is quieter and brighter, out louder and darker, and they take turns
+for i,(s,e) in enumerate([(6.32,7.10),(8.32,8.94),(10.10,10.88),(12.02,12.78),(17.58,18.50),(19.66,20.48),(23.38,24.04),(25.08,25.58),(26.88,27.56),(28.84,29.62)]):save(f'breath/in{i}',level(cut(b,s-.04,e+.06,.05,.09),-24.,-6.))
+for i,(s,e) in enumerate([(5.42,6.20),(7.28,8.06),(9.22,10.00),(11.00,11.90),(18.58,19.58),(20.68,21.38),(24.26,24.94),(26.00,26.78),(27.78,28.70),(29.86,30.60)]):save(f'breath/out{i}',level(cut(b,s-.04,e+.08,.04,.12),-22.,-5.))
 save('scopo/breath',level(ring(cut(b,18.45,31.1,.001,.001),.5),-25.,-6.))
 o=quiet('Open breathing',12,6,120)
 save('shock/wall_breath',level(speed(cut(o,16.05,19.6,.2,.4),.74),-24.5,-6.))

@@ -7,6 +7,8 @@ const HandModel:=preload("res://scripts/rooms/hands.gd")
 const ArmMotion:=preload("res://scripts/cinema/arm_motion.gd")
 const Acts:=preload("res://scripts/rooms/hand_acts.gd")
 const Touch:=preload("res://scripts/rooms/touch.gd")
+const WallHand:=preload("res://scripts/rooms/wall_hand.gd")
+var wall_hand
 var arms:={}
 var job:={}
 var holds:={}
@@ -141,7 +143,29 @@ func grasp()->Dictionary:
 			h.grip*=smoothstep(job.go+.16,job.go+.37,t-job.at)*(1.-smoothstep(job.go+.27+job.hold,job.go+.45+job.hold,t-job.at))
 			out[-job.side]=h
 	elif loose!=null and is_instance_valid(loose.held):out.merge(loose.hands(),true)
+	if wall_hand!=null:out.merge(wall_hand.plans())
 	return out
+
+## May he touch the walls here? A room says where: not where there are needles in them.
+func feels_walls()->bool:return false
+
+## A wall takes the top off a sound and leaves the bottom: what is behind it is felt rather than heard, and seems nearer than it is.
+## Slowly, as he comes round the corner. Returns how much quieter it gets.
+func _muffle(l:Dictionary,wall:float,open_:float,dt:float)->float:
+	l.muffled=move_toward(l.get("muffled",wall),wall,dt*2.2)
+	var m:float=smoothstep(0.,1.,l.muffled)
+	l.p.attenuation_filter_cutoff_hz=open_*pow(420./open_,m)
+	l.p.attenuation_filter_db=lerpf(-24.,-42.,m)
+	return lerpf(1.,.50,m)
+
+## Somebody near him moves in their clothes, or lets out a long breath: the user's own, a little higher or lower for each.
+func _people_heard(kind:String,p,wait:float):
+	if not p.is_inside_tree() or p.global_position.distance_to(cam.position)>7.:return
+	_later(wait,func():
+		if not is_instance_valid(p) or not p.is_visible_in_tree():return
+		var small:float=clampf(1.72/maxf(p.head().y-p.global_position.y+.12,1.),.9,1.3) if p.pose=="stand" else 1.
+		if kind=="breath":_at(load("res://audio/breath/out%d.wav"%(odds.randi()%10)),p.head(),-9.,small*odds.randf_range(.80,.92))
+		else:_at(steps.pick("res://audio/foley/cloth"),p.head()-Vector3(0,.3,0),-15.,odds.randf_range(.95,1.1)))
 
 ## Where the hand comes to lie: what was asked for, moved until skin meets surface, with every finger on it.
 ## Slightly different every time, as nobody takes the same knob twice in the same way.
@@ -250,6 +274,10 @@ func hand(dt:float):
 	if not warmed:
 		warmed=true
 		feels[1].warm([feels[-1],elbows[1],elbows[-1]])
+	if wall_hand==null:
+		wall_hand=WallHand.new(self)
+		preload("res://scripts/rooms/fidgets.gd").ear=_people_heard
+	wall_hand.step(dt)
 	var plan:=grasp()
 	var into:=cam.global_transform.affine_inverse()
 	for side in arms:

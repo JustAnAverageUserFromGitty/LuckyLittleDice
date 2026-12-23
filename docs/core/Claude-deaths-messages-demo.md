@@ -58,6 +58,13 @@ Size, corners, shadow, tab and buttons of a real Windows Terminal. It can be dra
 - Output: `builds/Demo` (not in Git, 373 MB). Built from a clean checkout, so files under a rights hold are not in it. Read [rights](../collaboration/rights.md) before giving it to anybody.
 - While developing: start the game with `-- demo`.
 
+## The demo shows how to play, and a logo (asked for by the user, 22 December, **Tested**)
+
+- `demo_guide.gd`, demo only: a small pink hand points at what to press, a ring glows round it, a few words say why. File, ROLL, the dice that belong together, ROLL again, SCORE, the bar, a charm, a sticker, Next. Each step goes away for good once it is done. After nine quiet seconds the hand comes back. It never presses anything and stays away during scenes, menus and Pip's door. In the two fears: W A S D, Mouse, E, Esc for nine seconds, once you can move.
+- Its words are **Proposed**.
+- `tools/logo.py` draws a die with Pip's face: `icon.png`, `icon.ico`, `assets/logo.png`, and `assets/start.png` while the game starts, in both the full game and the demo. `tools/demo_hand.py` draws the hand. The game's own title screen is unchanged.
+- PASS: `demo_guide_test` (whole way, and `room SCOPO`, `room TRYPANO`), `demo_test`.
+
 ## Tests
 
 After the last edit of the code they cover, all passed: `killed_test` (rules, and each friend 0 to 4), `messages_test` (6 people, every answer, saved and reopened), `shell_test`, `demo_test` (full way, door, both rooms, full game untouched), also the way, every script and both rooms from an exported pack, `table_new_test cups` and `items`, `cat_story_test` first and again, `cat_music_test`, `friendship_memory` write and read, `friendship_test`, `collapse_test`, `friends_play`, `goodbye_play` (five), `seat_test`, `discovery_test`, `campaign_state`, `wipe_test`, `wipe_ways` fog and odds, `pip_touch_test`, `cursor_grab_test`, `voice_test`, `f9_test`, `alpha_menu`, `events_menu`, `phobia_menu`.

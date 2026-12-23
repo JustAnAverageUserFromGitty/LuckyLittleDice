@@ -11,7 +11,7 @@ The raw files are in `game/audio/voice/raw/`, which Git ignores. `tools/real_tak
 | Light switch | Every lamp switch and cord (`night/switch_on`, `switch_off`, `goodbye/switch`) |
 | Typing | Every typed letter (`audio.key_click`, ten keys and two big ones), the window goodbye, June's room, the player's own room |
 | Cracking knuckles | Mags's and Tilly's deaths, over the old crack, the long fingers in F071, the man's neck when he turns in Scopophobia |
-| Breathing | His breath in Scopophobia |
+| Breathing | Cut into twenty single breaths (`breath/in0-9`, `out0-9`): his own in Scopophobia and Trypanophobia ([lungs](Claude-human-moments.md)), and a sigh from people who wait |
 | Open breathing | Behind the wall in F065 (slowed), at the ear in the siege and in the player's own room |
 | Barefoot walking | Every step without shoes: F065, F095, the bedroom in Scopophobia (`steps/bare`, 11 steps) |
 | Blinders | The blind he lifts in Scopophobia |
@@ -21,6 +21,7 @@ The raw files are in `game/audio/voice/raw/`, which Git ignores. `tools/real_tak
 | The same, climbing | A rumble under every build-up (`shock/rumble`, `shock.build`) in F002, F051, F065, F071, F094 and Trypanophobia. It stops when the scare comes, and also when nothing comes. Not in the gentle version |
 | Vents again, Vent, Vent weak | The hospital's air, the computer's fan in M041, the air of the house in F095 |
 | Office chair | Rolls by itself in the player's own room |
+| Door knocking (recorded later, 27 hits, only the tips cut off) | The man's fists on the door in Scopophobia (`scopo/bang0-7`), the player's own knuckles and what answers behind the wall in F065 (`shock/knuckle`, `shock/answer`), and somebody who knocks in the player's own room |
 
 "The player's own room" is `ambience.gd`: late in the story, sounds that nothing in the game makes. Nine files `audio/ambience/real_*.wav`. The synthetic steps, chair and door there are out of the list, their code is still in the file.
 
@@ -52,7 +53,7 @@ Not replaced: other people's voices (children, talk, coughs), birds, dogs, cars,
 
 ## Still synthetic, worth recording
 
-A chair scraping back, a drawer, a bed creaking, a fist on a door, other people talking quietly. A real run out of breath and a real sharp breath in would still beat the combinations.
+A drawer. A real run out of breath and a real sharp breath in would still beat the combinations.
 
 ## Tests
 

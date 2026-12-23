@@ -63,7 +63,7 @@ func _init():
 	check(steps.family("res://audio/steps/bare/").size()==11,"eleven bare steps")
 	var a=m.ambience
 	var mine:Array=a.files.filter(func(f):return "real_" in f)
-	check(mine.size()==9,"nine round the room: %d"%mine.size())
+	check(mine.size()==11,"eleven round the room: %d"%mine.size())
 	var worst:=0
 	check(load("res://audio/shock/ear_breath.wav").format==AudioStreamWAV.FORMAT_16_BITS,"the breath can be placed at an ear")
 	for f in mine+["breath","creak","drip","buzz","woman","man"]:       # the last ones are the old, made ones, to compare

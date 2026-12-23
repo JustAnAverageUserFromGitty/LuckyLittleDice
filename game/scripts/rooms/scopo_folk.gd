@@ -3,6 +3,7 @@ extends RefCounted
 ##   var f:=Folk.new(person,"water",{...}); f.frame(dt,eye) every frame; f.notice() and they stare
 ## kinds: stand talk listen walk jog ride eat read phone sweep mow pram bag wash swing seesaw throw sit water
 ## They live at full rate close by and more seldom far away: `every` says how many frames one step covers.
+const Fidgets:=preload("res://scripts/rooms/fidgets.gd")
 var p
 var kind:="stand"
 var o:={}
@@ -18,6 +19,7 @@ var leg:=0
 var pause:=0.
 var k:=1.                                   # how big they are: hip height against a grown man
 var extra:={}
+var fid                                      # fidgets.gd: what they do with themselves meanwhile
 var gone_in:=0.                              # 0 busy, 1 has let it be
 
 func _init(person,what:String,how:={},t=null):
@@ -56,6 +58,7 @@ func _init(person,what:String,how:={},t=null):
 		"swing","seesaw":
 			p.pose="chair"
 			p.turning=false
+	if kind in ["stand","sit","listen","talk"] and not o.get("window",false):fid=Fidgets.new(p,p.look.get("seed",0))
 	if o.has("route"):
 		p.global_position=o.route[0]
 		var d:Vector3=o.route[1]-o.route[0]
@@ -81,6 +84,8 @@ func stand_at(at:Vector3,yaw:float):
 	p.steps_.clear()
 	p.velocity=0.
 	p.there=true
+	if fid!=null:fid.drop()
+	fid=null
 	p.lean=Vector3.ZERO
 	p.nod=Vector3.ZERO
 	p.position=at
@@ -106,7 +111,12 @@ func frame(dt:float,eye:Vector3,seen:=true):
 	gone_in=smoothstep(o.get("slow",.25),o.get("slow",.25)+o.get("over",.9),since) if noticed else 0.
 	if noticed:p.watch=eye
 	call("_"+kind,d,eye)
+	if fid==null:
+		p.step(d)
+		return
+	fid.step(d,not noticed and (kind!="talk" and kind!="listen" or p.clip=="Idle"))
 	p.step(d)
+	fid.after()
 
 # A hand round something at `at`, in their own space: which way the fingers go, and which way the back of the hand looks.
 func _hold(side:int,at:Vector3,fingers:Vector3,back:Vector3,grip:=.8,pole:=Vector3.INF,w:=1.):
