@@ -7,9 +7,11 @@ extends Control
 ##   flights  the table is inside the table             shadows  five dice, six shadows
 ##   knocks   something knocks from behind the board    squeeze  the sides come in on the dice
 ##   flood    the table fills with water, and what is loose on it floats (the boat puts this one up itself)
+##   web      threads come down and lift it apart    lid      somebody takes the lid off, and plays with it
+##   drop     the table comes off its hooks         copy     the dice learn from each other, and lose their faces
 ##   mirror   the other half is a reflection, and late  eyes     real eyes in the dots find you, and yours close
 ## Nothing flashes. With reduced motion the shaking is left out and the sounds are soft.
-const LONG:={"needles":4.0,"seats":4.7,"flights":4.6,"shadows":5.2,"knocks":4.8,"squeeze":4.4,"mirror":4.8,"eyes":6.5,"flood":60.}
+const LONG:={"needles":4.0,"seats":4.7,"flights":4.6,"shadows":5.2,"knocks":4.8,"squeeze":4.4,"mirror":4.8,"eyes":6.5,"flood":60.,"web":4.9,"lid":4.8,"drop":4.7,"copy":4.8}
 const OUT:=.9
 var h
 var kind:=""
@@ -29,6 +31,7 @@ var rng:=RandomNumberGenerator.new()
 var over:=false
 var gone:=0.
 var charms:=Rect2(442,228,190,124)
+var face_:=Rect2()                            # his own
 const FULL:=Rect2(0,0,640,360)
 
 func build(room,what:String):
@@ -57,6 +60,7 @@ func build(room,what:String):
 	side=_rect(_panel(g.round_lbl),side)
 	board=_rect(_panel(g.roll_btn),board)
 	charms=_rect(g.charms_panel,charms)
+	face_=_rect(g.pip_rect,Rect2())
 	_find_pips()
 	return self
 
@@ -746,3 +750,287 @@ func _open_eyes():
 	night.size=FULL.size
 	night.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	add_child(night)
+
+# ---------------------------------------------------------------- the four newest
+
+const HOLE:=Color("0b0c10")
+## A panel or a die, turned about a point of itself. What was behind it is dark.
+func turned(r:Rect2,about:Vector2,a:float,off:Vector2,c:=Color.WHITE,hole:=HOLE,big:=1.):
+	draw_rect(r,hole)
+	draw_set_transform_matrix(Transform2D(a,Vector2.ONE*big,0.,about+off))
+	piece(r,Rect2(r.position-about,r.size),c)
+	draw_set_transform(Vector2.ZERO)
+
+func _board_tone(r:Rect2)->Color:return tint(r.position+Vector2(-5,r.size.y*.5))
+
+## Spiders: threads come down out of the dark, one on a die, one on the score, one on everything. Each pulls twice before it lifts. And then what they hang from climbs down.
+var threads:=[]
+func _web():
+	if threads.is_empty():
+		var i:=0
+		for q in [[1,.55],[3,1.25],[0,1.75],[4,2.05],[2,2.30]]:
+			if q[0]<dice.size():
+				threads.append({"r":dice[q[0]],"at":q[1],"on":Vector2(.5,.04),"x":[14.,-22.,30.,-12.,6.][i],"die":true,"a":[.16,-.2,.12,-.15,.1][i]})
+				i+=1
+		threads.append({"r":side,"at":1.02,"on":Vector2(.86,.02),"x":-18.,"die":false,"a":-.055})
+		threads.append({"r":talk,"at":2.18,"on":Vector2(.12,.05),"x":26.,"die":false,"a":.05})
+		threads.append({"r":roll,"at":2.42,"on":Vector2(.9,.1),"x":-9.,"die":false,"a":-.16})
+	var soft:=.35 if h.mild else 1.
+	var all_:=ramp(2.85,3.0)*(1.-ramp(4.2,4.6))*soft
+	table(Color.WHITE.lerp(Color(.55,.60,.66),ramp(2.4,4.)))
+	var tone:=Color.WHITE.lerp(Color(.55,.60,.66),ramp(2.4,4.))
+	for pass_ in 2:
+		for i in threads.size():
+			var q:Dictionary=threads[i]
+			var u:float=s-q.at
+			if u<-.12:continue
+			var r:Rect2=q.r
+			var v:=u-.14
+			var on:Vector2=r.position+r.size*(q.on as Vector2)
+			# It lands, and nothing happens. A tug. Another. Then up.
+			var up:=0.
+			var a:=0.
+			if v>0.:
+				up=(5.*smoothstep(0.,.10,v-.18)+(13. if q.die else 6.)*smoothstep(0.,.14,v-.62))*soft
+				if q.die:up+=pow(maxf(0.,v-1.15),2.)*330.
+				a=q.a*(smoothstep(0.,.1,v-.18)*.4+smoothstep(0.,.14,v-.62)*.6)+(q.a*.55*sin(v*7.)*exp(-maxf(0.,v-.7)*1.3) if v>.62 else 0.)*soft
+			var shiver:=Vector2(sin(s*83.+i*2.),0)*1.3*all_
+			var end:=on-Vector2(0,up)+shiver
+			if pass_==0:
+				if v>.18:turned(r.grow(1. if q.die else 0.),on,a,end-on,tone,_board_tone(r)*tone if q.die else HOLE)
+				if once("land%d"%i,q.at):snd("web/pluck%d"%(i%5),-15.,1.25)
+				if once("tug%d"%i,q.at+.32):snd("web/pluck%d"%((i+2)%5),-9.,.9)
+				if once("pull%d"%i,q.at+.76):snd("web/twang" if i==1 else "web/pluck%d"%((i+3)%5),-7. if i==1 else -9.,.62)
+			else:
+				# the thread itself: not quite straight until it carries something
+				var top:=Vector2(on.x+q.x,-6)
+				var tip:=top.lerp(end,smoothstep(-.12,.14,u))
+				var slack:=(1.-smoothstep(.14,.36,u))*16.
+				var ring:=2.6*exp(-maxf(0.,v-.18)*3.)*sin(s*70.) if v>.18 else 0.
+				var pts:=PackedVector2Array()
+				for k in 13:
+					var w:=k/12.
+					pts.append(top.lerp(tip,w)+Vector2((slack*sin(w*PI*1.5+i)+ring*sin(w*PI)+1.8*all_*sin(w*PI*3.+s*90.+i))*(1.-.2*w)*sin(PI*w),0))
+				draw_polyline(pts,Color(0,0,0,.30),2.2,true)
+				draw_polyline(pts,Color(.88,.93,.96,.85),.9,true)
+	if once("all",2.85):snd("web/tremble",-8.)
+	var down:=ramp(3.05,4.75)
+	if down>0. and not h.mild:
+		# Out of focus, because it is on his side of the picture.
+		const FEET:=[[86,250,.0],[214,322,.22],[428,330,.12],[566,236,.32],[30,120,.42],[612,104,.5],[286,206,.6],[372,214,.68]]
+		for i in FEET.size():
+			var q:Array=FEET[i]
+			var k:=smoothstep(q[2],q[2]+.34,down)
+			if k<=0.:continue
+			var to:=Vector2(q[0],q[1])
+			var left:=to.x<320.
+			var hip:=Vector2(320.+(-34. if left else 34.),-70.+66.*down)
+			var tip:=Vector2(lerpf(hip.x,to.x,k),lerpf(-60.,to.y,k*k))
+			var knee:=Vector2(lerpf(hip.x,tip.x,.72)+(-46. if left else 46.)*k,minf(hip.y,tip.y)-60.+86.*down)
+			if once("foot%d"%i,s if k>=.97 else 99.):snd("web/foot%d"%(i%4),-10.,.75)
+			for w in [[15.,.22],[10.,.45],[6.5,1.]]:
+				var c:=Color(.020,.018,.022,w[1])
+				draw_line(hip,knee,c,w[0]*1.25,true)
+				draw_line(knee,tip,c,w[0]*.80,true)
+				draw_circle(knee,w[0]*.62,c)
+		draw_circle(Vector2(320,-96.+66.*down),74.,Color(.02,.018,.022,ramp(3.05,3.3)))
+	dim(ramp(4.05,4.8) if not h.mild else ramp(3.,4.6))
+
+## Dolls: somebody takes the lid off. Two fingers choose a die, and put a little man in its place. Then the lid goes on.
+## From its tip on: narrow, round, thicker at both knuckles, and out of focus, because it is so near.
+func _finger(pts:Array,wide:float,c:Color):
+	const N:=26
+	var at:=[]
+	var thick:=[]
+	for i in N:
+		var u:=i/float(N-1)
+		var a:Vector2=(pts[0] as Vector2).lerp(pts[1],u)
+		var b:Vector2=(pts[1] as Vector2).lerp(pts[2],u)
+		var d:Vector2=(pts[2] as Vector2).lerp(pts[3],u)
+		at.append(a.lerp(b,u).lerp(b.lerp(d,u),u))
+		thick.append(wide*(.74+.36*u+.10*exp(-pow((u-.30)/.07,2.))+.13*exp(-pow((u-.62)/.08,2.))))
+	for w in [[7.,.12],[3.5,.25],[0.,1.]]:
+		var k:=Color(c.r,c.g,c.b,w[1])
+		var was_l:=Vector2.ZERO
+		var was_r:=Vector2.ZERO
+		for i in N:
+			var way:Vector2=(at[mini(i+1,N-1)]-at[maxi(i-1,0)]).normalized().orthogonal()*(thick[i]*.5+w[0])
+			if i>0:draw_colored_polygon(PackedVector2Array([was_l,at[i]+way,at[i]-way,was_r]),k)
+			was_l=at[i]+way
+			was_r=at[i]-way
+		var tip:Vector2=(at[0]-at[1]).normalized()
+		var cap:=PackedVector2Array()
+		for i in 9:cap.append(at[0]+tip.rotated(PI*.5-PI*i/8.)*(thick[0]*.5+w[0]))
+		draw_colored_polygon(cap,k)
+	# the light of the big room runs down one side of it, and there is a nail
+	for i in N-1:
+		var n0:=Vector2(-thick[i]*.46,0)
+		var n1:=Vector2(-thick[i+1]*.46,0)
+		for q in [[.98,.35,.09],[.98,.65,.11]]:draw_colored_polygon(PackedVector2Array([at[i]+n0*q[0],at[i+1]+n1*q[0],at[i+1]+n1*q[1],at[i]+n0*q[1]]),Color(1.,.78,.55,q[2]))
+	var on:Vector2=at[0].lerp(at[1],.9)
+	var up:Vector2=(at[2]-at[0]).normalized()
+	var nail:=PackedVector2Array()
+	for i in 20:nail.append(on+up*(thick[0]*.10+cos(TAU*i/20.)*thick[0]*.36)+up.orthogonal()*sin(TAU*i/20.)*thick[0]*.27)
+	draw_colored_polygon(nail,c.lerp(Color(.80,.62,.50),.42))
+	nail.append(nail[0])
+	draw_polyline(nail,Color(0,0,0,.30),1.2,true)
+
+func _lid():
+	var open_:=ramp(.45,1.45)
+	var shut_:=ramp(3.95,4.6)
+	if once("open",.45):snd("attic/opens",-9.,.8)
+	if once("slide",1.25):snd("attic/slide_big1",-15.,.9)
+	table(Color.WHITE.lerp(Color(.62,.58,.54),open_))
+	var which:=mini(3,dice.size()-1)
+	var r:Rect2=dice[which]
+	const IN:=2.05
+	if s>IN+.04:
+		draw_rect(r.grow(1.),_board_tone(r)*Color(.62,.58,.54))
+		draw_rect(r.grow(-1.),Color(0,0,0,.14))     # the print it left
+	for i in 36:                                 # the light of a much bigger room falls in from above
+		var y:=i/36.
+		draw_rect(Rect2(0,y*360.,640,10.1),Color(1.,.85,.58,.40*open_*pow(1.-y,1.7)*(1.-shut_)))
+	var home:=r.get_center()
+	var far:=home+Vector2(64,-300)
+	const OFF_:=2.75
+	const BACK:=3.40
+	var g:=far.lerp(home,ramp(1.35,IN))
+	if s>IN+.10:g=home.lerp(far,ramp(IN+.10,OFF_))
+	if s>OFF_:g=far.lerp(home,ramp(OFF_+.05,BACK))
+	if s>BACK+.10:g=home.lerp(far,ramp(BACK+.10,3.95))
+	var grip:=ramp(IN-.12,IN+.02)*(1.-ramp(OFF_-.1,OFF_)) if s<OFF_ else 1.-ramp(BACK-.02,BACK+.10)
+	if once("grip",IN):snd("attic/tick1",-10.,.7)
+	if once("down",BACK):snd("attic/thud0",-7.,1.2)
+	var man:=_man()
+	var here:=home+Vector2(0,r.size.y*.42)
+	# the hand's own shadow, wide and soft, on everything below it
+	var near:=1.-clampf((home.y-g.y)/300.,0.,1.)
+	draw_circle(g+Vector2(26,-20),70.,Color(0,0,0,.10*near))
+	draw_circle(g+Vector2(26,-20),48.,Color(0,0,0,.12*near))
+	if s<OFF_ and s>IN+.04:piece(r,Rect2(g-r.size*.5,r.size))
+	if s>OFF_:
+		var at:=g+Vector2(0,r.size.y*.42) if s<BACK else here
+		var kick:=sin(s*17.)*3.*(1.-ramp(BACK-.1,BACK)) if s<BACK else 0.
+		var pts:=PackedVector2Array()
+		for q in man:pts.append(at+Vector2(q.x*20.+kick*q.y,-(1.-q.y)*40.))
+		if s>=BACK:
+			for q in [[.0,.30]]:draw_colored_polygon(PackedVector2Array([here+Vector2(-7,-1),here+Vector2(7,-1),here+Vector2(20,16),here+Vector2(4,17)]),Color(0,0,0,q[1]))
+		draw_colored_polygon(pts,Color("1b2230"))
+	var gap:=11.*(1.-grip)+r.size.x*.34
+	var skin:=Color("3a241b")
+	if s>1.35 and s<3.95:
+		_finger([g+Vector2(-gap-56,-60),g+Vector2(-gap-96,-130),g+Vector2(-gap-10,-190),g+Vector2(60,-300)],40.,skin.darkened(.3))
+		_finger([g+Vector2(-gap-15,2),g+Vector2(-gap-58,-74),g+Vector2(-gap-34,-160),g+Vector2(54,-310)],44.,skin)
+		_finger([g+Vector2(gap+18,4),g+Vector2(gap+66,-46),g+Vector2(gap+84,-130),g+Vector2(150,-300)],52.,skin)
+	if once("shut",3.98):snd("attic/shuts",-5.,.8)
+	for i in 6:draw_rect(Rect2(0,-60.+430.*shut_+i*7.,640,7.1),Color(0,0,0,1.-i/6.))
+	draw_rect(Rect2(0,0,640,maxf(0.,-60.+430.*shut_)),Color.BLACK)
+	dim(ramp(4.5,4.75))
+
+## Heights: the table hangs up there on two hooks. One gives. The dice slide off it, and it is a long time before one hears them land.
+func _drop():
+	draw_rect(FULL,Color("05070b"))
+	var far:=ramp(1.2,2.2)
+	for i in 22:                                  # the road, that far below
+		var red:=i%2==0
+		var w:=fposmod(i*.0927+s*(.028 if red else -.034),1.)
+		var p:=Vector2(-20.,252.).lerp(Vector2(664.,330.),w)+Vector2(0,-4. if red else 4.)
+		draw_circle(p,2.2,Color(1.,.30,.22,.10*far) if red else Color(1.,.92,.78,.10*far))
+		draw_circle(p,.8,Color(1.,.34,.26,.8*far) if red else Color(1.,.95,.84,.9*far))
+	var soft:=.25 if h.mild else 1.
+	if once("c0",.55):snd("gantry/creak1",-8.,.8)
+	if once("c1",1.30):
+		snd("gantry/creak3",-5.,.7)
+		snd("gantry/twang1",-7.,.6)
+	if once("go",2.72):
+		snd("gantry/twang3",-3.,.5)
+		snd("gantry/flap",-9.,.8)
+	var a:=.022*ramp(.55,.85)+.105*(ramp(1.30,1.52)+.35*exp(-maxf(0.,s-1.5)*3.2)*sin((s-1.5)*11.)*float(s>1.5))
+	a*=soft
+	var v:=maxf(0.,s-2.72)
+	var small:=1./(1.+7.5*v*v*soft)
+	var at:=Vector2(320,180).lerp(Vector2(352,292),1.-small)
+	# It hangs from its left corner, until that one gives as well.
+	var base:=Transform2D(a,Vector2.ZERO)*Transform2D(0.,Vector2(320,180))
+	base=Transform2D(a+v*1.1*soft,Vector2.ONE*small,0.,(base.origin).lerp(at,smoothstep(0.,.35,v)))
+	draw_set_transform_matrix(base)
+	piece(FULL,Rect2(Vector2(-320,-180),FULL.size),Color.WHITE.lerp(Color(.46,.50,.58),ramp(1.3,3.2)))
+	for i in dice.size():
+		var r:Rect2=dice[i]
+		if s>1.55+.17*(dice.size()-1-i):draw_rect(Rect2(r.grow(1.).position-Vector2(320,180),r.grow(1.).size),_board_tone(r)*Color.WHITE.lerp(Color(.46,.50,.58),ramp(1.3,3.2)))
+	for i in dice.size():
+		# they go one after another, the lowest one first
+		var u:float=s-(1.55+.17*(dice.size()-1-i))
+		if u<=0. or h.mild:continue
+		var r:Rect2=dice[i]
+		var slide:=minf(u,.38)
+		var p:=r.get_center()-Vector2(320,180)+Vector2(190.*slide*slide,34.*slide*slide)
+		draw_set_transform_matrix(base if u<.38 else Transform2D(a,Vector2(320,180)).translated(Vector2.ZERO))
+		var f:=maxf(0.,u-.38)
+		var k:=1./(1.+4.6*f*f)
+		p+=Vector2(120.*f,90.*f+520.*f*f*k)
+		draw_set_transform_matrix((base if u<.38 else Transform2D(.127*soft,Vector2(320,180)))*Transform2D(f*(3.+i),Vector2.ONE*k,0.,p))
+		piece(r,Rect2(-r.size*.5,r.size),Color.WHITE.lerp(Color(.3,.34,.42),smoothstep(0.,1.2,f)))
+		if once("land%d"%i,1.55+.17*(dice.size()-1-i)+1.62):snd("gantry/clink%d"%(i%3),-25.-i,1.1+.07*i)
+	draw_set_transform(Vector2.ZERO)
+	dim(ramp(4.0,4.6) if not h.mild else ramp(2.6,4.4))
+
+## Mannequins: one die moves, and the others do what it did. Better every time. Then nothing on the table has a face.
+func _copy():
+	var tone:=1.
+	table()
+	# who hops when: one alone, then after it, then all of them at once, then before it
+	const HOPS:=[[.55,0],[1.00,1],[1.32,2],[1.62,3],[1.90,4],[2.35,0],[2.35,1],[2.35,2],[2.35,3],[2.35,4]]
+	var smooth:=[]
+	for i in dice.size():
+		var r:Rect2=dice[i]
+		var up:=0.
+		var a:=0.
+		for q in HOPS.size():
+			if HOPS[q][1]!=i:continue
+			var u:float=s-HOPS[q][0]
+			if once("hop%d"%q,HOPS[q][0]) and (q<6):snd("shop/servo%d"%(q%6),-15. if q<5 else -10.)
+			if once("tick%d"%q,HOPS[q][0]+.26) and (q<6):snd("shop/joint%d"%(q%6),-9. if q<5 else -5.)
+			if u>0. and u<.26:
+				up=13.*(1.-absf(u/.13-1.))            # straight up and straight down: nothing alive jumps like that
+				a=.10*(1.-absf(u/.13-1.))*(1. if HOPS[q][0]<2. else -1.)
+		if h.mild:
+			up*=.4
+			a*=.4
+		var k:=ramp(2.95+.11*i,3.12+.11*i)
+		if once("wipe%d"%i,2.95+.11*i):snd("shop/tape%d"%(i%3),-19.,1.5)
+		if up>0. or k>0.:
+			draw_rect(r.grow(1.),_board_tone(r))
+			draw_rect(Rect2(r.position+Vector2(2,r.size.y-3),Vector2(r.size.x-4,4)),Color(0,0,0,.35*minf(up/8.,1.)))
+			draw_set_transform_matrix(Transform2D(a,r.get_center()-Vector2(0,up)))
+			piece(r,Rect2(-r.size*.5,r.size))
+			for q in pips:
+				if q[1]==i:
+					var p:Vector2=q[0]-r.get_center()
+					var c:=tint(r.position+r.size*Vector2(.5,.14))
+					draw_circle(p,5.2,Color(c.r,c.g,c.b,k))
+			if k>0.:                                    # smooth, and a little shiny
+				draw_circle(Vector2(-r.size.x*.18,-r.size.y*.20),r.size.x*.16,Color(1,1,1,.16*k))
+				draw_circle(Vector2(-r.size.x*.20,-r.size.y*.22),r.size.x*.07,Color(1,1,1,.38*k))
+			draw_set_transform(Vector2.ZERO)
+	# Every word goes, in the order he reads them. He goes too: there is no face over the board any more.
+	for q in [[talk,3.18],[side,3.36],[charms,3.36],[roll,3.50],[score_,3.56]]:
+		var k:=ramp(q[1],q[1]+.16)
+		if k<=0.:continue
+		var r:Rect2=(q[0] as Rect2).grow(-4.)
+		var c:=tint((q[0] as Rect2).position+Vector2(6,6))
+		draw_rect(r,Color(c.r,c.g,c.b,k))
+	var f:=ramp(3.66,3.86)
+	if f>0. and face_.size.x>12.:
+		var mid:=face_.get_center()
+		var big:=face_.size.x*.5
+		var skin:=tint(mid+Vector2(0,-big*.62))
+		if once("face",3.66):snd("shop/tape1",-15.,1.2)
+		draw_circle(mid+Vector2(0,big*.04),big*.80,Color(skin.r,skin.g,skin.b,f))
+		draw_circle(mid+Vector2(-big*.24,-big*.30),big*.22,Color(1,1,1,.20*f))
+	# Nine o'clock.
+	for i in 3:
+		var at:float=[4.05,4.35,4.62][i]
+		if once("off%d"%i,at):snd("night/switch_off",-7.,.9-.06*i)
+		if s>=at:draw_rect(Rect2(640./3.*(2-i),0,640./3.+1.,360),Color(0,0,0,minf(1.,(s-at)/.05)*(.96 if i<2 else 1.)))
+	dim(ramp(4.62,4.72))

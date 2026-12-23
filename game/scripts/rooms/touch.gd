@@ -61,6 +61,7 @@ func warm(others:Array,breathe:=Callable()):
 	var jobs:=[]                                 # [mesh, its numbers or its faces, result]
 	var asked:={}
 	for n in nodes:
+		if not is_instance_valid(n):continue              # taken away between two steps
 		var m:Mesh=n.mesh if n is MeshInstance3D else n.multimesh.mesh
 		if m==null or asked.has(m) or m.has_meta("feel"):continue
 		asked[m]=true

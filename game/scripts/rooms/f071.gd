@@ -1149,5 +1149,5 @@ func _life()->Array:
 		{"s":["res://audio/place/lift.wav"],"at":[Vector3(-9,1,3)],"every":[34.0, 70.0],"db":-14.0,"pace":0.06}]
 
 ## Nothing here ever hits before its time. But he isn't alone with his steps, and somebody may stand at the end of the room.
-func _frights()->Dictionary:return {"kinds":["steps","glimpse"],"loud":0,"who":"man_still","spots":func():return [Vector3(-3.7,0,.8),Vector3(3.8,0,1.1)] if cam.position.z>.35 else [],
+func _frights()->Dictionary:return {"kinds":["steps","glimpse","moved"],"loud":0,"who":"man_still","spots":func():return [Vector3(-3.7,0,.8),Vector3(3.8,0,1.1)] if cam.position.z>.35 else [],
 	"may":func():return phase in ["timer","fetch","wait"] and job.is_empty()}

@@ -21,13 +21,15 @@ A fear is complete only when it meets all eight points in [MASTER_PLAN.md](MASTE
 
 ## Progress
 
-**In the story since 23 December 2026, by the user's decision:** F001, F002, SCOPO, M008, MARCO, F065, F032, F095, TRYPANO, F042, F071, F051, F014, F094, then January 9 (ROUTE9). Where a note below says "not in the campaign" or "F9 only", this line is newer. The rooms themselves still wait for the user's approval. [Order, times and tests](core/Claude-story-and-new-fears.md).
+**In the story since 23 December 2026, by the user's decision:** F001, F002, SCOPO, MARCO, F031, F065, M008, F032, F095, TRYPANO, F042, F071, F051, F014, F013, F094, then January 9 (ROUTE9). Where a note below says "not in the campaign" or "F9 only", this line is newer. The rooms themselves still wait for the user's approval. [Order, times and tests](core/Claude-story-and-new-fears.md).
 
 **Tested prototype, 23 December 2026:** M008, the boat: June, her mitten, after the jump, the ending. [Notes](core/Claude-boat-June.md).
 
 **Tested prototype, 23 December 2026:** harder hits, quiet random things and new last moments in MARCO, F071, F051 and F094. [Which fear has what](core/Claude-harder-hits.md).
 
 **Tested prototypes · F042 and F032**, 23 December 2026, from Astra's script. Tests: `f042_play.gd`, `f032_play.gd`, `f032_judge.gd`, `room_pause.gd`. The dice change of either is not built.
+
+**Tested prototypes · F013 and F031**, 23 December 2026. Tests: `f013_play.gd`, `f031_play.gd`, `room_pause.gd`. [What happens, research, numbers](core/Claude-two-more-fears.md). The dice change of either is not built.
 
 **Second pass, 21 December 2026** on every F9 encounter except F014: [what changed](core/Claude-every-phobia.md), then [ways in and hits](core/Claude-ways-in-and-hits.md) after the user's feedback. Not approved.
 
@@ -79,7 +81,7 @@ GPT's proposed build order is F001, F015, F031, F051, F021. This is not the stor
 |---|---|---|---:|---|---|---|---|---|---|
 | F011 | Under the Wheel | Megalophobia | 3 | Turbine assembly hall | Expand one die across two seats for double pips at the cost of a scoring position. | H | Proposed | Proposed | — |
 | F012 | Dust Budget | Fear of tiny objects* | 1 | Watchmaker’s bench | Combine two low faces into a single capped six and release one seat. | M | Proposed | Proposed | — |
-| F013 | The Last Rung | Acrophobia | 6 | Roadside sign gantry | Anchor one kept value as a floor for a single reroll. | M | Proposed | Proposed | — |
+| F013 | The Last Rung | Acrophobia | 6 | Roadside sign gantry | Anchor one kept value as a floor for a single reroll. | M | Tested prototype | Proposed | — |
 | F014 | Fear of depths | Fear of depths* | 3 | Dry mine shaft | Choose a depth of reroll history to retrieve one face, spending that many saved marks. | M | Tested | Proposed | — |
 | F015 | Vacant Possession | Kenophobia* | 7 | Cleared exhibition hall | Leave a seat out of a combo to multiply the distance between its endpoints. | M | Proposed | Proposed | — |
 | F016 | Occlusion | Celestial dread* | 5 | Backyard observatory | Cover the predicted die before a rotating shadow crosses it to reveal a wild preview. | M | Proposed | Proposed | — |
@@ -107,7 +109,7 @@ GPT's proposed build order is F001, F015, F031, F051, F021. This is not the stor
 
 | ID | Title | Fear | Ch. | 3D place | Dice change | Size | 3D | Dice | User |
 |---|---|---|---:|---|---|---|---|---|---|
-| F031 | First Shift | Automatonophobia | 2 | Shop-window workshop | A mannequin copies the last hold mask. Intentionally change one seat to break the copy. | H | Proposed | Proposed | — |
+| F031 | First Shift | Automatonophobia | 2 | Shop-window workshop | A mannequin copies the last hold mask. Intentionally change one seat to break the copy. | H | Tested prototype | Proposed | — |
 | F032 | Joint Custody | Doll unease* | 2 | Attic dollhouse | Cover a friend for a hand to bank its unused power instead of losing it. | M | Tested prototype | Proposed | — |
 | F033 | Slack Strings | Puppet fear* | 8 | Marionette theatre | Cut one of two linked hold controls so seats can separate on this roll. | H | Proposed | Proposed | — |
 | F034 | Last Laugh | Clown unease* | 2 | Empty party hall | Stop a looping applause counter at a chosen score band for an optional tip. | M | Proposed | Proposed | — |

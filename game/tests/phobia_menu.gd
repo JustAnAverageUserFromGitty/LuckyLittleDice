@@ -53,7 +53,9 @@ func _init():
 		var room=m.dive_room if dive else m.meta.hall
 		check(is_instance_valid(room),who+" opens")
 		check(dive or m.fears.room_id==row[0],who+" is the right room")
-		check(not dive or (room.entry=="Shop" and room.scene=="Shop"),"the dive starts at its first scene")
+		var ready_by:=Time.get_ticks_msec()+30000          # it is made in pieces, behind the black
+		while dive and room.scene=="" and Time.get_ticks_msec()<ready_by:await process_frame
+		check(not dive or (room.entry=="Shop" and room.scene in ["Shop","Opening"] and room.elapsed<4.),"the dive starts at its beginning: %s"%(room.scene+" %.1f"%room.elapsed if dive else ""))
 		var name:Array=room._title()
 		check(name.size()==2 and name[0].to_lower()==who.to_lower(),"the label matches the title: %s %s"%[who,name])
 		m.menus.play_phobia("F095")

@@ -70,7 +70,7 @@ var crickets_to:=1.
 var ran:=0.
 var tugged:=false
 
-func _way_in()->String:return ""
+func _way_in()->String:return "web"
 func _title()->Array:return ["Arachnophobia","Fear of spiders"]
 
 func _build():

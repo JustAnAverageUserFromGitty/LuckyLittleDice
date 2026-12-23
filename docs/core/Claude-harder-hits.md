@@ -24,6 +24,8 @@
 | `rush` | Bare feet run up behind him and stop. If he never turns round, something breathes there | F051, needles |
 | `glimpse` | Somebody stands at the edge of what he sees. Not when he looks | F071, F094, F095, arcade, needles |
 | `far` | A scream, far away. Then the whole building is silent | F001, F051 |
+| `fingers` | Four long fingers lie round a corner or a door frame. When he looks straight at them they let go, one by one. Nobody is behind it | F095, needles |
+| `moved` | He walks on. A thing he can no longer see is set down softly, upright, exactly where he just stood | F001, F002, F071, F095, arcade |
 
 **Last moments that were weak:**
 

@@ -29,7 +29,7 @@ func run():
 	root.add_child(m)
 	await process_frame
 	check(m.campaign.story and m.campaign.enabled and m.clock.enabled, "the story is on by itself")
-	check(m.campaign.ROUTES.size() == 16, "all of them")
+	check(m.campaign.ROUTES.size() == 17, "all of them")
 	m.tut = -1
 	m.seen_shop = true
 	m.menus.outside_ok = false

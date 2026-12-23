@@ -780,4 +780,4 @@ func _life()->Array:
 		{"s":["res://audio/place/dog0.wav","res://audio/place/dog1.wav"],"at":[Vector3(14,0.6,-16)],"every":[28.0, 70.0],"db":-17.0,"pace":0.06},
 		{"s":["res://audio/foley/creak1.wav","res://audio/foley/creak4.wav"],"at":[Vector3(1.8,2.5,-2),Vector3(-2.1,2.5,1.2)],"every":[11.0, 27.0],"db":-20.0,"pace":0.06}]
 
-func _frights()->Dictionary:return {"kinds":["face","face","slam","ear","steps"],"who":"man_still","may":func():return phase in ["with","count","fits","alone"]}
+func _frights()->Dictionary:return {"kinds":["face","face","slam","ear","steps","moved"],"who":"man_still","may":func():return phase in ["with","count","fits","alone"]}

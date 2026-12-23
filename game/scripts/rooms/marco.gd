@@ -604,4 +604,4 @@ func _life()->Array:
 		{"s":["res://audio/place/pipe0.wav","res://audio/place/pipe1.wav","res://audio/place/pipe2.wav"],"at":[Vector3(8,3,-9),Vector3(-8,3,-15)],"every":[14.0, 33.0],"db":-12.0,"pace":0.06}]
 
 ## Only something falling: he has to be able to trust what he hears of the mannequin.
-func _frights()->Dictionary:return {"kinds":["slam","glimpse"],"who":"man_still","spots":[Vector3(-7.9,0,-4),Vector3(7.9,0,-4),Vector3(-7.9,0,-11),Vector3(7.9,0,-11),Vector3(-4.3,0,-17.7),Vector3(4.3,0,-17.7),Vector3(0,0,-17.9)],"may":func():return running and taken<0. and echo_until<t}
+func _frights()->Dictionary:return {"kinds":["slam","glimpse","moved"],"who":"man_still","spots":[Vector3(-7.9,0,-4),Vector3(7.9,0,-4),Vector3(-7.9,0,-11),Vector3(7.9,0,-11),Vector3(-4.3,0,-17.7),Vector3(4.3,0,-17.7),Vector3(0,0,-17.9)],"may":func():return running and taken<0. and echo_until<t}

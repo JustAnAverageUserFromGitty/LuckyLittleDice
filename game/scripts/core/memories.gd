@@ -7,6 +7,7 @@ const ORDER := [
 	["F002", "photo", "I counted the shadows. There's one too many."],
 	["SCOPO", "admission", "Everybody looks at you when you win. Have you noticed?"],
 	["MARCO", "admission", "I know a game where you close your eyes! ...You first."],
+	["F031", "admission", "I've been practising! Watch me do it just like you."],
 	["F065", "admission", "Shh. Somebody's talking on the other side."],
 	["M008", "admission", "I found a boat ticket! It's for there and back. Only \"there\" is used."],
 	["F032", "admission", "There's a smaller house upstairs. Somebody's home."],

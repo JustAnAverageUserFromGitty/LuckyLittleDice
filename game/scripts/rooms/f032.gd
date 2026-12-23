@@ -67,7 +67,7 @@ var beat:=.0
 var fingers_:=[]
 var ended:=false
 
-func _way_in()->String:return ""
+func _way_in()->String:return "lid"
 func _title()->Array:return ["Pediophobia","Fear of dolls"]
 
 func _build():

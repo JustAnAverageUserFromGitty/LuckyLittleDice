@@ -8,14 +8,18 @@ extends RefCounted
 ##   steps    when he stops walking, somebody else takes one step more. The next time two, and nearer
 ##   rush     bare feet, running, from far behind him, right up to his back. They stop when he turns round, or at half a metre
 ##   glimpse  somebody stands at the edge of what he sees. When he looks there, nobody does
+##   fingers  four long fingers lie round a corner. When he looks straight at them they let go, one by one. Nobody is behind it
+##   moved    something he walked past stands exactly where he himself just stood. It is set down softly, behind him
 ##   far      a scream, a long way off, and for a while after it the building makes no sound at all
 ## A room asks for it with _frights(): {"may": Callable, "kinds": ["face","slam","ear"], "who": "man_still"}.
 ##   "spots": [Vector3, ...]   where feet can stand, for glimpse (or a Callable that says so).   "far": Vector3   where a scream would come from
+##   "high": 1.34              how high they hold on, for fingers. The corners are the ones of room.walls, or "walls" of its own, or "edges": [[at, out, in, how thick], ...]. "proud": .022 when wood stands out from the wall there
 ##   "loud": 0                 never more than this many loud ones
 ## Gentler version, or flashes off: nobody appears, and what is heard is soft (shock.gd).
 const People:=preload("res://scripts/rooms/people.gd")
 const Lunge:=preload("res://scripts/rooms/lunge.gd")
 const Shock:=preload("res://scripts/rooms/shock.gd")
+const Long:=preload("res://scripts/rooms/long_hand.gd")
 const LOUD:=["face","slam","ear"]
 static var latest:=""                        # never the same kind twice running, not even in another room
 static var off:=false                        # tests that count what is in the script
@@ -44,6 +48,10 @@ var due:=[]                                  # [when, how far behind him, dB]
 var spot:=Vector3.ZERO
 var quiet:=0.
 var fresh:=false
+var hands:={}                                # fingers: a right one and a left one
+var edge:=[]                                 # [the corner, out of the side he sees, out of the side he does not]
+var trail:=[]                                # [when, where his feet were], for moved
+var thing:RigidBody3D
 var held:=[]                                 # sounds that are read with the room
 
 func _init(room,what:Dictionary):
@@ -69,10 +77,18 @@ func _init(room,what:Dictionary):
 		lamp.shadow_enabled=false
 		r.view.add_child(lamp)
 
+	if "fingers" in how.kinds and not _shock().calm():
+		for s in [1,-1]:
+			hands[s]=Long.new()
+			r.view.add_child(hands[s])
+			hands[s].make(s)
+			hands[s].position=Vector3(s,-40,0)
+
 ## The room is seen from now on.
 func begin():
 	next=maxf(r.t,r.controls_at if r.controls_at<900. else 0.)+randf_range(15.,48.)
 	if man!=null:man.hide()
+	for s in hands:hands[s].hide()
 
 func _shock():return own if own!=null else r.shock
 
@@ -87,7 +103,7 @@ func _may()->bool:
 
 func _pick()->String:
 	if soon!="":return soon
-	var all:Array=how.kinds.filter(func(q):return (man!=null or not q in ["face","glimpse"]) and (loud>0 or not q in LOUD))
+	var all:Array=how.kinds.filter(func(q):return (man!=null or not q in ["face","glimpse"]) and (q!="fingers" or not hands.is_empty()) and (loud>0 or not q in LOUD))
 	var other:=all.filter(func(q):return q!=latest)
 	return "" if all.is_empty() else (other if not other.is_empty() else all).pick_random()
 
@@ -95,6 +111,9 @@ func frame(dt:float):
 	if own!=null:own.frame(dt)
 	views.append([r.t,r.yaw])
 	while views.size()>2 and r.t-views[0][0]>.75:views.pop_front()
+	if "moved" in how.kinds and r.eye>1. and (trail.is_empty() or r.t-trail[-1][0]>.4):
+		trail.append([r.t,r.cam.position-Vector3(0,r.eye,0)])
+		if trail.size()>40:trail.pop_front()
 	if at>0.:
 		call("_"+kind,r.t-at,dt)
 		return
@@ -112,6 +131,12 @@ func frame(dt:float):
 			elif r.t>limit:kind="slam" if "slam" in how.kinds or soon!="" else ""
 		"glimpse":
 			if _edge():_begin()
+			elif r.t>limit:kind=""
+		"moved":
+			if _trail():_begin()
+			elif r.t>limit:kind=""
+		"fingers":
+			if _corner():_begin()
 			elif r.t>limit:kind=""
 		"steps":
 			# He has to be on his way somewhere.
@@ -135,6 +160,59 @@ func _edge()->bool:
 		if off_<27. or off_>41.:continue
 		here=far
 		spot=p
+	return here<INF
+
+func _walls()->Array:return how.get("walls",r.walls)
+
+## Where he stood some seconds ago, and something light that he can't see now. Both of them behind him.
+func _trail()->bool:
+	if r.loose==null:return false
+	var ahead:Vector3=(-r.cam.global_basis.z*Vector3(1,0,1)).normalized()
+	var sees:=func(p:Vector3,wide:float):
+		var to:Vector3=(p-r.cam.position)*Vector3(1,0,1)
+		return rad_to_deg(ahead.angle_to(to.normalized()))<wide
+	spot=Vector3.INF
+	for i in range(trail.size()-1,-1,-1):
+		var p:Vector3=trail[i][1]
+		var far:=Vector2(p.x-r.cam.position.x,p.z-r.cam.position.z).length()
+		if r.t-trail[i][0]<1.6 or far<1.5 or far>6. or sees.call(p,72.) or absf(p.y-(r.cam.position.y-r.eye))>.05 or r.behind_wall(p)>0.:continue
+		spot=p
+		break
+	if spot==Vector3.INF:return false
+	var near_:=INF
+	thing=null
+	for b in r.loose.things:
+		if not is_instance_valid(b) or b==r.loose.held or b.freeze or not b.get_meta("kind") in ["can","bucket","ball","book","carton","block"]:continue
+		var far:float=b.global_position.distance_to(r.cam.position)
+		if far<1.2 or b.global_position.distance_to(spot)<.6 or b.linear_velocity.length()>.05 or absf(b.global_position.y-spot.y)>1. or sees.call(b.global_position,64.):continue
+		if far<near_:
+			near_=far
+			thing=b
+	return thing!=null
+
+## A corner he sees one side of, a few steps away and not where he is looking. Behind the other side there has to be room for somebody.
+func _corner()->bool:
+	var here:=INF
+	var me:=Vector2(r.cam.position.x,r.cam.position.z)
+	var ahead:Vector3=(-r.cam.global_basis.z*Vector3(1,0,1)).normalized()
+	var all:Array=how.get("edges",[])
+	if all.is_empty():
+		for w:Rect2 in _walls():
+			for q in [[w.position,Vector2(-1,0),Vector2(0,-1)],[Vector2(w.end.x,w.position.y),Vector2(1,0),Vector2(0,-1)],[w.end,Vector2(1,0),Vector2(0,1)],[Vector2(w.position.x,w.end.y),Vector2(-1,0),Vector2(0,1)]]:
+				for k in 2:all.append([q[0],q[1+k],q[2-k],w.size.x if absf(q[1+k].x)>.5 else w.size.y])
+	for q in all:
+		var c:Vector2=q[0]
+		var far:=me.distance_to(c)
+		if far<2.3 or far>7.5 or far>=here:continue
+		if (me-c).dot(q[1])<.35*far or (me-c).dot(q[2])>-.10*far:continue
+		var off_:=rad_to_deg(ahead.angle_to(Vector3(c.x-me.x,0,c.y-me.y).normalized()))
+		if off_<9. or off_>33.:continue
+		var there:Vector2=c+(q[2] as Vector2)*.34-(q[1] as Vector2)*.42
+		var seen_:Vector2=c+(q[1] as Vector2)*.06-(q[2] as Vector2)*.06
+		if not r.bounds.has_point(there) or _walls().any(func(w:Rect2):return w.has_point(there) or w.has_point(seen_)):continue
+		if r.behind_wall(Vector3(seen_.x,1.3,seen_.y))>0.:continue
+		here=far
+		edge=q
 	return here<INF
 
 ## Is there floor and air in front of him, where somebody could stand?
@@ -314,6 +392,72 @@ func _glimpse(u:float,_dt:float):
 		var v:=u-stopped
 		if v<.2:r.lens.material.set_shader_parameter("fault",.22*(1.-v/.2))
 		elif v>.2:_over(0.)
+
+const LIE:=[[.30,1.16,.16],[.26,1.22,.14],[.28,1.18,.15],[.34,1.06,.18],[.95,.95,.70]]          # how every finger lies round it
+const STRAIGHT:=[[-.10,.10,.08],[-.12,.08,.06],[-.10,.10,.08],[-.06,.14,.10],[.70,.70,.50]]
+func _fingers(u:float,dt:float):
+	var n1:=Vector3(edge[1].x,0,edge[1].y)
+	var n2:=Vector3(edge[2].x,0,edge[2].y)
+	var s:=1 if n1.cross(n2).y<0. else -1          # thumb up, whichever way round
+	var h=hands[s]
+	var at_:Vector3=Vector3(edge[0].x,r.cam.position.y-r.eye+how.get("high",1.34),edge[0].y)+n1*how.get("proud",.004)
+	if _first():
+		stopped=0.
+		count=0
+		walked=0.
+		h.show()
+	var to:Vector3=at_-r.cam.position
+	var off_:=rad_to_deg((-r.cam.global_basis.z).angle_to(to.normalized()))
+	# He has seen them, and for a moment nothing happens.
+	walked=walked+dt if off_<8. else maxf(0.,walked-dt)
+	if stopped==0. and u>1.6 and (walked>.42 or to.length()<1.75 or u>13. or off_>70.):
+		stopped=u
+		log_[-1].append("looked" if walked>.42 else ("near" if to.length()<1.75 else "missed"))
+	var out:=1.-smoothstep(0.,.55,u)
+	var tips:={}
+	for f in 5:
+		var on:=smoothstep(.50+.15*f,.66+.15*f,u) if f<4 else smoothstep(.8,1.1,u)
+		if stopped>0.:on*=1.-smoothstep(.16*(3-f),.16*(3-f)+.14,u-stopped) if f<4 else 1.-smoothstep(0.,.2,u-stopped)
+		if f<4 and on>.95 and count==f:
+			count+=1
+			r._at(load("res://audio/shock/knuckle%d.wav"%f),at_,-25.,1.5)
+		var b:=[]
+		for k in 3:b.append(lerpf(STRAIGHT[f][k],LIE[f][k],on))
+		tips[f]=[b,(f-1.5)*.07 if f<4 else 0.]
+	if stopped>0.:
+		out=smoothstep(.64,1.02,u-stopped)
+		if u>stopped+.64 and quiet==0.:
+			quiet=1.
+			r._at(load("res://audio/shock/nails.wav"),at_,-19.,1.25)
+	var palm:=Transform3D(Basis(n2.cross(-n1),n2,-n1),at_+n2*(.020+.035*sin(PI*minf(1.,out*1.6)))-n1*(.052+.42*out)+Vector3(0,.004*sin(r.t*1.3),0))
+	h.step(dt,.4,tips)
+	# Behind a wall the arm goes round it as well. Along something thick it goes straight back into the dark.
+	if edge.size()<4 or edge[3]<.4:h.reach(palm,at_-n1*(.52+.2*out)-n2*.44-Vector3(0,.14,0),-n1+n2*.15)
+	else:h.reach(palm,at_-n1*(.75+.4*out)-Vector3(0,.10,0),-Vector3(0,1.,0))
+	if stopped>0. and u>stopped+1.12:
+		h.hide()
+		quiet=0.
+		_over(0.)
+
+func _moved(u:float,_dt:float):
+	if _first():
+		# Upright, and turned to him.
+		var to:Vector3=r.cam.position-spot
+		var stand:=Basis(Vector3.UP,atan2(to.x,to.z))
+		var low:=0.
+		for m in thing.find_children("*","MeshInstance3D",true,false):
+			var box:AABB=(thing.global_transform.affine_inverse()*m.global_transform)*m.get_aabb()
+			low=minf(low,box.position.y)
+		thing.global_transform=Transform3D(stand,spot+Vector3(0,.004-low,0))
+		PhysicsServer3D.body_set_state(thing.get_rid(),PhysicsServer3D.BODY_STATE_TRANSFORM,thing.global_transform)
+		thing.reset_physics_interpolation()
+		thing.linear_velocity=Vector3.ZERO
+		thing.angular_velocity=Vector3.ZERO
+		thing.set_meta("quiet",r.t+.5)
+		var s:Array=r.loose.SOUND[thing.get_meta("kind")]
+		r._at(r.steps.pick(s[0]),spot,s[2]-(5. if not _shock().calm() else 11.),s[1])
+		log_[-1].append(thing.get_meta("kind"))
+	_over(1.5)
 
 func _far(u:float,_dt:float):
 	if _first():

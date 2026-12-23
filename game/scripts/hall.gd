@@ -915,7 +915,7 @@ func _loose_things() -> void:
 		loose.put(p[0],p[1],.5,p[2])
 
 func _frights() -> Dictionary:
-	return {"kinds": ["slam","ear","steps","far"], "may": func(): return warning<0 and blackout<0 and not completed and peek<0}
+	return {"kinds": ["slam","ear","steps","far","moved"], "may": func(): return warning<0 and blackout<0 and not completed and peek<0}
 
 ## A workshop at the edge of a village at night. All of it outside or in the pipes: what moves inside is never one of these.
 func _life() -> Array:

@@ -45,3 +45,14 @@ F071 and F094 had been built without a single hit, as false security. That chang
 
 `mirror_play` no longer matches the mirror room and fails on old code too: `house_play` is its test now.
 Not tested: a person playing any of it, headphones, another graphics card.
+
+## Four more ways in (Prototype, 2026-12-23, Claude)
+
+| Fear | Kind | What happens to the dice table |
+|---|---|---|
+| Spiders (F042) | `web` | A thread comes down on every die and lifts it away, then the button. Something sits above the table, and its legs come down round it |
+| Dolls (F032) | `lid` | The room behind the table is lit. Two huge fingers take one friend away and set a small dark person down in the empty place |
+| Heights (F013) | `drop` | The table tips, the dice slide off its edge, and he hears how long they fall. Then he looks down after them |
+| Mannequins (F031) | `copy` | Everything loses its face: spots, words, Pip. Then the lights go out in halves |
+
+Test: `way_in_look F0xx [shots|gentle] x`. The gentler version has no tilting and no falling.

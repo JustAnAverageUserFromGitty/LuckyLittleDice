@@ -62,7 +62,7 @@ var lost_lamp:SpotLight3D
 var lost_at:=-1.
 var tail:=-1.                                 # his old line falls since
 
-func _way_in()->String:return ""
+func _way_in()->String:return "drop"
 func _title()->Array:return ["Acrophobia","Fear of heights"]
 
 func _build():
