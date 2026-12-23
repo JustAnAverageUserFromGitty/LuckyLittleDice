@@ -3,9 +3,6 @@
   844763  "monster scream 1" by nincamindza07                       https://freesound.org/people/nincamindza07/sounds/844763/
   570599  "Foley_Natural_Wood_Bed_Creaks_Mono.wav" by Nox_Sound     https://freesound.org/people/Nox_Sound/sounds/570599/
   325278  "Chair scrape.wav" by deleted_user_2104797                https://freesound.org/people/deleted_user_2104797/sounds/325278/
-and one on Pixabay, under the Pixabay Content License: allowed in a game, not allowed to be passed on by itself. So it is only ever
-heard through a wall, mixed with the user's own vent, and the original is not in Git:
-  kunal_acharjee  "People talking from Distant"                     https://pixabay.com/sound-effects/people-people-talking-from-distant-271396/
 python -I tools/found_sounds.py FOLDER_WITH_ALL RAW_FOLDER [GAME_AUDIO_FOLDER]      The originals are too big for Git (144 MB)."""
 import os,sys,glob
 SRC=sys.argv.pop(1)
@@ -33,7 +30,4 @@ for i,(a,e) in enumerate([(1.65,2.95),(6.85,8.5),(9.25,10.5),(24.55,26.3),(51.55
 chair=band(other(325278),60,13000)
 for i,(a,e) in enumerate([(9.85,11.6),(13.55,14.7),(18.35,19.5),(20.75,21.8),(26.25,27.6)]):save(f'place/chair{i}',peak(hall(cut(chair,a,e,.01,.2),.7,.16,3200),-3.),32000)
 save('ambience/real_scrape',peak(cut(chair,23.2,24.9,.01,.2),-4.),22050)
-# People in the next room. Only the voices' lower half comes through a wall, and nobody can be understood.
-talk=band(other('kunal'),130,620,.5)[int(.6*R):int(22.4*R)]; vent=band(take('Vents again'),45,500)[int(.5*R):]
-vent=np.concatenate([vent,vent])[:len(talk)]
-save('place/nextdoor',level(ring(hall(even(talk)+.30*even(vent),.6,.3,700)[:len(talk)],2.),-24.,-6.))
+# People in the next room (place/nextdoor) and the knock at the player's own door: tools/clean_sounds.py

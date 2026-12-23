@@ -175,8 +175,8 @@ func _init() -> void:
 	await w(0.3)
 	assert(not mo.fx.visible, "no blood in the false normal")
 	main.arc.false_normal = 0.0
-	var r: AudioStream = main.knocker.real
-	assert(r != null and r.get_length() > 1.0, "the knock recording loads")
+	for r: AudioStreamWAV in main.knocker.OWN:
+		assert(r.stereo and r.get_length() > 3.0, "the user's own knocking loads, in both ears")
 	print("MORPH_OK blood=%.2f" % mo.blood())
 	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://test_morph.json"))
 	quit()

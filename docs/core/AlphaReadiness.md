@@ -30,7 +30,7 @@ Use the script for isolation. It stages a copy, sets the alpha directory there a
 
 [AssetInventory.csv](../../builds/DiceAlpha/notices/AssetInventory.csv) covers 616 source media files by path, size and evidence. This counts source material, including files that may not be used at runtime.
 
-- **Blocker** — audio/knock/knock_real.mp3 lacks confirmed redistribution rights. Obtain evidence or replace before distribution.
+- **Solved 23 December** — the knock without known rights was replaced by the user's own recording, and [every file has a source](../collaboration/asset-review.csv).
 - **Open** — 356 files need individual mapping or creator confirmation. One derived cat sample needs source-term review. Recheck later cat revisions separately.
 - **Supporting records** — 258 files have grouped evidence covering two Action Pack tracks, three fonts, 94 foley files, 62 night assets, five whispers, 27 kit and ambience assets, 64 ph assets and one animation library. Confirm source URLs, edits and applicable notices per shipped file. See [audio sources](../audio-sources.md), [night assets](../night-assets.md) and [fear resources](../fear-resources.md).
 - Engine notices and Vosk model records are packaged. Verify every redistributed helper and runtime DLL against its source and license before public release. Inventory coverage is not legal clearance.

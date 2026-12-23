@@ -186,6 +186,8 @@ Godot 4.8 per README. Paths below are relative to game/. project.godot launches 
 
 - `spiral.gd` builds a double-resolution board stain and scratch textures on its worker thread. SCARS sets timing, angle and pressure. `pip_morph.gd` draws moving trails and beads. Run `tests/grime_test.gd` with rendering enabled for docs/grime.png, a staged preview with sample dialogue.
 
+- **Where every sound and picture comes from** `tools/asset_register.py`, list in `docs/collaboration/asset-review.csv`. New files need a line there. `knock.gd` plays the user's own knuckles (`audio/knock/own0-2`, `tools/clean_sounds.py`), test `knock_test`.
+
 - `audio.gd` plays processed vocal effects from recording 47 via `pip_rattle()`. Repeated pokes trigger the short cue with a 45-second cooldown. Stage 10 gets the longer unwind once per run. Both WAVs are original performances separate from the CC0 kit.
 
 - art draws pixel art. uncanny_art handles distortion, real_art handles late-stage visuals, pip_morph changes Pip's face. anim, sidebar, cursor, props and flashes handle visual effects.

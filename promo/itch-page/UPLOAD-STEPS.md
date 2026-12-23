@@ -13,11 +13,11 @@ Everything below still works, with these differences:
 | Description | `demo-description.html`, not `description.html`: the other one promises a workshop, endings and a microphone, and the demo has none of them. Paste it in HTML view (`<>`) and save without editing it in the normal view, which can rewrite it. It needs no pictures. `images/roll.gif` is optional, under "Pip is so happy you're here". No custom CSS: it only uses tags and styles seen on live itch.io pages on 2026-12-23 |
 | Screenshots | `demo-images/demo_1` to `demo_6`, in that order. All six are in the demo |
 | Trailer | Leave it empty, or say clearly that it shows the full game |
-| AI disclosure | Yes. Code and Text for certain. Graphics and Sound too, if any picture or sound came out of an AI tool |
+| AI disclosure | Yes. Tick Code, Text and Graphics: Pip's flat hands came from an AI picture tool. The notes show no sound from an AI sound generator. The project's own programs, written with AI, calculate many of them. If itch.io's question covers that, tick Sound too |
 
 Publish only when all of it is there: a page goes to the top of "Most Recent" once, the first time it's made public. A **draft** can be shared with testers before that.
 
-**Before you publish, say where these three came from:** `game/art/real/hand_point.png` (a real pointing hand), `pip_mouth.png` (a real smile) and `pip_eye.png` (a real eye). They look like photos from the internet, and nothing here says who took them. If you didn't take them yourself or can't find a licence, they have to be replaced.
+**Checked 23 December:** every sound effect and picture is CC0 or yours ([list](../../docs/collaboration/asset-review.csv)). You said you made `hand_point.png`, `pip_mouth.png` and `pip_eye.png`.
 
 Built like the ULTRAKILL Prelude page: one painting that stays still behind a dark see-through column. It needs **no custom CSS**, so you don't have to ask itch.io for anything.
 

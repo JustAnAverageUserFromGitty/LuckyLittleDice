@@ -11,7 +11,7 @@ Current tasks and problems. The suggested owner is a proposal until the user agr
 - **Disk space** Old build copies: `.wipe-check/demo` 10.7 GB and `.wipe-check/dice-alpha` 7.3 GB. `windows_release_x86_64.exe` in `dice-alpha` has to stay, everything else may go. Builds can now share one copy (`-Stage` in both build scripts).
 
 - **Going public on itch.io**, 23 December, most important first. [The steps](../promo/itch-page/UPLOAD-STEPS.md).
-  1. Answered 23 December: the user made `hand_point.png`, `pip_mouth.png` and `pip_eye.png`. If an AI tool was used for them, tick Graphics in the AI disclosure.
+  1. Answered 23 December: the user made `hand_point.png`, `pip_mouth.png` and `pip_eye.png`. **Tick Graphics in the AI disclosure either way:** Pip's flat hand pictures (`pip_gestures.png`, and `pip_palms.png` painted from it) came from Astra's picture tool on 16 December.
   2. Two or three people play the demo to the end, each on a different computer, one of them a cheap laptop. Send them the draft page.
   3. Listen to the whole demo once with headphones.
   4. Decide: should one children's game be in the demo? Nobody can see one there now.
@@ -124,7 +124,9 @@ F015, then F031, F051 and F021. Do not start them before F001 is complete.
 
 ## Before any public release
 
-- [ ] `game/audio/knock/knock_real.mp3` has no known creator or licence. Replace it or find the rights.
+- [ ] `tests/morph_show.gd` line 78 expects a new run to start without blood. The game keeps it on purpose since an earlier change. Bring the test up to date.
+- [x] Every sound effect and picture is CC0 or the user's own: [the list](collaboration/asset-review.csv), checked by `python -I tools/asset_register.py check` (23 December).
+- [ ] Decide: the two songs by Luis Zuno (ansimuz) are free to use, also in a game that is sold, but not CC0. Keep them or write our own.
 - [ ] Finish the missing credits listed in [fear-resources.md](fear-resources.md).
 - [ ] Review features that read the Windows username or check running apps, and their default settings.
 - [ ] Record the voice lines. No recordings are in the voice folders yet.

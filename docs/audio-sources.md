@@ -49,9 +49,21 @@ Licences read on their own pages on that day. The first four are CC0 1.0. Cut by
 | [monster scream 1](https://freesound.org/people/nincamindza07/sounds/844763/) by nincamindza07 | `scopo/scream2`, `scream3`, `screech3`: behind the user's own scream, for the man who runs |
 | [Foley_Natural_Wood_Bed_Creaks_Mono](https://freesound.org/people/Nox_Sound/sounds/570599/) by Nox_Sound | `foley/bed6-13`, next to the six that were there: beds in Scopophobia and F095 |
 | [Chair scrape](https://freesound.org/people/deleted_user_2104797/sounds/325278/) by deleted_user_2104797 | `place/chair0-4`: other rooms of the hospital. `ambience/real_scrape`: the player's own room |
-| [People talking from Distant](https://pixabay.com/sound-effects/people-people-talking-from-distant-271396/) by Kunal_Acharjee, **Pixabay Content License, not CC0** | `place/nextdoor`: people in the next room in Trypanophobia. Allowed in a game, not allowed to be passed on by itself, so it is only there low, through a wall, mixed with the user's vent |
+| ~~People talking from Distant~~ (Pixabay, not CC0) | Taken out on 23 December, see below |
 
 Not in the game and not in the repository: two whale clips the user sent as CC0 (a killer whale, AWI / Van Opzeeland, and a humpback, NOAA). No page that says so was found. They wait for their source.
+
+## Everything CC0 or the user's own, 2026-12-23
+
+The user's rule since this day. [Every file and its source](collaboration/asset-review.csv), written by `tools/asset_register.py`. Three sounds were changed for it:
+
+| Sound | Was | Is now |
+|---|---|---|
+| `knock/own0-2`, somebody at the player's own door | A recording nobody could trace | The user's own knuckles, three takes, never the same one twice (`tools/clean_sounds.py`) |
+| `place/nextdoor`, people in the next room in Trypanophobia | Pixabay Content License | [hospital_hallway_waiting_room](https://freesound.org/people/rthijs/sounds/614805/) by rthijs, CC0, with the user's own vent |
+| `dive/hump_1-3`, the whales of the deep dive | NOAA, free but not CC0 | [Diving with whales](https://freesound.org/people/KEVOY/sounds/82325/) by KEVOY, CC0, slower and deeper |
+
+The cat is an instrument of our own. How it is tuned was measured from one Pixabay meow. No piece of that recording is in the game.
 
 ## The greenhouse, the attic and January 9, 2026-12-23
 

@@ -2,6 +2,14 @@
 
 Newest first. Add an entry after every session.
 
+## 2026-12-23, night · Claude · Every sound effect and picture CC0 or the user's own (branch feature/phobias-round-2)
+
+Changed: all 1,306 sounds, pictures and models in the game were traced to a source ([list](collaboration/asset-review.csv), [what the kinds mean](collaboration/rights.md)). New and CC0 or the user's own: the knock at the player's door (the user's own knuckles, three takes), the people next door in Trypanophobia, the whales of the dive ([sources](audio-sources.md)). Out of the game: the shark without a licence, which nothing loaded any more. The hall's concrete, planks and bricks and 291 of 297 files in `assets/ph` are byte for byte the ones Poly Haven publishes.
+Files: scripts/knock.gd, audio/knock, audio/place/nextdoor.wav, audio/dive/hump_1-3.wav, assets/dive/shark_trial (removed), tools/{asset_register,clean_sounds,found_sounds,make_dive_audio}.py, tools/sources/cc0_freesound, tests/{knock_test,morph_show}.gd, docs, promo/itch-page/UPLOAD-STEPS.md
+Tests: `knock_test` (new), `all_scripts`, `story_rooms` F051 and M008, `trypano_play` whole, `asset_register check` (no file without a source), then on the rebuilt games all demo tests, `fear_test` 931 checks, `first_start` on both and three real starts of each. All pass. Neither finished game contains an old file any more.
+Failed or untested: `morph_show` stops at an old line (it expects a new run without blood, but since an earlier change the blood stays). It did not get as far as today's change. Nobody has listened to the three new sounds.
+Needs a decision: the two songs by Luis Zuno, free to use but not CC0.
+
 ## 2026-12-23, late · Claude · Harder scares in every fear (branch feature/phobias-round-2)
 
 Changed: see [the notes](core/Claude-harder-hits.md), with the research. Nine new hits from CC0 recordings, never the same twice running, with an echo, shut ears and a heartbeat afterwards. Four quiet things at random moments: a step too many, bare feet running up behind him, somebody at the edge of the picture, a far scream. New last moments in the arcade (the mannequin's face), the archive (a hand out of the shelf), the stairs and the theatre. Scare sounds and figures are read and made with the room. One pause of a quarter of a second in the first seconds of the demo removed.

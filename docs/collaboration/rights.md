@@ -1,17 +1,19 @@
 # Source-sharing review · 21 December 2026
 
-**Tested inventory · distribution on hold.** The [772-file register](asset-review.csv) lists current game media, the speech model, development media inputs and a MIDI score. It extends the prior 616-file alpha inventory. It excludes code, caches and marketing renders. Byte counts describe this snapshot. A private repository still sends copies to other people. This inventory does not authorise that transfer.
+**The user's rule, 23 December 2026: every sound effect and every picture is CC0 or the user's own.** The [register](asset-review.csv) lists every sound, picture and model with its kind and source. `python -I tools/asset_register.py` writes it and fails when a file has no source. This is a record of sources, not legal advice.
 
-- RECORD (301) points to grouped provenance. Some directories mix authored and third-party work, so check the mapping before sharing.
-- NOTICE (20) identifies terms or required attribution to retain. Confirm versions and any missing notices.
-- REVIEW (451) includes generated and original work awaiting author confirmation, revised media and files without a sufficiently precise mapping. These are not 451 confirmed licensing violations. For each file record creator, exact source, terms, permission to share editable sources, changes and required credit. Record permission for supplied recordings separately.
+| Kind | Files | What it means |
+|---|---|---|
+| CC0 | 583 | Public domain, with the page or the credits file |
+| OWN | 778 | The user's recordings and pictures, and what the project's own tools make from nothing, from those or from CC0 files |
+| AI | 3 | Pip's flat hands: `pip_gestures.png` and `pip_hands.png` came out of Astra's picture tool on 16 December 2026, `pip_palms.png` is painted from the first. itch.io's AI disclosure has to say so |
+| TERMS | 16 | Free, but not CC0: two songs by Luis Zuno (not sound effects, the user decides) and the 14 files of the speech model (Apache 2.0) |
 
 ## Held locally
 
 | Material | Evidence and action |
 |---|---|
-| BT Shark GLB and image | [Pending licence](../../game/assets/dive/shark_trial/LICENCE_PENDING.md). The download lacks a verified creator and licence. Obtain the original page and permission or keep the optional trial out. |
-| audio/knock/knock_real.mp3 | [Unknown uploader](../fear-resources.md). No redistribution evidence. Leave it local until the creator and terms are verified. |
+| BT Shark, the untraceable knock, the Pixabay people and the NOAA humpbacks | Out of the game since 23 December 2026. Kept in `.local/not_cc0`, never in Git. The shark model and the knock were never in the public folder. The other two are still in its history |
 | tools/cat_src MP3 and audio previews | [Instrument history](../core/Cat-instrument.md). The [Pixabay terms](https://pixabay.com/service/license-summary/) restrict standalone redistribution. The game uses measured parameters in voice.json. Review that derived work separately. |
 | Executable helpers and Windows DLLs | Helper source remains in game/bin. Confirm the Vosk build and the separate libgcc, libstdc++ and winpthread runtime licences and notices before redistributing binaries. Do not infer their licensing from the model. |
 | Personal takes, exports, captures, trailer source archives | Keep local. Obtain explicit permission before transferring performances and unfinished media. Trailer-only sources have [separate notes](../../promo/trailer/README.md). |
@@ -25,5 +27,5 @@
 - Scare sounds (23 December): thirteen CC0 recordings from OpenGameArt, [file by file with their pages](../../tools/sources/cc0_scares/SOURCES.md). They are in `tools/sources/cc0_scares`, the game has only what `tools/scare_sound.py` makes of them.
 - Luis Zuno's local [Action Pack 1](../../game/audio/action/license-pack-1.txt) and [pack 2](../../game/audio/action/license-pack-2.txt) notices expressly permit redistribution and modification. Confirm the two tracks correspond to the packs and retain both notices.
 - [Droid Serif](../../game/assets/fonts/LICENSE-DroidSerif.txt) and the [Vosk model listing](https://alphacephei.com/vosk/models) indicate [Apache 2.0](https://www.apache.org/licenses/LICENSE-2.0). Preserve the licence, applicable notices and change information. Match the actual model to small-en-us-0.15. [DotGothic16](../../game/assets/fonts/OFL-DotGothic16.txt) can be bundled with its copyright and [OFL](https://openfontlicense.org/open-font-license-official-text/). Keep font files unchanged.
-- [NOAA PMEL](https://pmel.noaa.gov/acoustics/multimedia.html) allows reuse of unmarked public material. Credit the NOAA/PMEL Acoustics Program per [the source note](../../tools/sound_sources/README.md). Distinguish this from [the M032 blue whale excerpt](../m032/README.md).
-- Remaining priorities include original character art, photographs and hands, recordings and derived sound banks, the new people meshes, boat and diving props, and materials whose source archives are unavailable. Verify contributor ownership and upstream terms rather than relying on filenames. A procedural generator can use third-party inputs. No blanket open-source licence has been applied to this game.
+- NOAA: the only recording left is [the M032 blue whale](../m032/README.md), whose Wikimedia page gives it CC0 (read again 23 December 2026).
+- Still open: the runtime licences of the helper programs above, and the creator records of the user's own pictures. No blanket open-source licence has been applied to this game.

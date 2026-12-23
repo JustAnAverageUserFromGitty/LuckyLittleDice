@@ -682,7 +682,7 @@ About 1 h 50 m to reach stage 10. Each stage also raises the **intensity cap**: 
   - Test: `tests/morph_show.gd`.
 - **Knocking in YOUR room** (`knock.gd`):
   - From stage 4, once after about 4 min, then every 7–18 min, only at a quiet moment.
-  - It plays the user's stereo recording `audio/knock/knock_real.mp3` untouched, on its own bus, so it reaches both ears with none of the game's effects.
+  - It plays one of three takes of the user's own knuckles, `audio/knock/own0-2.wav` (until 23 December a recording nobody could trace), on its own bus, so it reaches both ears with none of the game's effects.
   - Nothing reacts. Later, Pip sometimes asks: "...Did you get that?"
   - Without the file, it falls back to a knock built in code.
   - The recording's licence is UNKNOWN (soundboard clip): replace it or record your own before selling.

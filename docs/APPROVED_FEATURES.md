@@ -6,6 +6,7 @@
 - **The last chapter: the father goes after June.** On January 9 the player is the father. This time he takes off the headphones, opens the door and follows June's footprints to Route 9. He is too late, and nothing is shown. Then Pip lets the player go. The next time the game opens, the table is empty and JUN says 4,813 runs.
 - **New fears follow Astra's script.** First spiders and dolls.
 - **CC0 files that suit the game may be downloaded without asking.** Anything else still needs a yes, and nothing is bought.
+- **Every sound effect and every picture in the game is CC0 or the user's own.** The user's words, 23 December: "all sound effects and images must be CC0 or my be". Whether the two songs by Luis Zuno fall under it is not decided.
 - **No question before a 3D room.** The way from 2D to 3D comes out of the dice game itself, so nobody can say no to it. Esc still leaves a room, and fears switched off in Settings stay out. In the demo and in the full game.
 - Asked for: no standstill on the way into any fear, in both games. Nobody's skin shows through their clothes, in any room. New cars, and new hair for all twelve people.
 - Asked for: the feeling of Fears to Fathom, its jumpscares and chases, learned from notes. Its methods, never its scenes, sounds or models.

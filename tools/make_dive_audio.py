@@ -1,4 +1,4 @@
-"""Original sound for the deep dive, made from scratch: no recordings, nothing to license.
+"""Original sound for the deep dive, made from scratch. The only recording is the whales (hump): CC0.
 Cello and double bass are physically modelled (a string, a bow that sticks and slips, a wooden
 body), metal groans come from stick-slip friction driving steel-plate resonances.
 Run: python tools/make_dive_audio.py      Writes game/audio/dive/*.wav (44.1 kHz, 16 bit, stereo)."""
@@ -163,17 +163,20 @@ def voice(t, f, partials, rng, jit=.004):
     for h, g in partials: x += g*np.sin(h*ph+rng.uniform(0, 6))*(f*h < 15000)
     return x
 def hump(i):
-    """Real humpbacks (NOAA, see tools/sound_sources/README.md): three passages at half the speed NOAA gives, hiss removed."""
-    with wave.open(os.path.join(os.path.dirname(__file__), 'sound_sources', 'noaa_akhumphi1x.wav')) as w:
-        r = w.getframerate(); x = np.frombuffer(w.readframes(w.getnframes()), '<i2')/32768.
+    """Real humpbacks, heard by a diver in French Polynesia (KEVOY, CC0, tools/sources/cc0_freesound/SOURCES.md): three passages, slower and
+    deeper, the hiss and most of the diver's own breath removed. Until 23 December 2026 this was a NOAA recording, which is free but not CC0."""
+    import av
+    c = av.open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'sources', 'cc0_freesound', '82325.ogg')); r = 16000
+    x = np.concatenate([q.to_ndarray().ravel() for f in c.decode(audio=0) for q in av.AudioResampler('flt', 'mono', r).resample(f)]).astype(np.float64)
+    f = np.fft.rfftfreq(len(x), 1/r); x = np.fft.irfft(np.fft.rfft(x)/np.sqrt((1+(150/(f+1e-9))**12)*(1+(f/2600)**8)), len(x))
     F, H = 1024, 256; win = np.hanning(F); X = np.pad(x, F); at = range(0, len(X)-F, H)
     S = np.array([np.fft.rfft(X[k:k+F]*win) for k in at]); M = np.abs(S); floor = np.quantile(M, .30, 0)
     G = np.clip((M/(floor*2.4))**2-.35, 0, 1)                    # open only where a whale stands above the sea noise
     k = np.hanning(9)/np.hanning(9).sum(); G = np.apply_along_axis(lambda q: np.convolve(q, k, 'same'), 0, G); G = np.apply_along_axis(lambda q: np.convolve(q, k[2:7]/k[2:7].sum(), 'same'), 1, G)
     y = np.zeros(len(X)); n = np.zeros(len(X))
     for j, a in enumerate(at): y[a:a+F] += np.fft.irfft(S[j]*(.03+.97*G[j]), F)*win; n[a:a+F] += win**2
-    y = (y/np.maximum(n, 1e-3))[F:F+len(x)]; a, b = ((8.8, 15.2), (24.6, 31.2), (39.0, 45.0))[i]; y = y[int(a*r):int(b*r)]
-    m = int(len(y)/r*2*SR); y = np.fft.irfft(np.fft.rfft(y), m)*m/len(y); t = np.arange(m)/SR
+    y = (y/np.maximum(n, 1e-3))[F:F+len(x)]; a, b = ((21.6, 29.2), (50.0, 57.6), (30.9, 38.6))[i]; y = y[int(a*r):int(b*r)]
+    m = int(len(y)/r*1.7*SR); y = np.fft.irfft(np.fft.rfft(y), m)*m/len(y); t = np.arange(m)/SR
     save('hump_%d' % (i+1), space(band(y, 45, 1700)/np.abs(y).max()*env(t, .5, 1.6), np.random.default_rng(70+i), 7.5, 1600, .8, .7), .75)
 def orca(i):
     """Killer whale: pulsed calls. A fast pulse train heard as a nasal cry, with sudden steps, under a high whistle."""

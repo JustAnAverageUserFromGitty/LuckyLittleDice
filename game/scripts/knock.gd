@@ -11,7 +11,7 @@ extends Node
 ## From stage 4. Not in the false normal, not on the title, not while the window is unfocused.
 
 const SR := 44100
-const REAL := "res://audio/knock/knock_real.mp3"  # a real recording (stereo: both ears, as recorded)
+const OWN := [preload("res://audio/knock/own0.wav"), preload("res://audio/knock/own1.wav"), preload("res://audio/knock/own2.wav")]  # the user's own knuckles on a real door, in stereo (tools/clean_sounds.py)
 const FIRST_AFTER := 240.0  # seconds of play (in a stage that allows it) before the first one
 const GAP := Vector2(420.0, 1100.0)  # then this far apart, randomly
 
@@ -21,7 +21,7 @@ var t := 0.0
 var next_at := FIRST_AFTER
 var count := 0
 var force := false  # tests
-var real: AudioStream = null
+var last := -1
 
 
 func _ready() -> void:
@@ -31,7 +31,6 @@ func _ready() -> void:
 		b = AudioServer.bus_count - 1
 		AudioServer.set_bus_name(b, "Room")
 		AudioServer.set_bus_send(b, "Master")  # straight out: none of the game's own effects
-	real = _load_real()
 	player = AudioStreamPlayer.new()
 	player.bus = "Room"
 	add_child(player)
@@ -66,8 +65,9 @@ func _allowed() -> bool:
 func knock(pattern := "", side := 0.0) -> void:
 	if pattern == "":
 		pattern = ["two", "three", "three", "slow"].pick_random() if count < 4 else ["three", "slow", "shave", "many"].pick_random()
-	if real and pattern != "single":
-		player.stream = real  # the recording, untouched: both channels, both ears
+	if pattern != "single":
+		last = 0 if count == 0 else (last + randi_range(1, 2)) % 3  # never the same one twice. The first is the plainest
+		player.stream = OWN[last]
 		player.volume_db = -4.0
 	else:
 		if side == 0.0:
@@ -84,22 +84,7 @@ func knock(pattern := "", side := 0.0) -> void:
 			m.chat(["...Did you get that?", "Don't get it.", "It's not for me. I don't have a door.", "You should see who it is. ...No. Stay."].pick_random(), "normal")
 
 
-## The recording: imported if the editor has seen it, otherwise read straight from the file.
-static func _load_real() -> AudioStream:
-	if ResourceLoader.exists(REAL):
-		var s = load(REAL)
-		if s is AudioStream:
-			if s is AudioStreamMP3:
-				s.loop = false
-			return s
-	if FileAccess.file_exists(REAL):
-		var mp := AudioStreamMP3.new()
-		mp.data = FileAccess.get_file_as_bytes(REAL)
-		return mp if mp.get_length() > 0.0 else null
-	return null
-
-
-## The fallback (no recording): built from scratch, as a stereo stream.
+## The single knock: built from scratch, as a stereo stream.
 static func make(pattern: String, side: float, seed: int) -> AudioStreamWAV:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed

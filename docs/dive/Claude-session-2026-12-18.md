@@ -10,7 +10,7 @@ Changed (status **Tested**; user approval of the result still open):
 - Statue 1.7 km tall, 175 m ahead, wholly behind the mitten, mouth and hands. The flashlight reaches it.
 - The red flare and the flashlight both lie inside the closed fist.
 - Shark resculpted: pointed snout, underslung jaw on a real hinge, broad teeth, gums, longer gills, one continuous body. Smooth wet skin instead of stone.
-- Real humpback calls made from a NOAA recording the user allowed (source, terms and credit line in `tools/sound_sources/README.md`).
+- Real humpback calls. First from a NOAA recording the user allowed, since 23 December from a CC0 one ([source](../../tools/sources/cc0_freesound/SOURCES.md)).
 - Fast white particles. Rust, algae, stone and barnacles on the big things.
 - N switches to near-black water, T the flashlight, F a flare, G drops it.
 - Textures with mipmaps and a shared noise block: the statue view went from 38 ms to 8.6 ms a frame.
