@@ -11,6 +11,8 @@ uniform vec2 half_r=vec2(.10,.08);
 uniform float has_l=1.;                    // 0: there is no eye there now
 uniform float has_r=1.;
 uniform float has_mouth=1.;
+uniform vec2 mouth_at=vec2(.5,.685);
+uniform float grin=0.;                      // how much of the teeth shows
 uniform vec3 skin=vec3(.9,.7,.74);
 uniform vec2 gaze_l=vec2(0.);
 uniform vec2 gaze_r=vec2(0.);
@@ -87,11 +89,12 @@ void fragment(){
 	vec2 w=s;
 	w.y+=.020*(brow*.6+lift.x)*gauss(s-eye_l+vec2(0.,.14),vec2(.12,.06))+.020*(brow*.6+lift.y)*gauss(s-eye_r+vec2(0.,.14),vec2(.12,.06));
 	w.y+=.024*max(0.,smile-smile_side)*gauss(s-vec2(.27,.62),vec2(.10,.09))+.024*max(0.,smile+smile_side)*gauss(s-vec2(.73,.62),vec2(.10,.09));
-	vec3 col=tex(w).rgb;
+	vec4 there=tex(w);
+	vec3 col=there.a>.5?there.rgb:b0.rgb;                             // never the nothing beside the picture
 	float px=1./res;
 	// ---- mouth. The painted one is covered with the skin of the chin.
 	if(has_mouth>.5){
-		vec2 mc=vec2(.5,.685);
+		vec2 mc=mouth_at;
 		float er=smoothstep(1.,.62,length((s-mc)/vec2(.175,.070)));
 		if(er>.01){vec3 chin=tex(vec2(mix(.5,s.x,.8),.815+.35*(s.y-mc.y))).rgb;col=mix(col,chin*1.03,er);}
 		float mw=.082+.050*stretch+.022*max(smile,0.),u=(s.x-mc.x)/mw;
@@ -101,7 +104,7 @@ void fragment(){
 			float gap=jaw*.070*sqrt(max(0.,1.-u*u)),dy=s.y-y0-gap*.35;
 			if(gap>px*.5&&abs(dy)<gap){
 				vec3 in_=vec3(.17,.05,.08);
-				if(dy<-gap+px*1.3&&gap>px*1.2&&stretch>-.3)in_=mix(vec3(.90,.84,.78),vec3(.55,.40,.40),step(.80,fract(s.x*res*.34+.1)));
+				if(dy<-gap+px*(1.3+2.2*grin)&&gap>px*1.2&&stretch>-.3)in_=mix(vec3(.90,.84,.78),vec3(.55,.40,.40),step(.80,fract(s.x*res*.34+.1)));
 				else if(dy>gap*.30)in_=vec3(.62,.25,.32);
 				col=in_;
 			}else{

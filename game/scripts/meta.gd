@@ -1382,6 +1382,7 @@ func _speak(lines: Array) -> void:
 			whisper_t = 0.0
 		elif level > 0:
 			var before: Texture2D = m.pip_rect.texture
+			if not m.pip_changed() and m.arc_stage() < 5: m.pip_level = maxi(level, m.hz.level())
 			for k in ["normal", "blink", "happy", "worried"]:
 				if not m.pip_changed() and m.arc_stage() < 5:
 					m.pip_tex[k] = U.face(m.PIP_PINK, maxi(level, m.hz.level()), k, true, true, 1.0, 1)

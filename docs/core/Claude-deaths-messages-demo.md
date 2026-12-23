@@ -65,6 +65,26 @@ Size, corners, shadow, tab and buttons of a real Windows Terminal. It can be dra
 - `tools/logo.py` draws a die with Pip's face: `icon.png`, `icon.ico`, `assets/logo.png`, and `assets/start.png` while the game starts, in both the full game and the demo. `tools/demo_hand.py` draws the hand. The game's own title screen is unchanged.
 - PASS: `demo_guide_test` (whole way, and `room SCOPO`, `room TRYPANO`), `demo_test`.
 
+## After the user played the demo (22 December, evening)
+
+| What the user said | What changed |
+|---|---|
+| "why do I look like that change it" (his shadow in the street) | `own_body.gd`: the jumper ends at the hips instead of mid-thigh, round shoulders, arms that hang (`will.hang` in `maker.gd`), and the shadow has the outline of his real head, ears and hair (`assets/night/head_shade.res`, made by `tools/head_shade.gd`). The man in the mirrors is unchanged. Every room with `own_body` gets it |
+| (found while checking that) | Three faults of the player's own legs in every 3D room, in `maker.gd` and `own_body.gd`: the very first step threw a foot to the middle of the map (`NOT_YET`), a quick turn counted as running and threw a leg out in front (`walks`), and after a cut he reached back for where he had been |
+| The way into the fear of being watched "was weird and didn't make sense" | The demo faded to black first, so the dice whose dots open as eyes were never seen. No fade any more: Pip speaks, and it begins on the lit table after a throw. `ui_in.gd` `eyes`: one eye opens and looks about, the others wake, all find him, he blinks, his own lids close, and he opens them in bed. Nobody flies into an eye any more. Same in the full game (F9) |
+| Pip should say "yeet" in 8 bits when throwing the cursor | `audio/wipe/yeet.wav`, computed by `tools/yeet_sound.py`, and the line "Yeet!" ("Yeet.", lower, in the last stage) |
+| The cursor should fly the way Pip throws | `pip_touch.gd`: a throw over the shoulder. The cursor leaves in the direction the hand has at that moment, and the hand goes on by itself |
+| "pip scratches his face with a fist, that is werid" (the first grab may stay) | Fingertips do it, in three places: being shy (`pip_touch.gd`), the itch and the scratching before Pip tears (`pip_morph.gd`). New pose `scratch` in `paw_pose.gd` and `flex`, which works the fingers. The fist is left for taking hold: the tear itself, and the gauze |
+| "all pip's face in the demo is all animated" (picture of a face that stood still) | His picture came from the demo's files being replaced while it was open: Pip's paintings could not be read any more, and a small still face took their place. **Never replace `builds/Demo` while it runs.** Real gaps found on the way: `pip_alive.gd` now also moves that small face, the three "too real" faces of `uncanny_art.gd` (form `wrong`; `main.pip_level`), a bandaged Pip (breathes), and the Pip of the start screen and the opening questions (`rect()`: the same muscles go to whichever Pip is on screen) |
+
+On purpose, Pip still holds still: while staring at you, and while being torn, sewn or wrapped, where the scene moves the picture itself.
+
+`tests/still_pip.gd` goes through 15 states of the story with five feelings each and the start screen, and fails if any face is a still picture. `tests/scratch_look.gd` fails if the itch uses a fist or the fingers don't work. `tests/own_street_look.gd` takes pictures of the player's own shadow in the street, and fails if a foot is ever more than 60 cm away from him (now 19 cm at most, with jumps and half turns).
+
+Tested after the last change: `scopo_play`, `trypano_play`, `house_play`, `shaft_play`, `hall_safe_play` F071, `hall_fears_play` F065, `alive_test`, `demo_test` with both rooms, `cursor_grab_test`, `pip_touch_test`, `itch_test`, `title_preview`, `still_pip`, `scratch_look`, `own_street_look`, `own_shadow_look`, `all_scripts`.
+
+`continuity_test` fails at line 26 (a friend's icon), and did so before these changes: it is older than the rule that friends stay dead. Not repaired.
+
 ## Tests
 
 After the last edit of the code they cover, all passed: `killed_test` (rules, and each friend 0 to 4), `messages_test` (6 people, every answer, saved and reopened), `shell_test`, `demo_test` (full way, door, both rooms, full game untouched), also the way, every script and both rooms from an exported pack, `table_new_test cups` and `items`, `cat_story_test` first and again, `cat_music_test`, `friendship_memory` write and read, `friendship_test`, `collapse_test`, `friends_play`, `goodbye_play` (five), `seat_test`, `discovery_test`, `campaign_state`, `wipe_test`, `wipe_ways` fog and odds, `pip_touch_test`, `cursor_grab_test`, `voice_test`, `f9_test`, `alpha_menu`, `events_menu`, `phobia_menu`.

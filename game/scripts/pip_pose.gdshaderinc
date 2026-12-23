@@ -3,8 +3,9 @@
 uniform vec2 shift=vec2(0.);
 uniform vec2 squash=vec2(1.);
 uniform float lean=0.;
+uniform float size=68.;                    // how big the node is: 68 at the table, 80 on the start screen
 vec2 posed(vec2 v){
-	const vec2 foot=vec2(34.,62.);
+	vec2 foot=vec2(34.,62.)*size/68.;
 	v=(v-foot)*squash;
 	return foot+shift+vec2(cos(lean)*v.x-sin(lean)*v.y,sin(lean)*v.x+cos(lean)*v.y);
 }

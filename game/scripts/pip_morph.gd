@@ -636,16 +636,16 @@ func tear_next(line := "", ask := false, ask_line := "") -> void:
 	m.say(ITCH_LINE, "worried")
 	var rub := paw.create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	rub.tween_property(paw, "position", cheek, 0.33)
+	paw.set_meta("pose", "scratch")          # fingertips. The fist comes when there is something to hold
 	for pass_id in 3:
-		if pass_id == 1:
-			rub.tween_callback(_change_pose.bind(paw, 1.0, true, hand_level))
-			cheek += paw.size * Vector2(0.28, -0.52)
 		if pass_id == 2:
 			rub.tween_callback(func(): m.say("It feels like my face is on fire!", "worried"))
 		for stroke in 2 + pass_id:
 			rub.tween_property(paw, "position", cheek + Vector2(-3, -4), 0.15 - pass_id * 0.025)
 			rub.tween_callback(m.sfx.scratch.bind(false, true))
 			rub.tween_property(paw, "position", cheek + Vector2(1, 3), 0.13 - pass_id * 0.02)
+			rub.parallel().tween_method(func(v): paw.set_meta("flex", v), 0.0, 0.42 + 0.10 * pass_id, 0.13 - pass_id * 0.02)
+			rub.tween_callback(func(): paw.set_meta("flex", 0.08))
 		rub.tween_interval(0.32)
 	rub.tween_property(paw, "position", rest, 0.36)
 	await rub.finished
@@ -1443,8 +1443,8 @@ func _itch_tick(dt: float) -> void:
 	var reach := smoothstep(0.0, 0.38, t) - smoothstep(contact + 0.62, contact + 1.04, t)
 	var local := clampf(t - 0.44, 0.0, contact)
 	var offset := Vector2.ZERO
-	# The first pass is light. Curl the fingers as the paw returns for another pass.
-	var grip := (itch_wrapped or local >= stroke * 0.86) and t >= 0.39 and t < contact + 0.55
+	# Nobody scratches with a fist: the fingertips do it, harder every time. Only the gauze is taken hold of.
+	var grip := itch_wrapped and t >= 0.39 and t < contact + 0.55
 	if grip != itch_grip or itch_level != _hand_phase():
 		itch_level = _hand_phase()
 		itch_grip = grip
@@ -1466,7 +1466,9 @@ func _itch_tick(dt: float) -> void:
 		var wave := -cos(TAU * local / stroke) * smoothstep(0.0, 0.1, t - 0.34) * (1.0 - smoothstep(contact - 0.08, contact, local))
 		offset = Vector2(itch_side * wave * 1.8, wave * 4.8)
 		itch_paw.rotation = itch_side * wave * 0.16
-	# Roll the wrist toward the cheek while the fingers curl.
+		itch_paw.set_meta("flex", (0.40 + 0.08 * floorf(local / stroke)) * smoothstep(-0.6, 0.8, wave))
+	itch_paw.set_meta("pose", "scratch")
+	# Roll the wrist toward the cheek.
 	itch_paw.rotation += itch_side * (0.82 if grip else -0.68) * reach
 	# From behind Pip, out past the edge, and up to the cheek (pip_touch._swing, in Pip's own space).
 	var out := Vector2(34 + itch_side * 66, 52)
@@ -2693,7 +2695,8 @@ func _limbs(dt: float) -> void:
 			q[3] = paw.texture
 			q[2].dress(paw, false, grip)
 		if not grip:
-			q[2].frame(dt, "rub")
+			q[2].flex = paw.get_meta("flex", 0.0)
+			q[2].frame(dt, paw.get_meta("pose", "rub"))
 		var own: bool = paw.get_parent() == m.pip_rect
 		var c: Vector2 = m.pip_rect.size * 0.5 + (Vector2.ZERO if own else m.pip_rect.global_position)
 		q[1].show_behind_parent = own and paw.show_behind_parent

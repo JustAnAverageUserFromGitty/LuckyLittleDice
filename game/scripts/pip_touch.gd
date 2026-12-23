@@ -270,6 +270,8 @@ func start(r: Array, mute := false) -> void:
 		gesture_length = 3.3
 		long = maxf(long, 3.2)
 		took = 0
+		let_go = -1.
+		slip = rng.randf_range(-.22, .28)
 		plan = {"A": ["throw", "throw", "throw", "throw", "eat", "bend"], "B": ["throw", "eat", "bend", "keep"], "C": ["keep", "stain", "throw"], "D": ["keep", "stain", "throw"]}[stage()].filter(func(x): return x != plan).pick_random()
 	_paws(r[4])
 
@@ -342,7 +344,7 @@ func _face() -> void:
 	if m.blink_t <= 0. and not (Faces.FACES.has(want) and drawn()): return
 	m.pip_rect.texture = texture_for(want, m.blink_t <= 0., side)
 
-func drawn() -> bool: return not (m.alive and m.alive.form in ["portrait", "final"]) and m.pip_tex["normal"].get_width() == 34 and not m.pip_changed()
+func drawn() -> bool: return not (m.alive and m.alive.form in ["portrait", "final", "wrong"]) and m.pip_tex["normal"].get_width() == 34 and not m.pip_changed()
 
 func texture_for(kind: String, shut := false, side := 0) -> Texture2D:
 	if m.pip_tex.has(kind) and not Faces.FACES.has(kind): return m.pip_tex[kind]
@@ -391,7 +393,7 @@ func _body(dt: float) -> void:
 				go.x += 4.*w
 				turn += .10*w
 			"still": go.y -= roundf(sin(m.t_time*2.6)*2.)*w     # it stops moving altogether, which it never does
-			"rub": turn += .05*sin(t*9.)*w
+			"rub": turn += (.035+.012*sin(t*9.))*w                 # leans into it
 			"press": s += Vector2.ONE*.12*w
 	p.scale *= s
 	p.rotation += turn
@@ -427,7 +429,12 @@ var holding := false              # your cursor is in the hand, which has its ow
 var held_at := Vector2.ZERO
 var held_v := Vector2.ZERO
 var plan := ""                    # what is going to happen to your cursor
+var slip := 0.                    # the way the hand is going when it lets go: radians below level
+var let_go := -1.
 var took := 0                     # 0 reaching, 1 has it, 2 let go of it, 3 missed
+
+## The hand on its way round over the shoulder: 0 is straight up, more is further forward.
+func _over(c: Vector2, a: float) -> Vector2: return c+Vector2(12, 3)+Vector2(sin(a)*35., -cos(a)*33.)
 
 ## Takes hold of the cursor, looks at it, and does something to it. Returns where the hand goes, how it is turned, and how the fingers are.
 func _grab(c: Vector2, q: TextureRect, reach: float) -> Array:
@@ -452,7 +459,13 @@ func _grab(c: Vector2, q: TextureRect, reach: float) -> Array:
 	if took == 1 and g.from.distance_to(mouse) > g.PULL:
 		took = 2
 		g.give(false)
-	if took == 2: return [c+Vector2(30, 8), .5, "open"]
+	if took == 2:
+		# The arm goes on by itself, down and across, before it comes to rest.
+		var on_ := t-let_go
+		if let_go >= 0. and on_ < .30:
+			var a := lerpf(slip+.35, 2.1, smoothstep(0., .20, on_))
+			return [_over(c, a), a*.85+.25, "open"]
+		return [c+Vector2(30, 8), .5, "open"]
 	# It has it. First it is pulled in, against your hand, and looked at.
 	var tug: Vector2 = (mouse-g.from).limit_length(9.)
 	var hold: Vector2 = near.lerp(c+Vector2(27, -2), smoothstep(.05, .55, u))+tug
@@ -460,15 +473,21 @@ func _grab(c: Vector2, q: TextureRect, reach: float) -> Array:
 	var pose := "close"
 	match g.way:
 		"throw":
-			# Back, a moment of weight, and over the top.
-			var back := smoothstep(.85, 1.25, u)
-			var go := smoothstep(1.36, 1.52, u)
-			hold = hold.lerp(c+Vector2(19, -27), back).lerp(c+Vector2(46, -13), go)
-			roll = lerpf(lerpf(roll, -.75, back), 1.5, go)
-			if u > 1.45:
+			# Back over the shoulder, a moment of weight, and round over the top. What was in the hand leaves along the way the hand is going.
+			var back := smoothstep(.80, 1.22, u)
+			var go := clampf((u-1.34)/.26, 0., 1.)
+			var a := lerpf(-1.30, 1.75, go*go*(3.-2.*go))
+			hold = hold.lerp(_over(c, a), back)
+			roll = lerpf(roll, a*.85+.25, back)
+			if go > 0. and held_v.length() > 60. and held_v.angle() > slip:
 				took = 2
+				let_go = t
 				pose = "open"
-				g.throw_it(Vector2(rng.randf_range(330., 520.), rng.randf_range(-360., -220.)))
+				g.throw_it(held_v.normalized()*rng.randf_range(500., 640.))
+				var low := stage() == "D"
+				g._hear("yeet", -9., .7 if low else 1.)
+				m.say("Yeet." if low else "Yeet!", "normal" if low else "happy")
+				said = m.bubble_lbl.text
 		"eat":
 			hold = hold.lerp(c+Vector2(4, 13), smoothstep(.75, 1.1, u))
 			roll = lerpf(roll, -.7, smoothstep(.75, 1.1, u))
@@ -588,10 +607,16 @@ func _hands(_u: float, dt: float) -> void:
 				q.set_meta("tilt", Vector2(.10-.05*absf(sin(t*9.4))*on, -.30*sin(t*9.4-1.5)*on))
 				pose = "wave"
 			"rub":
-				var go := t*8.
-				mark = c+Vector2(18.+2.6*cos(go), 9.+1.8*sin(go))
-				roll = -.62+.08*sin(go)
-				pose = "rub"
+				# Fingertips on the cheek. The fingers do it, three strokes and a stop, and the wrist goes along a little.
+				var u := maxf(0., t-reach)
+				var turn_ := fposmod(u, .92)
+				var stroke := fposmod(turn_, .19)/.19
+				var pull := (smoothstep(0., .42, stroke)*(1.-smoothstep(.50, 1., stroke))) if turn_ < .57 and w > .9 else 0.
+				var where := Vector2(15., 5.)+Vector2(1.4*sin(floorf(u/.92)*2.3), 1.6*cos(floorf(u/.92)*1.7))     # never twice on the same spot
+				roll = -.66+.07*pull
+				mark = c+where+Vector2.DOWN.rotated(roll)*2.4*pull          # the mark is where the fingertips are
+				poses[k].flex = .60*pull
+				pose = "scratch"
 			"hush":
 				mark = c+Vector2(4., 5.+live*.6)
 				roll = -.34

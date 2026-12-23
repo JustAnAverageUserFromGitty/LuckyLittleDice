@@ -108,6 +108,9 @@ func room(id:String):
 	for r in m.demo.ROOMS:
 		if m.demo.ROOMS[r][0]==id:m.round_n=r
 	m.start_round()
+	await wait(2.)
+	assert(not is_instance_valid(m.meta.hall),"it doesn't wait for his dice")
+	m.do_roll()
 	var k:=0
 	while not is_instance_valid(m.meta.hall) and k<900:
 		await process_frame

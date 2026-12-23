@@ -28,7 +28,7 @@ func _init() -> void:
 	assert(m.bubble_lbl.text == line)
 	m.say("Keep rolling.")
 	mo._itch_tick(1.15)
-	assert(m.sfx.scratch_count == sounds + 2 and mo.itch_grip)
+	assert(m.sfx.scratch_count == sounds + 2 and not mo.itch_grip)      # fingertips. A fist only takes hold of gauze
 	assert(m.bubble_lbl.text == "Keep rolling.")
 	assert(mo.itch_paw.visible and mo.itch_paw.modulate.a == 1.0)
 	m.busy = true

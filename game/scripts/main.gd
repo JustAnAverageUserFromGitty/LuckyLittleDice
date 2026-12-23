@@ -2888,6 +2888,7 @@ func _refresh_help() -> void:
 
 ## Redraw Pip and the friends for the current distortion level and erosion.
 var pip_detail := 0
+var pip_level := 0      # which of uncanny_art.gd's faces Pip has now (0: the drawn one). pip_alive.gd moves them
 
 
 func _rebuild_faces() -> void:
@@ -2901,6 +2902,7 @@ func _rebuild_faces() -> void:
 	# Stage 10: Pip is a photograph (real eyes and mouth, if they've been photographed).
 	var photo := plv > 0 and arc != null and arc_stage() >= 10
 	var stage := arc_stage() if arc else 1
+	pip_level = 0 if photo else plv
 	pip_detail = 0 if arc and arc.false_normal > 0.0 else int([0,0,0,1,1,1,2,2,2,3,4][stage])
 	if morph and is_instance_valid(morph.itch_paw):
 		morph.itch_level = pip_detail

@@ -40,37 +40,31 @@ func round_begins() -> void:
 	var id: String = ROOMS[m.round_n][0]
 	if seen().has(id) or not m.fears.allows(id): return
 	var now: int = m.runs*100+m.round_n
-	m.when_quiet(func():
+	# It begins with his own dice, so they have to be lying there: after a throw, once the table is quiet.
+	var calm := 0.
+	while calm < .9:
+		await get_tree().process_frame
 		if m.runs*100+m.round_n != now or m.menus.title.visible or seen().has(id): return
-		await lead_in(id, ROOMS[m.round_n][1]), 1.6)
+		var still: bool = m.touch.at_table() and m.cur[0] >= 0 and not m.busy and not m.anim_lock and m.pending == "" and not m.menus.blocking_menu() and not get_tree().paused
+		calm = calm+get_process_delta_time() if still else 0.
+	await lead_in(id, ROOMS[m.round_n][1])
 
 func seen() -> Array:
 	if not m.hz.answers.has("demo_rooms"): m.hz.answers["demo_rooms"] = []
 	return m.hz.answers["demo_rooms"]
 
+## Pip says it, and nobody can roll while Pip talks. Then the fear starts on the table itself, in plain light (rooms/ui_in.gd): no fade before it.
 func lead_in(id: String, line: String) -> void:
-	m.say(line, "normal")
 	leading = true
-	await get_tree().create_timer(3.4).timeout
-	if m.menus.title.visible or m.phase != "play":
-		leading = false
-		return
-	var top := CanvasLayer.new()
-	top.layer = 130
-	add_child(top)
-	var dark := ColorRect.new()
-	dark.color = Color(0, 0, 0, 0)
-	dark.size = Vector2(640, 360)
-	top.add_child(dark)
-	var t := create_tween()
-	t.tween_property(dark, "color:a", 1., 1.1)
-	await t.finished
-	if m.fears.open_room(id, true):
+	m.busy = true
+	m.say(line, "normal")
+	await get_tree().create_timer(minf(3.6, 1.2+line.length()*.045)).timeout
+	while get_tree().paused: await get_tree().process_frame
+	m.busy = false
+	if not m.menus.title.visible and m.phase == "play" and not get_tree().paused and m.fears.open_room(id, true):
 		seen().append(id)
 		m._save()
 	await get_tree().process_frame
-	await get_tree().process_frame
-	top.queue_free()
 	leading = false
 
 # ---------- the door ----------

@@ -4,6 +4,8 @@ extends Node
 ## One set of numbers, several faces: the drawn Pip (pip_drawn.gdshader), the painted portraits (pip_alive.gdshader), three proposals for
 ## the last form (pip_head.gdshader, F9 only) and the one from tape 032 (events/pip_face.gdshader). Any other picture only breathes (pip_still).
 ## The body is moved inside those shaders (pip_pose.gdshaderinc), never on the node, so main, anim and pip_touch keep theirs.
+## The same muscles move whichever Pip is on screen: the one at the table, on the start screen and in the opening questions (rect()).
+## "wrong" is Pip with one of uncanny_art.gd's faces.
 ## The final form and what comes after it are a prototype: FINAL is false, so only F9 shows them.
 const FINAL := false
 const DRAWN := true                # false: the drawn Pip is a still picture again
@@ -30,6 +32,7 @@ const FEEL := {
 	"wince": {"smile": -.2, "stretch": .75, "jaw": .18, "brow": -1., "lids": .16, "squint": .8, "cat": 0.},
 	"doubt": {"smile": -.1, "smile_side": .5, "lift_l": .95, "lift_r": -.35, "squint_side": .3, "squint": .25, "cat": 0.},
 	"swallow": {"smile": -.25, "stretch": -.35, "brow": .7, "lids": 1.16, "cat": 0., "swallow": 1.},
+	"hello": {"smile": .85, "squint": .22, "lift_l": .3, "lift_r": .3, "stretch": .35, "cat": 0.},     # the start screen: glad, and looking at you
 	"held": {"smile": .65, "lids": 1.12, "lift_l": .6, "lift_r": .6}, "watch": {"smile": 0., "cat": 0., "lids": 1.02, "look": Vector2.ZERO},
 }
 ## Who Pip is by now: [effort in a smile, how little gets out, tired, how often it looks at you, seconds between blinks].
@@ -57,6 +60,9 @@ var held := ""                    # tests and F9: hold one feeling
 var live := 0.
 var t := 0.
 var p := {}                       # the numbers as they are now
+var worn_level := 0
+var at_rect: TextureRect           # the picture that is being moved now
+var title_feel := {}               # which feeling a picture on the start screen shows
 var painted := ShaderMaterial.new()
 var flesh := ShaderMaterial.new()
 var inked := ShaderMaterial.new()
@@ -126,24 +132,51 @@ func _ready() -> void:
 func _input(e: InputEvent) -> void:
 	if e is InputEventMouse: mouse = e.position
 
+## Which Pip is on screen.
+func rect() -> TextureRect:
+	if preview.is_empty() and m.menus:
+		var o = m.menus.opening
+		if is_instance_valid(o) and o.is_inside_tree() and o.face.is_visible_in_tree() and o.face.texture: return o.face
+		var q = m.menus.title_pip
+		if is_instance_valid(q) and q.is_visible_in_tree(): return q
+	return m.pip_rect
+
+func away() -> bool: return at_rect != null and at_rect != m.pip_rect
+func _middle() -> Vector2: return at_rect.global_position+at_rect.size*Vector2(.5, .47) if away() else m.pip_rect.position+Vector2(34, 32)
+
+## What the start screen's picture is of. "" if it isn't one of the drawn ones.
+func _title_feel(tx: Texture2D) -> String:
+	if title_feel.get("tx") != tx:
+		title_feel = {"tx": tx, "is": ""}
+		for k in ["happy", "normal", "worried", "blank", "sad"]:
+			if tx.get_width() == 34 and tx.get_image().get_data() == A.pip(k).get_image().get_data(): title_feel.is = k
+	return title_feel.is
+
 func on() -> bool: return form != ""
 
 func stage() -> int:
+	if away(): return 1
 	if preview.has("final"): return 10
 	if preview.has("wounds"): return clampi(4+int(preview.wounds), 5, 10)
 	if m.arc and m.arc.false_normal > 0.: return 1
-	return clampi(m.arc_stage(), 1 if form in ["drawn", "plain"] else 5, 10)
+	return clampi(m.arc_stage(), 1 if form in ["drawn", "plain", "wrong"] else 5, 10)
 
 ## Which face could be moved right now. Nothing while Pip is being torn, sewn, wrapped, hit or stared through.
 func could_be() -> String:
+	if away():
+		if _title_feel(at_rect.texture) != "": return "drawn"
+		return "eyes" if at_rect.texture.has_meta("sewn_eyes") else "plain"
 	if m.morph.busy or m.staring or m.smack.active or m.pip_rect.flip_v or m.events.live.on: return ""
 	if not preview.is_empty():
 		if odd == "innocent" and odd_t > .12: return "drawn"
 		return "final" if preview.has("final") else "portrait"
-	if m.morph.wrapped() or not m.pip_rect.texture in m.pip_tex.values(): return ""
-	if not m.pip_changed(): return ("drawn" if DRAWN else "") if is_drawn(m.pip_tex["normal"]) else "plain"
+	if not m.pip_rect.texture in m.pip_tex.values(): return ""
+	if m.morph.wrapped(): return "plain"                  # there is somebody breathing in there
+	if not m.pip_changed():
+		if m.pip_level > 0: return "wrong"
+		return ("drawn" if DRAWN else "") if is_drawn(m.pip_tex["normal"]) else "plain"
 	if FINAL and m.morph.sewn() >= PARTS: return "final"
-	return "portrait" if m.pip_tex["blank"].get_width() == 136 else "plain"
+	return "portrait"
 
 ## The Pip everybody knows, pixel for pixel. Anything else keeps its own picture.
 func is_drawn(tx: Texture2D) -> bool:
@@ -155,6 +188,16 @@ func mats() -> Array: return [painted, flesh, inked, plain]+heads
 func _process(dt: float) -> void:
 	if m == null or m.pip_rect == null: return
 	dt = minf(dt, .1)
+	var which := rect()
+	if which != at_rect:                                  # another Pip: the one before is a picture again
+		if is_instance_valid(at_rect) and at_rect.material in mats(): at_rect.material = null
+		at_rect = which
+		form = ""
+		jaw = 0.
+		still = 0.
+		act = ""
+		against = {}
+		size_()
 	var now := could_be()
 	if now == "" and form != "":
 		act = ""
@@ -163,7 +206,7 @@ func _process(dt: float) -> void:
 		want = Vector2.ZERO
 		want_at = t
 	if now != "" and (form != now or str(preview) != worn):
-		if form != now: live = 1. if "drawn" in [form, now] and form != "" or now in ["drawn", "plain"] else 0.
+		if form != now: live = 1. if "drawn" in [form, now] and form != "" or now in ["drawn", "plain", "wrong", "eyes"] else 0.
 		form = now
 		worn = str(preview)
 		_dress()
@@ -171,14 +214,15 @@ func _process(dt: float) -> void:
 	if live <= 0.:
 		if form != "":
 			form = ""
-			if m.pip_rect.material in mats(): m.pip_rect.material = null
+			if at_rect.material in mats(): at_rect.material = null
 		return
 	t += dt
 	if form == "portrait" and preview.is_empty() and now != "" and m.pip_tex["blank"] != base: _dress()
+	if form == "wrong" and m.pip_level != worn_level or form == "eyes" and at_rect.texture != base: _dress()
 	after = preview.get("after", FINAL and form == "final")
 	mouse_v = mouse_v.lerp((mouse-mouse_was)/maxf(dt, .001), 1.-exp(-dt*9.))
 	mouse_was = mouse
-	_quiet(dt)
+	if not away(): _quiet(dt)
 	_feel(dt)
 	_look(dt)
 	_lids()
@@ -191,14 +235,18 @@ func _process(dt: float) -> void:
 # ---------- which portrait ----------
 
 func _dress() -> void:
-	m.pip_rect.material = {"portrait": painted, "drawn": inked, "plain": plain}.get(form, flesh)
+	at_rect.material = {"portrait": painted, "wrong": painted, "eyes": painted, "drawn": inked, "plain": plain}.get(form, flesh)
 	if form == "final" and preview.has("design"): m.pip_rect.material = head(preview.design)
+	if form in ["wrong", "eyes"]:
+		_dress_wrong()
+		return
 	if form != "portrait": return
+	for k in USUAL: painted.set_shader_parameter(k, USUAL[k])
 	var n: int = preview.wounds if preview.has("wounds") else m.morph.wounds()
 	var s: int = preview.sewn if preview.has("sewn") else m.morph.sewn()
 	base = portrait(n, s) if not preview.is_empty() else m.pip_tex["blank"]
 	painted.set_shader_parameter("base", base)
-	painted.set_shader_parameter("res", [48., 52., 56., 60., 64., 68.][clampi(n, 1, 6)-1])
+	painted.set_shader_parameter("res", [48., 52., 56., 60., 64., 68.][clampi(n, 1, 6)-1] if base.get_width() == 136 else float(base.get_width()))
 	var whole := s >= PARTS
 	has = [whole or not (n > 0 and s <= 0), whole or not (n > 2 and s <= 2), whole or not (n > 5 and s <= 5)]
 	for k in 3: painted.set_shader_parameter(["has_l", "has_r", "has_mouth"][k], 1. if has[k] else 0.)
@@ -209,6 +257,37 @@ func _dress() -> void:
 	var im := base.get_image()
 	im.convert(Image.FORMAT_RGBA8)
 	painted.set_shader_parameter("skin", _skin(im))
+
+const USUAL := {"eye_l": Vector2(.34, .42), "eye_r": Vector2(.66, .42), "mouth_at": Vector2(.5, .685), "grin": 0.}
+## Pip with one of uncanny_art.gd's faces, or the one on the start screen with somebody else's eyes. The picture keeps its eyes, and
+## this shader moves them. The mouth is taken out of it and drawn again, with the same teeth, so it can speak.
+func _dress_wrong() -> void:
+	worn_level = m.pip_level
+	var v := {"has_l": 1., "has_r": 1., "has_mouth": 1.}
+	v.merge(USUAL)
+	var im: Image
+	if form == "eyes":
+		base = at_rect.texture
+		im = base.get_image()
+		v.merge({"res": 136., "has_mouth": 0., "half_l": Vector2(.150, .098), "half_r": Vector2(.150, .098)}, true)
+	else:
+		const U := preload("res://scripts/uncanny_art.gd")
+		var l := clampi(m.pip_level, 1, 4)
+		im = U.face(m.PIP_PINK, l, "normal", true, true, 1., 1).get_image()
+		var bare: Image = U.face(m.PIP_PINK, l, "normal", false, true, 1., 1).get_image()
+		var n := im.get_width()
+		var from := int(n*.622)
+		im.blit_rect(bare, Rect2i(int(n*.2), from, int(n*.6), int(n*.24)), Vector2i(int(n*.2), from))
+		base = ImageTexture.create_from_image(im)
+		var a := l >= 3
+		v.merge({"res": float(n), "eye_l": Vector2(.26 if a else .325, .45), "eye_r": Vector2(.705 if a else .625, .485 if a else .45), "mouth_at": Vector2(.475, .69), "grin": 0. if l == 1 else 1.,
+			"half_l": Vector2(.056, .070) if l == 1 else Vector2(.098, .082), "half_r": Vector2(.056, .070) if l == 1 else Vector2(.098, .082)}, true)
+	im.convert(Image.FORMAT_RGBA8)
+	v.merge({"base": base, "skin": _skin(im)})
+	for k in v: painted.set_shader_parameter(k, v[k])
+
+func size_() -> void:
+	for q in mats(): q.set_shader_parameter("size", at_rect.size.x)
 
 ## One of the three proposals, made when somebody first asks for it.
 func head(n: int) -> ShaderMaterial:
@@ -235,7 +314,7 @@ func portrait(n: int, s: int) -> Texture2D:
 static func _skin(im: Image) -> Vector3:
 	var got := []
 	for at in [Vector2(.5, .34), Vector2(.22, .30), Vector2(.78, .30), Vector2(.5, .52), Vector2(.16, .50), Vector2(.84, .50), Vector2(.40, .56), Vector2(.60, .56), Vector2(.34, .29)]:
-		got.append(im.get_pixelv(Vector2i(at*136.)))
+		got.append(im.get_pixelv(Vector2i(at*im.get_width())))
 	got.sort_custom(func(a, b): return a.g < b.g)
 	var c: Color = got[int(got.size()*.6)]
 	return Vector3(c.r, c.g, c.b)
@@ -247,6 +326,9 @@ func grown() -> Array: return [0., .12, .18, .85, 7.5] if form == "final" else G
 
 func feeling() -> String:
 	if held != "": return held
+	if away():
+		var k := _title_feel(at_rect.texture)
+		return k if k not in ["happy", ""] else "happy" if fmod(t, 11.) < 2.2 else "hello"          # it smiles with its eyes now and then, and looks at you in between
 	if touch != "": return touch
 	return m.pip_expr
 
@@ -297,7 +379,7 @@ func _feel(dt: float) -> void:
 func _look(dt: float) -> void:
 	var g: Array = GROWN[stage()]
 	if still > 0.: return
-	var c: Vector2 = m.pip_rect.position+Vector2(34, 32)
+	var c: Vector2 = _middle()
 	if m.busy and not was_busy: roll_at = t
 	was_busy = m.busy
 	if kept.has("look"): want = kept.look
@@ -321,7 +403,7 @@ func _look(dt: float) -> void:
 	gaze[1] = gaze[0]
 
 func _to(at: Vector2, far: float) -> Vector2:
-	var d: Vector2 = (at-m.pip_rect.position-Vector2(34, 32))/far
+	var d: Vector2 = (at-_middle())/far
 	return Vector2(clampf(d.x, -1., 1.), clampf(-d.y, -1., 1.))
 
 func _empty_seat() -> int:
@@ -344,7 +426,7 @@ func _lids() -> void:
 		var r := rng.randf()
 		if r < .14: lid_kind = "double"                        # everybody does this one
 		elif stage() >= 4 and r < .14+.018*stage(): lid_kind = ["slow", "half", "apart", "under"][rng.randi()%(4 if stage() > 6 else 3)]
-	if m.pip_rect.texture == m.pip_tex["blink"] and preview.is_empty(): _blink()       # the game asked for one
+	if at_rect.texture == m.pip_tex["blink"] and preview.is_empty(): _blink()       # the game asked for one
 	var slow: float = 1.+.9*g[2]
 	under = 0.
 	for k in 2:
@@ -369,7 +451,7 @@ func _lids() -> void:
 ## The mouth follows the letters as they appear, closes in the silences, and has weight.
 func _speech(dt: float) -> void:
 	var lbl: Label = m.bubble_lbl
-	var n := lbl.visible_characters
+	var n := lbl.visible_characters if not away() else -1
 	var to := 0.
 	var rnd := 0.
 	if n > 0 and n < lbl.text.length():
@@ -390,7 +472,7 @@ func _speech(dt: float) -> void:
 				else: body_v[1] += 13.
 			to = vis
 			rnd = round_
-	elif m.voice and m.voice.talking:
+	elif m.voice and m.voice.talking and not away():
 		to = .25+.5*absf(sin(t*13.)*sin(t*4.3))
 	said = n
 	if kept.get("swallow", 0.) > 0. and fmod(t, 2.6) < .25: rnd = -.6
@@ -667,11 +749,24 @@ func _show() -> void:
 	all.squash = Vector2(body[2]+go[2]+.004*air, body[3]+go[3]+.017*air)
 	all.lean = body[4]+go[4]
 	all.erase("nudge")
-	var mat: ShaderMaterial = m.pip_rect.material if m.pip_rect.material in mats() else painted
+	var mat: ShaderMaterial = at_rect.material if at_rect.material in mats() else painted
 	match form:
 		"plain":
 			for k in ["shift", "squash", "lean"]: mat.set_shader_parameter(k, all[k])
 			return
+		"wrong":
+			# What these faces are wrong about: the mouth is glad when nothing is, and then the eyes are not.
+			var glad: bool = feeling() in ["normal", "blank", "blink", "happy", "watch"]
+			if m.pip_level >= 2 and glad:
+				all.smile = maxf(all.smile, .95)
+				all.cat = 0.
+				all.jaw = maxf(all.jaw, .56)
+				if feeling() == "happy":
+					all.squint = 0.
+					all.lid_l *= 1.24
+					all.lid_r *= 1.24
+			if m.pip_level >= 3: all.stretch += 1.3
+			elif m.pip_level == 2: all.stretch += .3
 		"drawn":
 			all["blush"] = {"content": 2., "shy": 2., "giggle": 2.}.get(feeling(), 0. if feeling() in ["blank", "sad"] else 1.)
 			if feeling() == "happy": all.jaw = maxf(all.jaw, .42*smoothstep(.5, .9, p.smile))

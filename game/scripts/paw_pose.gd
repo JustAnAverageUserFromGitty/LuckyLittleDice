@@ -14,6 +14,7 @@ const POSES := {
 	"through": [.22, .06, .05, .12, .22, -.03],
 	"hush": [.62, .0, .93, .97, .97, .0],
 	"rub": [.45, .52, .56, .60, .64, -.03],
+	"scratch": [.36, .16, .20, .34, .52, .012],     # only the tips touch; `flex` draws them back
 	"guard": [.12, .14, .10, .16, .24, .02],
 	"reach": [.05, .12, .04, .10, .18, .06],
 	"close": [.55, .72, .76, .78, .80, -.03],
@@ -28,6 +29,7 @@ var now := [.3, .34, .44, .52, .56, -.02]
 var speed := [0., 0., 0., 0., 0., 0.]
 var t := randf()*20.
 var front := false
+var flex := 0.                     # quick work of the fingers, on top of the pose: index first, the others a little after and a little less
 var gap := 0.                      # index and middle apart, to look through
 
 func dress(q: TextureRect, palm: bool, grip := false) -> void:
@@ -73,7 +75,7 @@ func frame(dt: float, pose: String) -> void:
 	var b := PackedFloat32Array()
 	var way := 1. if front else -1.
 	for i in 5:
-		c.append(clampf(now[i]+.028*sin(t*(1.1+.23*i)+i*1.9)+.018*sin(t*2.7-i), 0., 1.))
+		c.append(clampf(now[i]+flex*[.05, 1., .92, .62, .30][i]+.028*sin(t*(1.1+.23*i)+i*1.9)+.018*sin(t*2.7-i), 0., 1.))
 		var out: float = [-2.2, -1., 0., 1., 2.][i]*now[5]
 		if i == 1: out -= gap*.5
 		if i > 1: out += gap*.5

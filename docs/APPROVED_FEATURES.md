@@ -8,6 +8,10 @@
 - The PowerShell window looks like the real one and is less obviously staged.
 - More music with the cat sound.
 - Pip's hands: no arm. The hand follows what it draws. Wiping is uneven as a person's is, with a real tissue in the hand and smudging, and no black line.
+- The demo shows with a hand and a highlight what to press. The game's own logo stands where Godot's was.
+- Pip says "Yeet!" in 8 bits when throwing the cursor, and it flies the way the hand throws.
+- Pip scratches with fingertips. The fist that takes hold of the face may stay as it is.
+- Every Pip face in the demo moves.
 
 The result still needs the user's approval, above all the people in Messages and every new line.
 

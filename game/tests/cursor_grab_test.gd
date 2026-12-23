@@ -59,8 +59,27 @@ func _init():
 		var k:=0
 		var limit:float=m.t_time+7.
 		var high:=0.
+		var flew:=false
+		var hand:=Vector2.ZERO
+		var was:=Vector2.ZERO
 		while g.on and m.t_time<limit:
-			if g.loose:high=maxf(high,g.at.x)
+			if g.loose:
+				high=maxf(high,g.at.x)
+				if way=="throw" and not flew:
+					flew=true
+					# It leaves the way the hand was going, and Pip says so.
+					var off:float=absf(angle_difference(hand.angle(),g.speed.angle()))
+					print("THROW hand %d px/s at %d deg, cursor %d px/s at %d deg"%[hand.length(),rad_to_deg(hand.angle()),g.speed.length(),rad_to_deg(g.speed.angle())])
+					check(off<.35 and g.speed.x>300.,"it goes another way than the hand")
+					check(m.bubble_lbl.text=="Yeet!","Pip doesn't say it")
+					for j in 8:
+						await snap("fly_%02d"%j)
+						await process_frame
+			elif way=="throw" and not m.touch.paws.is_empty():
+				var now:Vector2=m.touch.paws[0].position+m.touch.paws[0].pivot_offset
+				hand=(now-was)*30.
+				was=now
+				if k>30:await snap("arm_%02d"%k)
 			if k%7==0:await snap("%s_%02d"%[way,k/7])
 			k+=1
 			await process_frame

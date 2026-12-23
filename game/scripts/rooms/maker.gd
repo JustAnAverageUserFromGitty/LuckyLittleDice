@@ -7,6 +7,7 @@ extends Node3D
 ##   turn: 0..1      how much of him has turned to it
 ##   aim: Vector3, hand: -1/1, raise: 0..1, grip: 0..1   one hand going to a point
 ##   bow: 0..1 bent forward over something. brow, tilt, lids: how he looks at it. hands may have `place` and `curls` instead: exactly where that hand is, in the room
+##   hang: his arms hang the way tired arms do, elbows back and close to him (the player's own body)
 ##   phase: how many steps he has taken, if somebody else is counting (the player's own feet)
 ##   hands: {-1: {aim, raise, grip}, 1: {...}}           or both; `flat` lays a palm against a wall
 const BODY := preload("res://assets/night/maker.glb")
@@ -43,7 +44,8 @@ var _glance := Vector2.ZERO
 var _glance_at := .8
 var _blink := -9.
 var _ph := 0.                     # steps taken; a foot lands at every whole number
-var _pace_n := -1                 # the step that is being taken
+const NOT_YET := -99999          # not -1: his first step can be number -1
+var _pace_n := NOT_YET
 var _blink_at := 1.7
 var _rng := RandomNumberGenerator.new()
 
@@ -87,6 +89,7 @@ func place() -> void:
 	_turning = Vector2.ZERO
 	_chest = 0.
 	_chesting = 0.
+	_pace_n = NOT_YET
 	for f in feet: f.u = 1.
 
 func _rest(label: String) -> Vector3:
@@ -133,7 +136,7 @@ func _stride(dt: float, ground: Vector3, pace: float, will: Dictionary) -> void:
 	f.u = minf(.999,(a-.2)/.8)
 	var ahead := (1.-a)/maxf(rate,.4)
 	if f.u<.85:
-		f.to = _home(i,ground+_speed*ahead)+_speed.normalized()*minf(length*.42,.33)
+		f.to = _home(i,ground)+(_speed*ahead+_speed.normalized()*minf(length*.42,.33)).limit_length(1.9)
 		f.to_yaw = body_yaw-(i*2-1)*.10
 	# Thrown from the hip: slow off the floor, fastest as it passes the other, and set down.
 	var k := smoothstep(0.,1.,f.u)
@@ -145,7 +148,7 @@ func _walk(dt: float, ground: Vector3, will := {}) -> void:
 	if pace>.42:
 		_stride(dt,ground,pace,will)
 		return
-	_pace_n = -1
+	_pace_n = NOT_YET
 	if not will.has("phase"): _ph = floorf(_ph)+(.0 if last_foot==1 else 1.)*float(posmod(int(floorf(_ph)),2)==0)
 	var busy := false
 	for f in feet:
@@ -179,16 +182,17 @@ func _walk(dt: float, ground: Vector3, will := {}) -> void:
 func step(dt: float, eye: Vector3, yaw: float, pitch: float, will := {}) -> void:
 	t += dt
 	var ground := Vector3(eye.x,0,eye.z)
+	var here: Vector3 = will.get("walks",ground)              # where he is, for how fast he goes: turning round on the spot is not walking
 	if not _set:
 		_set = true
-		_was = ground
+		_was = here
 		body_yaw = yaw
 		for i in 2:
 			feet[i].at = _home(i,ground)
 			feet[i].yaw = yaw-(i*2-1)*.12
 	if dt>.0001:
-		_speed = _speed.lerp((ground-_was)/dt,1.-exp(-dt*9.))
-	_was = ground
+		_speed = _speed.lerp((here-_was)/dt,1.-exp(-dt*9.))
+	_was = here
 	var pace := _speed.length()
 	var going := smoothstep(.15,.9,pace)
 	# What he has turned to, as an angle away from where he faces.
@@ -292,7 +296,8 @@ func _arm(i: int, dt: float, ride: Vector3, going: float, will: Dictionary) -> v
 	var chest := _spun("Chest")
 	# An arm swings with the other leg, mostly from the shoulder, elbow a little bent.
 	var swing := -ride.z*s*.34*going
-	var at := from+chest*Vector3(s*.062,0,0)+Vector3(0,-.555+.05*absf(swing)+.02*going,-.035-swing*1.0-.05*going)
+	var hang: bool = will.get("hang",false)
+	var at := from+chest*Vector3(s*(.030 if hang else .062),0,0)+Vector3(0,(-.590 if hang else -.555)+.05*absf(swing)+.02*going,-.035-swing*1.0-.05*going)
 	var down := (at-from).normalized()
 	var palm := chest*Vector3(s,0,-.35).normalized()           # the back of the hand faces out
 	palm = palm.slide(down).normalized()
@@ -344,10 +349,11 @@ func _arm(i: int, dt: float, ride: Vector3, going: float, will: Dictionary) -> v
 	if raise>.3 and gripping<.5 and mine.get("point",false):
 		for j in 3: hands[i]._turn("index"+str(j),-.12*raise,0)
 	var drag: Vector3 = _moving[i].limit_length(1.2)*(1.-gripping)
-	var pole := chest*Vector3(s*.55,-.25,.9).lerp(Vector3(s*.8,-1.,.15),raise)
-	if mine.has("place"): pole = chest*Vector3(s*.55,-.25,.9).lerp(Vector3(s*.42,-.8,lerpf(.45,-.30,smoothstep(-.5,-.2,at.y))),raise)
+	var ease_ := Vector3(s*.10,-.25,1.) if hang else Vector3(s*.55,-.25,.9)
+	var pole := chest*ease_.lerp(Vector3(s*.8,-1.,.15),raise)
+	if mine.has("place"): pole = chest*ease_.lerp(Vector3(s*.42,-.8,lerpf(.45,-.30,smoothstep(-.5,-.2,at.y))),raise)
 	if mine.has("pole"): pole = chest*(mine.pole as Vector3)
-	hands[i].reach(Transform3D(Basis.from_euler(Vector3(drag.y*-.16,-drag.x*.12,0))*Basis(_how[i]),place),from,pole)
+	hands[i].reach(Transform3D(Basis.from_euler(Vector3(drag.y*-.16,-drag.x*.12,0))*Basis(_how[i]),place),from+chest*Vector3(-s*.026,-.050,0) if hang else from,pole)
 	# The jumper's shoulder goes with the upper arm.
 	var rig: Skeleton3D = hands[i].bones
 	var elbow: Vector3 = global_transform.affine_inverse()*(rig.global_transform*rig.get_bone_global_pose(rig.find_bone("upper")).origin)

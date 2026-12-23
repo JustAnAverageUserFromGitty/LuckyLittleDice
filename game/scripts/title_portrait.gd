@@ -18,7 +18,9 @@ static func face(data:Dictionary)->Texture2D:
 		pixel.resize(136,136,Image.INTERPOLATE_NEAREST)
 		for eye in [0,2]:
 			Morph.paint_part(pixel,eye,1,1.0,false,1.)
-		return ImageTexture.create_from_image(pixel)
+		var tx:=ImageTexture.create_from_image(pixel)
+		tx.set_meta("sewn_eyes",true)              # pip_alive.gd moves these two
+		return tx
 	var result:=Real.toward_photo(happy,"happy",count,"title")
 	if result==happy:
 		var im:=happy.get_image()

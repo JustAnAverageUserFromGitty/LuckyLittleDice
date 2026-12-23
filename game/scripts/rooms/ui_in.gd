@@ -7,9 +7,9 @@ extends Control
 ##   flights  the table is inside the table             shadows  five dice, six shadows
 ##   knocks   something knocks from behind the board    squeeze  the sides come in on the dice
 ##   flood    the table fills with water, and what is loose on it floats (the boat puts this one up itself)
-##   mirror   the other half is a reflection, and late  eyes     real eyes in the pips look for you
+##   mirror   the other half is a reflection, and late  eyes     real eyes in the dots find you, and yours close
 ## Nothing flashes. With reduced motion the shaking is left out and the sounds are soft.
-const LONG:={"needles":4.0,"seats":4.7,"flights":4.6,"shadows":5.2,"knocks":4.8,"squeeze":4.4,"mirror":4.8,"eyes":5.9,"flood":60.}
+const LONG:={"needles":4.0,"seats":4.7,"flights":4.6,"shadows":5.2,"knocks":4.8,"squeeze":4.4,"mirror":4.8,"eyes":6.5,"flood":60.}
 const OUT:=.9
 var h
 var kind:=""
@@ -644,36 +644,36 @@ func _flood():
 	for i in 40:draw_colored_polygon(PackedVector2Array([skin[i],skin[i+1],skin[i+1]+Vector2(0,26),skin[i]+Vector2(0,26)]),Color(.12,.34,.44,.45))
 	draw_polyline(skin,Color(.86,.96,1.,.75),1.6,true)
 
-## Real eyes, one in every pip: they open one after another and look about, each for itself. Then all of them find him.
-## Then the nearest comes up to him, or he to it, until there is nothing but its pupil, and he goes in through that.
-const FOUND:=2.55
+## Real eyes in the dots of his own dice, on the table as it was, with the light still on. One opens by itself and looks about. The others wake.
+## Then all of them find him, and stay on him. He looks away the only way there is: his own lids close. Scopophobia opens them again, in bed.
+const FOUND:=3.75
+const SHUT:=5.45                             # from here on his eyes are closing for good
 var lids:=[]                                  # {node, mat, pip, wide, from, look, next, ...}
-var last_eye:Dictionary={}
+var last_eye:Dictionary={}                    # the first one
 func _eyes():
 	if lids.is_empty():_open_eyes()
 	var seen_:=ramp(FOUND,FOUND+.10)
+	if once("one",.85):snd("foley/cloth0",-24.,1.7)
+	for i in 5:
+		if once("wet%d"%i,2.05+i*.21):snd("foley/cloth%d"%(i%3),-25.,1.7)
 	if once("turn",FOUND-.04):
 		snd("foley/cloth1",-10.)
 		snd("night/thud2",-16.,.6)
-	for i in 5:
-		if once("wet%d"%i,.72+i*.21):snd("foley/cloth%d"%(i%3),-25.,1.7)
-	# He is drawn to it: slowly, then all the way.
-	var near_:=clampf((s-2.95)/2.35,0.,1.)
-	var full:float=3.0 if h.mild else 78.
-	var zoom:=exp(log(full)*(near_*near_*(3.-2.*near_)))
-	var from_:Vector2=pips[last_eye.pip][0]
-	var at:=from_.lerp(Vector2(320,180),smoothstep(0.,.55,near_))
-	draw_set_transform(at-from_*zoom,0.,Vector2.ONE*zoom)
+	if once("in",SHUT):snd("foley/cloth2",-16.,.7)
+	# He leans in a little without wanting to. No more than that.
+	var zoom:=1.+(.0 if h.mild else .20)*smoothstep(2.2,SHUT+.6,s)
+	var middle:=Vector2(320,180)
+	for q in lids:middle=middle+((pips[q.pip][0] as Vector2)-Vector2(320,180))/lids.size()
+	draw_set_transform(middle-middle*zoom,0.,Vector2.ONE*zoom)
 	table()
-	dim(.55*ramp(2.7,3.7))
+	dim(.30*ramp(2.,3.)+.22*ramp(FOUND,FOUND+.5))
 	draw_set_transform(Vector2.ZERO)
 	for q in lids:
 		var p:Vector2=pips[q.pip][0]
-		var mine:=is_same(q,last_eye)
-		var on:Vector2=at+(p-from_)*zoom
+		var on:Vector2=middle+(p-middle)*zoom
 		var big:float=q.wide*2.*1.7*zoom
 		var n:ColorRect=q.node
-		n.visible=s>q.from and (mine or Rect2(-big,-big,640.+2.*big,360.+2.*big).has_point(on))
+		n.visible=s>q.from
 		if not n.visible:continue
 		n.size=Vector2.ONE*big
 		n.position=on-n.size*.5
@@ -681,21 +681,24 @@ func _eyes():
 		if s>q.next and seen_<=0.:
 			q.next=s+rng.randf_range(.16,.55)
 			q.look=Vector2(rng.randf_range(-1.,1.),rng.randf_range(-.7,.7))
-		var want:Vector2=(q.look as Vector2).lerp(((Vector2(320,430)-p)/Vector2(900,900)).limit_length(.28)*(1.-near_),ramp(FOUND+q.late,FOUND+q.late+.05))
+		var want:Vector2=(q.look as Vector2).lerp(((Vector2(320,430)-p)/Vector2(900,900)).limit_length(.28),ramp(FOUND+q.late,FOUND+q.late+.05))
 		q.at=(q.at as Vector2).lerp(want,.55)
 		var open_:=smoothstep(q.from,q.from+.42,s)*(.80+.20*seen_)
 		var bt:float=s-q.blink
 		if bt>0. and bt<.24:open_*=1.-smoothstep(0.,.07,bt)*(1.-smoothstep(.10,.24,bt))
-		if mine:open_+=.10*smoothstep(.3,.8,near_)
 		q.mat.set_shader_parameter("gaze",(q.at as Vector2)+Vector2(sin(s*13.+q.late*90.),cos(s*11.))*.008)
 		q.mat.set_shader_parameter("lid",open_)
-		q.mat.set_shader_parameter("light",1.-.55*ramp(2.7,3.7)+(.30*smoothstep(.45,.85,near_) if mine else 0.))
+		q.mat.set_shader_parameter("light",1.-.15*ramp(2.,3.))
 		q.mat.set_shader_parameter("whole",smoothstep(q.from,q.from+.14,s))
-		# It takes him in: small at first, then as wide as it goes.
-		q.mat.set_shader_parameter("pupil",lerpf(.42,.20,seen_)+(.95*smoothstep(4.0,5.3,s) if mine else 0.))
-		q.mat.set_shader_parameter("somebody",smoothstep(3.1,3.5,s))
-	night.color.a=smoothstep(5.15,LONG.eyes-.1,s) if not h.mild else smoothstep(4.6,LONG.eyes-.2,s)
-	if near_>.05 and once("in",3.1):snd("foley/cloth2",-14.,.7)
+		# They take him in: the pupils draw together, and then slowly open.
+		q.mat.set_shader_parameter("pupil",lerpf(.42,.20,seen_)+.34*smoothstep(FOUND+.5,SHUT+.6,s))
+		q.mat.set_shader_parameter("somebody",smoothstep(FOUND,FOUND+.4,s))
+	# One slow blink that doesn't help, and then shut.
+	var b:=s-4.62
+	var mine:=1.-.72*smoothstep(0.,.20,b)*(1.-smoothstep(.26,.62,b))
+	mine*=1.-smoothstep(SHUT,LONG.eyes-.12,s)
+	night.visible=mine<.999
+	(night.material as ShaderMaterial).set_shader_parameter("open",mine)
 
 var night:=ColorRect.new()
 func _open_eyes():
@@ -727,13 +730,18 @@ func _open_eyes():
 		mat.set_shader_parameter("iris_b",Vector3(pair[1].r,pair[1].g,pair[1].b))
 		mat.set_shader_parameter("side",1. if k%2==0 else -1.)
 		mat.set_shader_parameter("seed",3.7*k+1.)
-		var q:={"node":n,"mat":mat,"pip":k,"wide":clampf(room_*.52,4.,9.),"from":.75+1.15*turns[k]/maxf(1.,pips.size()),"look":Vector2.ZERO,"at":Vector2.ZERO,"next":0.,
-			"late":rng.randf_range(0.,.09),"blink":rng.randf_range(1.7,2.4)}
+		var q:={"node":n,"mat":mat,"pip":k,"wide":clampf(room_*.52,4.,9.),"from":2.0+1.05*turns[k]/maxf(1.,pips.size()),"look":Vector2.ZERO,"at":Vector2.ZERO,"next":0.,
+			"late":rng.randf_range(0.,.09),"blink":rng.randf_range(2.9,3.4)}
 		lids.append(q)
 		if last_eye.is_empty() or (pips[k][0] as Vector2).distance_to(middle)<(pips[last_eye.pip][0] as Vector2).distance_to(middle):last_eye=q
-	last_eye.from=.75
+	last_eye.from=.85
+	last_eye.blink=1.75
+	last_eye.wide=minf(last_eye.wide*1.25,10.)
 	move_child(last_eye.node,-1)
-	night.color=Color(0,0,0,0)
+	var own:=Shader.new()                   # the same two curves as rooms/eyelids.gdshader, only without the blur
+	own.code="shader_type canvas_item;uniform float open=1.;void fragment(){float x=(UV.x-.5)*2.;float arch=1.-.42*x*x;float o=open*1.35;float top=.54-o*.74*arch;float low=.54+o*.62*arch;float soft=.05+.07*(1.-open);float lit=smoothstep(top-soft,top+soft,UV.y)*(1.-smoothstep(low-soft,low+soft,UV.y))*smoothstep(0.,.10,open);COLOR=vec4(vec3(.018,.006,.004)*(.5+open)*smoothstep(0.,.2,open),1.-lit);}"
+	night.material=ShaderMaterial.new()
+	night.material.shader=own
 	night.size=FULL.size
 	night.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	add_child(night)

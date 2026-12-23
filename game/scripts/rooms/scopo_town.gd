@@ -454,7 +454,7 @@ func populate():
 	swing_set.seats[2].a=-.35
 	swing_set.seats[1].a=.10
 	plank=things.seesaw(Vector3(-6.6,0,-87.),.35)
-	for e in [1,-1]:add("boy" if e>0 else "girl","seesaw",Vector3.ZERO,0.,{"on":plank,"end":e,"when":-83.,"near":40.,"late":.8 if e>0 else 2.},{"top":"#a84f4a" if e>0 else "#7aa884","top_how":{}})
+	for e in [1,-1]:add("boy" if e>0 else "girl","seesaw",Vector3(-6.6,0,-87.)+Vector3(e*1.2,0,0).rotated(Vector3.UP,.35),0.,{"on":plank,"end":e,"when":-83.,"near":40.,"late":.8 if e>0 else 2.},{"top":"#a84f4a" if e>0 else "#7aa884","top_how":{}})
 	ball={"node":things.ball(view),"mode":"held","wait":1.6}
 	ball.node.set_meta("moves",true)
 	await _breath()
