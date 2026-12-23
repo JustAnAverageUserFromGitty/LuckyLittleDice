@@ -131,7 +131,9 @@ func run(main_, i: int) -> void:
 
 ## The light goes, and the music with it: from here on it is not a game for one of the two.
 var turned := Callable()           # friends.gd: what the table does then
+var bright := true                 # still only a game: the table stays clean (spiral.gd)
 func _turns(sec := 1.6) -> void:
+	bright = false
 	if turned.is_valid(): turned.call()
 	var go := create_tween().set_parallel()
 	go.tween_property(dim, "color:a", .46, sec)

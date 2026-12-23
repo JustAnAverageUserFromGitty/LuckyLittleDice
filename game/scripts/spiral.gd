@@ -83,7 +83,7 @@ void fragment() {
 
 ## Something disturbing is playing: Pip tearing, a friend's end, a speech, the spiral, an ending.
 func disturbing() -> bool:
-	return active or (m.morph != null and m.morph.busy and not is_instance_valid(m.morph.wipe)) or (m.friends != null and m.friends.busy) \
+	return active or (m.morph != null and m.morph.busy and not is_instance_valid(m.morph.wipe)) or (m.friends != null and m.friends.busy and not (is_instance_valid(m.friends.end) and m.friends.end.bright)) \
 		or (m.meta != null and m.meta.speaking) or (m.endings != null and m.endings.active)
 
 

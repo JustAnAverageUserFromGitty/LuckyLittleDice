@@ -268,7 +268,7 @@ func _build_title() -> void:
 	var sb := _btn("Settings", func(): open_settings(true), false, 30)
 	sb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	bottom.add_child(sb)
-	if OS.is_debug_build():  # developer only: never in the exported game
+	if OS.is_debug_build() and not preload("res://scripts/demo.gd").on():  # developer only: never in the exported game, and not in the demo at all
 		var tb := _btn("Story Tour", func(): m.tour.start(), false, 30)
 		tb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		bottom.add_child(tb)
@@ -458,7 +458,7 @@ func _pick_file(k: int) -> void:
 	m.start_file(file_path(k))
 	if m.demo and m.demo.finished():
 		m.demo.comes_back()
-	elif opening.due():
+	elif m.demo == null and opening.due():   # the demo always has the same two fears: nothing to ask
 		opening.begin(_after_opening)
 	elif m.played_runs()==1 and m.fears.prefs().finished and not m.mic.asked:
 		# The player may have closed the window at the sound check offer.
@@ -714,7 +714,7 @@ func _finish_warning() -> void:
 	_sync_settings_ui()
 	show_title()
 	maybe_scare()
-	if OS.get_cmdline_user_args().has("--tour"):
+	if OS.get_cmdline_user_args().has("--tour") and not m.demo:
 		m.tour.start()
 
 
@@ -822,10 +822,11 @@ func _build_topics() -> void:
 	var top := HBoxContainer.new()
 	top.add_theme_constant_override("separation", 8)
 	v.add_child(top)
-	top.add_child(_btn("Answer Pip's questions", func():
-		topics.hide()
-		pause_panel.hide()
-		opening.begin(), false, 22))
+	if not preload("res://scripts/demo.gd").on():
+		top.add_child(_btn("Answer Pip's questions", func():
+			topics.hide()
+			pause_panel.hide()
+			opening.begin(), false, 22))
 	var head := _title_label("What you can handle")
 	head.add_theme_font_size_override("font_size", 16)
 	head.size_flags_horizontal = Control.SIZE_EXPAND_FILL

@@ -21,6 +21,7 @@ func _init():
 	m.tut=-1
 	if not "demo" in a:
 		assert(m.demo==null)
+		assert(m.menus.title.find_children("*","Button",true,false).any(func(b):return b.text=="Story Tour")==OS.is_debug_build())
 		m.round_n=15
 		m.start_round()
 		assert(m.target==m.R.target(15,m.runs))
@@ -166,6 +167,7 @@ func back(shots:bool):
 	for k in 3:m.SaveFile.erase(m.menus.file_path(k+1))
 	put(1,{"demo_over":true,"demo_guide":["done"],"demo_rooms":["SCOPO"]})
 	put(2,{"demo_guide":["done"]})
+	assert(not m.menus.title.find_children("*","Button",true,false).any(func(b):return b.text=="Story Tour"),"the Story Tour is in the demo")
 	var other:=FileAccess.get_file_as_string(m.menus.file_path(2))
 	m.menus.show_title()
 	for once in 2:
