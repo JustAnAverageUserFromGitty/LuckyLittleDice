@@ -363,13 +363,41 @@ func _park_quiet()->float:
 func _s_wake(_dt:float):pass
 
 func _s_house(_dt:float):
+	_still_one(_dt)
 	if t-at_>1.2 and once("up"):say("The sun's still out. I slept right through...")
 	if _inside(cam.position)=="mine" and cam.position.x>-17.7 and once("out"):say("June? You outside?")
 	if _inside(cam.position)=="" and once("door"):
 		to("street")
 		_later(1.4,func():say("She'll be at the playground."))
 
+## The man from the playground, before anybody has heard of him: on the grass across the road, when the front door opens. He does
+## nothing. The first time one looks away he is gone, and nobody says a word (docs/scare-notes-fears-to-fathom.md).
+var across_:={}
+func _still_one(dt:float):
+	var s=town.stranger
+	if across_.is_empty():
+		across_={"was":s.transform,"seen":0.,"over":mild}
+		if mild:return
+		for q in [Vector2(9.2,3.4),Vector2(9.2,2.2),Vector2(8.4,4.4),Vector2(10.2,3.),Vector2(8.,1.2),Vector2(10.6,5.),Vector2(7.4,3.)]:
+			if not _free(q,.3):continue
+			s.position=Vector3(q.x,0,q.y)
+			s.rotation.y=atan2(-11.8-q.x,3.1-q.y)
+			across_.at=s.position
+			return
+		across_.over=true
+	if across_.over or stage=="house":return
+	var p:Vector3=across_.at+Vector3(0,1.3,0)
+	s.watch=cam.global_position
+	if _faces(p,.86):across_.seen+=dt
+	if not _faces(p,.46) and across_.seen>.25 or not _faces(p,.2) and cam.position.z<-8. or stage!="street":
+		across_.over=true
+		s.watch=null
+		s.transform=across_.was
+		s.steps_.clear()
+		s.planted.clear()
+
 func _s_street(_dt:float):
+	_still_one(_dt)
 	if notices.size()>=2 and once("odd"):_later(2.6,func():say("...Afternoon."))
 	if notices.size()>=6 and once("odd2"):_later(1.5,func():say("Is something the matter?"))
 	if cam.position.z<Town.GATE+1.:
@@ -377,6 +405,7 @@ func _s_street(_dt:float):
 		save_at=Vector3(0,eye,Town.GATE-2.5)
 
 func _s_park(dt:float):
+	_still_one(dt)
 	if t-at_>1. and once("busy"):say("There. She has to be here.")
 	# They play until he stands among them. Then one stops, and another.
 	if cam.position.z<-79.5 and once("begin"):done_.stop=t

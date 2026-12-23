@@ -168,6 +168,24 @@ func _build():
 	title_out=5.2
 	_wake_at(0.)
 
+var board_:Label3D                           # now serving
+var far_one                                  # stands at the end of the corridor, until a tube goes out
+## Two things nobody says a word about: whose number it is by the time he has gone, and who stood there.
+func _unsaid():
+	if stage=="hall" and cam.position.z<-10. and once("number"):board_.text="014"
+	if far_one==null:return
+	var d:float=cam.position.z-far_one.p.global_position.z
+	far_one.p.visible=stage=="hall" and gone_<0. and d<17.5
+	if not far_one.p.visible:
+		if stage!="wait" and stage!="wake" and d<17.5:far_one=null
+		return
+	far_one.p.watch=cam.position
+	var out_:=false
+	for q in kit.panels:out_=out_ or q.at.x<1. and absf(q.at.z-far_one.p.global_position.z)<2.6 and q.power>0. and q.now<.2
+	if d<11.5 and (out_ or soft and not _faces(far_one.p.global_position+Vector3(0,1.4,0),.4)):
+		far_one.p.visible=false
+		far_one=null
+
 func _waiting():
 	var n:Node3D=kit.node(view,Vector3.ZERO)
 	kit.floor_(n,Rect2(-5,-8.07,10,8.07))
@@ -184,7 +202,7 @@ func _waiting():
 	# now serving
 	kit.box(n,Vector3(-.02,2.0,-3.0)+Vector3(4.93,.0,1.45),Vector3(.07,.42,.86),kit.black,.012)
 	kit.letters(n,Vector3(4.868,2.145,-1.55),"NOW SERVING",.0011,"c9d2cc",-PI*.5,1.)
-	kit.letters(n,Vector3(4.868,1.95,-1.55),"%03d"%game.score,.0040,"ff4a30",-PI*.5,1.)
+	board_=kit.letters(n,Vector3(4.868,1.95,-1.55),"%03d"%game.score,.0040,"ff4a30",-PI*.5,1.)
 	kit.notices(n,Vector3(-2.9,1.55,-7.91),0.)
 	kit.exit_sign(n,Vector3(0,2.42,-7.88),0.)
 	kit.wheelchair(n,Vector3(-3.7,0,-6.9),.7)
@@ -528,8 +546,11 @@ func _front():
 	add.call("woman_scrubs",teal.duplicate(),"read",{"at":Vector3(-1.86,0,-11.45),"yaw":-PI*.5})
 	add.call("man_gown",{},"stand",{"at":Vector3(-1.72,0,-12.75),"yaw":1.1})
 	add.call("man_coat",{},"walk",{"route":[Vector3(-1.15,0,-16.1),Vector3(-1.35,0,-19.4)],"speed":1.0,"stop":3.8})
+	far_one=Staff.new(kit,view,"woman_scrubs",{"top":"#cfd8d6","bottom":"#cfd8d6","seed":71},"stand",{"at":Vector3(-.75,0,-26.0),"yaw":0.})
+	far_one.p.visible=false
 
 func _those_in_front(dt:float):
+	_unsaid()
 	var here_:=stage in ["wake","wait","hall"] and gone_<0.
 	var me:=cam.position
 	for s in front:

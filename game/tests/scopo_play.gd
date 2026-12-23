@@ -180,10 +180,16 @@ func run():
 		await shot("knob")
 		while not r.job.is_empty():await process_frame
 		check(r.doors.any(func(d):return d.name=="mine front" and d.to>.5),"his door opens")
+		check(gentle!=r.across_.has("at"),"somebody stands across the road")
 		await go(Vector3(-9.6,0,6.),.4)
+		if not gentle:
+			await look(r.across_.at+Vector3(0,1.2,0),1.)
+			await shot("across")
+			check(not r.across_.over and r.stage=="street","he stays while one looks")
 		await look(Vector3(0,1.6,-30),1.)
 		await shot("street")
 		check(r.stage=="street" and r.notices.is_empty(),"nobody looks yet")
+		check(r.across_.over and r.town.stranger.position.z<-100.,"and is gone when one looks away")
 		var g=folk("water")
 		await go(Vector3(-5.7,0,-5.),.5)
 		await go(Vector3(-5.7,0,-13.),.5,func():return g.p.head())

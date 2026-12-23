@@ -314,6 +314,7 @@ func _frame(dt: float) -> void:
 	observed=_in_view()
 	arcade.step(dt,cam.global_position,cam.is_position_in_frustum)
 	seeker.update(dt,_me(),clampf(moved/maxf(dt,.0001)/RUN,0,1),observed)
+	_unasked()
 	clown.show()
 	clown.position=Vector3(seeker.at.x,0,seeker.at.y)
 	if not observed:
@@ -350,6 +351,26 @@ func _frame(dt: float) -> void:
 		offer(item.label)
 	elif _at_door():
 		offer("Leave")
+
+## When all three machines run: the balls lie in a row before the door, and what is left of the laptop answers. Nobody called, and
+## nobody says anything about either (docs/scare-notes-fears-to-fathom.md). It is never the mannequin: that one he can trust.
+var in_a_row:=false
+var answered_:=false
+func _unasked():
+	if echo_mode or tasks.left()>0:return
+	if not in_a_row and loose and cam.position.z<-3.9 and (-cam.global_basis.z).dot((Vector3(0,.1,-2.35)-cam.position).normalized())<.2:
+		in_a_row=true
+		var balls:Array=loose.things.filter(func(b):return b.get_meta("kind","")=="ball" and b!=loose.held)
+		for i in balls.size():
+			var b:RigidBody3D=balls[i]
+			b.global_transform=Transform3D(Basis(),Vector3((i-(balls.size()-1)*.5)*.42,.10,-2.35))
+			b.linear_velocity=Vector3.ZERO
+			b.angular_velocity=Vector3.ZERO
+			b.sleeping=true
+	if not answered_ and cam.position.z>-3.3 and echo_until<t and seeker.answer<0.:
+		answered_=true
+		if game.mic.live:game.mic.cover(polo.get_length()/1.16+.28)
+		_at(polo,intro.laptop.global_position+Vector3(0,.1,0),-13.,1.16)
 
 # The same boxes used to build the arcade occlude rays in 3D, including cabinet tops.
 func _in_view()->bool:

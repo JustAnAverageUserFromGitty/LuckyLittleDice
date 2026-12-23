@@ -133,8 +133,16 @@ func _init() -> void:
 			await shot("task")
 		key(KEY_E)
 		assert(item.done)
+	await frames(3)
+	assert(r.in_a_row and not r.answered_)
+	stand(Vector3(0,1.38,-4.6),PI)
+	r.pitch=-.35
+	await frames(40)
+	await shot("row")
+	assert(r.loose.things.filter(func(b):return b.get_meta("kind","")=="ball" and absf(b.global_position.z+2.35)<.12).size()==3)
 	stand(Vector3(0,1.38,-1),PI)
 	await frames(3)
+	assert(r.answered_)                                         # nobody called
 	assert(r.offered=="Leave")
 	key(KEY_E)
 	while is_instance_valid(m.meta.hall):
