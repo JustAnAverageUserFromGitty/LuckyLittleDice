@@ -183,6 +183,7 @@ func _tilly() -> void:
 		cracks = k+1
 		_look("scared" if k < 2 else "killed")
 		_sound("res://audio/killed/crack%d.wav" % k, -5.)
+		_sound("res://audio/hands/joint%d.wav" % [3, 1, 5][k], -4., .9)
 		_they(["Pip, that's too t-", "", ""][k])
 		fear = 0. if k == 2 else fear*.6
 		stain_to = [0., .35, 1.][k]
@@ -216,6 +217,7 @@ func _mags() -> void:
 		_finger(a, spot+Vector2(0, 2), .5+.1*n)
 		await _w(.10)
 		_sound("res://audio/killed/crack%d.wav" % mini(n/2, 2), -14.+n*2., 1.15-.06*n)
+		_sound("res://audio/hands/joint%d.wav" % (n%7), -13.+n*1.5, 1.05-.03*n)
 		squash = Vector2(1.03+.015*n, .95-.02*n)
 		fear = .15+.12*n
 		cracks = mini(3, (n+1)/2)
@@ -241,6 +243,7 @@ func _mags() -> void:
 	cracks = 3
 	_look("killed")
 	_sound("res://audio/killed/crack2.wav", -3., .85)
+	_sound("res://audio/hands/joint1.wav", -2., .72)
 	fear = 0.
 	breathing = 0.
 	stain_to = 1.

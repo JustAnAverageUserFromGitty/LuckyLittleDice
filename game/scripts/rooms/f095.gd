@@ -141,7 +141,8 @@ func _prepare_view() -> void:
 
 func _begin():
 	hum("room","res://audio/night/fridge.wav",-40.,Vector3(4.2,.6,3.4))
-	hum("tap","res://audio/foley/tap.wav",-6.,STREAM-Vector3(0,.1,0))
+	hum("tap","res://audio/foley/tap_run.wav",-13.,STREAM-Vector3(0,.1,0))
+	hum("air","res://audio/place/house_air.wav",-31.)
 	hum("night","res://audio/night/crickets.mp3",-41.,Vector3(6.5,1.5,.6))
 	act="wake"
 	act_at=t

@@ -4,6 +4,8 @@ Current tasks and problems. The suggested owner is a proposal until the user agr
 
 ## Waiting for the user
 
+- **Tested prototype · [Your recordings](core/Claude-real-recordings.md), 22 December** Listen with headphones. Record the shouts and the scream again with the gain low.
+
 - **Tested prototypes · [Deaths, messages, demo](core/Claude-deaths-messages-demo.md), 22 December** Play the demo from `builds/Demo`. Decide: the six people in Messages and their lines, the "killed" picture, the demo's difficulty. Listen to the four cat songs. Check rights before sharing the demo.
 
 - **Tested · Save safety** Branch `fix/save-safety`: review and merge the pull request. Then find out why `slot_motion_test` line 52 (idle lift and bounce) fails, which it did before this too.

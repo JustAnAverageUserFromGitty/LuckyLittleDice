@@ -757,6 +757,9 @@ func _look_back(u:float,dt:float):
 		shock.build(7.)
 		breath("in2",-9.,1.1)
 	if u>2.1 and once("no_",0.):say("No...",1.4)
+	# Its fingers are too long to close quietly.
+	for q in [[Held.STOPS-.55,"joint_run",-9.],[Held.STOPS-.05,"joint1",-5.],[Held.STOPS+.42,"joint5",-8.]]:
+		if u>q[0] and once(q[1],0.):_at(load("res://audio/hands/%s.wav"%q[1]),to_,q[2],.86)
 	if u>Held.PULLS and once("again2",0.):
 		_at(load("res://audio/shock/drag.wav"),to_,2.)
 		_at(load("res://audio/shock/nails.wav"),to_,0.,.8)
@@ -1013,7 +1016,7 @@ func _open_door():
 	# Over the lever, fingers behind it, down, and then the door comes with it.
 	reach_for(1,Vector3(-1.185,1.05,2.045),Vector3(-.82,eye-.03,1.42),{"hold":1.1,"with":lever,"look":Vector3(-1.3,1.25,2.1),"face":PI-.60,"rise":-.02,"shape":{"fingers":.8,"thumb":.55,"back":.050,"over":.024,"tips":Vector3(.10,-.30,.94),"top":Vector3(-.12,.94,.30)},
 		"on":func():
-			_later(.16,_foley.bind("door_creak_open",DOOR,-13.))
+			_later(.16,_foley.bind("door_squeal",DOOR,-19.))
 			_move(.16,func(k):lever.rotation.z=.55*smoothstep(0.,1.,k))
 			_move(.8,func(k):door.rotation.y=1.15*smoothstep(0.,1.,k),.20)
 			since=t,

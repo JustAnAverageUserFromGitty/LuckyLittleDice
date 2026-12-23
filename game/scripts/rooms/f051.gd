@@ -535,7 +535,7 @@ func _press(key:int):
 			man.velocity=0.
 		else:man.hide()
 		shock.build(5.)
-		_foley("door_creak_open",door.position,-15)
+		_foley("door_squeal2",door.position,-20)
 	elif pending_mark:
 		if signf(cam.position.x)!=chalk:
 			say("These marks don't match the landing.")

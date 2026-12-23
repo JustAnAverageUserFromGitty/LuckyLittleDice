@@ -53,7 +53,10 @@ func pick(path: String) -> AudioStream:
 func land(room, surface: String, foot: Vector3, pace: float, bare := false) -> int:
 	var s: Dictionary = SURFACES.get(surface,SURFACES.concrete)
 	var soft := lerpf(-9.,0.,clampf(pace/1.9,0.,1.))
-	room._at(pick("res://audio/steps/%s/" % s.get("from",surface)),foot,s.sole+soft-(7. if bare else 0.),rng.randf_range(.985,1.015))
+	if bare:                                       # skin on the floor: the user's own feet. Carpet takes most of it
+		room._at(pick("res://audio/steps/bare/"),foot,s.sole+soft-(11. if surface=="carpet" else 5.),rng.randf_range(.97,1.02))
+	else:
+		room._at(pick("res://audio/steps/%s/" % s.get("from",surface)),foot,s.sole+soft,rng.randf_range(.985,1.015))
 	var which := last
 	if not bare:
 		room._at(pick("res://audio/boots/"+s.body),foot,s.weight+soft*1.4,rng.randf_range(.98,1.02))

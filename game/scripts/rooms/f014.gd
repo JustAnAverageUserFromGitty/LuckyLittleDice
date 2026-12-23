@@ -963,6 +963,7 @@ func _fight(w:Dictionary,u:float,dt:float)->Vector3:
 
 # ---------------------------------------------------------------- what is at the other end
 
+const CALLER:=Vector3(.25,2.25,2.9)          # up there, behind him, somebody shouts
 func _tighten():
 	to_stage(TAUT)
 	running=false
@@ -972,9 +973,10 @@ func _tighten():
 	ring("taut",LINE,-1. if not soft else -9.)
 	ring("groan",WINCH+Vector3(0,1.2,0),-10.,.8)
 	_hit(.55)
-	for at in [.95,4.1]:_later(at,func():
+	# The user's own voice (tools/real_takes.py).
+	for q in [[.95,"pull_line0"],[4.4,"pull_line1"]]:_later(q[0],func():
 		if stage!=TAUT:return
-		ring("shout",Vector3(.25,2.25,2.9),2. if not soft else -6.)
+		ring(q[1],CALLER,-5. if not soft else -13.)
 		say("PULL THE LINE!",2.4))
 	_later(8.6,func():
 		if stage==TAUT and rope_work.is_empty():_lose("none"))
@@ -993,6 +995,7 @@ func _lose(how:String):
 	_later(1.5,func():
 		ring("whip",LINE,-2. if not soft else -9.)
 		ring("screech1",WINCH+Vector3(0,.8,0),-11. if not soft else -18.)
+		_later(.35,func():ring("pull_scream",CALLER,-5. if not soft else -14.))      # the man who shouted
 		gone_at=t
 		_cut_off()
 		weight.hide()

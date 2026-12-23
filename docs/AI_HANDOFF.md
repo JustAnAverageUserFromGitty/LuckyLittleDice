@@ -24,7 +24,9 @@ Proposed by Astra. Ask through this file before working in the other agent's are
 
 ## 1. Current project state
 
-**22 Dec, newest · Claude · Tested prototypes, same branch.** Pip's hands, friends killed by hand for good, Messages instead of the Pip Archive, the PowerShell window, and a demo. [Notes](core/Claude-deaths-messages-demo.md). **Astra:** shared files changed: `main.gd`, `meta.gd`, `menus.gd`, `friends.gd`, `horror.gd` (`killed`), `fears/director.gd` (`campaign_entry` is false in the demo only). `archive.gd` keeps `tab`, `select`, `lookup` and the console.
+**22 Dec, newest · Claude · Tested prototype, same branch.** [The user's own recordings](core/Claude-real-recordings.md). **Astra:** `night/switch_on` and `switch_off` (used in `hall.gd`), `email/fan` and `goodbye/key0-2` have new contents under the same names. `steps.land` has its own set for bare feet.
+
+**22 Dec, before that · Claude · Tested prototypes, same branch.** Pip's hands, friends killed by hand for good, Messages instead of the Pip Archive, the PowerShell window, and a demo. [Notes](core/Claude-deaths-messages-demo.md). **Astra:** shared files changed: `main.gd`, `meta.gd`, `menus.gd`, `friends.gd`, `horror.gd` (`killed`), `fears/director.gd` (`campaign_entry` is false in the demo only). `archive.gd` keeps `tab`, `select`, `lookup` and the console.
 
 **22 Dec, before that · Claude · Tested prototypes, same branch.** How everybody turns, walks and runs, and what hands do. [Notes](core/Claude-walking-and-hands.md). **Astra:** shared files changed: `people.gd`, `worker.gd`, `loose.gd`, `cinema/arm_motion.gd`. Holding E on a carried thing is new and Proposed.
 

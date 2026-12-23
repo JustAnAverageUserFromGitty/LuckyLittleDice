@@ -1,0 +1,115 @@
+"""Cuts the user's own recordings (22 Dec 2026, Fifine microphone, in game/audio/voice/raw, never in Git) into the game's sounds.
+python -I tools/real_takes.py RAW_FOLDER [GAME_AUDIO_FOLDER]      about 20 seconds. Where each one plays: docs/core/Claude-real-recordings.md
+Every take: rumble out, the room's own hiss lowered (never to nothing, that sounds like water), short fades, one level."""
+import sys,os,wave,numpy as np,av
+RAW=sys.argv[1]; HERE=os.path.dirname(os.path.dirname(os.path.abspath(__file__))); OUT=sys.argv[2] if len(sys.argv)>2 else HERE+'/game/audio'
+R=48000; g=np.random.default_rng(22); kept={}
+def take(name):
+    if name not in kept:
+        c=av.open(f'{RAW}/{name}.m4a'); rs=av.AudioResampler('flt','mono',R)
+        x=np.concatenate([r.to_ndarray().ravel() for f in c.decode(audio=0) for r in rs.resample(f)]).astype(np.float64); kept[name]=x
+    return kept[name]
+def band(x,lo=0,hi=1e9,soft=.25):
+    n=len(x); X=np.fft.rfft(x,2*n); q=np.fft.rfftfreq(2*n,1/R)+1e-9; m=np.ones(len(q))
+    if lo:m/=np.sqrt(1+(lo/q)**6)
+    if hi<R/2:m/=np.sqrt(1+(q/hi)**6)
+    return np.fft.irfft(X*m,2*n)[:n]
+def quiet(name,much=14.,quant=8,lo=70):
+    """The whole take with its hiss lowered by at most `much` dB: a spectral gate, smooth in time and pitch."""
+    key=(name,much,quant,lo)
+    if key in kept:return kept[key]
+    x=band(take(name),lo); N=2048;H=512; w=np.sqrt(np.hanning(N+1)[:N]); p=np.concatenate([np.zeros(N),x,np.zeros(N)]); k=(len(p)-N)//H+1
+    F=np.fft.rfft(np.stack([p[i*H:i*H+N]*w for i in range(k)])); A=np.abs(F); e=(A**2).sum(1); live=e>1e-9
+    hush=A[live][np.argsort(e[live])[:max(12,int(live.sum()*quant/100))]].mean(0)
+    s=np.clip((A/(hush*2.2+1e-12)-1)/2.2,0,1)
+    s=np.stack([np.convolve(r,np.ones(5)/5,'same') for r in s])
+    for i in range(1,len(s)):s[i]=np.maximum(s[i],s[i-1]*.72)              # what rings on may ring on
+    s[:-2]=np.maximum(s[:-2],s[2:]*.7)
+    G=10**(-much/20*(1-s)); Y=np.fft.irfft(F*G,N)*w; y=np.zeros(len(p))
+    for i in range(k):y[i*H:i*H+N]+=Y[i]
+    y=y[N:N+len(x)]/2.; kept[key]=y
+    return y
+def cut(x,a,b,fi=.004,fo=.03):
+    y=x[int(a*R):int(b*R)].copy(); i=int(fi*R);o=int(fo*R)
+    y[:i]*=np.sin(np.linspace(0,np.pi/2,i))**2; y[-o:]*=np.cos(np.linspace(0,np.pi/2,o))**2
+    return y
+def speed(x,k):return np.interp(np.arange(0,len(x)-1,k),np.arange(len(x)),x)
+def hall(x,secs,wet,hi=3500):
+    n=int(secs*1.3*R); ir=g.normal(size=n)*np.exp(-6.9*np.arange(n)/(secs*R)); ir=band(ir,120,hi); ir[:int(.012*R)]=0; ir/=np.sqrt((ir**2).sum())
+    m=len(x)+n; t=np.fft.irfft(np.fft.rfft(x,2*m)*np.fft.rfft(ir,2*m),2*m)[:m]; t[:len(x)]=t[:len(x)]*wet+x*(1-wet*.6); t[len(x):]*=wet
+    t[-int(.2*R):]*=np.linspace(1,0,int(.2*R))
+    return t
+def ring(x,over):
+    """A loop without a seam: the end is folded into the start."""
+    o=int(over*R); y=x[:-o].copy(); u=np.linspace(0,np.pi/2,o); y[:o]=x[:o]*np.sin(u)+x[-o:]*np.cos(u); return y
+def peak(x,db):return x/np.abs(x).max()*10**(db/20)
+def level(x,rms,top=-3.):
+    y=x*10**(rms/20)/np.sqrt((x**2).mean()); m=np.abs(y).max(); t=10**(top/20)
+    return np.tanh(y/t*.9)*t if m>t else y
+def save(name,x,rate=32000):
+    n=len(x); m=int(n*rate/R); X=np.fft.rfft(x); X=X[:m//2+1]; y=np.fft.irfft(X,m)*m/n
+    p=f'{OUT}/{name}.wav'; os.makedirs(os.path.dirname(p),exist_ok=True)
+    with wave.open(p,'wb') as w:w.setnchannels(1);w.setsampwidth(2);w.setframerate(rate);w.writeframes((np.clip(y,-1,1)*32767).astype('<i2').tobytes())
+    print('%-26s %5.2f s  peak %6.1f  rms %6.1f'%(name,m/rate,20*np.log10(np.abs(y).max()+1e-9),10*np.log10((y**2).mean()+1e-12)))
+
+# ------------------------------------------------ his voice: only the rumble goes, nothing is added
+# (The microphone was overloaded here, so the tops are cut off: 7.5 kHz off the top takes the worst fizz. Record these again, gain low.)
+a=band(take('Pull the line 1'),90,7500); b=band(take('Pull the line + scream'),90,7500)
+save('shaft/pull_line0',peak(cut(a,1.02,4.0,.006,.25),-2.),44100)
+save('shaft/pull_line1',peak(cut(b,1.08,2.95,.006,.2),-1.5),44100)
+save('shaft/pull_scream',peak(cut(b,5.36,8.5,.006,.25),-1.5),44100)
+# ------------------------------------------------ doors
+d=quiet('Creepy doors',16)
+save('night/door_squeal',peak(cut(d,3.42,5.5,.02,.1),-3.),44100)
+save('night/door_squeal2',peak(cut(d,16.5,18.75,.02,.1),-3.),44100)
+for i,(s,e,h) in enumerate([(23.2,25.75,-4.4),(10.0,12.95,-4.4),(16.5,18.75,-9.)]):save(f'place/door{i}',peak(hall(band(cut(d,s,e,.03,.08),90,2600),1.6,.55,2200),h))
+# ------------------------------------------------ switch
+s=quiet('Light switch',18,20)
+for n,(p,e) in {'off':(1.70,2.02),'on':(5.60,5.95)}.items():
+    c=cut(s,p,e,.002,.08); save(f'night/switch_{n}',peak(c,-2.9),44100)
+save('goodbye/switch',peak(cut(s,5.60,5.95,.002,.08),-10.))
+# ------------------------------------------------ keys
+t=quiet('Typing',14,3,90); e=np.abs(band(take('Typing'),1500)); w=int(.004*R); e=np.sqrt(np.convolve(e**2,np.ones(w)/w,'same')); hop=96; e=e[::hop]
+hits=[]; i=60
+while i<len(e)-120:
+    if e[i]>4*e[max(0,i-40):i-6].mean() and e[i]>=e[i-3:i+12].max() and e[i]>np.percentile(e,88):hits.append(i);i+=25
+    else:i+=1
+gap=lambda i:e[i+38:i+62].max()/e[i]                                    # alone: nothing else is struck while it sounds
+hits=[i for i in hits if e[i-34:i-7].max()<.30*e[i]]
+hits.sort(key=gap); best=hits[:14]; best.sort(key=lambda i:-e[i]); print('single keys found',len(hits),[round(gap(i),2) for i in hits[:14]])
+one=lambda i,l:cut(t,i*hop/R-.008,i*hop/R+l,.003,.045)
+for k,i in enumerate(best[:2]):save(f'keys/big{k}',peak(one(i,.17),-5.),44100)
+for k,i in enumerate(best[2:12]):save(f'keys/{k}',peak(one(i,.13),-6.),44100)
+for k,i in enumerate(best[3:6]):save(f'goodbye/key{k}',peak(one(i,.15),-10.))
+# ------------------------------------------------ knuckles
+k=quiet('Cracking knuckles',18,20,150)
+for n,(p,q) in enumerate([(2.94,3.45),(6.46,6.68),(7.52,7.74),(15.56,15.74),(17.08,17.24),(19.70,20.02),(21.54,21.74)]):save(f'hands/joint{n}',peak(cut(k,p,q,.002,.04),-3.),44100)
+save('hands/joint_run',peak(cut(k,8.68,9.06,.004,.05),-4.),44100)
+# ------------------------------------------------ breath
+b=quiet('Breathing',12,6,110)
+save('scopo/breath',level(ring(cut(b,18.45,31.1,.001,.001),.5),-25.,-6.))
+o=quiet('Open breathing',12,6,120)
+save('shock/wall_breath',level(speed(cut(o,16.05,19.6,.2,.4),.74),-24.5,-6.))
+save('shock/ear_breath',level(cut(o,18.0,20.7,.15,.35),-21.,-4.4))
+# ------------------------------------------------ steps, bare feet
+f=quiet('Barefoot walking',12,6,45); at=[4.92,5.63,6.32,7.11,7.79,8.55,9.28,9.96,10.68,11.40,12.16]        # one stride each, the clear ones
+steps=[cut(f,i-.06,i+.36,.02,.14) for i in at]
+for n,s in enumerate(steps):save(f'steps/bare/{n}',level(s,-19.,-3.5),44100)
+# ------------------------------------------------ air, water, pipes, blinds, chair
+save('trypano/vent',level(ring(band(take('Vents again'),45,9000)[int(.5*R):int(19.5*R)],2.5),-25.1,-8.))
+save('email/fan',level(ring(band(take('Vent'),60,7000)[int(4.*R):int(16.5*R)],2.),-23.4,-8.))
+save('place/house_air',level(ring(band(take('Vent weak'),45,5000)[int(.5*R):int(15.*R)],2.),-26.,-8.))
+w=quiet('Tap',10,10,90)
+save('foley/tap_run',level(ring(cut(w,2.3,7.4,.001,.001),.7),-20.,-4.),44100)
+p=quiet('Toilet grumple',10,3,40)
+for i,(s,e,z) in enumerate([(8.,11.5,.62),(20.5,24.,.5),(33.,36.,.74)]):
+    c=speed(cut(p,s,e,.5,1.2),z); save(f'place/pipe{i}',level(hall(band(c,45,1500),1.4,.45,1300),-30.,-6.))
+bl=quiet('Blinders',14,10,90)
+save('scopo/blind_lift',peak(cut(bl,8.36,9.7,.02,.12),-5.),44100)
+save('scopo/blind_drop',peak(cut(bl,17.95,19.5,.004,.12),-2.5),44100)
+save('scopo/blind_snap',peak(cut(bl,27.02,27.55,.004,.08),-2.),44100)
+ch=quiet('Office chair',12,6,60)
+# ------------------------------------------------ out of nowhere, round the player's own room (ambience.gd). 22 kHz: it is always behind a wall
+for n,x in {'real_chair':cut(ch,6.6,9.2,.12,.35),'real_chair2':cut(ch,10.1,12.1,.1,.2),'real_barefoot':cut(f,5.5,9.5,.05,.15),'real_blinds':cut(bl,17.95,19.5,.01,.12),
+    'real_door':cut(d,23.2,25.75,.03,.08),'real_door2':cut(d,16.5,18.75,.03,.1),'real_tap':cut(w,3.5,8.0,.6,.1),
+    'real_typing':cut(t,14.9,17.55,.01,.1),'real_knuckles':cut(k,6.44,7.8,.01,.05)}.items():save(f'ambience/{n}',peak(x,-4.),22050)

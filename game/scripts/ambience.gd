@@ -11,7 +11,8 @@ extends Node
 const SR := 44100
 const Scream := preload("res://scripts/scream.gd")
 const DIR := "res://audio/ambience"
-const KINDS := ["creak", "steps", "drip", "scrape", "breath", "clink", "door", "buzz"]
+const KINDS := ["creak", "drip", "breath", "clink", "buzz"]
+# Steps, chairs, doors, blinds, a tap, typing and knuckles are the user's own recordings now: audio/ambience/real_*.wav.
 const FAR := ["help", "help", "woman", "woman", "man", "man"]  # stage 8+: voices, far away, through the walls
 
 var m  # main
@@ -21,6 +22,7 @@ var next_at := 90.0
 var force := false  # tests
 var files: Array = []
 var last := ""
+var _work: Thread    # a sound is made and placed beside the game: some take most of a second
 
 
 func _ready() -> void:
@@ -49,6 +51,10 @@ static func _find_files() -> Array:
 
 
 func _process(delta: float) -> void:
+	if _work and not _work.is_alive():
+		player.stream = _work.wait_to_finish()
+		_work = null
+		if player.stream: player.play()
 	if not m or (m.skip_menu and not force):
 		return
 	var d: float = m.sfx.dark
@@ -64,7 +70,13 @@ func _process(delta: float) -> void:
 	next_at = t + randf_range(lerpf(80.0, 25.0, d), lerpf(200.0, 70.0, d))
 
 
+func _exit_tree() -> void:
+	if _work: _work.wait_to_finish()
+
+
 func play_one(kind := "") -> String:
+	if _work:
+		return last      # one is on its way
 	if kind == "":
 		var pool: Array = KINDS.duplicate()
 		if m.sfx.dark >= 0.68:
@@ -79,18 +91,25 @@ func play_one(kind := "") -> String:
 		var pcm := to_mono(raw)
 		if pcm.size() > 0:
 			# A recording, moved into your house: another room, or the hallway, off to one side.
-			player.stream = _place(pcm, randf_range(-1.0, 1.0), randf_range(0.02, 0.35), (raw as AudioStreamWAV).mix_rate)
+			_start(_place.bind(pcm, randf_range(-1.0, 1.0), randf_range(0.02, 0.35), (raw as AudioStreamWAV).mix_rate))
 			player.volume_db = -5.0
 		else:
 			player.stream = raw  # (mp3/ogg: as recorded)
 			player.volume_db = randf_range(-14.0, -7.0)
+			player.play()
 		player.pitch_scale = randf_range(0.9, 1.03)
 	else:
-		player.stream = make(kind, randi())
+		_start(make.bind(kind, randi()))
 		player.pitch_scale = 1.0
 		player.volume_db = -6.0
-	player.play()
 	return kind
+
+
+func _start(what: Callable) -> void:
+	player.stop()
+	_work = Thread.new()
+	if _work.start(what) != OK:
+		_work = null
 
 
 ## Any recording: imported if the editor has seen it, otherwise straight from the file.
@@ -145,9 +164,10 @@ static func make(kind: String, seed: int) -> AudioStreamWAV:
 			x = _scrape(rng)
 			near = 0.4
 		"breath":
-			x = _breath(rng)
+			x = to_mono(load("res://audio/shock/ear_breath.wav"))      # somebody real
 			near = 1.0
 			side = [-1.0, 1.0].pick_random() * 0.95  # right at one ear
+			return _place(x, side, near, 32000)
 		"clink":
 			x = _clink(rng)
 			near = 0.5

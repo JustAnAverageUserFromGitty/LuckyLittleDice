@@ -404,6 +404,9 @@ func _s_alone(_dt:float):
 
 func _s_turned(_dt:float):
 	town.stranger.watch=cam.global_position
+	if once("neck"):                                 # the first thing that moves is his neck, and it can be heard
+		var way_:Vector3=(town.stranger.global_position+Vector3.UP*1.6-cam.global_position).normalized()
+		_at(load("res://audio/hands/joint0.wav"),cam.global_position+way_*2.6,-5.,.8)
 	if t-at_>.35 and once("breathless"):sound("gasp",cam.position,-12.)
 	if t-at_>1.75:
 		to("chase")
@@ -547,9 +550,10 @@ func _s_window(_dt:float):
 	var grab_:=smoothstep(UP_AT-.95,UP_AT-.35,u)*(1.-smoothstep(UP_AT+1.60,UP_AT+2.1,u))
 	holds.clear()
 	if grab_>0.:holds[1]={"aim":b_.node.global_transform*Vector3(0,-(b_.tall+.05)+minf(open_,.47)-.004,.22),"raise":grab_,"grip":smoothstep(UP_AT-.45,UP_AT-.1,u)*(1.-smoothstep(UP_AT+1.50,UP_AT+1.58,u)),"tips":Vector3(.93,.36,0.),"top":Vector3(.36,-.93,0.),"fingers":.85,"thumb":.75,"back":.078,"over":.020}      # from below: the bar lies across his fingers
-	if u>UP_AT and once("lift"):_at(load("res://audio/foley/cloth3.wav"),b_.at,-6.)
+	if u>UP_AT and once("lift"):sound("blind_lift",b_.at,-4.)
 	if u>UP_AT+1.55 and once("snap"):
-		_at(load("res://audio/archive/ratchet1.wav"),b_.at,2.,1.5)
+		sound("blind_drop",b_.at,1.,1.35)
+		_later(.2,sound.bind("blind_snap",b_.at+Vector3.UP*.5,0.))
 		_at(load("res://audio/night/thud2.wav"),b_.at+Vector3.UP*.6,-8.,1.6)
 	for q in [10.3,11.4]:
 		if u>q and once("b%s"%q):steps.land(self,"wood",cam.position-Vector3(0,1.6,0),.8)

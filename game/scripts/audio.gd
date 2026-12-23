@@ -588,7 +588,7 @@ func _build() -> void:
 	_new_buf(0.05)
 	_tone(0.0, 0.006, 1.0, 1.0, 0.5, "noise", 0.5, 1.0)
 	_tone(0.0, 0.03, 180.0, 120.0, 0.18, "tri", 0.5, 1.0)
-	streams["key"] = _wav()
+	streams["key"] = load("res://audio/keys/0.wav")
 	# An old camera: the shutter snaps, then the film winds on.
 	_new_buf(0.3)
 	_tone(0.0, 0.012, 1.0, 1.0, 0.6, "noise", 0.5, 1.0)
@@ -603,7 +603,7 @@ func _build() -> void:
 	_new_buf(0.08)
 	_tone(0.0, 0.01, 1.0, 1.0, 0.55, "noise", 0.5, 1.0)
 	_tone(0.0, 0.05, 140.0, 90.0, 0.28, "tri", 0.5, 1.0)
-	streams["key_big"] = _wav()
+	streams["key_big"] = load("res://audio/keys/big0.wav")
 
 	_new_buf(0.2)
 	_tone(0.0, 0.15, 400.0, 900.0, 0.2, "sq", 0.5, 0.6)
@@ -1128,6 +1128,8 @@ func stop_whispers() -> void:
 		p.stop()
 
 
+var _key := 0
+
 ## One key press. Every key sounds a little different, like a real keyboard.
 func key_click(space := false, enter := false) -> void:
 	if sfx_vol <= 0.001:
@@ -1137,9 +1139,14 @@ func key_click(space := false, enter := false) -> void:
 		if not q.playing:
 			p = q
 			break
-	p.stream = streams["key_big" if space or enter else "key"]
+	# A real keyboard (tools/real_takes.py), never the same key twice running.
+	if space or enter:
+		p.stream = load("res://audio/keys/big%d.wav" % (1 if space else 0))
+	else:
+		_key = (_key + randi_range(1, 9)) % 10
+		p.stream = load("res://audio/keys/%d.wav" % _key)
 	p.volume_db = randf_range(-15.0, -11.0) + (2.0 if enter else 0.0) + linear_to_db(sfx_vol)
-	p.pitch_scale = randf_range(0.85, 1.2)
+	p.pitch_scale = randf_range(0.95, 1.06)
 	p.play()
 
 

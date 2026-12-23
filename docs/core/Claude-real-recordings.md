@@ -1,0 +1,41 @@
+# The user's own recordings
+
+Claude, 2026-12-22, branch feature/phobias-round-2. Status: **Tested prototype**. The user recorded 16 sounds and gave them for the game. Nobody has listened to the result in play yet.
+
+The raw files are in `game/audio/voice/raw/`, which Git ignores. `tools/real_takes.py` cuts them: rumble out, hiss lowered, short fades, levels like the sounds they replace. **The cut voice is in the game and in the repository.** Once pushed, the shouts and the scream are public.
+
+| Recording | Now plays as |
+|---|---|
+| Pull the line 1, Pull the line + scream | The man above in F014: two shouts instead of the synthetic one, and his scream when the line goes |
+| Creepy doors | The doors that open in F051 and F071, every far door (`place/door0-2`), a door in the player's own room |
+| Light switch | Every lamp switch and cord (`night/switch_on`, `switch_off`, `goodbye/switch`) |
+| Typing | Every typed letter (`audio.key_click`, ten keys and two big ones), the window goodbye, June's room, the player's own room |
+| Cracking knuckles | Mags's and Tilly's deaths, over the old crack, the long fingers in F071, the man's neck when he turns in Scopophobia |
+| Breathing | His breath in Scopophobia |
+| Open breathing | Behind the wall in F065 (slowed), at the ear in the siege and in the player's own room |
+| Barefoot walking | Every step without shoes: F065, F095, the bedroom in Scopophobia (`steps/bare`, 11 steps) |
+| Blinders | The blind he lifts in Scopophobia |
+| Tap | The basin in F095 |
+| Toilet grumple | Pipes in the walls in six rooms (`place/pipe0-2`, slowed) |
+| Vents again, Vent, Vent weak | The hospital's air, the computer's fan in M041, the air of the house in F095 |
+| Office chair | Rolls by itself in the player's own room |
+
+"The player's own room" is `ambience.gd`: late in the story, sounds that nothing in the game makes. Nine files `audio/ambience/real_*.wav`. The synthetic steps, chair and door there are out of the list, their code is still in the file.
+
+## Quality
+
+- Quiet takes: clean, 20 to 40 dB over the room.
+- **The shouts and the scream overloaded the microphone.** The tops of the waves are cut off (crest 6 dB, a shout has about 12). This can't be repaired. Used for now with the harshest highs taken off. Record again with the gain at a quarter and the mouth half a metre away.
+- Files are 64 kbps AAC. A better setting, or WAV, would keep more.
+
+## Still synthetic, worth recording
+
+Out of breath after running, one sharp breath in, a chair scraping back, a drawer, a bed creaking, a fist on a door.
+
+## Tests
+
+After the last edit of what they cover, all passed: `real_takes_test` (64 files, no key twice running, each sound round the room), `shaft_play` (F014), `house_play` (F095), `scopo_play -- shots x nopics`, `trypano_play -- shots x nopics`, `hall_safe_play -- F071`, `stairs_look` (F051), `steps_test`, `killed_test` 1 and 2, `email_play`, `goodbye_play -- window`, `shell_test`.
+
+Found on the way: the far voices of `ambience.gd` froze the game for up to 0.8 s while they were made. They are made in a thread now, and the picture is held for at most 7 ms.
+
+Not played: F065 (its wall breath and bare steps), M041 and the pipes by ear, the demo from start to end by a person.
