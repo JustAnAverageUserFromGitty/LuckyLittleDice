@@ -3,6 +3,7 @@ extends "res://tests/hall_fears_play.gd"
 ##   -s tests/f042_play.gd -- play [gentle] [shots] [speed] [caught] [slow]      the whole of it (needs a renderer)
 ## play1, play2, play3: only the chores, only from the threads on the door, only the run. Together they are the whole of it.
 ##   -s tests/f042_play.gd -- look [place can legs under door]                    only pictures
+var ROOM_:="F032" if get_script().resource_path.contains("f032") else "F042"
 func run():
 	m=load("res://main.tscn").instantiate()
 	m.skip_menu=true
@@ -13,7 +14,7 @@ func run():
 	m.menus.outside_ok=false
 	m.mic.allowed=false
 	if args.has("gentle"):m.menus.flashes_ok=false
-	check(m.fears.open_room("F042",true),"it opens")
+	check(m.fears.open_room(ROOM_,true),"it opens")
 	r=m.meta.hall
 	if args.has("gentle"):r.mild=true
 	r.done.connect(func(x):result=x)

@@ -119,4 +119,4 @@ def main():
         while at < n / R - .05: put(a, band(rng.standard_normal(200), 1400, 5200) * np.exp(-np.arange(200) / 45.), at, .4 + .6 * np.sin(np.pi * at * R / n)); at += .0105 + .004 * np.sin(at * 23) + rng.random() * .002
         save(f'rasp{k}', band(a, 300, 5200), .4)
 
-main()
+if __name__ == '__main__': main()

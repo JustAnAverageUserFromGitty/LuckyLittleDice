@@ -60,3 +60,29 @@ All CC0 from Poly Haven, 1k models and 2k textures.
 | Farm Soil (texture) | https://polyhaven.com/a/farm_soil | Amal Kumar | Darkened |
 
 The spider's legs, the threads and webs, the glass and all sounds in `audio/web` are our own (`tools/greenhouse_sound.py`).
+
+## The attic, Joint Custody (downloaded 2026-12-23)
+
+All CC0 from Poly Haven, 1k models and 2k textures.
+
+| Asset | Poly Haven page | Authors (from Poly Haven) | Changes in the game |
+|---|---|---|---|
+| Rocking Chair 01 | https://polyhaven.com/a/Rockingchair_01 | Jorge Camacho | None |
+| Vintage Day Bed | https://polyhaven.com/a/vintage_day_bed | Aron Łyczek | Mirrored, own quilt |
+| Cardboard Box 01 | https://polyhaven.com/a/cardboard_box_01 | Rahul Chaudhary | June's labels added |
+| Vintage Suitcase | https://polyhaven.com/a/vintage_suitcase | Maximilian Schuster | None |
+| Ornate Mirror 01 | https://polyhaven.com/a/ornate_mirror_01 | James Ray Cock | None |
+| Book Encyclopedia Set 01 | https://polyhaven.com/a/book_encyclopedia_set_01 | John Malcolm | None |
+| Mantel Clock 01 | https://polyhaven.com/a/mantel_clock_01 | Yann Kervran, Rico Cilliers | None |
+| Wooden Table 02 | https://polyhaven.com/a/wooden_table_02 | Serhii Khromov | Lower, darker |
+| Horse Statue 01 | https://polyhaven.com/a/horse_statue_01 | Rico Cilliers | None |
+| Boombox | https://polyhaven.com/a/boombox | Thomas Paul Mouilleron | None |
+| Wooden Stool 01 | https://polyhaven.com/a/wooden_stool_01 | Kuutti Siitonen | None |
+| Vintage Wooden Drawer 01 | https://polyhaven.com/a/vintage_wooden_drawer_01 | James Ray Cock | Made wider, darker |
+| Old Wood Floor (texture) | https://polyhaven.com/a/old_wood_floor | Guillaume Monsergent | Laid along the boards by a shader |
+| Old Planks 02 (texture) | https://polyhaven.com/a/old_planks_02 | Rob Tuytel | As above |
+| Rough Wood (texture) | https://polyhaven.com/a/rough_wood | Rob Tuytel | As above |
+| Rough Linen (texture) | https://polyhaven.com/a/rough_linen | colormass, Rico Cilliers | Coloured |
+| Velour Velvet (texture) | https://polyhaven.com/a/velour_velvet | colormass, Rico Cilliers | Coloured |
+
+The doll's head comes from the Human Base Meshes of Blender Studio (CC0, https://www.blender.org/download/demo-files/), changed into a doll with hair, dress and glass eyes of our own by `tools/build_doll.py`. The sheets, June's house, the attic, the eye and the hand are our own, and so are all sounds in `audio/attic` (`tools/attic_sound.py`).
