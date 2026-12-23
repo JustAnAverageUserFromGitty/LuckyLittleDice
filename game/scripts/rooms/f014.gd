@@ -160,20 +160,26 @@ func _build():
 	torch.light_energy=.5
 	torch.spot_range=26.
 	torch.spot_angle=34.
-	dig()
+	await breathe()
+	await dig()
+	await breathe()
 	_lights(deck,true)
 	lamp_full=work_light.light_energy
 	weight=_take("Weight",view)
 	_take("WeightGlass",weight)
 	bulb=_weight_light(weight)
+	await breathe()
 	lower=_station_copy(TURN)
+	await breathe()
 	own_line=make_line()
 	rope=Rope.new()
 	view.add_child(rope)
 	rope.hang(LINE)
 	feed=Rope.new()
 	view.add_child(feed)
+	await breathe()
 	_debris()
+	await breathe()
 	# The instruments' faces.
 	var n:=Vector3(0,sin(.5),-cos(.5))
 	dial_face=Basis(Vector3(-1,0,0),Vector3(0,cos(.5),sin(.5)),n)
@@ -198,13 +204,18 @@ func _build():
 	page.write(page.length)
 	written=page.length
 	_rest_pencil()
+	await breathe()
 	make_arms()
+	await breathe()
 	_man()
+	await breathe()
 	controls_at=1e6
 	title_in=1e6
 	_rig(0.)
 	air(0.)
+	await breathe()
 	way_in.build(self)
+	await breathe()
 	way_out.build(self)
 
 func _enter(row:int,metres:int):

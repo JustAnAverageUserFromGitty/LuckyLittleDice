@@ -16,7 +16,7 @@ A cute, endless dice roguelike that slowly becomes psychological horror. It begi
 
 ## The game today
 
-Roll five dice, keep some, score combinations, beat a rising target, visit the shop, repeat. The dice are five friends with their own powers. Horror systems sit on top: friends fade, Pip changes, questions appear, and the game reaches slightly outside its own window. There are seven endings. At Round 10 the player can be pulled into the father's workshop in first-person 3D.
+Roll five dice, keep some, score combinations, beat a rising target, visit the shop, repeat. The dice are five friends with their own powers. Horror systems sit on top: friends fade, Pip changes, questions appear, and the game reaches slightly outside its own window. There are eight endings. At Round 10 the player can be pulled into the father's workshop in first-person 3D.
 
 ## Established lore
 
@@ -66,6 +66,8 @@ The target is 100 distinct fears. The 3D world shows them as corrupted reconstru
 | 5 | F021 Submechanophobia | Water, machinery, scale and underwater sound |
 
 **Current focus:** F001 as a complete example of the final game. See [F001-proposal.md](F001-proposal.md).
+
+**Story order of the built fears (the user's decision, 23 December 2026: all of them, in story order).** Which one stands where is Claude's proposal: the hall, shadows, being looked at, the boat, Marco Polo, sounds, dolls, mirrors, needles, spiders, tight spaces, the stairs, the depth, the theatre, then January 9 and the goodbye. [Times](core/Claude-story-and-new-fears.md).
 
 ### Proposed chapter structure (not approved)
 

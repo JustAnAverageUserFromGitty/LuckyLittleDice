@@ -64,7 +64,9 @@ func _build():
 	cam.position=Vector3(0,eye,-.08)
 	pitch=-.22
 	chalk=1 if ear.randf()<.5 else -1
-	for j in DEEP:flight(j,j>3)
+	for j in DEEP:
+		flight(j,j>3)
+		await breathe()
 	for s in [-1,1]:
 		block(Vector3(s*1.58,-9.,-RUN*DEEP*.5+.7),Vector3(.24,26,RUN*DEEP+1.4),"b2ac90","brick")
 		block(Vector3(s*.99,1.42,.84),Vector3(1.02,3,.18),"928476","brick")
@@ -72,8 +74,10 @@ func _build():
 		label.rotation.y=PI
 		arrows.append(label)
 	block(Vector3(0,-.13,.48),Vector3(3,.26,.96),"786758","stone")
+	await breathe()
 	Kit.new(view).bake(place)
 	into=view
+	await breathe()
 	door=Node3D.new()
 	view.add_child(door)
 	door.position=Vector3(-.52,0,.78)
@@ -83,8 +87,11 @@ func _build():
 	hatch=sign_at(Vector3(0,1.52,.699),"04",.0045)
 	hatch.rotation.y=PI
 	fixture(Vector3(0,2.35,.37),"ffb66f",1.75)
+	await breathe()
 	_beyond()
+	await breathe()
 	_tallies()
+	await breathe()
 	man=People.new()
 	view.add_child(man)
 	man.make("man_still",{"top":"#36424c","bottom":"#23262b","hair":"#231812","seed":4})

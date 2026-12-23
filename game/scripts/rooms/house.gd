@@ -90,7 +90,9 @@ func build_house():
 	for bit in Glass.LAYERS:kin.light_cull_mask|=bit
 	props=load("res://assets/house/house.glb").instantiate()
 	view.add_child(props)
+	await breathe()
 	_dress(props)
+	await breathe()
 	for n in ["curtain","shower","shade","coat1","coat2"]:mats[n].shader=_double_sided(WALL)
 	for r in [Rect2(-.7,-2.6,.1,1.66),Rect2(-.7,-.16,.1,.66),Rect2(-.7,1.34,.1,2.56),Rect2(.6,-2.6,.1,2.65),Rect2(.6,1.15,.1,2.75),Rect2(-4.4,.2,3.7,.1),Rect2(-4.5,-2.7,1.4,2.9)]:
 		walls.append(r)
@@ -108,8 +110,10 @@ func build_house():
 	props.add_child(other)
 	other.position=SINK+Vector3(.105,0,-.15)
 	_lights()
+	await breathe()
 	_water()
 	_duvet()
+	await breathe()
 	_lid()
 
 func _double_sided(s:Shader)->Shader:

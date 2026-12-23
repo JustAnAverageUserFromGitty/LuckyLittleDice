@@ -58,6 +58,8 @@ func _init():
 		check(name.size()==2 and name[0].to_lower()==who.to_lower(),"the label matches the title: %s %s"%[who,name])
 		m.menus.play_phobia("F095")
 		check((m.dive_room if dive else m.meta.hall)==room,"a second one can't open on top")
+		var made:=Time.get_ticks_msec()+60000          # a big street takes its time on a slow computer
+		while not dive and not room.visible and Time.get_ticks_msec()<made:await process_frame
 		for i in 60:
 			if (room.sequence.held if dive else room.room_paused):break
 			if i%20==0:key(KEY_ESCAPE)

@@ -165,7 +165,7 @@ func waiting():
 	await to(-.2,-11.2,.3)
 	await look(Vector3(-.6,1.4,-26),.5)
 	await shot("far_one")
-	check(r.far_one!=null and r.far_one.p.visible and r.board_.text=="014","somebody stands at the end")
+	check((r.far_one!=null and r.far_one.p.visible)!=r.soft and r.board_.text=="014","somebody stands at the end")
 	await to(-.15,-15.5,.4)
 	await to(.0,-19.4,.4)
 	await look(Vector3(.2,1.5,-26),.9)

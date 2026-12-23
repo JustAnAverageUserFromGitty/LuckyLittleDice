@@ -59,12 +59,16 @@ func _build():
 	lens.material.set_shader_parameter("clean",1.5)        # 1080 lines, and an ordinary house: no dark corners yet
 	lens.material.set_shader_parameter("edge",.46)
 	cam.near=.025
-	build_house()
+	await breathe()
+	await build_house()
+	await breathe()
 	make_arms()
+	await breathe()
 	for side in arms:
 		for n in arms[side].arm.find_children("*","VisualInstance3D",true,false):n.layers=Glass.HERE
 	mirror("bath",Vector3(-1.9,1.46,-2.586),0.,Vector2(.84,.76),1500)
 	piece("FrameBath").position=Vector3(-1.9,1.46,-2.590)
+	await breathe()
 	mirror("photos",Vector3(.583,1.50,-1.40),-PI/2,Vector2(1.80,.36),1100,[[Vector2(-.70,0),Vector2(.22,.30),{"art":1.}],[Vector2(-.25,.02),Vector2(.34,.26),{"art":2.}],[Vector2(.25,-.01),Vector2(.24,.32),{"art":3.}],[Vector2(.70,0),Vector2(.20,.26),{"art":4.}]],{"look":{"strength":.16}})
 	for i in 4:
 		var f:=piece("Photo%d"%i)
@@ -77,6 +81,7 @@ func _build():
 		glasses.crack.faces[0].set_shader_parameter("seen_b" if n=="crack_b" else "seen_c",glasses[n].glass.picture.get_texture())
 		for q in glasses[n].glass.get_children():
 			if q is MeshInstance3D:q.hide()
+	await breathe()
 	mirror("tv",Vector3(2.6,1.347,-2.333),0.,Vector2(1.00,.565),1000,[],{"look":{"strength":.27,"behind":Color("050607"),"age":0.}})
 	glasses.tv.near=3.6
 	glasses.tv.narrow=.90
@@ -86,6 +91,7 @@ func _build():
 	mirror("hand",Vector3.ZERO,0.,Vector2(.132,.156),640,[],{"look":{"oval":1.}})
 	glasses.hand.near=.6
 	glasses.hand.chin=0.
+	await breathe()
 	mirror("cheval",Vector3(-2.0,.955,3.46),PI-.35,Vector2(.56,1.50),1100)
 	glasses.cheval.near=2.6
 	piece("Cheval").position=glasses.cheval.glass.position-Vector3(sin(PI-.35),0,cos(PI-.35))*.006
@@ -99,7 +105,10 @@ func _build():
 		glasses[n].away=true
 		glasses[n].near=1.5
 		glasses[n].glass.hide()
-	for n in glasses:double(n,n=="bath")
+	await breathe()
+	for n in glasses:
+		double(n,n=="bath")
+		await breathe()
 	var d:Dictionary=glasses.window
 	d.shade=Maker.new()
 	view.add_child(d.shade)

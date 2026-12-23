@@ -10,7 +10,7 @@ Add a row before editing and remove it when finished.
 
 | Agent | Task | Files being edited | Since |
 |---|---|---|---|
-| Claude | F042 spiders, F032 dolls, chases with the Fears to Fathom notes | `rooms/f042*.gd`, `rooms/f032*.gd`, `fears/registry.gd`, `core/campaign.gd`, `rooms/hall.gd`, `rooms/f065.gd`, `rooms/scopo.gd` | 2026-12-23 |
+| nobody | | | |
 
 ### Usual areas
 
@@ -23,6 +23,8 @@ Proposed by Astra. Ask through this file before working in the other agent's are
 | **Shared, one at a time:** `main.gd`, `meta.gd`, `menus.gd`, `project.godot`, `docs/code-map.md` | Whoever lists it first |
 
 ## 1. Current project state
+
+**23 Dec, newest · Claude · Tested prototypes, same branch.** All 3D fears are in the main story, the story has its end (January 9, "Somebody Came"), spiders (F042) and dolls (F032) from your script are built, and rooms are made without stopping the table. [Order, tests, numbers](core/Claude-story-and-new-fears.md), [scare notes](scare-notes-fears-to-fathom.md). **Astra:** `core/campaign.gd` and the new `core/memories.gd` hold the order. The debug "Campaign test" keeps your five fears and its 20 to 30 minutes. `_build()` of eleven rooms now has `await breathe()` in it, and `house.build_house()`, `shaft.dig()` and `marco._hall()` have to be awaited. `main.gd` got one line (`first_skin`). `hall.gd` was not changed. Both build scripts export without `--headless` now. The dice changes of F042 and F032 are not built. All files are free.
 
 **23 Dec, later · Claude · Tested, same branch.** Getting the demo ready for itch.io: no Story Tour and no opening questions in the demo (`menus.gd`), the children's games stay on a clean table until they turn (`friend_end.gd bright`, `spiral.gd disturbing`), `demo_through.gd` plays the whole demo, a page text for the demo, a TikTok video. [Log](DEVELOPMENT_LOG.md).
 

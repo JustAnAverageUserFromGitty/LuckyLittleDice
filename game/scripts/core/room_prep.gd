@@ -6,9 +6,12 @@ const MODELS := {
 	"out_of_reach.gd":"dive cabin ocean mooring intake anchor mitten leviathan",
 	"f095.gd":"house house",
 	"f014.gd":"shaft shaft",
+	"f002.gd":"house house",
+	"f065.gd":"house house",
 	"route9.gd":"house house",
 }
 var keep:Array[Resource]=[]
+var pending:Array[String]=[]
 var pause_requested:=false
 var caption:=Label.new()
 var started:=Time.get_ticks_msec()
@@ -54,14 +57,7 @@ func prepare(room, still:Texture2D):
 	caption.size=Vector2(320,30)
 	add_child(caption)
 	caption.modulate.a=.5
-	var file:String=room.get_script().resource_path.get_file()
-	var parts:String=MODELS.get(file,"")
-	var names:=parts.split(" ")
-	var pending:Array[String]=[]
-	for i in range(1,names.size()):
-		var path:="res://assets/%s/%s.glb"%[names[0],names[i]]
-		if ResourceLoader.exists(path) and ResourceLoader.load_threaded_request(path)==OK:
-			pending.append(path)
+	_ask(room)
 	await RenderingServer.frame_post_draw
 	if room.crossing_in and room._way_in()=="":
 		caption.hide()
@@ -72,6 +68,20 @@ func prepare(room, still:Texture2D):
 			gone+=minf(get_process_delta_time(),.05)
 			cover.let_go(gone/cover.LET_GO)
 		caption.show()
+	await fetch()
+
+## Its big models come from the disk while the game goes on.
+func _ask(room):
+	var file:String=room.get_script().resource_path.get_file()
+	var parts:String=MODELS.get(file,"")
+	var names:=parts.split(" ")
+	for i in range(1,names.size()):
+		var path:="res://assets/%s/%s.glb"%[names[0],names[i]]
+		if ResourceLoader.exists(path) and ResourceLoader.load_threaded_request(path)==OK:
+			pending.append(path)
+
+func fetch(room=null):
+	if room:_ask(room)
 	while not pending.is_empty():
 		for path in pending.duplicate():
 			var status:=ResourceLoader.load_threaded_get_status(path)
@@ -79,7 +89,7 @@ func prepare(room, still:Texture2D):
 			if status==ResourceLoader.THREAD_LOAD_LOADED:keep.append(ResourceLoader.load_threaded_get(path))
 			else:push_warning("Room will retry "+path+" during construction")
 			pending.erase(path)
-		if not pending.is_empty():await get_tree().process_frame
+		if not pending.is_empty():await Engine.get_main_loop().process_frame
 
 func warm(room):
 	# Real camera, lights and renderer. No simulated time, cues or mic startup.

@@ -2,6 +2,14 @@
 
 Newest first. Add an entry after every session.
 
+## 2026-12-23, newest · Claude · The whole story, spiders, dolls, and no more standstill at the table (branch feature/phobias-round-2)
+
+Changed: see [the notes](core/Claude-story-and-new-fears.md). All 3D fears are in the main story in chapter order. The story ends: January 9 as the father, "Somebody Came", an empty table. Two new fears from Astra's script, spiders (F042) and dolls (F032). One wrong thing nobody mentions in Scopophobia, the needles and Marco Polo. [Notes on Fears to Fathom](scare-notes-fears-to-fathom.md). The table no longer stands still for two seconds while a room is made, and exported games carry their shaders.
+Files: rooms/{route9,f042,f042_glasshouse,f042_silk,f042_legs,f032,f032_attic,f032_outside,scopo,trypano,marco,f002,f014,f051,f065,f094,f095,house,shaft,room}.gd, core/{memories,campaign,room_prep,first_skin}.gd, fears/registry.gd, endings.gd, main.gd (one line), assets/{ph,attic}, audio/{web,attic}, tools/{greenhouse_sound,attic_sound,build_doll}.py, tools/{alpha,demo}_build.ps1, export_presets.cfg, tests/{route9_play,f042_play,f032_play,f032_judge,room_pause,story_route,story_rooms,phobia_menu,stage_checks}.gd
+Tests: in the notes, with what was not run again after the last change.
+Failed or untested: no person has played it, nobody has listened, one PC. Dice changes of F042 and F032 are not built. The demo in `builds/Demo` is still the one from 01:00 without the faster loading.
+Needs a decision: every new line, June's notes, the ending's name, the order of the fears.
+
 ## 2026-12-23 · Claude · A louder itch.io page for the demo (branch feature/phobias-round-2)
 
 Changed: `demo-description.html` rebuilt from the text the user has on the page: big coloured titles, coloured boxes, demo and full game side by side, a click-to-open dice joke, one nearly hidden line. The file name to open is now the one in the ZIP, `LuckyLittleDiceDemo.exe` (the live text said `LuckyLittleDice_DEMO.exe`).

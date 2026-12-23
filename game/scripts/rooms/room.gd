@@ -618,6 +618,10 @@ func start(m, early := false) -> void:
 	if early:
 		whole = view.size
 		view.size = Vector2i(320,180)
+		tree_exiting.connect(prep.queue_free,CONNECT_ONE_SHOT)
+		await prep.fetch(self)
+		if closed or is_queued_for_deletion(): return
+		_step_from = Time.get_ticks_usec()
 	await _build()
 	if closed or is_queued_for_deletion():
 		return

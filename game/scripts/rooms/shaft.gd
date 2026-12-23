@@ -89,11 +89,15 @@ func dig():
 	props=load("res://assets/shaft/shaft.glb").instantiate()
 	for part in props.find_children("*","MeshInstance3D",true,false):
 		for i in part.mesh.get_surface_count():part.set_surface_override_material(i,_stuff(str(part.mesh.surface_get_material(i).resource_name)))
+	await breathe()
 	deck=Node3D.new()
 	view.add_child(deck)
 	for n in ["Deck","Plate","WorkLamp","Winch","Up","Down","Drum","Crank","Brake","Davit","Sheave","Tin","Log","Paper","Doorway"]:_take(n,deck)
+	await breathe()
 	_lining()
+	await breathe()
 	_lamps()
+	await breathe()
 	for i in 4:
 		var m:=MeshInstance3D.new()
 		var disc:=CylinderMesh.new()
@@ -111,7 +115,9 @@ func dig():
 		watchers.append(a)
 		view.add_child(m)
 		m.position=AXIS+Vector3(0,[-74.,-138.,-224.,-340.][i],0)
+	await breathe()
 	_works()
+	await breathe()
 	_rain()
 
 func _many(n:String,places:Array,far:=0.):

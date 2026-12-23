@@ -103,18 +103,21 @@ func build():
 	self.steel=steel
 	glass.shader=preload("res://scripts/rooms/glass_fog.gdshader")
 	glass.render_priority=-5
+	await room.breathe()
 	_frame()
 	await room.breathe()
 	_panes()
+	await room.breathe()
 	_door()
+	await room.breathe()
 	_benches()
 	await room.breathe()
-	_green()
+	await _green()
 	await room.breathe()
 	_far_end()
 	_lamps()
 	await room.breathe()
-	_garden()
+	await _garden()
 	_vines()
 
 # ---------------------------------------------------------------- timber and glass
@@ -285,6 +288,7 @@ func _green():
 		else:kit.rod(n,[Vector3(.01,.18,0),Vector3(.015,.27,.01),Vector3(.045,.335,.012),Vector3(.075,.30,.015)],.0035,bark,6)
 		_label(n,JUNES[i][0],i)
 		pots.append({"n":n,"at":at,"name":JUNES[i][0],"soil":n.get_node("Soil"),"wet":0.})
+	await room.breathe()
 	# and his: whatever would grow, further in more of it than anybody needs
 	var r:=RandomNumberGenerator.new()
 	r.seed=11
@@ -297,10 +301,12 @@ func _green():
 		var size:=r.randf_range(.78,1.12)
 		var n:=_pot(Vector3(spots[i].x,TOP,spots[i].y),size,r.randf()*TAU)
 		piece(k[0],k[1],Vector3(0,.19,0),r.randf()*TAU,k[2]*r.randf_range(.9,1.1)/size,n)
+		if i%4==3:await room.breathe()
 		if i%3==0:pots.append({"n":n,"at":n.position,"name":"","soil":n.get_node("Soil"),"wet":0.})
 	for q in [Vector3(.92,TOP,-2.75),Vector3(1.18,TOP,-2.72),Vector3(.95,TOP,-3.02)]:
 		var t_:=piece("seeding_tray_01","",q,r.randf_range(-.1,.1),1.1)
 		for i in 5:piece("nettle_plant",["nettle_plant_small_a_LOD0","nettle_plant_small_b_LOD0"][i%2],Vector3(r.randf_range(-.08,.08),.045,r.randf_range(-.08,.08)),r.randf()*TAU,r.randf_range(.7,1.),t_)
+	await room.breathe()
 	piece("trowel_01","",Vector3(.78,TOP+.045,-1.10),.6)
 	piece("garden_gloves_01","",Vector3(1.05,TOP,-1.16),-.5)
 	piece("wicker_basket_01","",Vector3(1.10,TOP,-.86),.2)
@@ -313,6 +319,7 @@ func _green():
 		var x:=r.randf_range(.40,.56)*(1. if i%2 else -1.)
 		var part:String=["weed_plant_02_a_LOD0","weed_plant_02_b_LOD0","weed_plant_02_c_LOD0","weed_plant_02_e_LOD0"][i%4]
 		piece("weed_plant_02",part,Vector3(x,0,r.randf_range(-6.6,-.3)),r.randf()*TAU,r.randf_range(.6,1.1))
+	await room.breathe()
 	piece("garden_hose_wall_mounted_01","",Vector3(1.60,1.35,-.42),-PI*.5)
 
 func _card(pic:Image,size:Vector2,at:Vector3,turn:Vector3,parent:Node)->MeshInstance3D:
@@ -446,7 +453,9 @@ func _garden():
 	flat_.size=Vector2(44,44)
 	Forms.put(view,flat_,grass,Vector3(0,-.06,-4)).cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	for q in [[Vector3(-5.2,0,-1.5),0],[Vector3(-6.4,0,-7.2),1],[Vector3(5.9,0,-8.6),2],[Vector3(-3.2,0,-12.),1],[Vector3(2.6,0,-12.6),0],[Vector3(7.6,0,-3.),1]]:kit.tree(q[0],q[1],1.,.8)
+	await room.breathe()
 	kit.hedge(Vector3(-8,0,-14.),Vector3(8,0,-14.),1.5,.9)
+	await room.breathe()
 	var wall:Node3D=kit.node(view,Vector3(1.2,0,9.4))
 	kit.box(wall,Vector3(0,1.3,0),Vector3(10,2.8,.2),kit.mat("siding","a9adb0","6a4a3a",{"dirt":.35}))
 	var warm:=StandardMaterial3D.new()
@@ -458,10 +467,17 @@ func _garden():
 	for x in [-2.47,-1.9,-1.33]:kit.box(wall,Vector3(x,1.5,-.12),Vector3(.05,1.1,.03),post)
 	for y in [.98,1.5,2.02]:kit.box(wall,Vector3(-1.9,y,-.12),Vector3(1.2,.05,.03),timber)
 	kit.roof(wall,-5.2,5.2,-.4,4.,2.7,1.8,kit.mat("shingles","3b3a3d"),kit.mat("siding","a9adb0","6a4a3a",{"dirt":.35}),"x")
+	await room.breathe()
 	# grass by the door, and what light the kitchen has for it once he is out there
 	var had:=view.get_child_count()
 	kit.blades(Rect2(-3.2,.35,6.4,6.),[],60.)
 	for i in range(had,view.get_child_count()):view.get_child(i).position.y=-.06
+	# Leaves and grass behind wet glass: five lamps worked out a shadow for every one of them, half the time on a small card
+	# (tests/f042_play shots: the same pictures without them). Of the trees and the hedge half the leaves are enough.
+	for n in view.find_children("*","MultiMeshInstance3D",true,false):
+		n.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if view.get_children().find(n)<had:n.multimesh.visible_instance_count=n.multimesh.instance_count/2
+	await room.breathe()
 	kitchen=SpotLight3D.new()
 	view.add_child(kitchen)
 	kitchen.look_at_from_position(Vector3(-.7,2.3,9.),Vector3(.1,.6,0.))
@@ -508,7 +524,7 @@ func _garden():
 	yard_lamp.spot_range=15.
 	yard_lamp.spot_angle=42.
 	yard_lamp.spot_attenuation=.6
-	yard_lamp.light_energy=2.6
+	yard_lamp.light_energy=1.0                     # nothing outside takes any of it away
 	yard_lamp.shadow_enabled=true
 	yard_lamp.shadow_bias=.05
 	flash=DirectionalLight3D.new()

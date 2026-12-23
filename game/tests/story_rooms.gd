@@ -3,6 +3,12 @@ extends SceneTree
 ## godot --path game --fixed-fps 30 -s tests/story_rooms.gd -- story [F002 F095 ...]     (needs a renderer)
 var m
 var bad := 0
+var tick := 0
+var slow: Array = []                           # pictures that took longer than 34 ms while he plays and the room is made
+func _tick():
+	var now := Time.get_ticks_usec()
+	if tick > 0 and now-tick > 34000: slow.append(int((now-tick)/1000.))
+	tick = now
 
 func _init():
 	if not OS.get_user_data_dir().replace("\\","/").contains("/.wipe-check/core/"):
@@ -43,7 +49,11 @@ func run():
 	m.save_path = "user://test_save.json"
 	m.skip_menu = true
 	root.add_child(m)
-	await process_frame
+	process_frame.connect(_tick)
+	preload("res://scripts/core/first_skin.gd").show_to_card(m)          # as the game does when it starts with its menu
+	for i in 8: await process_frame
+	process_frame.disconnect(_tick)
+	print("START slow pictures ", slow)
 	m.tut = -1
 	m.seen_shop = true
 	m.menus.outside_ok = false
@@ -71,12 +81,20 @@ func run():
 		if id == "M008": m.phase = "shop"
 		var before := [m.cur.duplicate(), m.held.duplicate(), m.score, m.hands, m.rolls, m.round_n, m.coins]
 		var from := Time.get_ticks_msec()
+		tick = 0
+		slow = []
+		process_frame.connect(_tick)
 		d.room_due = d.seconds + 40.
 		if id not in ["F001", "M008"]:
 			if not await until(func():
 				c.make_next()
-				return is_instance_valid(c.made) and c.made.made_ready, 100, "made ahead: " + id): continue
+				return is_instance_valid(c.made) and c.made.made_ready, 100, "made ahead: " + id):
+				process_frame.disconnect(_tick)
+				continue
 		var made_ms := Time.get_ticks_msec() - from
+		process_frame.disconnect(_tick)
+		slow.sort()
+		slow.reverse()
 		d.room_due = d.seconds
 		check(c.candidate() == id, "%s is next, not %s" % [id, c.candidate()])
 		if not await until(func(): return c.pending == id and m.meta.asking, 40, "Pip asks about " + id):
@@ -101,7 +119,7 @@ func run():
 		if id == "M008": m.phase = "play"
 		check(before == [m.cur, m.held, m.score, m.hands, m.rolls, m.round_n, m.coins], "the table is the same after " + id)
 		check(m.process_mode != Node.PROCESS_MODE_DISABLED, "the table goes on after " + id)
-		print("ROOM %-7s made %.1f s, open in %.1f s" % [id, made_ms/1000., open_ms/1000.])
+		print("ROOM %-7s made %.1f s, open in %.1f s, slow pictures %d %s" % [id, made_ms/1000., open_ms/1000., slow.size(), slow.slice(0,5)])
 		if m.fears.active: m.fears.abort()
 	await preload("res://tests/finish_audio.gd").drain(m)
 	print("PASS story_rooms" if bad == 0 else "FAIL %d" % bad)

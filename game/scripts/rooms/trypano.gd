@@ -96,11 +96,13 @@ func _build():
 	ground="tile"
 	own_body=true
 	bounds=Rect2(-5.2,-51.2,56.,51.4)
+	await breathe()
 	kit=Kit.new(view)
 	view.use_occlusion_culling=true              # the walls hide what is behind them (kit.wall)
 	things=Things.new(kit)
 	for q in [["row",1.],["ward",0.],["exam",1.],["deep",1.],["drawer",.45]]:skins[q[0]]={"m":kit.field_skin(q[1]),"seek":0.,"to":0.,"rate":1.,"out":q[1],"grow":q[1],"push":.2}
-	_waiting()
+	await breathe()
+	await _waiting()
 	await breathe()
 	_corridor()
 	await breathe()
@@ -173,6 +175,7 @@ var far_one                                  # stands at the end of the corridor
 ## Two things nobody says a word about: whose number it is by the time he has gone, and who stood there.
 func _unsaid():
 	if stage=="hall" and cam.position.z<-10. and once("number"):board_.text="014"
+	if far_one!=null and soft:far_one=null                # not in the gentle version
 	if far_one==null:return
 	var d:float=cam.position.z-far_one.p.global_position.z
 	far_one.p.visible=stage=="hall" and gone_<0. and d<17.5
@@ -182,7 +185,7 @@ func _unsaid():
 	far_one.p.watch=cam.position
 	var out_:=false
 	for q in kit.panels:out_=out_ or q.at.x<1. and absf(q.at.z-far_one.p.global_position.z)<2.6 and q.power>0. and q.now<.2
-	if d<11.5 and (out_ or soft and not _faces(far_one.p.global_position+Vector3(0,1.4,0),.4)):
+	if d<11.5 and out_:
 		far_one.p.visible=false
 		far_one=null
 
@@ -196,6 +199,7 @@ func _waiting():
 	kit.chairs(n,Vector3(-4.62,0,-3.0),PI*.5,5)
 	kit.chairs(n,Vector3(-1.7,0,-.42),PI,4)
 	kit.chairs(n,Vector3(1.0,0,-.42),PI,3)
+	await breathe()
 	kit.desk(n,Vector3(3.55,0,-4.2),-PI*.5,3.2)
 	kit.letters(n,Vector3(4.915,2.15,-4.2),"RECEPTION",.0032,"35524c",-PI*.5)
 	hands_=kit.clock(n,Vector3(2.6,2.16,-7.915),0.)
@@ -207,6 +211,7 @@ func _waiting():
 	kit.exit_sign(n,Vector3(0,2.42,-7.88),0.)
 	kit.wheelchair(n,Vector3(-3.7,0,-6.9),.7)
 	kit.wheelchair(n,Vector3(1.75,0,-6.7),-2.3)
+	await breathe()
 	# a low table with magazines, and a chair for the one who should be behind the desk
 	kit.box(n,Vector3(-2.35,.40,-3.0),Vector3(.55,.035,1.0),kit.mat("boards","a58a68","8b7253",{"rough":.45}),.01)
 	for a in [-1,1]:
@@ -217,8 +222,11 @@ func _waiting():
 	kit.box(n,Vector3(4.71,.82,-3.5),Vector3(.05,.46,.40),kit.black,.02,Vector3(0,0,-.10))
 	kit.rod(n,[Vector3(4.45,.08,-3.5),Vector3(4.45,.44,-3.5)],.022,kit.chrome)
 	kit.solid(n,Vector3(4.55,0,-3.5),Vector3(.62,1,.5))
+	await breathe()
 	things.waiting(n)
+	await breathe()
 	kit.bake(n)
+	await breathe()
 	for q in [Vector3(-2.6,2.7,-2.3),Vector3(2.0,2.7,-2.3),Vector3(-2.6,2.7,-5.8),Vector3(2.0,2.7,-5.8)]:kit.panel(q,0.,.85)
 
 const LEFT:=-2.55                            # its left wall

@@ -51,8 +51,11 @@ Unchanged: pause and quit always work, the gentle version keeps the story withou
 |---|---|---|---|---|
 | January 9 (Route 9) | typing at his desk | a small light outside his window | himself, standing at the lit window when you look back from the field | none. A car that never arrives, and silence |
 | Tension Map (F042) | watering and closing up the greenhouse | the thread is back where you already pulled it down | a leg over the edge of the lamp, and it does not move | the last strand, while your hand is on the latch |
-| Joint Custody (F032) | carrying June's boxes to the attic | the dollhouse has the box you just put down | a doll at the little attic window, facing the room | something looks in through the real window |
-| Marco Polo, They Were Just Looking, needles, the hall | already have one | add one each | add where there is none | keep |
+| Joint Custody (F032) | carrying June's boxes to the attic | the little house already has every box he puts down, and the chair he moved | something under a sheet beside the hatch, after the second box | somebody lifts the roof of the big house |
+| Marco Polo | three machines to start | the balls lie in a row in front of the door, and one "Polo" comes that nobody called for | has one | kept |
+| They Were Just Looking (Scopophobia) | getting out of the house | the man from the playground stands across the road when he opens his front door. He is gone once you look away | the same man | kept |
+| Needles (Trypanophobia) | finding the ward | the waiting number changes to 014 while he walks away from it | somebody in white at the far end of the corridor, until the first tube goes out | kept |
+| The Bargain, Phonophobia, Claustrophobia | already have one | already have one | already have one | unchanged |
 
 ## Sources
 

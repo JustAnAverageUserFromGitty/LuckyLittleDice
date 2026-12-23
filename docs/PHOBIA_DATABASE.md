@@ -21,6 +21,10 @@ A fear is complete only when it meets all eight points in [MASTER_PLAN.md](MASTE
 
 ## Progress
 
+**In the story since 23 December 2026, by the user's decision:** F001, F002, SCOPO, M008, MARCO, F065, F032, F095, TRYPANO, F042, F071, F051, F014, F094, then January 9 (ROUTE9). Where a note below says "not in the campaign" or "F9 only", this line is newer. The rooms themselves still wait for the user's approval. [Order, times and tests](core/Claude-story-and-new-fears.md).
+
+**Tested prototypes · F042 and F032**, 23 December 2026, from Astra's script. Tests: `f042_play.gd`, `f032_play.gd`, `f032_judge.gd`, `room_pause.gd`. The dice change of either is not built.
+
 **Second pass, 21 December 2026** on every F9 encounter except F014: [what changed](core/Claude-every-phobia.md), then [ways in and hits](core/Claude-ways-in-and-hits.md) after the user's feedback. Not approved.
 
 **Tested prototypes · F071 and F094** full F9 encounters, 2026-12-21, see [false security](core/Claude-false-security.md). Not approved, not in the campaign. Test: `hall_safe_play.gd`.
@@ -100,7 +104,7 @@ GPT's proposed build order is F001, F015, F031, F051, F021. This is not the stor
 | ID | Title | Fear | Ch. | 3D place | Dice change | Size | 3D | Dice | User |
 |---|---|---|---:|---|---|---|---|---|---|
 | F031 | First Shift | Automatonophobia | 2 | Shop-window workshop | A mannequin copies the last hold mask. Intentionally change one seat to break the copy. | H | Proposed | Proposed | — |
-| F032 | Joint Custody | Doll unease* | 2 | Attic dollhouse | Cover a friend for a hand to bank its unused power instead of losing it. | M | Proposed | Proposed | — |
+| F032 | Joint Custody | Doll unease* | 2 | Attic dollhouse | Cover a friend for a hand to bank its unused power instead of losing it. | M | Tested prototype | Proposed | — |
 | F033 | Slack Strings | Puppet fear* | 8 | Marionette theatre | Cut one of two linked hold controls so seats can separate on this roll. | H | Proposed | Proposed | — |
 | F034 | Last Laugh | Clown unease* | 2 | Empty party hall | Stop a looping applause counter at a chosen score band for an optional tip. | M | Proposed | Proposed | — |
 | F035 | Costume Return | Mask unease* | 8 | Costume checkroom | Assign one visible friend ability to a different seat for a single hand. | M | Proposed | Proposed | — |
@@ -115,7 +119,7 @@ GPT's proposed build order is F001, F015, F031, F051, F021. This is not the stor
 | ID | Title | Fear | Ch. | 3D place | Dice change | Size | 3D | Dice | User |
 |---|---|---|---:|---|---|---|---|---|---|
 | F041 | Something Underneath | Trypophobia | 4 | Wallpapered nursery | Group adjacent pips into a safe outline by choosing which one to cover. | M | Proposed | Proposed | — |
-| F042 | Tension Map | Spider fear* | 4 | Greenhouse doorway | Release linked holds starting from the least connected seat to earn a free move. | M | Proposed | Proposed | — |
+| F042 | Tension Map | Spider fear* | 4 | Greenhouse doorway | Release linked holds starting from the least connected seat to earn a free move. | M | Tested prototype | Proposed | — |
 | F043 | Porch Light | Flying insect unease* | 1 | Screened porch | Move a lure between scoring groups to keep a marked face clear. | M | Proposed | Proposed | — |
 | F044 | Below the Soil | Burrowing unease* | 4 | Raised garden beds | Predict which seat a traveling bump will lift and reinforce it to double its pips. | M | Proposed | Proposed | — |
 | F045 | One Trail | Ant colony unease* | 4 | Kitchen pantry | Draw a route through increasing values and redirect its tail after one roll. | H | Proposed | Proposed | — |

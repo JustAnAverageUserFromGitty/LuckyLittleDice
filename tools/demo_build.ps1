@@ -19,7 +19,8 @@ $project=Join-Path $src 'project.godot'
 $preset=Join-Path $src 'export_presets.cfg'
 $path=(Resolve-Path -LiteralPath $Template).Path.Replace('\','/')
 [IO.File]::WriteAllText($preset,[IO.File]::ReadAllText($preset).Replace('custom_template/release=""','custom_template/release="'+$path+'"'))
-$p=Start-Process -FilePath $Godot -ArgumentList @('--headless','--audio-driver','Dummy','--path',('"{0}"' -f $src),'--export-release','"Windows Demo"',('"{0}"' -f $exe)) -WindowStyle Hidden -RedirectStandardOutput "$stage/build.log" -RedirectStandardError "$stage/build.err" -PassThru
+# Not --headless: without a renderer Godot leaves the prepared shaders out, and says nothing. A Godot window is open for a minute.
+$p=Start-Process -FilePath $Godot -ArgumentList @('--audio-driver','Dummy','--path',('"{0}"' -f $src),'--export-release','"Windows Demo"',('"{0}"' -f $exe)) -WindowStyle Hidden -RedirectStandardOutput "$stage/build.log" -RedirectStandardError "$stage/build.err" -PassThru
 $null=$p.Handle
 $p.PriorityClass='BelowNormal'
 if(-not $p.WaitForExit(500000)){$p.Kill();throw 'Export timeout'}

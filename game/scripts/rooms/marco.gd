@@ -75,7 +75,9 @@ func _build() -> void:
 	torch.spot_range = 14
 	torch.spot_angle = 36
 	cam.environment.fog_light_energy = .6
-	_hall()
+	await breathe()
+	await _hall()
+	await breathe()
 	seeker.place(START,bounds.grow(-.3),BLOCKS)
 	seeker.patrol.assign(PATROL)
 	if deep:
@@ -83,7 +85,9 @@ func _build() -> void:
 		seeker.config.lose = 3.6
 		seeker.config.grace = 6.0
 	clown = Clown.new()
+	await breathe()
 	view.add_child(clown)
+	await breathe()
 	clown.hide()
 	clown.position=Vector3(seeker.at.x,0,seeker.at.y)
 	seeker.stepped.connect(_thud)
@@ -94,6 +98,7 @@ func _build() -> void:
 	tasks.add("band","Start the music box",Vector3(-7.9,1,-4.4))
 	for item in tasks.list:
 		_machine(item)
+		await breathe()
 	tasks.finished.connect(_started)
 	tasks.all_done.connect(func():
 		way_out.light_energy = 1.6
@@ -145,7 +150,9 @@ func _hall() -> void:
 		var mid := r.get_center()
 		_box(Vector3(mid.x,tall*.5,mid.y),Vector3(r.size.x,tall,r.size.y),"000000").hide()
 		_box(Vector3(mid.x,tall+.11,mid.y),Vector3(r.size.x+.12,.22,r.size.y+.12),"000000").hide()
+	await breathe()
 	arcade.build(self,BLOCKS)
+	await breathe()
 	for p in [Vector3(-4.2,2.9,-8),Vector3(4.2,2.9,-14.6)]:
 		_lamp(p,"e8b878",9,2.4)
 	_lamp(Vector3(0,2.8,-2),"8fa6c8",8,1.8)

@@ -76,17 +76,22 @@ func build():
 	linen.backlight=Color(.62,.50,.36)
 	cloth_m=tex("velour_velvet","6d2a2c",3.,1.,false)
 	cloth_m.cull_mode=BaseMaterial3D.CULL_DISABLED
+	await room.breathe()
 	brass=kit.plain("8f6f35",.35,.8)
 	var shell:=await _shell()
 	await room.breathe()
 	# June's house stands on the table with its own attic in it
 	little=kit.node(view,HOUSE)
 	little.scale=Vector3.ONE*K
+	await room.breathe()
 	house_lid=_again(shell[0],little,shell[1],-4.40)
+	await room.breathe()
 	_storey()
+	await room.breathe()
 	great=kit.node(view,Vector3.ZERO)
 	great.transform=into().affine_inverse()
 	_again(shell[0],great,shell[1],0.)
+	await room.breathe()
 	_great_bulb()
 	for m in great.find_children("*","MeshInstance3D",true,false):
 		m.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

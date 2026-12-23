@@ -84,7 +84,7 @@ func _build():
 	lens.material.set_shader_parameter("clean",1.5)
 	lens.material.set_shader_parameter("edge",.44)
 	cam.near=.025
-	build_house()
+	await build_house()
 	await breathe()
 	yard=Yard.new(view)
 	yard.breathe=breathe

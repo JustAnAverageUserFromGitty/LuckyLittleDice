@@ -55,8 +55,11 @@ func _build():
 	lens.material.set_shader_parameter("clean",1.5)
 	lens.material.set_shader_parameter("edge",.46)
 	cam.near=.025
-	build_house()
+	await breathe()
+	await build_house()
+	await breathe()
 	make_arms()
+	await breathe()
 	shock=Shock.new(self)
 	lid.hide()
 	stream.hide()
@@ -69,6 +72,7 @@ func _build():
 	switch("lamp",true)
 	lights.lamp.on=1.
 	_throw(1.)
+	await breathe()
 	cover=_figure()
 	for q in [[-2.06,1.70,.26,.34,-.02],[-1.17,1.66,.22,.28,.03],[-1.63,1.93,.17,.21,-.01]]:_hang(q)
 	cam.position=Vector3(-1.75,eye,2.55)

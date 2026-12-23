@@ -340,6 +340,7 @@ func _ready() -> void:
 	meta.set_game_icon()  # Pip instead of the Godot logo
 	get_tree().auto_accept_quit = false  # so Pip can ask once (see meta.gd); the second click always closes
 	menus.load_settings(not skip_menu)
+	if not skip_menu: preload("res://scripts/core/first_skin.gd").show_to_card(self)
 	menus.use_mic_settings()
 	get_tree().root.size_changed.connect(update_cursor)
 	if get_viewport() == get_tree().root:

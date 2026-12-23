@@ -53,6 +53,10 @@ Licences read on their own pages on that day. The first four are CC0 1.0. Cut by
 
 Not in the game and not in the repository: two whale clips the user sent as CC0 (a killer whale, AWI / Van Opzeeland, and a humpback, NOAA). No page that says so was found. They wait for their source.
 
+## The greenhouse, the attic and January 9, 2026-12-23
+
+Nothing downloaded. `tools/greenhouse_sound.py` makes `audio/web` and `tools/attic_sound.py` makes `audio/attic` and `shock/china`: computed, partly from the user's own knocks and creaks. Nobody has listened to them yet.
+
 ## The user's own recordings
 
 Recorded and given by the user, 2026-12-22. All rights are theirs. List: [real recordings](core/Claude-real-recordings.md). Combinations of them: `tools/real_combos.py`.

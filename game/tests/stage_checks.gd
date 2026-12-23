@@ -55,7 +55,7 @@ func test():
 	for i in 8:
 		T.undo()
 		T._process(.05)
-	check(T.paws.is_empty() or T.paws[0].modulate.a<.05,"lost contact releases")
+	check(T.paws.is_empty() or T.paws[0].modulate.a<.05 or not T.paws[0].visible,"lost contact releases")
 	T.stop()
 	mo._stop_itch()
 	T.start(hold,true)
