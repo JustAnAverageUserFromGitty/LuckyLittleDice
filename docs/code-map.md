@@ -231,4 +231,4 @@ Luis Zuno (@ansimuz) supplied Long Preparation (Pack 1, rounds 8 and 9) and Moon
 - **Friends killed** `friend_end.gd` (five scenes, `picture`), started by `friends.die`. `horror.killed(i)` keeps them out of Return. Test: `killed_test`.
 - **Demo** `demo.gd` (limits, rounds, goals), `demo_door.gd` (the hand on Next, the end card), `main.demo` is null in the full game. Build: `tools/demo_build.ps1`. Tests: `demo_test`, `demo_sim`.
 - **Pip's hands, newest** `paw_arm.gd` draws `assets/pip/arm.glb` in 3D, no arm. `wipe_smudge.gd` is the tissue and the smear.
-- **The user's recordings** `tools/real_takes.py` cuts `audio/voice/raw` into the game's sounds. Table: core/Claude-real-recordings.md. Test: `real_takes_test`.
+- **The user's recordings** `tools/real_takes.py` cuts `audio/voice/raw` into the game's sounds, `tools/real_combos.py` builds computed ones anew from them. Table: core/Claude-real-recordings.md. Test: `real_takes_test`.

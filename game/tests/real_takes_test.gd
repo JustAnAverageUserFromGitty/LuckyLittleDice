@@ -42,7 +42,7 @@ func _init():
 	await process_frame
 	m.menus.outside_ok=false
 	var all:=["shaft/pull_line0","shaft/pull_line1","shaft/pull_scream","night/door_squeal","night/door_squeal2","night/switch_on","night/switch_off","place/door0","place/door1","place/door2","place/pipe0","place/pipe1","place/pipe2","place/house_air",
-		"foley/tap_run","scopo/breath","scopo/blind_lift","scopo/blind_drop","scopo/blind_snap","shock/wall_breath","shock/ear_breath","trypano/vent","email/fan","shaft/huge0","shaft/huge1","shaft/huge2","shock/rumble","goodbye/switch","keys/big0","keys/big1","hands/joint_run"]
+		"foley/tap_run","scopo/breath","scopo/blind_lift","scopo/blind_drop","scopo/blind_snap","shock/wall_breath","shock/ear_breath","trypano/vent","email/fan","shaft/huge0","shaft/huge1","shaft/huge2","shock/rumble","scopo/scream1","scopo/screech1","scopo/yell2","scopo/pant0","scopo/gasp","scopo/strain","scopo/claw","scopo/swing","shaft/scream0","shaft/wince0","shock/ear_sniff","shock/ear_clicks","email/pant","email/effort1","archive/in0","archive/out1","archive/groan0","archive/relay","place/heart","place/gust","place/seesaw0","wipe/heart","goodbye/latch","goodbye/draft","goodbye/roll","trypano/trolley","trypano/breaker","goodbye/switch","keys/big0","keys/big1","hands/joint_run"]
 	for i in 10:all.append("keys/%d"%i)
 	for i in 7:all.append("hands/joint%d"%i)
 	for i in 11:all.append("steps/bare/%d"%i)

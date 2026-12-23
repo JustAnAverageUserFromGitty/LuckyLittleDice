@@ -41,4 +41,4 @@ Nobody has listened to these in the game. They need headphones and speakers befo
 
 ## The user's own recordings
 
-Recorded and given by the user, 2026-12-22. All rights are theirs. List: [real recordings](core/Claude-real-recordings.md).
+Recorded and given by the user, 2026-12-22. All rights are theirs. List: [real recordings](core/Claude-real-recordings.md). Combinations of them: `tools/real_combos.py`.

@@ -24,6 +24,26 @@ The raw files are in `game/audio/voice/raw/`, which Git ignores. `tools/real_tak
 
 "The player's own room" is `ambience.gd`: late in the story, sounds that nothing in the game makes. Nine files `audio/ambience/real_*.wav`. The synthetic steps, chair and door there are out of the list, their code is still in the file.
 
+## Combinations
+
+The user, 22 December: "if there are any soundeffects that you cannot do or sounds really artifical then use the audios that I provided to make a combo of that". `tools/real_combos.py` rebuilds 57 computed sounds out of these recordings. Names, lengths and levels are the old ones, so no script changed. The old makers (`rage`, `neighbour`, `email`, `rooms`, `ear`, `wipe`, `place`, `goodbye`, `hospital`, `shaft`) still contain them: running one again brings the computed version back.
+
+| Sound | Made of |
+|---|---|
+| The man who runs in Scopophobia: screams, screeches, yells | The scream, once as it is and once an octave down and out of step, a door hinge along with the screeches |
+| The screams from below in F014 (`shaft/scream0-2`) | The same, slower, far away |
+| Out of breath, gasps, sniffing, breath in F071, sharp breaths in F014, Pip's panting in M041 | Breathing, sped up, the wind on the microphone taken away |
+| Pip's effort in M041, the man pulling at the boards | The one moment in Open breathing where the voice slips out |
+| Clicks in his throat | Knuckles, slowed |
+| Nails on the door, brushing past the shelves | Blinders, office chair, knuckles |
+| Heartbeats (three) | A bare heel on the floor, half as fast |
+| Relays, a latch, the hospital's stop and breaker | Light switch, slowed, with a heel under it |
+| Shelves groaning, creaks, seesaws, the swing | Creepy doors, slowed, with the chair or a heel |
+| Hospital bed and trolley, a chair rolling away | Office chair |
+| Gusts of wind, the draught in a goodbye | The vents, opening and closing |
+
+Not replaced: other people's voices (children, talk, coughs), birds, dogs, cars, wood and metal that already came from CC0 recordings, and music.
+
 ## Quality
 
 - Quiet takes: clean, 20 to 40 dB over the room.
@@ -32,11 +52,11 @@ The raw files are in `game/audio/voice/raw/`, which Git ignores. `tools/real_tak
 
 ## Still synthetic, worth recording
 
-Out of breath after running, one sharp breath in, a chair scraping back, a drawer, a bed creaking, a fist on a door.
+A chair scraping back, a drawer, a bed creaking, a fist on a door, other people talking quietly. A real run out of breath and a real sharp breath in would still beat the combinations.
 
 ## Tests
 
-After the last edit of what they cover, all passed: `real_takes_test` (64 files, no key twice running, each sound round the room), `shaft_play` (F014: whole, `late`, `breath`), `house_play` (F095), `scopo_play -- shots x nopics`, `trypano_play -- shots x nopics`, `hall_safe_play -- F071`, `stairs_look` (F051), `steps_test`, `killed_test` 1 and 2, `music_dark_test`, `email_play`, `goodbye_play -- window`, `shell_test`.
+After the last edit of what they cover, all passed: `real_takes_test` (95 files, no key twice running, each sound round the room), `shaft_play` (F014: whole, `late`, `breath`), `house_play` (F095), `scopo_play -- shots x nopics`, `trypano_play -- shots x nopics`, `hall_safe_play -- F071`, `stairs_look` (F051), `steps_test`, `killed_test` 1 and 2, `music_dark_test`, `email_play`, `goodbye_play -- all`, `shell_test`. With the combinations in, run again: these except `house_play`, `stairs_look`, `steps_test`, `music_dark_test`, `shell_test` and `killed_test` 2, and also `wipe_test -- shots x`, `table_new_test -- cups` and the exported demo.
 
 Found on the way: the far voices of `ambience.gd` froze the game for up to 0.8 s while they were made. They are made in a thread now, and the picture is held for at most 7 ms.
 
