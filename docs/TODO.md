@@ -126,7 +126,7 @@ F015, then F031, F051 and F021. Do not start them before F001 is complete.
 
 - [ ] `tests/morph_show.gd` line 78 expects a new run to start without blood. The game keeps it on purpose since an earlier change. Bring the test up to date.
 - [x] Every sound effect and picture is CC0 or the user's own: [the list](collaboration/asset-review.csv), checked by `python -I tools/asset_register.py check` (23 December).
-- [ ] Decide: the two songs by Luis Zuno (ansimuz) are free to use, also in a game that is sold, but not CC0. Keep them or write our own.
+- [x] The two songs that were free but not CC0 are replaced by CC0 ones (23 December). Listen: the shop from round 4, rounds 8 and 9.
 - [ ] Finish the missing credits listed in [fear-resources.md](fear-resources.md).
 - [ ] Review features that read the Windows username or check running apps, and their default settings.
 - [ ] Record the voice lines. No recordings are in the voice folders yet.

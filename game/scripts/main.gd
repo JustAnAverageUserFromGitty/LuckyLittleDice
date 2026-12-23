@@ -1093,9 +1093,9 @@ func _pick_music() -> void:
 	if menus.title.visible or phase == "over":
 		sfx.set_track("theme")
 	elif phase == "shop":
-		sfx.set_track("moonlight" if round_n >= 4 else "shop")
+		sfx.set_track("since_2_am" if round_n >= 4 else "shop")
 	elif round_n in [8,9]:
-		sfx.set_track("long_preparation")
+		sfx.set_track("covert_action")
 	elif round_n >= 6 or (hands <= 1 and score < target):
 		sfx.set_track("intense")
 	else:

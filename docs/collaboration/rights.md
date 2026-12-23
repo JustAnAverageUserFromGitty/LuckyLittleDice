@@ -4,10 +4,10 @@
 
 | Kind | Files | What it means |
 |---|---|---|
-| CC0 | 583 | Public domain, with the page or the credits file |
+| CC0 | 585 | Public domain, with the page or the credits file |
 | OWN | 778 | The user's recordings and pictures, and what the project's own tools make from nothing, from those or from CC0 files |
 | AI | 3 | Pip's flat hands: `pip_gestures.png` and `pip_hands.png` came out of Astra's picture tool on 16 December 2026, `pip_palms.png` is painted from the first. itch.io's AI disclosure has to say so |
-| TERMS | 16 | Free, but not CC0: two songs by Luis Zuno (not sound effects, the user decides) and the 14 files of the speech model (Apache 2.0) |
+| TERMS | 14 | The speech model (Apache 2.0): neither sound nor picture |
 
 ## Held locally
 
@@ -25,7 +25,7 @@
 - `art/real/hand_point.png`, `pip_mouth.png` and `pip_eye.png` (23 December): the user says they made them. How (own photo, drawn, an AI tool, or cut out of another picture) is not recorded. A picture cut out of somebody else's photo still needs that photo's licence.
 - Hairstyles (23 December): [MakeHuman system assets](https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html), CC0. Changes and authors in [the people credits](../../game/assets/people/CREDITS.md). The cars are made by `tools/build_cars.py` from nothing else.
 - Scare sounds (23 December): thirteen CC0 recordings from OpenGameArt, [file by file with their pages](../../tools/sources/cc0_scares/SOURCES.md). They are in `tools/sources/cc0_scares`, the game has only what `tools/scare_sound.py` makes of them.
-- Luis Zuno's local [Action Pack 1](../../game/audio/action/license-pack-1.txt) and [pack 2](../../game/audio/action/license-pack-2.txt) notices expressly permit redistribution and modification. Confirm the two tracks correspond to the packs and retain both notices.
+- Music (23 December): two CC0 songs from OpenGameArt, [credits](../../game/audio/action/CREDITS.txt). They took the place of two by Luis Zuno, whose terms are free but not CC0. Those are still in the public history.
 - [Droid Serif](../../game/assets/fonts/LICENSE-DroidSerif.txt) and the [Vosk model listing](https://alphacephei.com/vosk/models) indicate [Apache 2.0](https://www.apache.org/licenses/LICENSE-2.0). Preserve the licence, applicable notices and change information. Match the actual model to small-en-us-0.15. [DotGothic16](../../game/assets/fonts/OFL-DotGothic16.txt) can be bundled with its copyright and [OFL](https://openfontlicense.org/open-font-license-official-text/). Keep font files unchanged.
 - NOAA: the only recording left is [the M032 blue whale](../m032/README.md), whose Wikimedia page gives it CC0 (read again 23 December 2026).
 - Still open: the runtime licences of the helper programs above, and the creator records of the user's own pictures. No blanket open-source licence has been applied to this game.

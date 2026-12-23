@@ -35,7 +35,7 @@ RULES = [
     (r'art/real/(pip_gestures|pip_hands)', 'AI', "made for the user by Astra's picture tool on 16 Dec 2026 (identical in Astra's own output folder)"),
     (r'art/real/pip_palms', 'AI', 'tools/pip_palms.py, painted from pip_gestures.png'),
     (r'art/real/fault_', 'OWN', 'tools/all_your_fault.py'),
-    (r'audio/action/', 'TERMS', 'MUSIC. Luis Zuno (ansimuz) Action Packs 1 and 2: free to use, change and pass on, also in a game that is sold. Not CC0'),
+    (r'audio/action/', 'CC0', 'Music from OpenGameArt: Since 2 A.M. by TAD, Covert Action by congusbongus, audio/action/CREDITS.txt'),
     (r'audio/ambience/kit_', 'CC0', 'Game Jam Audio Kit, LICENSE-CC0-kit_files.txt'),
     (r'audio/ambience/real_scrape', 'CC0', 'Chair scrape, Freesound 325278, tools/found_sounds.py'),
     (r'audio/ambience/real_', 'OWN', "the user's own recordings, tools/real_takes.py, tools/real_combos.py"),

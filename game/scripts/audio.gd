@@ -37,10 +37,10 @@ var whisper_pans: Array = []  # one panner per whisper player, so each whisper c
 const MusicGen := preload("res://scripts/music_gen.gd")
 var tracks := {}  # name -> AudioStream
 const ACTION_MUSIC := {
-	"moonlight": preload("res://audio/action/moonlight.ogg"),
-	"long_preparation": preload("res://audio/action/long_preparation.ogg")
+	"since_2_am": preload("res://audio/action/since_2_am.ogg"),  # TAD, CC0: the shop at night
+	"covert_action": preload("res://audio/action/covert_action.ogg")  # congusbongus, CC0: rounds 8 and 9
 }
-const TRACK_TRIM := {"moonlight": -5.0, "long_preparation": -8.0}
+const TRACK_TRIM := {"since_2_am": -0.5, "covert_action": -3.0}  # both about -21 dB, like the two they replaced
 var playing_trim := 0.0
 var track := "theme"
 var want := "theme"

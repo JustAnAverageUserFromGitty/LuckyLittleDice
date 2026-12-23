@@ -34,7 +34,7 @@ Based on [project provenance](night-assets.md) and [code map](code-map.md). Path
 | [syncopika](https://opengameart.org/content/cricket-sounds) | CC0 | audio/night/crickets.mp3, direct loop | Exterior ambience |
 | [Footsteps by GboxMikeFozzy](https://opengameart.org/content/footsteps-0) | CC0 1.0 | audio/night/01-footstep_0.ogg and 02-footstep.ogg through 06-footstep.ogg. Original files, pitch and spatial mix at playback | Concrete footsteps and the answering gait |
 | [Metal Impact Sounds by BMacZero / Brian MacIntosh](https://opengameart.org/content/metal-impact-sounds) | CC0 1.0 | audio/night/clink1_0.wav, clink2.wav, thud2.wav, thud3.wav. Original files pitched during playback | Curtain track, listening cue, Listener impact |
-| Luis Zuno / ansimuz, Action Packs 1 and 2 | [Pack 1](../game/audio/action/license-pack-1.txt) and [Pack 2](../game/audio/action/license-pack-2.txt) local terms | audio/action/long_preparation.ogg and moonlight.ogg, source URLs and edits to confirm | Late rounds and shop |
+| [Since 2 A.M.](https://opengameart.org/content/since-2-am) by TAD and [Covert Action](https://opengameart.org/content/covert-action) by congusbongus | CC0 1.0 | audio/action/since_2_am.ogg, cut to loop, and covert_action.ogg, unchanged. Since 23 December 2026 | Shop from round 4, rounds 8 and 9 |
 | The user | The user's own recording | audio/knock/own0-2.wav, made by tools/clean_sounds.py | Somebody at the player's own door |
 
 The knock was replaced on 23 December 2026. Audit remaining legacy assets separately.

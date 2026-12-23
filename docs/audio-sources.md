@@ -63,6 +63,8 @@ The user's rule since this day. [Every file and its source](collaboration/asset-
 | `place/nextdoor`, people in the next room in Trypanophobia | Pixabay Content License | [hospital_hallway_waiting_room](https://freesound.org/people/rthijs/sounds/614805/) by rthijs, CC0, with the user's own vent |
 | `dive/hump_1-3`, the whales of the deep dive | NOAA, free but not CC0 | [Diving with whales](https://freesound.org/people/KEVOY/sounds/82325/) by KEVOY, CC0, slower and deeper |
 
+Music on the same day: "Since 2 A.M." by TAD and "Covert Action" by congusbongus, both CC0 ([credits](../game/audio/action/CREDITS.txt)), in place of two songs by Luis Zuno.
+
 The cat is an instrument of our own. How it is tuned was measured from one Pixabay meow. No piece of that recording is in the game.
 
 ## The greenhouse, the attic and January 9, 2026-12-23

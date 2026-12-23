@@ -230,7 +230,7 @@ This is a navigation guide based on file headers, function names and assets. Ver
 
 ## Action music
 
-Luis Zuno (@ansimuz) supplied Long Preparation (Pack 1, rounds 8 and 9) and Moonlight (Pack 2, shops from round 4). Licenses are under game/audio/action. See main._pick_music, audio.ACTION_MUSIC and tests/action_music_test.gd. The slowed theme still takes priority.
+Two CC0 songs ([credits](../game/audio/action/CREDITS.txt)): "Since 2 A.M." by TAD (`since_2_am`, shops from round 4) and "Covert Action" by congusbongus (`covert_action`, rounds 8 and 9). `tools/found_music.py` cuts the first one to loop. See main._pick_music, audio.ACTION_MUSIC and tests/action_music_test.gd. The slowed theme still takes priority.
 - **Pip's palms and arms** `pip_palms.png` (tools/pip_palms.py) for wave, press and guard, `paw_arm.gd` for the arm. **"It's all your fault"** `all_your_fault.gd`, called by `pip_morph.tear_next` at `FAULT_AT`, art from tools/all_your_fault.py. Tests: `pip_touch_test -- hands`, `fault_test`, `scene_looks -- man|reach`, `pipeline_watch -- ROOM`. [Notes](core/Claude-hands-and-fault.md)
 - **Friends killed** `friend_end.gd` (five children's games that turn, `picture`), started by `friends.die`. The body stays: `friend_body.gd`. Bubbles in front of everything: `speech.gd`. So close: `main.LINES.nearly`, `nearly_test`. `horror.killed(i)` keeps them out of Return. Test: `killed_test`.
 - `demo_through.gd` (test): a stranger plays the whole demo with real clicks.

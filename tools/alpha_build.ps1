@@ -36,6 +36,7 @@ Get-ChildItem $src -File -Recurse -Include '*license*.txt','OFL*.txt','CREDITS.*
   Copy-Item -LiteralPath $_.FullName -Destination $dest
 }
 Copy-Item -LiteralPath "$root/docs/audio-sources.md","$root/docs/fear-resources.md","$root/docs/night-assets.md" -Destination "$out/notices"
+Copy-Item -LiteralPath "$root/docs/collaboration/asset-review.csv" -Destination "$out/notices/AssetInventory.csv"   # every sound and picture with its source, tools/asset_register.py
 $env:APPDATA=Join-Path $root ('.wipe-check/core/'+[guid]::NewGuid())
 $env:LOCALAPPDATA=$env:APPDATA
 New-Item -ItemType Directory -Force $env:APPDATA |Out-Null

@@ -2,13 +2,21 @@
 
 Newest first. Add an entry after every session.
 
+## 2026-12-23, night, second · Claude · The music is CC0 or our own too (branch feature/phobias-round-2)
+
+Changed: the user decided "if you made them or use CC0 then keep them". Pip's hands and the cat's voice stay. The two songs by Luis Zuno, free but not CC0, are out. In their place, found on OpenGameArt after a search through 173 pages: "Since 2 A.M." by TAD in the shop from round 4, "Covert Action" by congusbongus in rounds 8 and 9. Both are CC0, in the same key (A minor) and as loud as the ones before. "Since 2 A.M." is cut to a loop of exactly 84 bars. A Vorbis file ends on a multiple of 64 samples and is filled up with silence, which clicks in a loop: `tools/found_music.py` avoids it, and the five cat songs never had it.
+Files: scripts/{audio,main}.gd (two names), audio/action, tools/{found_music,asset_register}.py, tools/alpha_build.ps1 (brings the current list of sources along), tools/sources/cc0_music, tests/action_music_test.gd, docs
+Tests: `action_music_test` (brought up to date: it was older than the cat songs; it now also checks that both songs go round), `all_scripts`, `asset_register`, then on the rebuilt games all demo tests, `fear_test` 931 checks, `first_start` on both, three real starts of each. All pass. The starts took 6 to 7 s instead of 5 to 6 while another game was running on the same computer. Reading the two songs takes 9 ms each. Time the start again on a quiet computer.
+Failed or untested: nobody has listened to the two songs in the game.
+Needs a decision: do they suit the game.
+
 ## 2026-12-23, night · Claude · Every sound effect and picture CC0 or the user's own (branch feature/phobias-round-2)
 
 Changed: all 1,306 sounds, pictures and models in the game were traced to a source ([list](collaboration/asset-review.csv), [what the kinds mean](collaboration/rights.md)). New and CC0 or the user's own: the knock at the player's door (the user's own knuckles, three takes), the people next door in Trypanophobia, the whales of the dive ([sources](audio-sources.md)). Out of the game: the shark without a licence, which nothing loaded any more. The hall's concrete, planks and bricks and 291 of 297 files in `assets/ph` are byte for byte the ones Poly Haven publishes.
 Files: scripts/knock.gd, audio/knock, audio/place/nextdoor.wav, audio/dive/hump_1-3.wav, assets/dive/shark_trial (removed), tools/{asset_register,clean_sounds,found_sounds,make_dive_audio}.py, tools/sources/cc0_freesound, tests/{knock_test,morph_show}.gd, docs, promo/itch-page/UPLOAD-STEPS.md
 Tests: `knock_test` (new), `all_scripts`, `story_rooms` F051 and M008, `trypano_play` whole, `asset_register check` (no file without a source), then on the rebuilt games all demo tests, `fear_test` 931 checks, `first_start` on both and three real starts of each. All pass. Neither finished game contains an old file any more.
 Failed or untested: `morph_show` stops at an old line (it expects a new run without blood, but since an earlier change the blood stays). It did not get as far as today's change. Nobody has listened to the three new sounds.
-Needs a decision: the two songs by Luis Zuno, free to use but not CC0.
+Needs a decision: nothing. The two songs were replaced the same night, see above.
 
 ## 2026-12-23, late · Claude · Harder scares in every fear (branch feature/phobias-round-2)
 

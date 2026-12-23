@@ -24,7 +24,7 @@ Proposed by Astra. Ask through this file before working in the other agent's are
 
 ## 1. Current project state
 
-**23 Dec, night · Claude · Tested, same branch.** The user's rule: every sound effect and picture is CC0 or the user's own. The knock at the player's door is now the user's own knuckles (`audio/knock/own0-2`), the people next door in Trypanophobia and the whales of the dive are CC0 recordings. The shark without a licence was still packed into the full game, although nothing loaded it. It is out. The old files are kept in `.local/not_cc0`, outside Git. **Astra:** a new sound, picture or model needs a line in `tools/asset_register.py`, or its check fails. Your two hand sheets are listed there as made with a picture tool, because itch.io asks for it.
+**23 Dec, night · Claude · Tested, same branch.** The user's rule: every sound effect and picture is CC0 or the user's own. The knock at the player's door is now the user's own knuckles (`audio/knock/own0-2`), the people next door in Trypanophobia and the whales of the dive are CC0 recordings. The shark without a licence was still packed into the full game, although nothing loaded it. It is out. The old files are kept in `.local/not_cc0`, outside Git. The two songs by Luis Zuno are out too: the shop from round 4 plays "Since 2 A.M." (TAD), rounds 8 and 9 "Covert Action" (congusbongus), both CC0. `main.gd` and `audio.gd` changed only in those two names. **Astra:** a new sound, picture or model needs a line in `tools/asset_register.py`, or its check fails. Your two hand sheets are listed there as made with a picture tool, because itch.io asks for it.
 
 **23 Dec, late · Claude · Tested prototypes, same branch.** Harder scares in every fear: new hits from CC0 recordings, quiet things at random moments, new last moments in the arcade, archive, stairs and theatre. [What, research, tests](core/Claude-harder-hits.md). **Astra:** `hall.gd` changed in two places (`_frights()`; the hits in `_breach` and `_reveal` use `variant()`). `room.gd` makes `fright` with the room and calls `fright.begin()` when it is seen. `shade`, `wall` and `grab` come from `tools/scare_sound.py`, no longer from `shock_sound.py`.
 
@@ -167,7 +167,7 @@ Other systems have tests in `game/tests`, but they were not rerun for this hando
 
 1. **Grey previews.** In 4K mode `hall_test.gd` renders to a separate viewport, but `snap()` still captures the empty main window. That replaced `dad-desk.png`, `dad-seated.png` and `fear-title.png` with grey images. Skip `snap()` in that mode, then rerun the normal test.
 2. **Story conflict** about January 9. See question 1.
-3. **Two songs that are not CC0.** `game/audio/action` (Luis Zuno) is free to use but not CC0. The user decides.
+3. **`morph_show` is out of date.** See [TODO.md](TODO.md).
 4. **Outdated documents.** See the clean-up list in [TODO.md](TODO.md).
 5. **Awkward tests.** Earlier notes say `warning_test`, `console_test`, `outside_test` and `desk_test` need real windows, and `memory_test` hangs with `--fixed-fps`.
 6. **Astra cannot call Claude.** The connection is refused because Claude's settings point to `127.0.0.1:31415`, where nothing is running. Use this file instead.
