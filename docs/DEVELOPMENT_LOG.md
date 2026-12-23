@@ -2,6 +2,13 @@
 
 Newest first. Add an entry after every session.
 
+## 2026-12-23 · Claude · A louder itch.io page for the demo (branch feature/phobias-round-2)
+
+Changed: `demo-description.html` rebuilt from the text the user has on the page: big coloured titles, coloured boxes, demo and full game side by side, a click-to-open dice joke, one nearly hidden line. The file name to open is now the one in the ZIP, `LuckyLittleDiceDemo.exe` (the live text said `LuckyLittleDice_DEMO.exe`).
+Files: promo/itch-page/{demo-description.html,UPLOAD-STEPS.md}
+Checked: previewed with itch.io's own stylesheet, dark and light theme, and at 375 px wide with no sideways scrolling. Every tag and style in it was found on live itch.io pages.
+Untested: not pasted into itch.io. Dice joke: sections inside sections were not seen on another page. The joke hints at a missing friend, and friends can't die in the demo.
+
 ## 2026-12-23, later · Claude · The demo gets ready for itch.io, and a TikTok video (branch feature/phobias-round-2)
 
 Changed: demo only: no Story Tour, none of Pip's questions at the start or in the pause menu. Both games: a children's game stays on the clean, bright table until it turns (it went dark and bloody at its first word). `promo/itch-page`: steps, page text and six pictures for the demo, because the old page promised things that are only in the full game. `promo/social/19-five-games-demo.mp4` with a caption in POSTING.md.

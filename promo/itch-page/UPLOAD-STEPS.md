@@ -10,7 +10,7 @@ Everything below still works, with these differences:
 | Release status | In development / Demo |
 | File | `builds/LuckyLittleDice-demo-windows.zip`. Tick **Windows** only |
 | Install instructions | Extract the whole .zip and launch LuckyLittleDiceDemo.exe |
-| Description | `demo-description.html`, not `description.html`: the other one promises a workshop, endings and a microphone, and the demo has none of them. Only one picture to put back by hand: `images/roll.gif` |
+| Description | `demo-description.html`, not `description.html`: the other one promises a workshop, endings and a microphone, and the demo has none of them. Paste it in HTML view (`<>`) and save without editing it in the normal view, which can rewrite it. It needs no pictures. `images/roll.gif` is optional, under "Pip is so happy you're here". No custom CSS: it only uses tags and styles seen on live itch.io pages on 2026-12-23 |
 | Screenshots | `demo-images/demo_1` to `demo_6`, in that order. All six are in the demo |
 | Trailer | Leave it empty, or say clearly that it shows the full game |
 | AI disclosure | Yes. Code and Text for certain. Graphics and Sound too, if any picture or sound came out of an AI tool |
