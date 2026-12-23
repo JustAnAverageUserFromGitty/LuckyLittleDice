@@ -10,7 +10,7 @@ Current tasks and problems. The suggested owner is a proposal until the user agr
 - **Disk space** Old build copies: `.wipe-check/demo` 10.7 GB and `.wipe-check/dice-alpha` 7.3 GB. `windows_release_x86_64.exe` in `dice-alpha` has to stay, everything else may go. Builds can now share one copy (`-Stage` in both build scripts).
 
 - **Going public on itch.io**, 23 December, most important first. [The steps](../promo/itch-page/UPLOAD-STEPS.md).
-  1. Say where `hand_point.png`, `pip_mouth.png` and `pip_eye.png` in `game/art/real/` came from. Without an answer they have to be replaced.
+  1. Answered 23 December: the user made `hand_point.png`, `pip_mouth.png` and `pip_eye.png`. If an AI tool was used for them, tick Graphics in the AI disclosure.
   2. Two or three people play the demo to the end, each on a different computer, one of them a cheap laptop. Send them the draft page.
   3. Listen to the whole demo once with headphones.
   4. Decide: should one children's game be in the demo? Nobody can see one there now.
