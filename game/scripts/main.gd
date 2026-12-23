@@ -336,6 +336,7 @@ func _ready() -> void:
 	add_child(friend_acts)
 	add_child(campaign)
 	campaign.setup(self)
+	campaign.begin()
 	meta.set_game_icon()  # Pip instead of the Godot logo
 	get_tree().auto_accept_quit = false  # so Pip can ask once (see meta.gd); the second click always closes
 	menus.load_settings(not skip_menu)
@@ -416,7 +417,7 @@ func start_file(path: String) -> void:
 		if not await endings.visit():
 			return
 	# RUNS YOU DIDN'T PLAY (phase 4): while you were away, a run happened anyway. A big moment.
-	if not campaign.enabled and not left_midrun and away_moves > 0 and L.phase_of(srun()) >= 4 and randf() < 0.4 \
+	if (campaign.story or not campaign.enabled) and not left_midrun and away_moves > 0 and L.phase_of(srun()) >= 4 and randf() < 0.4 \
 			and Time.get_unix_time_from_system() - float(hz.answers.get("big_at", 0.0)) >= 2700.0:
 		flashes.ghost_run()
 	var returning := left_midrun and runs > 0

@@ -14,7 +14,7 @@ const PHOBIAS := [["F001","Nyctophobia","One More Build"],["M008","Megalophobia"
 	["F002","Sciophobia","Borrowed Shade"],["F065","Phonophobia","Through the Wall"],
 	["F071","Claustrophobia","Room to Breathe"],["F094","Phobophobia","Before the Bell"],
 	["SCOPO","Scopophobia","Fear of being stared at"],["TRYPANO","Trypanophobia","Fear of needles"]]
-const GENTLE := ["F001","F095","F014","F051","F002","F065","F071","F094","SCOPO","TRYPANO"]
+const GENTLE := ["F001","F095","F014","F051","F002","F065","F071","F094","SCOPO","TRYPANO","F042","F032","ROUTE9"]
 const ROOMS := {"F001": "res://scripts/hall.gd", "MARCO": "res://scripts/rooms/marco.gd","SCOPO":"res://scripts/rooms/scopo.gd","TRYPANO":"res://scripts/rooms/trypano.gd"}
 # Room discovery is independent of permission to enter in a real run.
 # M008 retains its bespoke shop launcher and is not a catalogue number.
@@ -35,11 +35,14 @@ static func campaign_rule(id:String)->bool:
 # Encounters without a place among the 100 yet. They work like a fear but aren't counted.
 const EXTRA := {"MARCO": {"id": "MARCO", "title": "Marco Polo", "category": "imitation", "chapter": 2,
 	"tags": ["imitation", "dark", "sound", "rooms", "surprise", "motion", "identity", "pursuit"]},
-	# F9 only until the user approves it for the campaign.
+	# In the story since 2026-12-23 (the user), like all of core/memories.gd.
 	"SCOPO": {"id": "SCOPO", "title": "They Were Just Looking", "category": "pursuit", "chapter": 3,
 	"tags": ["pursuit", "surprise", "motion"]},
 	"TRYPANO": {"id": "TRYPANO", "title": "What Kind of Hospital", "category": "rooms", "chapter": 3,
-	"tags": ["rooms", "dark", "surprise", "motion", "flicker"]}}
+	"tags": ["rooms", "dark", "surprise", "motion", "flicker"]},
+	# The end of the story. Not a fear.
+	"ROUTE9": {"id": "ROUTE9", "title": "January 9", "category": "identity", "chapter": 7,
+	"tags": ["identity", "dark", "sound", "loss"]}}
 
 
 static func ids() -> Array:

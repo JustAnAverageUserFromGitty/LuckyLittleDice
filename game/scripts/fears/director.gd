@@ -117,6 +117,7 @@ func taste() -> RefCounted:
 ## "standard", "gentle" or "avoid" for one fear.
 func mode(id: String) -> String:
 	var how: String = taste().eligibility(Registry.info(id))
+	if id == "ROUTE9" and how == "avoid": how = "gentle"     # the end of the story is for everybody. It only gets quieter
 	return "avoid" if how == "gentle" and not Registry.GENTLE.has(id) else how
 
 
@@ -170,7 +171,7 @@ var follows: Node
 ## `made`: the room itself, if it was made ahead (demo.gd)
 func open_room(id: String, preview := false, made: Node = null) -> bool:
 	# Workshop and dive have their own launchers. Generic previews never award credit.
-	var study:bool=m.campaign.live() and m.campaign.launching==id and id in ["MARCO","F095","F014"] and allows(id)
+	var study:bool=m.campaign.live() and m.campaign.launching==id and id in m.campaign.ROUTES and allows(id)
 	if not preview and not study and not campaign_entry(id,"offer"):return false
 	if preview and (Registry.info(id).is_empty() or not allows(id)):return false
 	if is_instance_valid(m.dive_room) or room_id!="":return false
@@ -194,7 +195,7 @@ func open_room(id: String, preview := false, made: Node = null) -> bool:
 	room.done.connect(func(result):
 		m.meta.hall = null
 		room_result(id, result, preview)
-		if preview:
+		if preview or m.campaign.story:
 			if not is_instance_valid(follows):
 				follows = preload("res://scripts/follows.gd").new()
 				m.add_child(follows)

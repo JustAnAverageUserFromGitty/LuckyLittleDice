@@ -90,6 +90,12 @@ func _slab(size: Vector3, m: Material, into: Node, at: Vector3) -> MeshInstance3
 	into.add_child(mesh)
 	return mesh
 
+## The game goes on in there: its screen has the table on it.
+func show_table(picture: Texture2D) -> void:
+	var image: Image = picture.get_image()
+	image.generate_mipmaps()
+	screen.material_override.albedo_texture = ImageTexture.create_from_image(image)
+
 func _laptop() -> void:
 	h.view.add_child(laptop)
 	laptop.transform = HELD
@@ -109,14 +115,12 @@ func _laptop() -> void:
 	quad.size = SCREEN
 	screen.mesh = quad
 	screen.position = Vector3(0,.111,.0016)
-	var image: Image = h.picture.get_image()
-	image.generate_mipmaps()
 	var shown := StandardMaterial3D.new()
 	shown.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	shown.albedo_texture = ImageTexture.create_from_image(image)
 	shown.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	shown.disable_fog = true
 	screen.material_override = shown
+	if h.picture: show_table(h.picture)
 	lid.add_child(screen)
 	lid.rotation.x = OPEN
 	lid.add_child(glow)

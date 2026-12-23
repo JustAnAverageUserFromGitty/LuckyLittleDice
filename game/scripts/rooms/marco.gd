@@ -187,6 +187,9 @@ func _acoustics(bus: int) -> void:
 	cap.ceiling_db = -5
 	AudioServer.add_bus_effect(bus,cap)
 
+func _table_known() -> void:
+	intro.show_table(picture)
+
 func _prepare_view() -> void:
 	intro.build(self)
 	torch.hide()

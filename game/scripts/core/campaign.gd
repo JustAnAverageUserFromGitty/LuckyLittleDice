@@ -1,14 +1,20 @@
 extends Node
-## Debug campaign. Never serialize the switch, the selected device or a player's words.
+## The story's 3D rooms: when each one may be offered, and what became of it. On in the full game since 2026-12-23 (begin), and
+## F9 "Campaign test" switches the older, slower trial on and off. Never serialize the switch, the selected device or a player's words.
+const Memories=preload("res://scripts/core/memories.gd")
 const KEY="campaign_test_v1"
 const REPORT="user://campaign_report.json"
-const ROUTES=["F001","MARCO","M008","F095","F014"]
+var ROUTES:Array=["F001","MARCO","M008","F095","F014"]     # the trial. The story has all of them (core/memories.gd)
 const INTRO_HANDS:=12
 const PHOTO_HANDS:=3
 const TITLES={"F001":"Workshop","MARCO":"Arcade","M008":"Boat","F095":"Mirror","F014":"Shaft"}
 const DIVE=preload("res://scripts/rooms/dive/out_of_reach.gd")
 var m
 var enabled:=false
+var story:=false            # the game itself, not the trial
+var made:Node=null           # the next room, made while he is still playing
+var made_id:=""
+var asked_for:=""
 var old_clock:=false
 var slot
 var rng:=RandomNumberGenerator.new()
@@ -38,7 +44,21 @@ func setup(game):
 func live()->bool:
 	return enabled and slot!=null and slot==m.hz and slot.answers.has(KEY) and not m.meta.tour and not m.menus.title.visible
 
+## The full game starts with this. A test that brings its own main loop doesn't, unless it says so (-- story).
+func begin():
+	if m.demo!=null or enabled:return
+	if Engine.get_main_loop().get_script()!=null and not OS.get_cmdline_user_args().has("story"):return
+	story=true
+	ROUTES=Memories.ids()
+	old_clock=m.clock.enabled
+	m.clock.enabled=true
+	enabled=true
+	set_process(true)
+
 func configure(on:bool):
+	story=false
+	ROUTES=["F001","MARCO","M008","F095","F014"]
+	unmake()
 	if not OS.is_debug_build() or on==enabled:return
 	if on:
 		old_clock=m.clock.enabled
@@ -58,6 +78,7 @@ func configure(on:bool):
 	set_process(on)
 
 func bind_slot():
+	unmake()
 	if slot!=m.hz:m.flashes.trial_begin()
 	survey.close(false)
 	survey.settle=0
@@ -74,6 +95,7 @@ func bind_slot():
 	if not a.get(KEY) is Dictionary:
 		a[KEY]={"seconds":0.,"due":rng.randf_range(1200.,1800.),"resolved":{},"starts":{},"spent":{},"log":[],"delays":{},"frames":0,"frame_ms":0.,"slow_frames":0,"in_flight":""}
 	var d:=data()
+	if not d.has("room_due"):d.room_due=float(d.seconds)+(0. if d.resolved.is_empty() else 300.)
 	saved_at=d.seconds
 	if d.in_flight!="":
 		note(d.in_flight,"interrupted")
@@ -119,7 +141,8 @@ func sync():
 	d.facts=facts
 	if a.get("water_break_seen",false) and not d.resolved.has("F001"):d.resolved.F001="completed"
 	if a.get("m008_complete",false):d.resolved.M008="completed"
-	for id in ["MARCO","F095","F014"]:
+	for id in ROUTES:
+		if id in ["F001","M008"]:continue
 		if m.fears.room_done(id) and not d.resolved.has(id):
 			var result:String=m.fears.book().found[id].get("outcome","completed")
 			if result in ["completed","skipped"]:d.resolved[id]=result
@@ -140,6 +163,19 @@ static func unlocked(id:String,facts:Array)->bool:
 		"F095":return unlocked("MARCO",facts) and "credits" in facts
 		"F014":return unlocked("F095",facts) and "archive" in facts
 	return false
+
+## The story's own gate: what he has found, and for the last one also how much of the rest he has seen.
+func open(id:String)->bool:
+	var d:=data()
+	if not story:return unlocked(id,d.facts)
+	var need:String=Memories.fact(id)
+	if need!="last":return need in d.facts
+	if not "archive" in d.facts or m.arc_stage()<Memories.LAST_STAGE:return false
+	var left:=ROUTES.filter(func(o):return o!=id and not d.resolved.has(o) and int(d.starts.get(o,0))==0 and allowed(o))
+	return left.is_empty() or d.resolved.size()>=Memories.ENOUGH and left.all(func(o):return d.get("put_off",{}).has(o))
+
+func room_due()->float:
+	return float(data().room_due if story else data().due)
 
 func allowed(id:String)->bool:
 	if id=="M008":return m.fears.taste().eligibility(DIVE.TAGS)!="avoid"
@@ -190,11 +226,17 @@ func introduce()->bool:
 func candidate()->String:
 	var d:=data()
 	if opening() and (intro_wait()!="" or m.phase!="play"):return ""
+	var best:=""
 	for id in ROUTES:
 		if (m.phase=="shop")!=(id=="M008"):continue
-		if not unlocked(id,d.facts) or d.resolved.has(id) or not allowed(id):continue
-		return id
-	return ""
+		if not open(id) or d.resolved.has(id) or not allowed(id):continue
+		if not story:return id
+		# One he was already in, or put off, waits until he has met the others.
+		if best=="" or _turn(id)<_turn(best):best=id
+	return best
+
+func _turn(id:String)->int:
+	return int(data().starts.get(id,0))*10+int(data().get("put_off",{}).get(id,0))
 
 func settled_opening()->bool:
 	# As for the story clock, prefer an empty hand. Fast players sometimes start
@@ -210,6 +252,9 @@ func safe()->bool:
 func reserve(id:String):
 	var d:=data()
 	d.due=d.seconds+rng.randf_range(1200.,1800.)
+	if story:
+		var gap:float=rng.randf_range(Memories.GAP[0],Memories.GAP[1]) if id in ROUTES else Memories.AFTER_BIG
+		d.room_due=maxf(d.room_due,d.seconds+gap)
 	note(id,"major")
 	quiet=0.
 
@@ -224,7 +269,7 @@ func _process(dt:float):
 		survey.last_us=0
 		return
 	if slot!=m.hz or not slot.answers.has(KEY):bind_slot()
-	if not m.clock.focused or get_tree().paused or m.get_window().mode==Window.MODE_MINIMIZED:
+	if not m.clock.focused or get_tree().paused or (DisplayServer.get_name()!="headless" and m.get_window().mode==Window.MODE_MINIMIZED):
 		survey.last_us=0
 		return
 	var d:=data()
@@ -250,6 +295,7 @@ func _process(dt:float):
 			saved_at=d.seconds
 			m._save()
 		quiet+=dt
+		if story:make_next()
 		if not safe():
 			delay("busy_or_calm")
 		else:
@@ -279,7 +325,7 @@ func opportunity():
 		if m.flashes.recovering():
 			delay(target+"/relief")
 			return
-		if d.seconds<d.due:
+		if d.seconds<room_due():
 			# Count a room once per eligible hand/shop boundary, never once per frame.
 			if id!="" and boundary!=last_boundary and quiet>=8. and ledger.gap<=0. and d.get("last_miss","")!=boundary:
 				if m.clock.pending(ledger,slot.answers,slot.meta.has("admitted"),slot.meta)=="":
@@ -311,7 +357,8 @@ func opportunity():
 	manual=false
 	pending=id
 	note(id,"offered")
-	m.meta.ask("Visit memory — "+TITLES[id]+"?",["Visit","Later","Skip"],decide)
+	if story:m.meta.ask(Memories.line(id),Memories.YES,decide)
+	else:m.meta.ask("Visit memory — "+TITLES[id]+"?",["Visit","Later","Skip"],decide)
 
 func decide(index:int):
 	if pending=="" or not live():return
@@ -326,8 +373,12 @@ func decide(index:int):
 		elif first:
 			data().offer_after=slot.answers.m013.hands+4
 			quiet=0.
+		if index==1:
+			if not data().has("put_off"):data().put_off={}
+			data().put_off[id]=int(data().put_off.get(id,0))+1
 		note(id,"skipped" if index==2 else "deferred")
 		data().due=maxf(data().due,data().seconds+180.)
+		data().room_due=maxf(data().room_due,data().seconds+(Memories.AFTER_BIG if index!=2 else 60.))
 		m._save()
 		return
 	launch(id)
@@ -338,7 +389,12 @@ func launch(id:String):
 	match id:
 		"F001":m.meta._start_hall(true)
 		"M008":m.open_dive("Shop",true)
-		_:m.fears.open_room(id)
+		_:
+			var ready:Node=made if is_instance_valid(made) and made_id==id else null
+			made=null
+			made_id=""
+			if ready:ready.make_fast=true
+			if not m.fears.open_room(id,false,ready) and ready:ready.queue_free()
 	launching=""
 	if current=="":note(id,"launch_failed")
 
@@ -357,7 +413,7 @@ func started(id:String,node):
 func finish(id:String,outcome:String):
 	if current!=id or not live():return
 	var d:=data()
-	if outcome in ["completed","skipped"]:d.resolved[id]=outcome
+	if outcome in ["completed","skipped"] or story and int(d.starts.get(id,0))>=Memories.TRIES:d.resolved[id]=outcome
 	elif opening():d.offer_after=slot.answers.m013.hands+4
 	note(id,outcome)
 	survey.transition(id,"exit")
@@ -367,6 +423,39 @@ func finish(id:String,outcome:String):
 	quiet=0.
 	m._save()
 	if outcome in ["completed","caught"]:survey.offer(id)
+
+## The next room is made a little at a time while he plays, so that going in takes no time. (the same way the demo does it)
+func make_next():
+	if DisplayServer.get_name()=="headless":return
+	var id:=""
+	if is_instance_valid(m.meta.hall) or pending!="":return
+	for next in ROUTES:
+		if next in ["F001","M008"] or data().resolved.has(next) or not open(next) or not allowed(next):continue
+		if id=="" or _turn(next)<_turn(id):id=next
+	if is_instance_valid(made):
+		if made_id!=id:unmake()
+		return
+	if id=="" or opening() or data().seconds<room_due()-Memories.MADE_EARLY or m.phase!="play":return
+	var path:String=m.fears.Registry.room_path(id)
+	if path=="":return
+	if asked_for!=id:
+		asked_for=id
+		if ResourceLoader.load_threaded_request(path)!=OK:made_id=""
+		return
+	if ResourceLoader.load_threaded_get_status(path)!=ResourceLoader.THREAD_LOAD_LOADED or m.busy or m.anim_lock:return
+	var res=ResourceLoader.load_threaded_get(path)
+	asked_for=""
+	if res==null:return
+	made=res.instantiate() if res is PackedScene else res.new()
+	made_id=id
+	m.meta.add_child(made)
+	m.fears.ready_room(made,id)
+	made.start(m,true)
+
+func unmake():
+	if is_instance_valid(made) and made!=m.meta.hall:made.queue_free()
+	made=null
+	made_id=""
 
 func report()->Dictionary:
 	if not live():return {}

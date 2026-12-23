@@ -101,7 +101,7 @@ func advance(d:Dictionary,admitted:bool):
 	if old!=Lore.stage_of(int(d.story),admitted):d.gap=3.
 
 func ready(m) -> bool:
-	if m.campaign.enabled and (m.events.live.on or m.campaign.pending!=""):return false
+	if m.meta.tour or m.campaign.enabled and (m.events.live.on or m.campaign.pending!=""):return false
 	if not focused or m.phase!="play" or m.tut>=0 or m.staring or m.anim_lock:return false
 	if m.scene() or m.menus.blocking_menu() or is_instance_valid(m.dive_room) or m.fears.active!=null:return false
 	if m.get_tree().paused:return false

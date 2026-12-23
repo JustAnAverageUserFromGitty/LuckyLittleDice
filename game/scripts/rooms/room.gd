@@ -513,6 +513,10 @@ func go_on() -> void:
 func _prepare_view() -> void:
 	pass
 
+## A room that was made ahead learns only now what the table looks like (picture).
+func _table_known() -> void:
+	pass
+
 func _lay_way(place: int) -> void:
 	way_over.setup(picture)
 	way_over.arrive(0.0)
@@ -663,6 +667,7 @@ func start(m, early := false) -> void:
 		ahead = false
 		await _take_over()
 		if closed or is_queued_for_deletion(): return
+		_table_known()
 		_lay_way(place)
 		view.process_mode = Node.PROCESS_MODE_INHERIT
 		view.render_target_update_mode = SubViewport.UPDATE_ALWAYS

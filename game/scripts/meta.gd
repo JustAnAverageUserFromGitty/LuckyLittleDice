@@ -324,7 +324,7 @@ func desk_transition() -> void:
 func _launch_desk() -> void:
 	if not _hall_due():
 		return
-	if m.campaign.live():return # Campaign handles Round 10 at the first quiet hand.
+	if m.campaign.live() and (not m.campaign.story or m.campaign.pending != ""):return # the trial asks first. In the story Round 10 opens the door itself
 	pending_question = ""
 	_start_hall(true)
 
@@ -546,7 +546,7 @@ func ask(text: String, options: Array, cb: Callable, with_name := false, pushy :
 			b.add_theme_font_size_override("font_size", 14)
 		ask_row.add_child(b)
 		made.append(b)
-	if m.arc and not pushy and not options.has("Skip"):
+	if m.arc and not pushy and not options.has("Skip") and not options.has("Skip this one"):
 		m.arc.shape_answers(made)
 	ask_box.reset_size()
 	blocker.visible = true
