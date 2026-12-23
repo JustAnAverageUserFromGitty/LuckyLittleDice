@@ -695,14 +695,23 @@ func _aim(i:int,from:Vector3,to:Vector3):
 
 ## curl: each finger by itself, index to thumb. 0 straight, 1 closed.
 func _grip(s:String,much:float,w:float,curl:=[],late:=[]):
-	for n in 5:
-		var f:String=["index","middle","ring","pinky","thumb"][n]
+	# What never changes about each joint is looked up once: twenty people have three hundred of them, sixty times a second.
+	if not _joints.has(s):
+		var all:=[]
+		for n in 5:
+			var f:String=["index","middle","ring","pinky","thumb"][n]
+			for k in [1,2,3]:
+				var i:int=_id["%s_0%d_%s"%[f,k,s]]
+				var way:float=-1. if s=="l" else 1.
+				all.append([i,bones.get_bone_rest(i).basis.get_rotation_quaternion(),bones.get_bone_global_rest(i).basis.orthonormalized().inverse()*(Vector3(0,way,0) if f=="thumb" else Vector3(0,0,way)),
+					[.0,.25,.45,.5][k] if f=="thumb" else [.0,1.15,1.35,.9][k],k==2])
+		_joints[s]=all
+	var at:=0
+	for q in _joints[s]:
+		var n:=at/3
+		at+=1
 		if not curl.is_empty():much=curl[n]*w
-		for k in [1,2,3]:
-			var i:int=_id["%s_0%d_%s"%[f,k,s]]
-			var rest:=bones.get_bone_rest(i).basis.get_rotation_quaternion()
-			var g:=bones.get_bone_global_rest(i).basis.orthonormalized()
-			var axis:=Vector3(0,0,-1. if s=="l" else 1.)
-			var bend:float=([.0,1.15,1.35,.9][k] if f!="thumb" else [.0,.25,.45,.5][k])*(much if late.is_empty() or k==2 else late[n]*w)
-			if f=="thumb":axis=Vector3(0,(-1. if s=="l" else 1.),0)
-			bones.set_bone_pose_rotation(i,bones.get_bone_pose_rotation(i).slerp(rest*Quaternion(g.inverse()*axis,bend),w))
+		var bend:float=q[3]*(much if late.is_empty() or q[4] else late[n]*w)
+		var to:Quaternion=q[1]*Quaternion(q[2],bend)
+		bones.set_bone_pose_rotation(q[0],to if w>=1. else bones.get_bone_pose_rotation(q[0]).slerp(to,w))
+var _joints:={}                               # "l", "r" -> [[bone, at rest, the axis it bends about, how far, the middle one]]

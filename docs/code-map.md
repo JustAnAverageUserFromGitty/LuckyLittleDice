@@ -79,6 +79,7 @@ Godot 4.8 per README. Paths below are relative to game/. project.godot launches 
 - **Friends left behind** `friend_acts.gd` (`main.friend_acts`) acts out signals from `core/friendship.gd` and `core/collapse.gd`. Test: `friends_play`.
 - **Goodbyes** `events/goodbye.gd` (shared), `goodbye_{door,mirror,error,window,board}.gd`, sounds `tools/goodbye_sound.py` → `audio/goodbye`. Test: `goodbye_play`.
 - **Friends' instruments** `audio.set_absences(n, mask)`, `_band_levels`, `tools/friend_music.py` → `audio/friends`. Test: `friend_music_test`.
+- **Loading and speed** `room.breathe()`, `scopo_kit.bake_all`, `touch.warm`, `graphics.watch`. Tests: `bake_test`, `load_cost`, `room_cost`, `room_pics`. See core/Performance.md.
 - **Graphics presets** `core/graphics.gd`, buttons in Settings and on the pause sheet. Footsteps: `rooms/steps.gd`.
 - **M041** `events/email.gd` (scene), `email_pane.gd` (windows), `crawler.gd` (Pip outside), `scare_face.gd` (plays rendered frames). Test: `email_play`
 - **A/B** F9 → Core Tests → Workshop peripheral or Marco echo relays. Both off by default. See `hall._periphery`, `_reveal`, `rooms/marco._aligned`, `_direction`. Use `hall_test -- peripheral` vs `classic`, `marco_room_test`, `alpha_menu` and `alpha_test -- F014|F051|F095|MARCO` (append `_gentle` to F IDs for reduced routes). Renderer required. See [R004 evidence](core/Release004.md).

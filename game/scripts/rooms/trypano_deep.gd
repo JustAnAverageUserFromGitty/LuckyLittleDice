@@ -70,12 +70,18 @@ func build():
 				holes.append(Rect2(d.x-.42,d.y-.72,.84,1.44))
 		for s in [[35.,-38.9],[39.9,-34.8],[44.6,-29.1],[49.5,-38.],[38.,-46.1]]:
 			if h.has_point(Vector2(s[0],s[1])):holes.append(Rect2(s[0]-h.position.x-.3,s[1]-h.position.y-.3,.6,.6))
+		await r.breathe()
 		total+=kit.field(n,Vector3(h.position.x+.08,2.699,h.position.y+.08),Vector3(h.size.x-.16,0,0),Vector3(0,0,h.size.y-.16),.092,Vector2(.10,.52),m,func(_u):return much,holes,false)
+	await r.breathe()
 	total+=kit.field(n,Vector3(50.528,1.15,-47.1),Vector3(0,0,16.8),Vector3(0,1.5,0),.10,Vector2(.05,.30),m,func(u):return lerpf(1.,.25,u/16.8),[Rect2(12.5,0,2.,.3)],false)
+	await r.breathe()
 	total+=kit.field(n,Vector3(48.472,1.15,-30.3),Vector3(0,0,-14.6),Vector3(0,1.5,0),.10,Vector2(.05,.30),m,func(u):return lerpf(.25,1.,u/14.6),[Rect2(9.05,0,1.3,1.1)],false)
+	await r.breathe()
 	total+=kit.field(n,Vector3(48.3,1.85,-45.072),Vector3(-21.5,0,0),Vector3(0,.82,0),.092,Vector2(.06,.34),m,Callable(),[],false)
+	await r.breathe()
 	total+=kit.field(n,Vector3(26.7,1.85,-47.128),Vector3(23.8,0,0),Vector3(0,.82,0),.092,Vector2(.06,.34),m,Callable(),[],false)
 	r.thousands+=total
+	await r.breathe()
 	kit.bake(n)
 	kit.door(kit.node(r.view,Vector3.ZERO),"z",DOOR,.95,"7e918c","deep",1.)
 	for l in LAMPS:
@@ -83,7 +89,7 @@ func build():
 		p.deep=true
 		p.name=l[3] if l.size()>3 else ""
 		lights.append(p)
-	_people()
+	await _people()
 const LAMPS:=[[36.2,-38.9,.75],[39.9,-37.0,.7],[39.9,-31.4,.6],[45.6,-29.1,.65],[49.5,-31.6,.55],[49.5,-37.0,.5],[49.5,-44.4,.45,"nurse"],[44.6,-46.1,.45],[38.6,-46.1,.45],[32.2,-46.1,.45],[37.2,-42.3,.4,"linen"],[35.6,-30.5,.34,"day"],[44.6,-32.6,.6,"treat"],[44.2,-37.6,.16,"beds"]]
 
 func _frame(n:Node3D,at:Vector3,along:String):
@@ -261,14 +267,19 @@ func _people():
 	var teal:={"top":"#3f7f80","bottom":"#3f7f80"}
 	var blue:={"top":"#5b7fa6","bottom":"#5b7fa6"}
 	# Those who can be asked. `quills`: how many there are in the face; `arms`, on the arms and the back.
+	await r.breathe()
 	_add("man_gown",{},"stand",{"at":Vector3(38.0,0,-39.55),"yaw":0.,"quills":3},
 		["\"Is it my turn?\"","\"Round the corner. Ask the next one.\""],Vector3(39.9,1.3,-34.))
+	await r.breathe()
 	_add("woman_scrubs",blue.duplicate(),"read",{"at":Vector3(40.35,0,-29.0),"yaw":PI+.15,"quills":9,"arms":4},
 		["\"The way out? Past Treatment. Everybody goes past Treatment.\""],Vector3(47.,1.3,-29.1))
+	await r.breathe()
 	_add("man_coat",{},"read",{"at":Vector3(44.0,0,-33.9),"yaw":.25,"quills":26,"arms":14},
 		["\"You walked by it. Out, and left, and left again.\"","\"Do hold still.\""],Vector3(44.4,1.3,-30.))
+	await r.breathe()
 	_add("woman_old",{},"stand",{"at":Vector3(50.12,0,-39.6),"yaw":-PI*.5,"quills":40,"arms":22},
 		["\"They're all waiting for you.\""],Vector3(49.5,1.2,-47.))
+	await r.breathe()
 	_add("man_shirt",{},"stand",{"at":Vector3(48.95,0,-45.6),"yaw":PI*.5+.6,"quills":56,"arms":30},
 		["\"Mmh. Mmh.\""],Vector3(40.,1.3,-46.1))
 	# The day room.
@@ -277,15 +288,18 @@ func _people():
 	for x in [35.65,36.95]:
 		for i in 4:
 			if x>36. and i==2:continue
+			await r.breathe()
 			_add(who[k],{},"sit",{"at":Vector3(x,.50,-33.4+(i-1.5)*.56),"yaw":-PI*.5,"quills":[34,46,22,52,40,18,30][k],"room":"day"})
 			k+=1
 	# Behind the curtain.
+	await r.breathe()
 	shape=_add("man_gown",{},"sit",{"at":Vector3(44.15,.78,-41.9),"yaw":PI*.5,"quills":44,"arms":20,"room":"beds"})
 	# And those who stand along the last corridor, on both sides, and show him the way.
 	var looks:=["man_gown","woman_scrubs","man_tee","woman_old","man_coat","woman_blouse","man_shirt","woman_dress","man_gown","woman_scrubs","man_still","woman_old"]
 	for i in 12:
 		var s:=1. if i%2==0 else -1.
 		var look:Dictionary=(teal if i%4==1 else {}).duplicate()
+		await r.breathe()
 		var a=_add(looks[i],look,"stand",{"at":Vector3(46.2-i*1.42,0,-46.1+s*.69),"yaw":PI if s>0 else 0.,"quills":28+i*3,"arms":10+i,"room":"row"})
 		rows.append(a)
 

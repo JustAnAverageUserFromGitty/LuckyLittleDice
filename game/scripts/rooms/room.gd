@@ -479,6 +479,15 @@ func _boots_on(dt: float) -> void:
 
 # ---------- Opening and closing ----------
 
+## For a _build() that takes long: `await breathe()` between its parts. The window keeps answering, instead of standing still
+## until Windows offers to close it. Costs one frame every 30 ms of work at most.
+var _breath := 0
+func breathe() -> void:
+	if Time.get_ticks_msec()-_breath < 30:
+		return
+	await get_tree().process_frame
+	_breath = Time.get_ticks_msec()
+
 func _prepare_view() -> void:
 	pass
 
@@ -547,7 +556,14 @@ func start(m) -> void:
 	lens.material = filter
 	add_child(lens)
 	lurker.eager = .5 if deep else 1.0
-	_build()
+	# Nothing in there may move, and nobody sees it, until all of it stands.
+	view.process_mode = Node.PROCESS_MODE_DISABLED
+	view.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	await _build()
+	if closed or is_queued_for_deletion():
+		return
+	view.process_mode = Node.PROCESS_MODE_INHERIT
+	view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	_sound_space()
 	if own_body:
 		figure_below = preload("res://scripts/rooms/own_body.gd").new()
@@ -670,9 +686,22 @@ func _cancel_room():
 	pause_room(false)
 	leave(false)
 
+var _slow := 0.0
+var _watched := 0.0
+## Every two seconds: has the card been too slow for most of it? Then a little less resolution (core/graphics.gd).
+func _watch_speed(dt: float) -> void:
+	if view.size.x == 0: return
+	_watched += dt
+	if RenderingServer.viewport_get_measured_render_time_gpu(view.get_viewport_rid()) > Graphics.SLOW: _slow += dt
+	if _watched < 2.0: return
+	if _slow > _watched*.7: Graphics.watch(RenderingServer.viewport_get_measured_render_time_gpu(view.get_viewport_rid()))
+	_watched = 0.0
+	_slow = 0.0
+
 func _process(dt: float) -> void:
 	if closed or not visible or game == null or room_paused:
 		return
+	_watch_speed(dt)
 	t += dt
 	_hold_mouse()
 	_crossing_frame(dt)

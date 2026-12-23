@@ -290,29 +290,42 @@ func syringe(q:Node3D,at:Vector3,k:=1.,full:=.7)->Node3D:
 const SYRINGE_TIP:=.412
 
 ## A hypodermic needle along +z from the origin: a tube, ground off at a slant, hollow. Vertex colour: r the ground face, g the bore.
+## A hollow needle, cut off aslant. Six rings of points: the tube, the cut, the hole. From where the whole tube is thinner than a
+## pixel only the tube is drawn, with every other side. There are fifty thousand of these.
 static func needle(long:float,r:float,slant:=3.1,n:=18)->ArrayMesh:
-	var st:=SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var at:=PackedVector3Array()
+	var way:=PackedVector3Array()
+	var tone:=PackedColorArray()
+	var ix:=PackedInt32Array()
+	var far:=PackedInt32Array()
 	var inner:=r*.60
-	var quad:=func(a:Vector3,b:Vector3,c:Vector3,d:Vector3,na:Vector3,nb:Vector3,col:Color):
-		for q in [[a,na],[c,na],[b,nb],[b,nb],[c,na],[d,nb]]:
-			st.set_color(col)
-			st.set_normal(q[1])
-			st.add_vertex(q[0])
 	var up:=Vector3(slant,0,1).normalized()
-	for i in n:
-		var a:=TAU*i/n
-		var b:=TAU*(i+1)/n
-		var da:=Vector3(cos(a),sin(a),0)
-		var db:=Vector3(cos(b),sin(b),0)
-		var ea:=da*r+Vector3(0,0,long-slant*r*(1.+cos(a)))
-		var eb:=db*r+Vector3(0,0,long-slant*r*(1.+cos(b)))
-		var ia:=da*inner+Vector3(0,0,long-slant*(r+inner*cos(a)))
-		var ib:=db*inner+Vector3(0,0,long-slant*(r+inner*cos(b)))
-		quad.call(da*r,db*r,ea,eb,da,db,Color(0,0,0))
-		quad.call(ea,eb,ia,ib,up,up,Color(1,0,0))
-		quad.call(ia,ib,ia-Vector3(0,0,r*5.),ib-Vector3(0,0,r*5.),-da,-db,Color(0,1,0))
-	return st.commit()
+	for ring in 6:
+		for i in n:
+			var a:=TAU*i/n
+			var d:=Vector3(cos(a),sin(a),0)
+			var end:=d*r+Vector3(0,0,long-slant*r*(1.+cos(a)))
+			var hole:=d*inner+Vector3(0,0,long-slant*(r+inner*cos(a)))
+			at.append([d*r,end,end,hole,hole,hole-Vector3(0,0,r*5.)][ring])
+			way.append([d,d,up,up,-d,-d][ring])
+			tone.append([Color(0,0,0),Color(0,0,0),Color(1,0,0),Color(1,0,0),Color(0,1,0),Color(0,1,0)][ring])
+	for part in 3:
+		for i in n:
+			var p:=part*2*n
+			var j:=(i+1)%n
+			ix.append_array(PackedInt32Array([p+i,p+n+i,p+j,p+j,p+n+i,p+n+j]))
+	for i in range(0,n,2):
+		var j:=i+2 if i+2<n else 0
+		far.append_array(PackedInt32Array([i,n+i,j,j,n+i,n+j]))
+	var a:=[]
+	a.resize(Mesh.ARRAY_MAX)
+	a[Mesh.ARRAY_VERTEX]=at
+	a[Mesh.ARRAY_NORMAL]=way
+	a[Mesh.ARRAY_COLOR]=tone
+	a[Mesh.ARRAY_INDEX]=ix
+	var mesh:=ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,a,[],{r:far})
+	return mesh
 
 ## Needles over a whole wall. The patch starts at `at` and runs along `u` and `v` (their length is its size), looking along u x v.
 ## gap: how far apart. long: shortest and longest. some(along u in metres)->0..1: how many of them. holes: Rect2 in (u,v) metres to leave free.

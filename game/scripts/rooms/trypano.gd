@@ -96,15 +96,22 @@ func _build():
 	own_body=true
 	bounds=Rect2(-5.2,-51.2,56.,51.4)
 	kit=Kit.new(view)
+	view.use_occlusion_culling=true              # the walls hide what is behind them (kit.wall)
 	things=Things.new(kit)
 	for q in [["row",1.],["ward",0.],["exam",1.],["deep",1.],["drawer",.45]]:skins[q[0]]={"m":kit.field_skin(q[1]),"seek":0.,"to":0.,"rate":1.,"out":q[1],"grow":q[1],"push":.2}
 	_waiting()
+	await breathe()
 	_corridor()
-	_dark()
-	_ward()
-	_exam()
+	await breathe()
+	await _dark()
+	await breathe()
+	await _ward()
+	await breathe()
+	await _exam()
+	await breathe()
 	wing=Deep.new(self)
-	wing.build()
+	await wing.build()
+	await breathe()
 	kit.door(kit.node(view,Vector3.ZERO),"z",Deep.OUT,.95,"7e918c","exam",1.)
 	doors=kit.doors
 	walls=kit.solids
@@ -279,15 +286,20 @@ func _dark():
 	var m:ShaderMaterial=skins.row.m
 	var more:=func(u:float):return lerpf(.38,1.,smoothstep(.0,5.,u))
 	var far:=X1-X0-.75
+	await breathe()
 	thousands+=kit.field(n,Vector3(X0+.12,.10,MID-HALF+.001),Vector3(far,0,0),Vector3(0,2.26,0),.056,Vector2(.05,.29),m,more)
+	await breathe()
 	thousands+=kit.field(n,Vector3(X0+.12+far,.10,MID+HALF-.001),Vector3(-far,0,0),Vector3(0,2.26,0),.056,Vector2(.05,.29),m,func(u):return more.call(far-u))
+	await breathe()
 	thousands+=kit.field(n,Vector3(X0+.12,2.399,MID-HALF+.04),Vector3(far,0,0),Vector3(0,0,HALF*2.-.08),.056,Vector2(.10,.52),m,more)
 	# round the way in, where his light finds the first of them
 	var way:=Rect2(MID+27.5-HALF-.06,0,HALF*2.+.12,2.42)
+	await breathe()
 	thousands+=kit.field(n,Vector3(X0-.075,.12,-27.5),Vector3(0,0,2.2),Vector3(0,2.4,0),.066,Vector2(.05,.26),m,func(_u):return .85,[way])
 	# The ones that move. aim: it looks for his eye, and he cannot move until it has gone. slide: out, and in again, never where he is.
 	for q in [[7.3,-1,1.66,"aim",.75],[13.1,1,1.69,"aim",.75],[16.9,-1,1.67,"aim",.75],[6.1,1,1.40,"slide",5.6],[8.5,1,1.58,"slide",6.4],[9.6,1,1.74,"slide",5.9],[10.6,-1,1.30,"slide",5.],[11.7,-1,1.62,"slide",6.1],[14.4,1,1.52,"slide",5.8],[15.5,-1,1.72,"slide",6.6],[17.9,1,1.66,"slide",6.],[5.4,1,1.15,"slide",6.1],[6.7,1,1.86,"slide",5.2],[8.1,-1,1.18,"slide",6.6],[9.1,-1,1.88,"slide",5.4],[10.1,1,1.12,"slide",6.],[11.2,1,1.84,"slide",5.7],[12.3,-1,1.20,"slide",6.8],[14.9,-1,1.16,"slide",6.3],[16.0,1,1.88,"slide",5.5],[17.4,-1,1.22,"slide",6.2]]:_mover(q)
 	for x_ in [8.95,11.0,14.9,18.45]:_hoop(x_)
+	await breathe()
 	kit.bake(n)
 	kit.door(kit.node(view,Vector3.ZERO),"z",Vector3(19.5,0,MID),.90,"7e918c","ward",1.)
 
@@ -428,6 +440,7 @@ func _ward():
 	kit.box(n,Vector3(31.89,2.13,Deep.DOOR.z),Vector3(.08,.14,.95),low_)
 	kit.wheelchair(n,Vector3(30.86,0,za+.62),PI*.5+.2)
 	kit.exit_sign(n,Vector3((BACK+32.)*.5,2.02,Deep.DOOR.z+.75),0.)
+	await breathe()
 	thousands+=kit.field(n,Vector3(BACK+.05,2.149,za+.05),Vector3(32.-BACK-.1,0,0),Vector3(0,0,zb-za-.1),.075,Vector2(.06,.30),skins.ward.m,Callable(),[Rect2((32.-BACK)*.5-.4,(zb-za)*.5-.7,.8,1.4),Rect2((32.-BACK)*.5-.3,0,.6,.35)],false)
 	kit.exit_sign(n,Vector3(24,2.42,-44.86),0.)
 	kit.exit_sign(n,Vector3(22.6,2.42,-33.),0.)
@@ -449,13 +462,18 @@ func _ward():
 	kit.solid(n,Vector3(26.3,0,-31.42),Vector3(.44,1,.44))
 	things.ward(n)
 	var lamps:=[[22.6,-26.6],[22.6,-31.],[22.8,-35.],[23.,-39.],[23.4,-43.],[27.4,-28.2],[27.9,-34.],[27.9,-39.]].map(func(q):return Rect2(q[0]-19.6-.36,q[1]+44.9-.66,.72,1.32))
+	await breathe()
 	thousands+=kit.field(n,Vector3(19.6,2.699,-44.9),Vector3(9.8,0,0),Vector3(0,0,20.8),.092,Vector2(.12,.62),skins.ward.m,Callable(),lamps+[Rect2(2.7,11.7,.6,.4),Rect2(4.1,0,.6,.3)],false)
+	await breathe()
 	thousands+=kit.field(n,Vector3(19.572,1.80,-24.1),Vector3(0,0,-20.8),Vector3(0,.85,0),.092,Vector2(.08,.40),skins.ward.m,Callable(),[Rect2(0,0,0,0)]+LANES.map(func(z):return Rect2(-24.1-z-.95,0,1.9,.45))+[Rect2(-24.1-MID-.55,0,1.1,.4),Rect2(4.0,0,1.0,.4)],false)
+	await breathe()
 	thousands+=kit.field(n,Vector3(29.428,1.80,-44.9),Vector3(0,0,20.8),Vector3(0,.85,0),.092,Vector2(.08,.40),skins.ward.m,Callable(),LANES.map(func(z):return Rect2(z+44.9-.95,0,1.9,.45)),false)
+	await breathe()
 	kit.bake(n)
 	for q in [[22.6,-26.6,1.],[22.6,-31.,1.],[22.8,-35.,1.],[23.,-39.,1.],[23.4,-43.,1.],[27.4,-28.2,.9],[27.9,-34.,.8],[27.9,-39.,.8]]:kit.panel(Vector3(q[0],2.7,q[1]),0.,q[2]*.85)
 	kit.panel(Vector3((BACK+32.)*.5,2.16,(za+zb)*.5),0.,.45,false)
-	_people()
+	await breathe()
+	await _people()
 
 ## Two leaves that slide apart for a bed and close behind it. For him they never open. Behind them it is dark, and long enough that
 ## nobody has to be anywhere they can be seen going through a wall.
@@ -530,17 +548,29 @@ func _people():
 		look.seed=staff.size()*7
 		staff.append(Staff.new(kit,view,who,look,what,how))
 	# Near the door they are only people. Further in one sees what is on them.
+	await breathe()
 	add.call("woman_scrubs",teal.duplicate(),"walk",{"route":[Vector3(21.3,0,-28.),Vector3(24.7,0,-28.2),Vector3(24.6,0,-33.6),Vector3(21.7,0,-34.2)],"speed":1.15})
+	await breathe()
 	add.call("man_tee",{},"sit",{"at":Vector3(20.0,.50,-30.0),"yaw":PI*.5})
+	await breathe()
 	add.call("woman_old",{},"sit",{"at":Vector3(20.0,.50,-31.12),"yaw":PI*.5})
+	await breathe()
 	add.call("man_shirt",{},"sit",{"at":Vector3(20.0,.50,-32.80),"yaw":PI*.5,"mask":2})
+	await breathe()
 	add.call("man_coat",{},"read",{"at":Vector3(24.2,0,-29.6),"yaw":2.5})
+	await breathe()
 	add.call("woman_scrubs",blue.duplicate(),"write",{"at":Vector3(26.2,0,-29.72),"yaw":PI,"top":1.085})
+	await breathe()
 	add.call("man_coat",{},"write",{"at":Vector3(27.7,0,-29.72),"yaw":PI,"top":1.085,"pins":24})
+	await breathe()
 	add.call("man_gown",{},"sit",{"at":Vector3(27.72,.78,-33.9),"yaw":-PI*.5})
+	await breathe()
 	add.call("man_gown",{},"sit",{"at":Vector3(27.72,.78,-38.9),"yaw":-PI*.5,"mask":3})
+	await breathe()
 	add.call("man_coat",{},"read",{"at":Vector3(25.7,0,-34.6),"yaw":.6,"mask":1,"pins":36})
+	await breathe()
 	add.call("woman_scrubs",blue.duplicate(),"walk",{"route":[Vector3(21.0,0,-39.4),Vector3(25.9,0,-39.2)],"speed":.95,"stop":2.2,"mask":2,"pins":24})
+	await breathe()
 	add.call("man_coat",{},"read",{"at":Vector3(21.3,0,-42.9),"yaw":.9,"mask":3,"pins":36})
 	var b1:Node3D=kit.node(view,Vector3.ZERO)
 	kit.bed(b1,Vector3.ZERO,0.,false)
@@ -549,15 +579,23 @@ func _people():
 	kit.trolley(b2,Vector3.ZERO,0.)
 	kit.solids=was
 	for b in [b1,b2]:kit.bake(b)
+	await breathe()
 	add.call("woman_scrubs",teal.duplicate(),"push",{"route":[Vector3(14.2,0,LANES[0]),Vector3(33.0,0,LANES[0])],"load":b1,"long":1.02,"bar":.97,"wide":.30,"reach":.40,"speed":.80,"mask":1})
+	await breathe()
 	add.call("man_coat",{},"push",{"route":[Vector3(33.9,0,LANES[1]),Vector3(16.0,0,LANES[1])],"load":b2,"long":.42,"bar":.97,"wide":.17,"reach":.36,"speed":.72,"pins":36,"mask":3})
+	await breathe()
 	add.call("woman_scrubs",{"top":"#cfd8d6","bottom":"#cfd8d6"},"nurse",{"at":Vector3(24.6,0,-37.9),"yaw":PI,"mask":2,"pins":12})
 	nurse=staff[-1]
 	# Those who are only there because it is a hospital.
+	await breathe()
 	add.call("woman_scrubs",teal.duplicate(),"type",{"at":Vector3(26.3,.52,-31.40),"yaw":0.,"far":.36})
+	await breathe()
 	add.call("woman_blouse",{},"stand",{"at":Vector3(26.7,0,-25.5),"yaw":1.9})
+	await breathe()
 	add.call("man_jog",{},"stand",{"at":Vector3(27.65,0,-25.75),"yaw":-1.35})
+	await breathe()
 	add.call("woman_dress",{},"sit",{"at":Vector3(20.0,.50,-31.68),"yaw":PI*.5})
+	await breathe()
 	add.call("man_still",{"top":"#5d7f5a","bottom":"#5d7f5a","top_how":{}},"walk",{"route":[Vector3(20.6,0,-25.2),Vector3(25.3,0,-26.9)],"speed":1.05,"stop":3.4})
 	_front()
 	for s in staff:
@@ -597,7 +635,9 @@ func _exam():
 	for f in [[Vector3(21.472,.95,-45.1),Vector3(0,0,-5.8),Vector3(0,1.7,0),[]],[Vector3(26.528,.95,-50.9),Vector3(0,0,5.8),Vector3(0,1.7,0),[Rect2(4.2,0,1.2,1.3)]],
 		[Vector3(26.5,.95,-45.072),Vector3(-5.,0,0),Vector3(0,1.7,0),[Rect2(1.85,0,1.3,1.4)]],[Vector3(21.5,2.699,-50.9),Vector3(5.,0,0),Vector3(0,0,5.8),[Rect2(2.1,2.6,.8,1.4),Rect2(3.0,2.7,.5,.6),Rect2(2.2,0,.6,.3)]],
 		[Vector3(21.5,.95,-50.928),Vector3(5.,0,0),Vector3(0,1.7,0),[Rect2(1.85,0,1.3,1.75)]]]:
+		await breathe()
 		thousands+=kit.field(n,f[0],f[1],f[2],.076,Vector2(.08,.42),skins.exam.m,Callable(),f[3],false)
+	await breathe()
 	kit.bake(n)
 	kit.panel(Vector3(24,2.7,-47.6),0.,.0,false)
 	exam=kit.exam_lamp(Vector3(25.2,2.12,-47.75))

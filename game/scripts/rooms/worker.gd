@@ -239,6 +239,13 @@ func _boots_on(dt:float):
 		if a.arm.visible and a._firm>.01:a.arm.transform=a.arm.transform.interpolate_with(back*a.arm.transform,a._firm)
 
 var warmed:=false
+func _prepare_view():
+	if not feels.has(1):return
+	warmed=true
+	# Every mesh it reads waits for the card to finish its picture. Nobody sees one yet, so it draws none.
+	view.render_target_update_mode=SubViewport.UPDATE_DISABLED
+	await feels[1].warm([feels[-1],elbows[1],elbows[-1]],breathe)
+	view.render_target_update_mode=SubViewport.UPDATE_ALWAYS
 func hand(dt:float):
 	if not warmed:
 		warmed=true

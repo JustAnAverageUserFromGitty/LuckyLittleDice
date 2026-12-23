@@ -3,6 +3,42 @@ extends RefCounted
 
 ## A box whose edges are rounded by `r`. Good for cushions (r large), painted steel and timber (r small).
 static func block(size: Vector3, r: float, seg := 3) -> ArrayMesh:
+	var id := [size, r, seg]
+	if not _blocks.has(id):
+		if _blocks.size() > 600: _blocks.clear()
+		_blocks[id] = _block(size, r, seg)
+	var mesh := made(_blocks[id])
+	# A small rounding, seen from further off, is one slanted face instead of three. .4 r is the most it can be out.
+	if seg == 3 and r <= .03: mesh.set_meta("coarse", [r*.4, _coarse()])
+	return mesh
+
+static var _plain := PackedInt32Array()
+static func _coarse() -> PackedInt32Array:
+	if _plain.is_empty():
+		var keep := [0, 3, 4, 7]
+		for face in 6:
+			for j in 3:
+				for i in 3:
+					var a: int = face*64+keep[j]*8+keep[i]
+					var b: int = face*64+keep[j]*8+keep[i+1]
+					var c: int = face*64+keep[j+1]*8+keep[i]
+					var d: int = face*64+keep[j+1]*8+keep[i+1]
+					_plain.append_array(PackedInt32Array([a, c, b, b, c, d]))
+	return _plain
+
+## The same block is asked for again and again (every window has the same four). Its numbers are kept, never the mesh itself,
+## so whoever changes his mesh changes only his own.
+static var _blocks := {}
+
+## A mesh that still knows its numbers. Joining pieces (scopo_kit.bake) reads them from here. From the mesh they would have
+## to come back from the graphics card, one wait for each of 5000 pieces.
+static func made(arrays: Array) -> ArrayMesh:
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	mesh.set_meta("numbers", arrays)
+	return mesh
+
+static func _block(size: Vector3, r: float, seg: int) -> Array:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	r = minf(r, minf(size.x, minf(size.y, size.z))*.499)
@@ -35,7 +71,7 @@ static func block(size: Vector3, r: float, seg := 3) -> ArrayMesh:
 				for e in [q, q+m, q+1, q+1, q+m, q+m+1]: st.add_index(e)
 		at += m*m
 	st.generate_tangents()
-	return st.commit()
+	return st.commit_to_arrays()
 
 static func _place(i: int, seg: int) -> float:
 	# -1 .. -0 (left corner's arc), then +0 .. 1. A tiny value keeps the side it belongs to.
@@ -70,7 +106,7 @@ static func pipe(points: Array, r: float, n := 10) -> ArrayMesh:
 		for k in n:
 			var q := i*(n+1)+k
 			for e in [q, q+1, q+n+1, q+1, q+n+2, q+n+1]: st.add_index(e)
-	return st.commit()
+	return made(st.commit_to_arrays())
 
 static func stuff(tone: String, rough := .8, metal := 0., picture := "", size := 1., normal := 1.) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()

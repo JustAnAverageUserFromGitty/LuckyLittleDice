@@ -15,6 +15,9 @@ const SHARES := [0,50,60,70,80,90,100]      # 3D resolution, in percent of the w
 static var preset := 2
 static var share := 0
 static var loaded := false
+static var adapt := true                    # see watch(). Tests that compare pictures or prices turn it off
+static var bare := false                    # a very slow card: edges smoothed the cheap way, coarser far shapes and shadows
+static var ease := 1.                       # what is left of the preset's resolution on a card too slow for it
 static var views: Array = []                # weak references to open 3D views
 
 static func read() -> void:
@@ -32,7 +35,7 @@ static func save() -> void:
 
 ## Which share of its own size a view of this height is drawn at.
 static func scale_for(lines: int) -> float:
-	return clampf(share/100. if share>0 else float(PRESETS[preset].lines)/maxf(1.,lines),.25,1.)
+	return clampf(share/100. if share>0 else ease*minf(1.,float(PRESETS[preset].lines)/maxf(1.,lines)),.25,1.)
 
 ## A 3D room opens its view with this. The choice can change while it is open.
 static func take(view: SubViewport) -> void:
@@ -53,23 +56,47 @@ static func _fit(view: SubViewport) -> void:
 	view.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if k<.999 else Viewport.SCALING_3D_MODE_BILINEAR
 	view.scaling_3d_scale = k
 	view.fsr_sharpness = .35
-	view.msaa_3d = p.msaa
-	view.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if p.fxaa else Viewport.SCREEN_SPACE_AA_DISABLED
+	view.msaa_3d = Viewport.MSAA_DISABLED if bare else p.msaa
+	view.mesh_lod_threshold = 2.5 if bare else 1.
+	view.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if p.fxaa or bare else Viewport.SCREEN_SPACE_AA_DISABLED
 	view.positional_shadow_atlas_size = p.atlas
 
 ## Godot keeps these for the whole program. Only the 3D rooms use any of them.
 static func _everywhere() -> void:
 	var p: Dictionary = PRESETS[preset]
-	RenderingServer.environment_set_ssao_quality(p.ao,p.ao<3,.5,2,50.,300.)
-	RenderingServer.environment_set_ssil_quality(p.il,true,.5,4,50.,300.)
+	var slow := ease < 1.                     # the corners' shade alone was a third of the time on a small card
+	RenderingServer.environment_set_ssao_quality(0 if slow else p.ao,p.ao<3,.5,2,50.,300.)
+	RenderingServer.environment_set_ssil_quality(0 if slow else p.il,true,.5,4,50.,300.)
 	RenderingServer.environment_set_volumetric_fog_volume_size(p.fog,64)
-	RenderingServer.positional_soft_shadow_filter_set_quality(p.soft)
-	RenderingServer.directional_soft_shadow_filter_set_quality(p.soft)
+	RenderingServer.directional_shadow_atlas_set_size(2048 if bare else 4096,true)
+	RenderingServer.positional_soft_shadow_filter_set_quality(1 if bare else p.soft)
+	RenderingServer.directional_soft_shadow_filter_set_quality(1 if bare else p.soft)
+
+## A graphics card that cannot keep up gets fewer pixels, never less light, detail or movement. Behind the tape filter that hardly
+## shows, and seven pictures a second do. Asked before a room is first seen, and then now and again while it is open.
+##   gpu: how long the card needed for one picture, in ms. Returns whether anything changed.
+## Below SLOW nothing ever happens, so a card that is fast enough always shows exactly what its player chose.
+const SLOW := 21.
+const AIM := 14.
+const LEAST := .45
+static func watch(gpu: float, unseen := false) -> bool:
+	if not adapt or share>0 or gpu<SLOW or ease<=LEAST: return false
+	var before := ease
+	if unseen and gpu>SLOW*2.: bare = true     # never while somebody looks: the card stops for a moment to learn it
+	# Not all of the time goes into pixels, so this aims a little low and comes back if it was not enough.
+	ease = clampf(floorf(ease*sqrt(AIM/gpu)*20.)/20.,LEAST,ease-.05)
+	for w in views:
+		var v = w.get_ref()
+		if v: _fit(v)
+	_everywhere()
+	return ease!=before
 
 static func choose(new_preset: int, new_share: int) -> void:
 	read()
 	preset = clampi(new_preset,0,NAMES.size()-1)
 	share = new_share
+	ease = 1.
+	bare = false
 	save()
 	_everywhere()
 	for w in views:

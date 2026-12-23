@@ -55,15 +55,54 @@ func _all():
 		nodes.append(n)
 	listed=room.t
 
-## Reads the whole room once, while it is still dark.
-func warm(others:Array):
+## Reads the whole room once, before it is seen. The meshes are read here, what is felt is worked out on the other cores.
+func warm(others:Array,breathe:=Callable()):
 	_all()
+	var jobs:=[]                                 # [mesh, its numbers or its faces, result]
+	var asked:={}
 	for n in nodes:
 		var m:Mesh=n.mesh if n is MeshInstance3D else n.multimesh.mesh
-		if m:shape(m)
+		if m==null or asked.has(m) or m.has_meta("feel"):continue
+		asked[m]=true
+		var known:bool=m.get_surface_count()==1 and m.has_meta("numbers")
+		jobs.append([m,m.get_meta("numbers") if known else m.get_faces(),null])
+		if breathe.is_valid():await breathe.call()
 	for o in others:
 		o.nodes=nodes
 		o.listed=listed
+	if jobs.is_empty():return
+	var task_:=_feel_all(jobs)
+	while breathe.is_valid() and not WorkerThreadPool.is_group_task_completed(task_):await Engine.get_main_loop().process_frame
+	WorkerThreadPool.wait_for_group_task_completion(task_)
+	for j in jobs:
+		j[0].set_meta("feel",j[2])
+		j[0].set_meta("feel_box",j[0].get_aabb())
+		if j[0].has_meta("numbers"):j[0].remove_meta("numbers")
+
+static func _feel_all(jobs:Array)->int:
+	return WorkerThreadPool.add_group_task(func(k:int):
+		var from=jobs[k][1]
+		var faces:PackedVector3Array
+		if from is PackedVector3Array:faces=from
+		else:
+			var at:PackedVector3Array=from[Mesh.ARRAY_VERTEX]
+			var ix=from[Mesh.ARRAY_INDEX]
+			if ix==null or ix.size()==0:faces=at.duplicate()
+			else:
+				faces.resize(ix.size())
+				for i in ix.size():faces[i]=at[ix[i]]
+		jobs[k][2]=_felt(faces),jobs.size(),-1,false,"what his hands can feel")
+
+static func _felt(faces:PackedVector3Array)->TriangleMesh:
+	if faces.size()<3:return null
+	var box:=AABB(faces[0]*BIG,Vector3.ZERO)
+	for i in faces.size():
+		faces[i]*=BIG
+		box=box.expand(faces[i])
+	var s:=TriangleMesh.new()
+	s.create_from_faces(faces)
+	s.set_meta("box",box.grow(.001*BIG))
+	return s
 
 ## Everything is felt a hundred times enlarged. At its real size the engine's ray goes straight through small triangles:
 ## a finger's length of ray against a pole missed 4000 times out of 4000.

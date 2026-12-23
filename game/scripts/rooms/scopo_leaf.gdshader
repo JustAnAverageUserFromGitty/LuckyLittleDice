@@ -6,6 +6,7 @@ uniform int kind = 0;
 uniform vec3 tone : source_color = vec3(.16, .27, .06);
 uniform vec3 second : source_color = vec3(.33, .43, .12);
 uniform float wind = 1.0;
+uniform sampler2DArray leaves : filter_linear_mipmap, repeat_disable;
 varying float id;
 varying vec3 wp;
 void vertex() {
@@ -16,12 +17,10 @@ void vertex() {
 void fragment() {
 	vec3 c = mix(tone, second, id);
 	if (kind == 0) {
-		vec2 q = UV * 2.0 - 1.0; float best = 9.0; float v = 0.0; float shade = 0.0;
-		for (int k = 0; k < 11; k++) {
-			float f = float(k); vec2 at = vec2(h3(vec3(f, 1.0, floor(id * 6.0))), h3(vec3(f, 2.0, floor(id * 6.0)))) * 1.44 - .72; float a = h3(vec3(f, 3.0, floor(id * 6.0))) * 6.28; vec2 d = q - at; d = vec2(d.x * cos(a) + d.y * sin(a), -d.x * sin(a) + d.y * cos(a)); d /= .30;
-			float leaf = abs(d.y) / max(.02, (1.0 - d.x * d.x) * .52 * (1.0 - .35 * d.x)); leaf = abs(d.x) > 1.0 ? 9.0 : leaf; if (leaf < 1.0) { best = leaf; v = smoothstep(.12, .0, abs(d.y)); shade = h3(vec3(f, 5.0, 1.0)); }
-		}
-		if (best > 1.0) discard;
+		// Which leaf is where: tools/leaf_cards.py. Never coarser than 64 to a card, or the thin ones would go.
+		vec3 leaf = textureLod(leaves, vec3(UV, floor(id * 6.0)), min(textureQueryLod(leaves, UV).x, 3.0)).rgb;
+		if (leaf.r > .5) discard;
+		float v = leaf.g, shade = leaf.b;
 		c *= mix(.62, 1.30, shade); c = mix(c, c * 1.4 + .02, v * .4); ROUGHNESS = .62;
 		BACKLIGHT = c * vec3(.75, .9, .35);
 		if (!FRONT_FACING) NORMAL = -NORMAL;

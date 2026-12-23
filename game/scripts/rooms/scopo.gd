@@ -47,9 +47,11 @@ func _build():
 	ground="grass"
 	own_body=true
 	bounds=Rect2(-45.6,-111.4,91.2,130.9)
+	view.use_occlusion_culling=true              # house walls hide what is behind them (kit.wall)
 	town=Town.new(view)
-	town.build(cam)
-	town.populate()
+	town.breathe=breathe
+	await town.build(cam)
+	await town.populate()
 	if not mild:maw=preload("res://scripts/rooms/maw.gd").new(town.stranger)
 	doors=town.kit.doors
 	for d in doors:
@@ -59,6 +61,7 @@ func _build():
 		_pose_door(d)
 	walls=town.tall
 	make_arms()
+	await breathe()
 	shock=Shock.new(self)
 	siege=preload("res://scripts/rooms/siege.gd").new(self)
 	_grid()

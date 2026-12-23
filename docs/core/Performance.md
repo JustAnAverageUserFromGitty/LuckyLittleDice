@@ -1,4 +1,25 @@
-# Performance · 2026-12-19
+# Performance
+
+## 2026-12-22 · Loading and weak graphics (Claude) · Tested on one computer
+
+Measured with `load_cost.gd` (opening times, longest standstill, memory) and `room_speed.gd`, 1080p, Quality, one game at a time. "Weak" is the small graphics part inside this computer's own processor, used as a stand-in. No real weak computer has been tried.
+
+| | Before | Now |
+|---|---|---|
+| Scopophobia opens, first time / later | 9.9 s, picture frozen for 5.8 s | 4.8 s / 2.2 to 3.0 s, longest standstill later about 0.4 s |
+| Trypanophobia opens, first time / later | 8.9 s | 5.5 s / 2.7 to 3.7 s |
+| Scopophobia, fast card | 91 to 154 fps | 100 to 164 |
+| Trypanophobia, fast card | 113 to 274 fps | 110 to 314 |
+| Scopophobia, weak | 7 fps | 18 to 23 |
+| Trypanophobia, weak | about 7 fps (152 ms a picture) | 25 to 45 |
+
+The very first opening ever still stands still for about two seconds once, while the graphics driver prepares itself. Memory did not go down.
+
+What changed: meshes are joined on the other processor cores and get simpler far versions (`scopo_kit.bake_all`), the rooms are built over several frames (`room.breathe`), closed walls hide what is behind them, leaves come from a picture instead of being computed for every pixel (`tools/leaf_cards.py`), the hands learn the room without waiting for the graphics card (`touch.warm`), and `core/graphics.gd` `watch()` lowers the sharpness of the 3D picture step by step only when a card needs more than 21 ms. It never acts when the player chose a 3D resolution.
+
+Same look: twelve spots compared before and after, mean difference 0.1 to 3.2 of 255, all of it things that move.
+
+# 2026-12-19
 
 **Tested** with `game/tests/perf.gd` on one computer: AMD RX 9060 XT, vertical sync off, one game at a time. 60 FPS needs 16.7 ms a frame or less. Every number is **mean / 99th percentile in milliseconds**. The computer was in light use during the runs. No other machine has been measured.
 

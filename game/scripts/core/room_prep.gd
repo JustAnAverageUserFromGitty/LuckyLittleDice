@@ -90,6 +90,12 @@ func warm(room):
 		stable=stable+1 if last==now else 0
 		last=now
 		if stable>=3:break
+	# How long the card needs for this room, before anybody sees it. A slow one gets fewer pixels from the first picture on.
+	var vp:RID=room.view.get_viewport_rid()
+	RenderingServer.viewport_set_measure_render_time(vp,true)
+	for i in 12:
+		await RenderingServer.frame_post_draw
+		if i%4==3 and not room.Graphics.watch(RenderingServer.viewport_get_measured_render_time_gpu(vp),true):break
 	if OS.is_debug_build() and room.game.skip_menu:
 		print("PREP ",room.get_script().resource_path.get_file()," assets ",keep.size()," ms ",Time.get_ticks_msec()-started)
 	hide()

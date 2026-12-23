@@ -10,7 +10,7 @@ Add a row before editing and remove it when finished.
 
 | Agent | Task | Files being edited | Since |
 |---|---|---|---|
-| | | | |
+| Claude | Human moments and his own breath in the 3D rooms | `rooms/fidgets.gd, lungs.gd, wall_hand.gd, people.gd, scopo_folk.gd, trypano_staff.gd`, `cinema/arm_motion.gd`, `rooms/room.gd, forms.gd, scopo_kit.gd, scopo_town.gd, scopo.gd, trypano.gd, trypano_deep.gd, touch.gd, worker.gd`, `core/room_prep.gd`, `core/graphics.gd` | 22 Dec |
 
 ### Usual areas
 

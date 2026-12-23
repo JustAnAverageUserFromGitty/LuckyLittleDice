@@ -15,6 +15,7 @@ var _tree_kinds:=[]
 
 func _init(into:Node,seed_:=7):
 	view=into
+	LEAF.set_default_texture_parameter("leaves",preload("res://assets/plants/leaf_cards.png"))
 	rng.seed=seed_
 
 func mat(kind:String,tone:String,second:="808080",how:={})->ShaderMaterial:
@@ -80,7 +81,7 @@ func turned(parent:Node,profile:Array,m:Material,at:=Vector3.ZERO,turn:=Vector3.
 			var q:=i*(n+1)+k
 			for e in ([q,q+1,q+n+1,q+1,q+n+2,q+n+1] if area>0. else [q,q+n+1,q+1,q+1,q+n+1,q+n+2]):st.add_index(e)
 	st.generate_normals()
-	return Forms.put(parent,st.commit(),m,at,turn)
+	return Forms.put(parent,Forms.made(st.commit_to_arrays()),m,at,turn)
 
 ## Something solid, given in the space of `n` (turned by quarter turns only).
 func solid(n:Node3D,at:Vector3,size:Vector3)->Rect2:
@@ -115,54 +116,105 @@ func many(parent:Node,mesh:Mesh,m:Material,places:Array,custom:=[],shadow:=true)
 const HAIR:=.00025
 var layer:={}                                # material -> how many hairs
 
-func bake(n:Node3D)->void:
-	var sets:={}
+func bake(n:Node3D)->void:bake_all([n])
+
+## Several at once. Reading and making meshes happens here, the sums on every core there is. A street of houses took four seconds.
+func bake_all(ones:Array)->void:
+	var jobs:=[]                                 # one mesh to be: [node, material, shadow, pieces, hairs, result]
 	var gone:=[]
-	var todo:=[n]
-	var inv:=n.global_transform.affine_inverse()
-	while not todo.is_empty():
-		var q:Node=todo.pop_back()
-		if q.has_meta("moves"):continue
-		todo.append_array(q.get_children())
-		if not q is MeshInstance3D or q.material_override==null:continue
-		var id:=str(q.material_override.get_instance_id())+"/"+str(q.cast_shadow)
-		if not sets.has(id):
-			var st:=SurfaceTool.new()
-			sets[id]=[st,q.material_override,q.cast_shadow]
-			if not layer.has(q.material_override):layer[q.material_override]=layer.size()%16
-		for i in q.mesh.get_surface_count():sets[id][0].append_from(_plain_mesh(q.mesh,i,layer[q.material_override]*HAIR),0,inv*q.global_transform)
-		gone.append(q)
-	for id in sets:
-		var m:=Forms.put(n,sets[id][0].commit(),sets[id][1])
-		m.cast_shadow=sets[id][2]
+	for n in ones:
+		var sets:={}
+		var todo:=[n]
+		var inv:Transform3D=n.global_transform.affine_inverse()
+		while not todo.is_empty():
+			var q:Node=todo.pop_back()
+			if q.has_meta("moves"):continue
+			todo.append_array(q.get_children())
+			if not q is MeshInstance3D or q.material_override==null:continue
+			var id:=str(q.material_override.get_instance_id())+"/"+str(q.cast_shadow)
+			if not sets.has(id):
+				if not layer.has(q.material_override):layer[q.material_override]=layer.size()%16
+				sets[id]=[n,q.material_override,q.cast_shadow,[],layer[q.material_override]*HAIR,[]]
+				jobs.append(sets[id])
+			var where:Transform3D=inv*q.global_transform
+			for i in (1 if q.mesh is PrimitiveMesh else q.mesh.get_surface_count()):sets[id][3].append([_numbers(q.mesh,i),where,q.mesh.get_meta("coarse",[])])
+			gone.append(q)
+	if jobs.is_empty():return
+	WorkerThreadPool.wait_for_group_task_completion(WorkerThreadPool.add_group_task(func(k:int):jobs[k][5]=join(jobs[k][3],jobs[k][4]),jobs.size(),-1,true,"join a room's pieces"))
+	for j in jobs:
+		var mesh:=ArrayMesh.new()
+		var far:Dictionary=j[5].pop_back()
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,j[5],[],far)
+		mesh.set_meta("numbers",j[5])           # his hands want to feel it next (touch.gd), which then lets go of them
+		var m:=Forms.put(j[0],mesh,j[1])
+		m.cast_shadow=j[2]
 		m.set_meta("baked",true)
 	for q in gone:
 		if q.get_child_count()==0:q.free()
 		else:q.mesh=null
 
-## Position, normal, uv and nothing else, always indexed: meshes made in different ways can only be joined when they agree.
-func _plain_mesh(mesh:Mesh,i:int,out_by:=0.)->ArrayMesh:
-	var a:=mesh.surface_get_arrays(i) if mesh is ArrayMesh else (mesh as PrimitiveMesh).get_mesh_arrays()
-	var n:int=a[Mesh.ARRAY_VERTEX].size()
-	var b:=[]
-	b.resize(Mesh.ARRAY_MAX)
-	b[Mesh.ARRAY_VERTEX]=a[Mesh.ARRAY_VERTEX]
-	if out_by>0.:
-		var at:PackedVector3Array=a[Mesh.ARRAY_VERTEX]
-		var way:PackedVector3Array=a[Mesh.ARRAY_NORMAL]
-		for k in n:at[k]+=way[k]*out_by
-		b[Mesh.ARRAY_VERTEX]=at
-	b[Mesh.ARRAY_NORMAL]=a[Mesh.ARRAY_NORMAL]
-	var uv=a[Mesh.ARRAY_TEX_UV]
-	if uv==null or uv.size()!=n:
-		uv=PackedVector2Array()
-		uv.resize(n)
-	b[Mesh.ARRAY_TEX_UV]=uv
-	var ix=a[Mesh.ARRAY_INDEX]
-	if ix==null or ix.size()==0:ix=PackedInt32Array(range(n))
-	b[Mesh.ARRAY_INDEX]=ix
-	var out:=ArrayMesh.new()
-	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,b)
+static var _boxes:={}                        # size -> its numbers. Most of a house is planks of a few sizes
+static func _numbers(mesh:Mesh,i:int)->Array:
+	if mesh is BoxMesh:
+		var id:=[mesh.size,mesh.subdivide_width,mesh.subdivide_height,mesh.subdivide_depth]
+		if not _boxes.has(id):
+			if _boxes.size()>1500:_boxes.clear()
+			_boxes[id]=mesh.get_mesh_arrays()
+		return _boxes[id]
+	if mesh is PrimitiveMesh:return mesh.get_mesh_arrays()
+	if mesh.get_surface_count()==1 and mesh.has_meta("numbers"):return mesh.get_meta("numbers")
+	return mesh.surface_get_arrays(i)
+
+## Position, normal and uv, nothing else, always indexed: meshes made in different ways can only be joined when they agree.
+## pieces: [[arrays, where, [how far off the simple one is, its index]], ...]. The last entry of what comes back is for a distance:
+## the rounding on a window frame is 8 mm and 588 triangles, and from across the street it is less than a pixel. Runs on another thread, so it touches nothing but these numbers.
+static func join(pieces:Array,out_by:float)->Array:
+	var at:=PackedVector3Array()
+	var way:=PackedVector3Array()
+	var uv:=PackedVector2Array()
+	var ix:=PackedInt32Array()
+	var simple:=PackedInt32Array()
+	var off:=0.
+	for p in pieces:
+		var a:Array=p[0]
+		var where:Transform3D=p[1]
+		var v:PackedVector3Array=a[Mesh.ARRAY_VERTEX]
+		var n:PackedVector3Array=a[Mesh.ARRAY_NORMAL]
+		var from:=at.size()
+		var count:=v.size()
+		if out_by>0.:
+			v=v.duplicate()                        # the numbers are shared by every piece of this shape
+			for k in count:v[k]+=n[k]*out_by
+		at.append_array(where*v)
+		way.append_array(Transform3D(where.basis,Vector3.ZERO)*n)
+		var u=a[Mesh.ARRAY_TEX_UV]
+		if u!=null and u.size()==count:uv.append_array(u)
+		else:uv.resize(from+count)
+		var i=a[Mesh.ARRAY_INDEX]
+		var to:=ix.size()
+		if i==null or i.size()==0:
+			ix.resize(to+count)
+			for k in count:ix[to+k]=from+k
+		else:
+			var j:PackedInt32Array=i
+			ix.resize(to+j.size())
+			for k in j.size():ix[to+k]=from+j[k]
+		var less:Array=p[2] if p.size()>2 else []
+		if less.is_empty():simple.append_array(ix.slice(to))
+		else:
+			off=maxf(off,less[0]*where.basis.get_scale().length()*.578)
+			var j:PackedInt32Array=less[1]
+			var s:=simple.size()
+			simple.resize(s+j.size())
+			for k in j.size():simple[s+k]=from+j[k]
+	for k in way.size():way[k]=way[k].normalized()
+	var out:=[]
+	out.resize(Mesh.ARRAY_MAX)
+	out[Mesh.ARRAY_VERTEX]=at
+	out[Mesh.ARRAY_NORMAL]=way
+	out[Mesh.ARRAY_TEX_UV]=uv
+	out[Mesh.ARRAY_INDEX]=ix
+	out.append({off:simple} if off>0. and simple.size()<ix.size()*.7 else {})
 	return out
 
 # ---------------------------------------------------------------- outdoors
@@ -383,6 +435,14 @@ func wall(n:Node3D,along:String,x:float,z0:float,z1:float,y0:float,y1:float,hole
 		z=b
 	if z<z1:parts.append([z,z1,y0,y1,true])
 	for p in parts:
+		# What stands behind a closed piece of wall need not be drawn, in a room whose view asks for it (use_occlusion_culling).
+		if (p[1]-p[0])*(p[3]-p[2])>.5:
+			var o:=OccluderInstance3D.new()
+			var hides:=BoxOccluder3D.new()
+			hides.size=Vector3(.02,p[3]-p[2]-.02,p[1]-p[0]-.02) if along=="z" else Vector3(p[1]-p[0]-.02,p[3]-p[2]-.02,.02)
+			o.occluder=hides
+			n.add_child(o)
+			o.position=Vector3(x,(p[2]+p[3])*.5,(p[0]+p[1])*.5) if along=="z" else Vector3((p[0]+p[1])*.5,(p[2]+p[3])*.5,x)
 		for k in 2:
 			var off:=(thick*.25)*(out if k==0 else -out)
 			var c:=Vector3(x+off,(p[2]+p[3])*.5,(p[0]+p[1])*.5)
