@@ -4,8 +4,8 @@ Newest first. Add an entry after every session.
 
 ## 2026-12-22 · Claude · The user's own recordings (branch feature/phobias-round-2)
 
-Changed: 16 recordings by the user are cut and in the game: the shout and scream in F014, doors, switches, typing, knuckles, breath, bare feet, a blind, a tap, pipes, vents, an office chair.
-Files: tools/real_takes.py, audio/{keys,hands,steps/bare,ambience,night,place,scopo,shaft,shock,trypano,email,goodbye,foley}, scripts/{audio,ambience,friend_end}.gd, rooms/{f014,f051,f071,f095,scopo,steps}.gd, tests/real_takes_test.gd, docs/core/Claude-real-recordings.md
+Changed: 16 recordings by the user are cut and in the game: the shout and scream in F014 (far away, echoing), something huge that breathes under the shaft, a rumble before scares, doors, switches, typing, knuckles, breath, bare feet, a blind, a tap, pipes, vents, an office chair.
+Files: tools/real_takes.py, audio/{keys,hands,steps/bare,ambience,night,place,scopo,shaft,shock,trypano,email,goodbye,foley}, scripts/{audio,ambience,friend_end}.gd, rooms/{f014,f051,f071,f095,scopo,shock,steps}.gd, tests/real_takes_test.gd, docs/core/Claude-real-recordings.md
 Tests: [list and results](core/Claude-real-recordings.md#tests)
 Failed or untested: nobody has listened in play. The shouts are overloaded and should be recorded again.
 Needs a decision: whether the levels and places are right.

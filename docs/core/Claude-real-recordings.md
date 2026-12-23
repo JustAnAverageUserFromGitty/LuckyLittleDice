@@ -16,7 +16,9 @@ The raw files are in `game/audio/voice/raw/`, which Git ignores. `tools/real_tak
 | Barefoot walking | Every step without shoes: F065, F095, the bedroom in Scopophobia (`steps/bare`, 11 steps) |
 | Blinders | The blind he lifts in Scopophobia |
 | Tap | The basin in F095 |
-| Toilet grumple | Pipes in the walls in six rooms (`place/pipe0-2`, slowed) |
+| Toilet grumple | Pipes in the walls in six rooms (`place/pipe0-2`, slowed). The two below, asked for by the user |
+| The same, five times slower, with Open breathing as the air in it | Something huge that breathes under the shaft in F014 (`shaft/huge0-2`, `f014._huge`), from the first page on and nearer each time. It holds its breath while he looks down. Nobody mentions it |
+| The same, climbing | A rumble under every build-up (`shock/rumble`, `shock.build`) in F002, F051, F065, F071, F094 and Trypanophobia. It stops when the scare comes, and also when nothing comes. Not in the gentle version |
 | Vents again, Vent, Vent weak | The hospital's air, the computer's fan in M041, the air of the house in F095 |
 | Office chair | Rolls by itself in the player's own room |
 
@@ -34,7 +36,7 @@ Out of breath after running, one sharp breath in, a chair scraping back, a drawe
 
 ## Tests
 
-After the last edit of what they cover, all passed: `real_takes_test` (64 files, no key twice running, each sound round the room), `shaft_play` (F014), `house_play` (F095), `scopo_play -- shots x nopics`, `trypano_play -- shots x nopics`, `hall_safe_play -- F071`, `stairs_look` (F051), `steps_test`, `killed_test` 1 and 2, `music_dark_test`, `email_play`, `goodbye_play -- window`, `shell_test`.
+After the last edit of what they cover, all passed: `real_takes_test` (64 files, no key twice running, each sound round the room), `shaft_play` (F014: whole, `late`, `breath`), `house_play` (F095), `scopo_play -- shots x nopics`, `trypano_play -- shots x nopics`, `hall_safe_play -- F071`, `stairs_look` (F051), `steps_test`, `killed_test` 1 and 2, `music_dark_test`, `email_play`, `goodbye_play -- window`, `shell_test`.
 
 Found on the way: the far voices of `ambience.gd` froze the game for up to 0.8 s while they were made. They are made in a thread now, and the picture is held for at most 7 ms.
 

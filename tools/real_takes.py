@@ -114,6 +114,23 @@ save('foley/tap_run',level(ring(cut(w,2.3,7.4,.001,.001),.7),-20.,-4.),44100)
 p=quiet('Toilet grumple',10,3,40)
 for i,(s,e,z) in enumerate([(8.,11.5,.62),(20.5,24.,.5),(33.,36.,.74)]):
     c=speed(cut(p,s,e,.5,1.2),z); save(f'place/pipe{i}',level(hall(band(c,45,1500),1.4,.45,1300),-30.,-6.))
+# The same drone, five times slower: something enormous, asleep or not, a long way down. Its throat is the pipe, the air in it is a real breath.
+h=np.random.default_rng(9); wander=lambda n,hz:np.interp(np.arange(n)/R*hz,np.arange(int(n/R*hz)+3),h.normal(size=int(n/R*hz)+3))
+def glide(x,at,rates):                                                  # rates: how fast the recording runs, at every sample
+    q=at*R+np.cumsum(rates); return np.interp(q%(len(x)-1),np.arange(len(x)),x)
+drone=quiet('Toilet grumple',10,3,40)[8*R:44*R]; drone=drone/np.sqrt((drone**2).mean())
+air=speed(cut(o,16.05,20.7,.1,.1),.36); w_=int(.6*R); air=air/(np.sqrt(np.convolve(air**2,np.ones(w_)/w_,'same'))+1e-5)
+def lungs(secs,at,a,b,rise,rough):
+    n=int(secs*R); u=np.arange(n)/n; e=np.where(u<rise,np.sin(np.pi/2*np.clip(u/rise,0,1))**2,np.cos(np.pi/2*np.clip((u-rise)/(1-rise),0,1))**1.4)
+    r=(a+(b-a)*u)*(1+.012*wander(n,1.6)); flutter=1+rough*np.sin(2*np.pi*np.cumsum(8.5-3.5*u+1.2*wander(n,2.))/R)
+    y=band(glide(drone,at,r),30,420)*flutter*.9; k=int(h.uniform(0,2.5)*R); w=band(np.resize(air[k:],n),110,950,)*.42
+    return (y*(.35+.65*e)+w)*e
+for i,(at,size) in enumerate([(3.,1.),(11.,.92),(19.,1.06)]):
+    b=np.concatenate([lungs(3.1,at,.165*size,.215*size,.72,.10)*.62,np.zeros(int(.55*R)),lungs(5.6,at+4,.235*size,.175*size,.16,.34)])
+    save(f'shaft/huge{i}',level(hall(band(b,34,900),4.2,.5,700),-19.5,-3.5))
+# And as a floor that starts to go before something happens (shock.build). It climbs for 28 seconds and is entered late, never at the top.
+n=28*R; u=np.arange(n)/n; r=.150+.115*u**1.6; y=glide(drone,2.,r)+.8*glide(drone,17.,r*1.013)
+y=band(y,32,360)*(1+(.10+.30*u)*np.sin(2*np.pi*np.cumsum(1.6+5.2*u**2)/R)); save('shock/rumble',level(cut(y,0,28,.4,.05),-17.,-3.5))
 bl=quiet('Blinders',14,10,90)
 save('scopo/blind_lift',peak(cut(bl,8.36,9.7,.02,.12),-5.),44100)
 save('scopo/blind_drop',peak(cut(bl,17.95,19.5,.004,.12),-2.5),44100)

@@ -7,6 +7,33 @@ func check(ok:bool,what:String):
 	print("FAIL ",what)
 	quit(1)
 	assert(ok,what)
+class Room extends Node:                          # as much of a room as shock.build needs
+	var mild:=false
+	var game
+	func pipes()->Array:return get_children().filter(func(p):return p is AudioStreamPlayer and p.stream.resource_path.ends_with("rumble.wav") and not p.is_queued_for_deletion())
+func rumble():
+	var r:=Room.new()
+	r.game=m
+	root.add_child(r)
+	m.menus.flashes_ok=true
+	var k=load("res://scripts/rooms/shock.gd").new(r)
+	k.build(2.)
+	check(r.pipes().size()==1,"the pipes start with the floor")
+	var p=r.pipes()[0]
+	var low:float=p.volume_db
+	await create_timer(.8).timeout
+	check(p.volume_db>low+6.,"and climb")
+	k.hush()
+	await create_timer(.4).timeout
+	check(r.pipes().is_empty(),"and stop when it happens")
+	k.build(1.5)
+	await create_timer(2.2).timeout
+	check(r.pipes().is_empty(),"and stop when nothing comes")
+	r.mild=true
+	k.under=null
+	k.build(2.)
+	check(r.pipes().is_empty(),"never in the gentle version")
+	r.queue_free()
 func _init():
 	m=load("res://main.tscn").instantiate()
 	m.skip_menu=true
@@ -15,7 +42,7 @@ func _init():
 	await process_frame
 	m.menus.outside_ok=false
 	var all:=["shaft/pull_line0","shaft/pull_line1","shaft/pull_scream","night/door_squeal","night/door_squeal2","night/switch_on","night/switch_off","place/door0","place/door1","place/door2","place/pipe0","place/pipe1","place/pipe2","place/house_air",
-		"foley/tap_run","scopo/breath","scopo/blind_lift","scopo/blind_drop","scopo/blind_snap","shock/wall_breath","shock/ear_breath","trypano/vent","email/fan","goodbye/switch","keys/big0","keys/big1","hands/joint_run"]
+		"foley/tap_run","scopo/breath","scopo/blind_lift","scopo/blind_drop","scopo/blind_snap","shock/wall_breath","shock/ear_breath","trypano/vent","email/fan","shaft/huge0","shaft/huge1","shaft/huge2","shock/rumble","goodbye/switch","keys/big0","keys/big1","hands/joint_run"]
 	for i in 10:all.append("keys/%d"%i)
 	for i in 7:all.append("hands/joint%d"%i)
 	for i in 11:all.append("steps/bare/%d"%i)
@@ -31,6 +58,7 @@ func _init():
 		was=s._key
 	s.key_click(true)
 	s.key_click(false,true)
+	await rumble()
 	var steps=load("res://scripts/rooms/steps.gd").new()
 	check(steps.family("res://audio/steps/bare/").size()==11,"eleven bare steps")
 	var a=m.ambience

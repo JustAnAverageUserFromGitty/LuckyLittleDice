@@ -75,6 +75,11 @@ var shock:=0.
 var flinch_at:=-9.
 var below_at:=0.
 var last_heard:=""
+var huge                              # one breath of whatever lies under all of it
+var huge_at:=0.
+var huge_db:=0.
+var huge_k:=1.
+var breaths_:=0
 var under_us:=[]                     # what is sounding down there now
 var heard:=0
 var tin_at:=-1.
@@ -1055,6 +1060,41 @@ func _structure(dt:float):
 		dark_below=maxf(dark_below,-112.+16.*floorf(maxf(0.,l-3.4)/.42)) if l>3.4 else -9999.
 		dark_below=minf(dark_below,-18.)
 
+## A pipe, or something asleep that is as wide as the shaft. It breathes from the first page on, each time a little less far down, and
+## the moment he looks for it, it holds its breath. Nobody ever says a word about it.
+const HUGE:={WRITE1:0.,BOLT2:.2,SOUND2:.4,WRITE2:.65,SOUND3:.9}
+func _huge(dt:float):
+	var may:bool=HUGE.has(stage) and gone_at<0. and not hushed() and not (stage==SOUND3 and told.has("stop"))
+	if is_instance_valid(huge):
+		huge_k=move_toward(huge_k,0. if gaze>.45 or not may else 1.,dt/.45)
+		huge.volume_db=huge_db+linear_to_db(maxf(1e-5,huge_k*game.sfx.sfx_vol))
+		if huge_k<=0.:
+			huge.queue_free()
+			huge=null
+			huge_at=t+ear.randf_range(7.,12.)               # and it waits until he has given up
+		return
+	if not may:
+		huge_at=maxf(huge_at,t+3.)
+		return
+	if t<huge_at or gaze>.2 or talking():return
+	var near:float=HUGE[stage]
+	huge=AudioStreamPlayer3D.new()
+	view.add_child(huge)
+	huge.stream=snd("huge%d"%(breaths_%3))
+	huge.bus=sound_bus
+	huge.position=Vector3(LINE.x+ear.randf_range(-1.5,1.5),-lerpf(17.,8.,near),LINE.z-3.)
+	huge.unit_size=9.
+	huge.max_db=0.
+	huge.attenuation_filter_cutoff_hz=lerpf(900.,2000.,near)
+	huge_db=lerpf(-8.,-1.,near)-(8. if soft else 0.)
+	huge_k=1.
+	huge.volume_db=huge_db+linear_to_db(maxf(1e-5,game.sfx.sfx_vol))
+	huge.pitch_scale=ear.randf_range(.94,1.04)
+	huge.finished.connect(huge.queue_free)
+	huge.play()
+	breaths_+=1
+	huge_at=t+15.+lerpf(13.,2.,near)*ear.randf_range(.7,1.3)
+
 ## Something is in there. It is never any nearer than a sound, and the sounds say how deep: those from far down have
 ## the whole shaft in them, those from just under the platform have hardly any. Some of them move while they last.
 func _below():
@@ -1247,6 +1287,7 @@ func _frame(dt:float):
 	torch.light_specular=0.
 	_rig(dt)
 	_below()
+	_huge(dt)
 	if stage==LOOK:
 		if gaze>.75:saw_at+=dt
 		if saw_at>5. and meet<0:          # the depth first, alone. Then somebody in it

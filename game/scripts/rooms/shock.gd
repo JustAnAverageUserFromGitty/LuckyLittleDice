@@ -40,6 +40,23 @@ func player(n:String,db:float,speed:=1.)->AudioStreamPlayer:
 func build(seconds:=7.):
 	if calm() or is_instance_valid(under):return
 	under=player("under",-15.,7./maxf(seconds,1.))
+	# Under that, pipes somewhere in the building (the user's own, tools/real_takes.py). They climb, and when nothing comes they just stop.
+	var pipes:=player("rumble",-60.)
+	if pipes==null or under==null:return
+	pipes.seek(clampf(27.-seconds,0.,24.))
+	var top:=-13.+linear_to_db(room.game.sfx.sfx_vol)
+	pipes.volume_db=top-34.
+	var climb:=pipes.create_tween()
+	climb.tween_property(pipes,"volume_db",top,maxf(seconds,1.))
+	# At once, but without a click: when the time is up and nothing came, and when it does come.
+	climb.tween_property(pipes,"volume_db",-60.,.09)
+	climb.tween_callback(pipes.queue_free)
+	under.tree_exiting.connect(func():
+		if not is_instance_valid(pipes) or not pipes.is_inside_tree():return
+		climb.kill()
+		var stop:=pipes.create_tween()
+		stop.tween_property(pipes,"volume_db",-60.,.09)
+		stop.tween_callback(pipes.queue_free))
 
 func hush(_seconds:=.6):
 	bus_to=-60.

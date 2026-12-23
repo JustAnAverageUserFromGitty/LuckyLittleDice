@@ -22,6 +22,7 @@ func quiet():
 	DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_NO_FOCUS,true)
 	if DisplayServer.window_get_mode()==DisplayServer.WINDOW_MODE_WINDOWED:DisplayServer.window_set_position(Vector2i(-6000,-6000))
 
+var breathed:=0
 func check(ok:bool,what:String):
 	if not ok:
 		print("FAIL ",what)
@@ -291,6 +292,30 @@ func run():
 		print("PASS view ",args," drop pulled out by ",snappedf(r.drawn,.01)," answers ",r.answered)
 		quit()
 		return
+	if args.has("breath"):
+		# What breathes under everything: it is there, it stops when he looks for it, and it comes back when he has given up.
+		await arrive(2.)
+		r.stage=r.SOUND3
+		r.huge_at=0.
+		await look(Vector3(0,1.5,-8),.5)
+		var to:float=r.t+8.
+		while not is_instance_valid(r.huge) and r.t<to:await process_frame
+		check(is_instance_valid(r.huge) and r.huge.playing and r.huge.position.y<-7.,"it breathes, far down")
+		await wait(1.5)
+		await go(Vector3(1.05,0,-2.95))
+		check(is_instance_valid(r.huge),"for as long as he looks elsewhere")
+		await look(BELOW,1.)
+		await wait(1.)
+		check(not is_instance_valid(r.huge),"it holds its breath, gaze %s"%r.gaze)
+		await wait(9.)
+		check(not is_instance_valid(r.huge),"while he looks")
+		await look(Vector3(0,1.5,-8),.5)
+		to=r.t+16.
+		while not is_instance_valid(r.huge) and r.t<to:await process_frame
+		check(is_instance_valid(r.huge),"and goes on when he has given up")
+		print("PASS breath ",r.breaths_)
+		quit()
+		return
 	if args.has("late"):
 		await arrive(2.)
 		r.to_stage(r.SOUND3)
@@ -377,7 +402,10 @@ func run():
 	await look(r.WINCH+Vector3(-.2,.8,-.3))
 	await use("Bring it up",12.)
 	await stage_is(r.SOUND3,40.)
+	breathed=r.breaths_
 	await last(film)
+	print("breaths under him: ",breathed)
+	check(breathed>1,"something breathes down there")
 	var lines:Array=seen
 	for i in 45*maxi(60,Engine.get_frames_per_second() as int):   # by time: the way out is longer than 20 s
 		if not is_instance_valid(r):break
