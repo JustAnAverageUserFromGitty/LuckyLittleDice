@@ -7,7 +7,7 @@ const PRIZE := 6
 const X := [92., 200., 308.]
 const Y := 172.                    # where a cup stands, in the felt's own pixels
 const BIG := 1.5
-const TOP := -68.                  # the top of a cup, where the fingers close
+const TOP := -53.                  # where the hand is, so that the fingers come down over the rim of a cup
 const Arm := preload("res://scripts/paw_arm.gd")
 const Pose := preload("res://scripts/paw_pose.gd")
 var m
@@ -221,12 +221,12 @@ func _process(dt: float) -> void:
 			var a := smoothstep(.55, .95, t)*(1.-smoothstep(1.95, 2.35, t))
 			c.up = 26.*a
 			c.tilt = .20*a
-			_hand(0, c.at+Vector2(-1, TOP-c.up), "close" if t > .4 else "reach")
+			_hand(0, _grip(c), "dig" if t > .4 else "reach")
 			var in_ := smoothstep(.9, 1.35, t)*(1.-smoothstep(1.62, 1.95, t))
 			var side := 1. if win < 2 else -1.
 			_hand(1, c.at+Vector2(side*lerpf(74., 15., in_), lerpf(-62., -14., in_)), "close" if t < 1.5 else "open")
 			coin.visible = t < 2.6
-			coin.position = (hands[1].at+Vector2(-11-side*4, -3) if t < 1.5 else c.at+Vector2(-11, -21))
+			coin.position = (hands[1].at+Vector2(-11-side*2, -9) if t < 1.5 else c.at+Vector2(-11, -21))
 			if _once(.5, "up"): _hear("table/lift", -9.)
 			if _once(1.5, "coin"): m.sfx.play("coin", -8.)
 			if _once(2.3, "down"): _hear("table/set", -7.)
@@ -247,7 +247,7 @@ func _process(dt: float) -> void:
 				q.up = maxf(0., q.up-dt*95.)
 				q.tilt = lerpf(q.tilt, 0., minf(1., dt*12.))
 				var k := 1 if i == win and picked != win else 0
-				_hand(k, q.at+Vector2(-1, TOP-q.up), "close")
+				_hand(k, _grip(q), "dig")
 				if q.up <= 0.:
 					q.tilt = 0.
 					_hear("table/set", -11.)
@@ -292,8 +292,8 @@ func _mix(dt: float) -> void:
 	var left := 0 if cups[swap.a].at.x+(1. if swap.xa < swap.xb else -1.)*.01 < cups[swap.b].at.x else 1
 	if not swap.has("hand"): swap["hand"] = left                    # a hand stays on its cup all the way across
 	var ha: int = swap.hand
-	_hand(ha, cups[swap.a].at+Vector2(-1, TOP), "close" if swap.t > -.06 else "reach")
-	_hand(1-ha, cups[swap.b].at+Vector2(-1, TOP), "close" if swap.t > -.06 else "reach")
+	_hand(ha, _grip(cups[swap.a]), "dig" if swap.t > -.06 else "reach")
+	_hand(1-ha, _grip(cups[swap.b]), "dig" if swap.t > -.06 else "reach")
 	if u >= 1. and swap.t > pace+.05:
 		_hear("table/set", -15.)
 		swap = {}
@@ -310,7 +310,7 @@ func _lift() -> void:
 	var at := 2.9 if slow else .7                                   # how long Pip makes you wait
 	var q: Dictionary = cups[picked]
 	_hand(1, Vector2(290, -20) if picked < 2 else Vector2(110, -20), "rest")
-	_hand(0, q.at+Vector2(-1, TOP-q.up), "close" if t > .45 else "reach")
+	_hand(0, _grip(q), "dig" if t > .45 else "reach")
 	if slow and t < at:
 		m.hush = move_toward(m.hush, 0., .03)
 		if _once(.5, "stop"): m.say("...", "normal")
@@ -336,13 +336,18 @@ func _lift() -> void:
 	if picked != win and t > at+1.2:
 		# and where it was, so you can see it was a fair game
 		var b := smoothstep(at+1.4, at+1.8, t)
-		_hand(1, cups[win].at+Vector2(-1, TOP-cups[win].up), "close")
+		_hand(1, _grip(cups[win]), "dig")
 		cups[win].up = 34.*b
 		cups[win].tilt = -.2*b
 		coin.visible = b > .05
 	if t > at+(1.8 if picked == win else 2.9): _go("end")
 
 ## to: where the fingertips should be.
+## Where a hand holds this cup, however it leans.
+func _grip(q: Dictionary) -> Vector2:
+	var pivot: Vector2 = q.node.pivot_offset-Vector2(22, 48)
+	return q.at-Vector2(0, q.up)+pivot+(Vector2(-1, TOP)-pivot).rotated(q.tilt)
+
 func _hand(k: int, to: Vector2, look: String) -> void:
 	hands[k].to = to
 	hands[k].look = look
@@ -362,14 +367,14 @@ func _place(dt: float) -> void:
 		var stiff := 900. if phase_ == "mix" and swap.has("t") and swap.t > 0. else 190.
 		h.v += ((h.to-h.at)*stiff-h.v*2.*sqrt(stiff)*.92)*minf(dt, .02)
 		h.at += h.v*minf(dt, .02)
-		if stiff > 500. and h.at.distance_to(h.to) < 9.: h.at = h.at.lerp(h.to, .6)
+		if stiff > 500. and h.at.distance_to(h.to) < 9.: h.at = h.at.lerp(h.to, .85)
 		var side := -1. if k == 0 else 1.
 		m.morph._fit_paw(h.node, side)
 		if h.tex != h.node.texture:
 			h.tex = h.node.texture
 			h.pose.dress(h.node, false)
 		h.pose.frame(dt, h.look)
-		h.node.scale = Vector2.ONE*1.9
+		h.node.scale = Vector2.ONE*2.2
 		h.node.rotation = PI-clampf((h.at.x-(150.+k*120.))*.0022, -.35, .35)
 		h.node.position = h.at-h.node.pivot_offset
 		h.node.z_index = 70+k

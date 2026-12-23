@@ -2,6 +2,7 @@ extends "res://tests/campaign_sprint.gd"
 func run():
 	if "notices" in OS.get_cmdline_user_args():
 		var path:=ProjectSettings.globalize_path("res://").path_join("../builds/DiceAlpha/notices/Godot.txt")
+		if OS.get_environment("NOTICES_TO")!="":path=OS.get_environment("NOTICES_TO").path_join("Godot.txt")     # tools/demo_build.ps1
 		var notices=FileAccess.open(path,FileAccess.WRITE)
 		assert(notices)
 		notices.store_line(Engine.get_license_text())

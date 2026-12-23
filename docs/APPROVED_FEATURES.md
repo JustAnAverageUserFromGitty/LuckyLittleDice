@@ -1,5 +1,16 @@
 # Approved features and creative decisions
 
+## Deaths, messages, music and the demo · Asked for 2026-12-22
+
+- Four things the user chose or asked for by name: the demo holds **Scopophobia and Trypanophobia**, very few items, ends at round 15, and **Pip holds the door shut** before "Demo finishes here".
+- A messaging app takes the place of the Pip Archive. Contacts come from numbers found in the lore (the father's coworker, his boss, and others). Every reply is a choice of two.
+- Pip kills friends by hand, in more tragic ways. Pip says only "Don't" or something like it. Those friends cannot be brought back.
+- The PowerShell window looks like the real one and is less obviously staged.
+- More music with the cat sound.
+- Pip's hands: no arm. The hand follows what it draws. Wiping is uneven as a person's is, with a real tissue in the hand and smudging, and no black line.
+
+The result still needs the user's approval, above all the people in Messages and every new line.
+
 ## The hand in the archive and the man at the door · Asked for 2026-12-22
 
 - Claustrophobia: he looks back at the thing that holds him. It has very long thin fingers, and they move and grip as real fingers do.

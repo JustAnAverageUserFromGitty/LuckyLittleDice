@@ -1213,7 +1213,7 @@ func _build_dev() -> void:
 	g3.add_theme_constant_override("v_separation", 4)
 	v2.add_child(g3)
 	for spec in [["Dad 3D", func(): toggle_dev(); m.meta._start_hall(true,true)], ["Question", _dev_question], ["Room", func(): toggle_dev(); m.meta.enter_room(1)], ["Room 2", func(): toggle_dev(); m.meta.enter_room(2)],
-			["Console", func(): toggle_dev(); m.meta.show_shell()], ["Pip out", func(): m.meta.show_desk_pip()], ["Notepad", func(): m.meta.write_note()],
+			["Console", func(): toggle_dev(); m.meta.show_shell()], ["Messages", func(): toggle_dev(); m.meta.open_chat()], ["Pip out", func(): m.meta.show_desk_pip()], ["Notepad", func(): m.meta.write_note()],
 			["Eyes", func(): m.meta.outside.dev("eyes")], ["Creep", func(): m.meta.outside.dev("creep")], ["Archive", func(): m.meta.open_chat()],
 			["Flash bar", func(): m.meta.outside.dev("flash")], ["Folder", func(): m.meta.outside.open_folder()], ["Tray", func(): m.meta.outside._tray_pressed(1, Vector2i.ZERO)],
 			["App: taskmgr", func(): m.meta.apps.dev("taskmgr")], ["App: music", func(): m.meta.apps.dev("music")], ["App: stream", func(): m.meta.apps.dev("stream")]]:

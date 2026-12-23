@@ -3,7 +3,7 @@ extends "res://tests/friend_music_test.gd"
 func has_cat()->bool:
 	var s=m.sfx
 	for k in s.tracks:
-		if k.begins_with("cat_") and s.music.stream==s.tracks[k]:return true
+		if (k.begins_with("cat_") or k.begins_with("meow_")) and s.music.stream==s.tracks[k]:return true
 	return false
 func plain(t:String,what:String):
 	m.phase="shop" if t=="shop" else "play"
@@ -45,7 +45,7 @@ func _init():
 		m.new_run()
 		check(s.cat_left==3,"a completely fresh save has the innocent music")
 		m.phase="play";m.round_n=1;m.hands=3;m._pick_music()
-		await until(func():return s.music.stream==s.tracks.get("cat_jazz"),"and it is really playing")
+		await until(func():return has_cat() and s.music.playing,"and it is really playing")   # the first tune, or one of the new songs (cat_songs.py)
 		m.start_file("user://test_save.json")
 		m.new_run()
 		check(s.cat_left==0,"the old save still has none")

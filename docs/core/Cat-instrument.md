@@ -62,6 +62,19 @@ Commercial use and changes are allowed and credit is not required. The recording
 
 **References:** MeowSynth (knobster) is the target sound. It was used only through public descriptions: one oscillator, a filter that opens and closes on every note, envelope, vibrato, chorus. Nyasynth (a2aaron) likewise. Neither was opened, installed or listened to, and no code or sound comes from them. Somebody who knows MeowSynth has to compare.
 
+## Four songs, 2026-12-22
+
+Asked for by the user ("more music using that cat sound"). Here the cat carries the whole tune over a small band. Own melodies, chords and playing. The two songs the user named were read about (tempo, key, style), not copied or sampled.
+
+| Song | | Where |
+|---|---|---|
+| Windowsill `sill` | bossa nova, 118, D | shop |
+| Soft Paws `paws` | slow swing, 92, G | table |
+| Sunday Nap `nap` | waltz, 88, F | shop |
+| Two Cats on a Fence `fence` | sneaky swing, 126, D minor, a duet | table |
+
+They take turns with the original tunes, one step each round (`audio.CAT_SONGS`). They only play while the cat is still whole (`cat_here()` is 3), so they are the first to go when the story darkens. That is **Proposed**. After the first friend's goodbye they never return. Made by `tools/cat_songs.py` and `tests/cat_stem.gd`, played from `game/audio/meow`. Tests: `cat_story_test` first and again, `cat_music_test`. Nobody has listened to them yet.
+
 ## For the user to decide
 
 Is the cat close enough to MeowSynth, and is the level right?

@@ -196,10 +196,10 @@ Godot 4.8 per README. Paths below are relative to game/. project.godot launches 
 
 - `outside.gd` schedules one click-through peek per focus loss after four seconds, with a 38–65 second cooldown. `edge_pip.gd` draws the paws, gaze and retreat inside a transparent window. `tests/edge_test.gd` renders the poses to docs/peek.png and checks offscreen dismissal.
 
-- pip_shell.gd is the passive PowerShell illusion, separate from the interactive Archive. meta.show_shell starts it. F9 → Console previews the inventory sequence. tests/shell_test.gd exercises all five scripts, dismissal and Archive isolation.
+- **PowerShell window** `pip_shell.gd`: a drawing, `scene_for(kind, who)` holds the scripts. `meta.show_shell` starts it. F9 → Console. Test: `shell_test`.
 
 - Read [the sixth chair notes](sixth-chair-research.md) for the demo's connected story, source comparisons and timing. seat.gd manages optional requests and per-file seat history. main.do_score resolves rewards before arc, friends and product dialogue. Tape 006 and M05 unlock after one and three successful requests.
-- archive.gd builds the console, chat and local search. meta.gd hosts it in a native window or in the game. outside.gd handles the delayed focus-loss appearance. memory.gd stores the choice to sit with June.
+- **Messages** `archive.gd` (the app, and the console under Records) and `texts.gd` (people, numbers, lines). Numbers are written in `tapes.LABEL` and `horror.NOTES`. Test: `messages_test`. meta.gd hosts it in a native window or in the game. outside.gd handles the delayed focus-loss appearance. memory.gd stores the choice to sit with June.
 
 - arc directs eleven stages. horror tracks per-save state. lore, spiral, hiccup and follower handle escalating effects.
 - june covers written lore, june_version the alternate game, kid_draw crayon drawings, memory playable memories, photos aged images, tapes voice notes.
@@ -228,3 +228,6 @@ This is a navigation guide based on file headers, function names and assets. Ver
 
 Luis Zuno (@ansimuz) supplied Long Preparation (Pack 1, rounds 8 and 9) and Moonlight (Pack 2, shops from round 4). Licenses are under game/audio/action. See main._pick_music, audio.ACTION_MUSIC and tests/action_music_test.gd. The slowed theme still takes priority.
 - **Pip's palms and arms** `pip_palms.png` (tools/pip_palms.py) for wave, press and guard, `paw_arm.gd` for the arm. **"It's all your fault"** `all_your_fault.gd`, called by `pip_morph.tear_next` at `FAULT_AT`, art from tools/all_your_fault.py. Tests: `pip_touch_test -- hands`, `fault_test`, `scene_looks -- man|reach`, `pipeline_watch -- ROOM`. [Notes](core/Claude-hands-and-fault.md)
+- **Friends killed** `friend_end.gd` (five scenes, `picture`), started by `friends.die`. `horror.killed(i)` keeps them out of Return. Test: `killed_test`.
+- **Demo** `demo.gd` (limits, rounds, goals), `demo_door.gd` (the hand on Next, the end card), `main.demo` is null in the full game. Build: `tools/demo_build.ps1`. Tests: `demo_test`, `demo_sim`.
+- **Pip's hands, newest** `paw_arm.gd` draws `assets/pip/arm.glb` in 3D, no arm. `wipe_smudge.gd` is the tissue and the smear.

@@ -36,6 +36,10 @@ func _init():
 	await create_timer(.9).timeout
 	var room=m.meta.hall
 	assert(is_instance_valid(room) and m.fears.room_id=="F095" and not m.menus.dev_panel.visible)
+	# With --fixed-fps the clock runs ahead of the disk: wait until the room is really there. Before that Esc is only remembered (room_prep.gd).
+	for k in 900:
+		if room.t>room.controls_at:break
+		await process_frame
 	key(KEY_ESCAPE)
 	assert(room.room_paused)
 	key(KEY_L)
