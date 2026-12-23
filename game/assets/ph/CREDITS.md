@@ -28,3 +28,35 @@ Downloaded 2026-12-17, 2K glTF and 2K JPG versions, with the user's approval. Sh
 | Snow 02 (texture) | https://polyhaven.com/a/snow_02 | as listed on Poly Haven | Colour and depth changed by a shader |
 | Snow Field Aerial (texture) | https://polyhaven.com/a/snow_field_aerial | as listed on Poly Haven | As above |
 | Asphalt Snow (texture) | https://polyhaven.com/a/asphalt_snow | as listed on Poly Haven | Darkened |
+
+## The greenhouse, Tension Map (downloaded 2026-12-23)
+
+All CC0 from Poly Haven, 1k models and 2k textures.
+
+| Asset | Poly Haven page | Authors (from Poly Haven) | Changes in the game |
+|---|---|---|---|
+| Watering Can Metal 01 | https://polyhaven.com/a/watering_can_metal_01 | Charles Nderitu | None |
+| Wine Barrel 01 | https://polyhaven.com/a/wine_barrel_01 | James Ray Cock | Lid left off, own water |
+| Planter Pot Clay | https://polyhaven.com/a/planter_pot_clay | Amal Kumar | None |
+| Potted Plant 04 | https://polyhaven.com/a/potted_plant_04 | James Ray Cock | None |
+| Fern 02 | https://polyhaven.com/a/fern_02 | Rob Tuytel, Rico Cilliers | Two of its plants |
+| Anthurium Botany 01 | https://polyhaven.com/a/anthurium_botany_01 | Rob Tuytel, Rico Cilliers | None |
+| Calathea Orbifolia 01 | https://polyhaven.com/a/calathea_orbifolia_01 | Rob Tuytel, Rico Cilliers | None |
+| Shrub 03 | https://polyhaven.com/a/shrub_03 | Rico Cilliers | None |
+| Nettle Plant | https://polyhaven.com/a/nettle_plant | Rob Tuytel, Rico Cilliers | None |
+| Weed Plant 02 | https://polyhaven.com/a/weed_plant_02 | Rob Tuytel, Rico Cilliers | None |
+| Seedling Tray 01 | https://polyhaven.com/a/seeding_tray_01 | Satyaki Mandal | None |
+| Trowel 01 | https://polyhaven.com/a/trowel_01 | Satyaki Mandal | None |
+| Garden Gloves 01 | https://polyhaven.com/a/garden_gloves_01 | Satyaki Mandal | None |
+| Rusted Spade 01 | https://polyhaven.com/a/rusted_spade_01 | Blemonade | None |
+| Rubber Boots | https://polyhaven.com/a/rubber_boots | L | None |
+| Garden Hose Wall Mounted 01 | https://polyhaven.com/a/garden_hose_wall_mounted_01 | Kuutti Siitonen | None |
+| Wicker Basket 01 | https://polyhaven.com/a/wicker_basket_01 | Kuutti Siitonen | None |
+| Compost Bags | https://polyhaven.com/a/compost_bags | James Ray Cock | None |
+| Pull Chain Light Socket | https://polyhaven.com/a/pull_chain_light_socket | Josh Dean | Own shade and bulb light |
+| Wood Peeling Paint Weathered (texture) | https://polyhaven.com/a/wood_peeling_paint_weathered | Rob Tuytel, Dimitrios Savva | The paint made white by a shader, the bare wood kept |
+| Weathered Planks (texture) | https://polyhaven.com/a/weathered_planks | Dario Barresi, Dimitrios Savva | Darkened |
+| Mossy Brick Floor (texture) | https://polyhaven.com/a/mossy_brick_floor | Charlotte Baglioni | Darkened |
+| Farm Soil (texture) | https://polyhaven.com/a/farm_soil | Amal Kumar | Darkened |
+
+The spider's legs, the threads and webs, the glass and all sounds in `audio/web` are our own (`tools/greenhouse_sound.py`).

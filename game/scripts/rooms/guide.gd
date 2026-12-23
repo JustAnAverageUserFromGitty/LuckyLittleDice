@@ -98,6 +98,7 @@ func frame(dt:float):
 func _write(words:String,at:Vector2,size_:int,tone:Color):
 	if font==null:font=room.prompt_text.get_theme_font("font")
 	var w:=font.get_string_size(words,HORIZONTAL_ALIGNMENT_LEFT,-1,size_).x
+	at.x=clampf(at.x,w*.5+12.,628.-w*.5)         # all of it stays on the screen
 	draw_string_outline(font,at-Vector2(w*.5,0),words,HORIZONTAL_ALIGNMENT_LEFT,-1,size_,4,Color(0,0,0,.72*tone.a))
 	draw_string(font,at-Vector2(w*.5,0),words,HORIZONTAL_ALIGNMENT_LEFT,-1,size_,tone)
 
