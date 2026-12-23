@@ -7,6 +7,7 @@ Newest first. Add an entry after every session.
 Changed: 16 recordings by the user are cut and in the game: the shout and scream in F014 (far away, echoing), something huge that breathes under the shaft, a rumble before scares, 57 computed sounds rebuilt from combinations of them, doors, switches, typing, knuckles, breath, bare feet, a blind, a tap, pipes, vents, an office chair.
 Files: tools/{real_takes,real_combos}.py, audio/{keys,hands,steps/bare,ambience,night,place,scopo,shaft,shock,trypano,email,goodbye,foley}, scripts/{audio,ambience,friend_end}.gd, rooms/{f014,f051,f071,f095,scopo,shock,steps}.gd, tests/real_takes_test.gd, docs/core/Claude-real-recordings.md
 Tests: [list and results](core/Claude-real-recordings.md#tests)
+Promo: `promo/social/monster.py` makes 6-monster-noise.mp4 (51 s, 1080 x 1920, the user's nine steps). Frames and levels checked, not published.
 Failed or untested: nobody has listened in play. The shouts are overloaded and should be recorded again.
 Needs a decision: whether the levels and places are right.
 

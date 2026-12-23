@@ -35,6 +35,13 @@ First comment: *who is still in the call?*
 
 First comment: *3:02. look at who's awake*
 
+**6. `6-monster-noise.mp4`** (51 s). How the breathing in the shaft was made, in nine steps. **Loud growl at 0:36.** The toilet recording and the monster are the real ones. Made by `monster.py`.
+> how to make a scary monster noise 🚽
+>
+> ⚠️ loud at the end, sound on
+
+First comment: *step 5 took the longest*
+
 Videos 4 and 5 go completely silent on purpose. **Don't add music over them in the app**, or the screams stop working.
 
 **Hashtags**, three to five at a time: `#indiegame #cozygames #horrorgame #psychologicalhorror #pixelart #gamedev #roguelike`
