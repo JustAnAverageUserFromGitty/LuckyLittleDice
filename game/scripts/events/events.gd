@@ -6,7 +6,7 @@ extends Node
 signal started(id: String)
 signal finished(id: String, outcome: String, data: Dictionary)
 const Catalogue := preload("res://scripts/events/catalogue.gd")
-const KEEP := ["cur", "held", "score", "hands", "rolls", "round_n", "coins", "target", "phase", "glow", "rr", "sleepy", "last_text", "momentum", "levels", "charms", "dice"]
+const KEEP := ["cur", "held", "score", "hands", "rolls", "round_n", "coins", "target", "phase", "glow", "rr", "sleepy", "last_text", "momentum", "grown", "levels", "charms", "dice"]
 var m
 var active := ""
 var now            # the running sequence

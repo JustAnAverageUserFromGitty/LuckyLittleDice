@@ -9,6 +9,8 @@
 - **Every sound effect and every picture in the game is CC0 or the user's own.** The user's words, 23 December: "all sound effects and images must be CC0 or my be". Music too: "if you made them or use CC0 then keep them". Pip's hands and the cat's voice stay, the two songs by Luis Zuno were replaced.
 - **No question before a 3D room.** The way from 2D to 3D comes out of the dice game itself, so nobody can say no to it. Esc still leaves a room, and fears switched off in Settings stay out. In the demo and in the full game.
 - Asked for: no standstill on the way into any fear, in both games. Nobody's skin shows through their clothes, in any room. New cars, and new hair for all twelve people.
+- Asked for: a reroll in the shop costs more each time. More and better items, luck-based ones among them, and charms that work on each other, "like blueprint copies". The names, numbers and lines are still proposed.
+- Asked for: funny marketing in the manner of the toilet that is the monster's roar. The user posts it, nobody else.
 - Asked for: the feeling of Fears to Fathom, its jumpscares and chases, learned from notes. Its methods, never its scenes, sounds or models.
 
 The result still needs the user's approval: both new fears, every new line, June's notes and the ending's name "Somebody Came".
