@@ -49,7 +49,7 @@ func _breath():
 
 func build(cam:Camera3D):
 	kit.daylight(cam)
-	_ground()
+	await _ground()
 	await _houses()
 	await _breath()
 	_park()
@@ -64,6 +64,7 @@ func build(cam:Camera3D):
 
 func _ground():
 	kit.lawn(Rect2(-90,-190,180,260))
+	await _breath()
 	var road:Material=kit.mat("asphalt","4a4a4c")
 	var edge:Material=kit.mat("slabs","a09c92")
 	var walk:Material=kit.mat("slabs","aaa69c")
@@ -72,6 +73,7 @@ func _ground():
 	for s in [-1,1]:
 		kit.box(view,Vector3(s*4.12,.03,-12),Vector3(.18,.13,82),edge)
 		kit.box(view,Vector3(s*5.7,.0,-11.5),Vector3(1.5,.07,83),walk)
+	await _breath()
 	# round the turning place, then on through the gate
 	for k in 15:
 		for s in [-1,1]:
@@ -79,17 +81,24 @@ func _ground():
 			kit.box(view,Vector3(s*cos(a)*9.3,.0,-59.5-sin(a)*9.3+(0.)),Vector3(1.05,.07,1.5),walk,0.,Vector3(0,s*(a-.0)-(0. if s>0 else 0.),0))
 	kit.box(view,Vector3(0,.0,-76.),Vector3(2.2,.07,18.),walk)
 	kit.box(view,Vector3(0,.0,-94.),Vector3(1.6,.06,20.),walk)
+	await _breath()
 	kit.blades(Rect2(-13,-40,6.5,58))
+	await _breath()
 	kit.blades(Rect2(-4.95,-52,.75,70))
+	await _breath()
 	kit.blades(Rect2(4.2,-52,.75,70),[],22.)
+	await _breath()
 	kit.blades(Rect2(-12,-75.3,10.5,5.8),[],20.)
+	await _breath()
 	kit.blades(Rect2(1.4,-104,9.,34),[],16.)
 
 func _houses():
 	var n0:=0
+	await _breath()
 	home=kit.home(HOME,0.,{"name":"mine","tone":"dcd8c6","door":"2f4f4a","blind":true})
 	await _breath()
 	var left:Node3D=kit.home(Vector3(-13.5,0,-32),0.,{"name":"left","tone":"c8d2c2","door":"6d3a2c","sofa":"7a5a4c","carpet":"76806e","quilt":"9a6a5a","inside":"cdd2c4"})
+	await _breath()
 	var right:Node3D=kit.home(Vector3(13.5,0,-29),PI,{"name":"right","tone":"d9c9b2","door":"34465a","sofa":"58664c","carpet":"86766a","quilt":"6a7a5c","roof":"474a50"})
 	await _breath()
 	var big:=[kit.big_house(Vector3(-13.5,0,-14),0.,{"tone":"b9c6cf"}),kit.big_house(Vector3(-13.5,0,-50),0.,{"wall":"brick","tone":"8a4a3c","shutter":"26352c"}),
@@ -105,7 +114,7 @@ func _houses():
 	houses=big
 	tall=kit.solids.slice(n0)
 	await _breath()
-	kit.bake_all([home,left,right]+big+back)
+	await kit.bake_all([home,left,right]+big+back,breathe)
 	await _breath()
 	# far ones: the same houses again, standing where nobody goes
 	for q in [[big[0],Vector3(-58,0,-2),0.],[big[1],Vector3(-60,0,-22),.1],[big[3],Vector3(-59,0,-42),0.],[big[2],Vector3(58,0,-2),PI],[big[3],Vector3(60,0,-23),PI-.1],[big[4],Vector3(58,0,-44),PI],[big[0],Vector3(-58,0,-64),.3],[big[1],Vector3(59,0,-66),PI],[big[2],Vector3(-40,0,-92),-.3],[big[4],Vector3(42,0,-90),PI+.3],[big[1],Vector3(-38,0,-126),-PI*.4],[big[2],Vector3(-30,0,40),PI*.5],[big[4],Vector3(20,0,43),PI*.5],[big[1],Vector3(40,0,41),PI*.5],[big[3],Vector3(-52,0,34),PI*.4],[big[0],Vector3(56,0,28),PI*.7],[big[4],Vector3(-16,0,-140),-PI*.5],[big[2],Vector3(8,0,-144),-PI*.5],[big[1],Vector3(34,0,-138),-PI*.5],[big[3],Vector3(-4,0,42),PI*.5]]:
@@ -117,12 +126,19 @@ func _houses():
 	for q in [[-9.6,-21.5,0],[9.2,-19.,1],[-9.,-41.,2],[9.4,-38.5,3],[-10.4,-1.2,1],[9.8,15.5,0],[-23.4,-22,2],[23.2,-19,0],[-9.5,15.8,3]]:_tree(q[0],q[1],q[2],1.25)
 	await _breath()
 	kit.hedge(Vector3(-13.,0,-3.6),Vector3(-7.6,0,-3.6))
+	await _breath()
 	kit.hedge(Vector3(7.6,0,-21.2),Vector3(13.,0,-21.2))
+	await _breath()
 	kit.picket(Vector3(-7.3,0,-26.4),Vector3(-7.3,0,-30.8))
+	await _breath()
 	kit.picket(Vector3(-7.3,0,-33.2),Vector3(-7.3,0,-37.6))
+	await _breath()
 	kit.picket(Vector3(-13.4,0,-26.4),Vector3(-7.3,0,-26.4))
+	await _breath()
 	kit.car(Vector3(9.4,.04,1.6),PI*.5)
+	await _breath()
 	kit.car(Vector3(-9.6,.04,-7.55),-PI*.5,"3a5568")
+	await _breath()
 	kit.car(Vector3(2.9,.012,-34.),PI,"8a8d8c")
 	for q in [[-7.1,3.6,PI*.5],[-7.1,-16.8,PI*.5],[-7.1,-34.8,PI*.5],[7.1,-12.6,-PI*.5],[7.1,-31.4,-PI*.5],[7.1,5.4,-PI*.5]]:kit.mailbox(Vector3(q[0],0,q[1]),q[2])
 

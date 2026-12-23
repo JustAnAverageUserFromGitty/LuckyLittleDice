@@ -167,7 +167,8 @@ func campaign_entry(id:String,entry:String)->bool:
 ## Rooms implement start(main) and emit done(result) once after restoring
 ## the mouse, audio and main.process_mode.
 var follows: Node
-func open_room(id: String, preview := false) -> bool:
+## `made`: the room itself, if it was made ahead (demo.gd)
+func open_room(id: String, preview := false, made: Node = null) -> bool:
 	# Workshop and dive have their own launchers. Generic previews never award credit.
 	var study:bool=m.campaign.live() and m.campaign.launching==id and id in ["MARCO","F095","F014"] and allows(id)
 	if not preview and not study and not campaign_entry(id,"offer"):return false
@@ -176,14 +177,17 @@ func open_room(id: String, preview := false) -> bool:
 	var path := Registry.room_path(id)
 	if path == "" or is_instance_valid(m.meta.hall) or DisplayServer.get_name() == "headless":
 		return false
-	var res = load(path)
-	if res==null or (res is Script and not res.can_instantiate()):
-		push_warning("Cannot start room "+id)
-		return false
-	var room = res.instantiate() if res is PackedScene else res.new()
+	var room = made
+	if room == null:
+		var res = load(path)
+		if res==null or (res is Script and not res.can_instantiate()):
+			push_warning("Cannot start room "+id)
+			return false
+		room = res.instantiate() if res is PackedScene else res.new()
 	m.meta.hall = room
-	m.meta.add_child(room)
-	ready_room(room, id)
+	if made == null:
+		m.meta.add_child(room)
+		ready_room(room, id)
 	if "preview" in room:
 		room.preview = preview
 	opened(id, preview)
@@ -199,7 +203,8 @@ func open_room(id: String, preview := false) -> bool:
 			_study_return(id)
 		if not preview:
 			m._save())
-	room.start(m)
+	if made: room.go_on()
+	else: room.start(m)
 	return true
 
 # Temporary lines for the three F9 studies. No discovery, unlock or clock credit.

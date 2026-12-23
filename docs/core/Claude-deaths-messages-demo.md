@@ -12,18 +12,20 @@ Claude, 2026-12-22, branch feature/phobias-round-2. All asked for by the user. S
 
 ## How Pip kills a friend (`friend_end.gd`)
 
-By hand, 22 to 25 seconds, no jumpscare. Pip says one thing.
+By hand, about 25 seconds, no jumpscare. Since 23 December each one begins as a children's game, in bright light and with the music on, and turns while it is being played (`_turns`). Only then does the table darken. All lines **Proposed**. Titles of the games only, no rhyme is quoted.
 
-| Friend | What happens | Pip |
+| Friend | Game | How it turns |
 |---|---|---|
-| Bo | His head is stroked while he tells the end of his story, then a hand is laid over his face | Don't. |
-| Tilly | Posing for a photo. Both hands straighten her chin and do not stop | Don't move. |
-| Mags | She counts. A finger taps along with her and cracks her | Don't count. |
-| Biscuit | Gets away and runs for the door. He is fetched back | Don't look. |
-| Nib | Climbs into an open hand. The other one closes over it | Don't cry. |
+| Bo | Sleeping Lions | "Shh. No moving." The hand stays over his face. "There. You win." |
+| Tilly | Pat-a-cake | The claps get faster and harder with her in between. "One more." |
+| Mags | Duck, Duck, Goose | She is the only player. Every "Duck" cracks her. "Goose." is the whole hand |
+| Biscuit | Peekaboo | The third time the hands stay shut. "...There he is." |
+| Nib | Itsy Bitsy Spider | The hand walks to her on its fingers. "The spider doesn't let go when it rains." |
 
+- The words are in speech bubbles in front of the dark (`speech.gd`), Pip's over its usual one, the friend's right under them.
+- Afterwards the friend **stays on the table, lifeless**, where they fell, in every later run (`friend_body.gd`). Of Nib there are crumbs. Before, the body was gone until the next run.
 - A friend Pip has killed never comes back: `horror.killed(i)` is left out of `return_one` and `latest_lost`. Friends who only faded can still be bought back.
-- What stays on the table is `friend_end.picture(…, "killed")`: grey, cracked, eyes half open. Of Nib nothing stays.
+- What stays on the table is `friend_end.picture(…, "killed")`: grey, cracked, eyes half open. Of Nib only crumbs stay.
 - The user spoke of a "killed png". No file with that name exists, so this picture is drawn from the friend's own face. **Ask the user if they meant another one.**
 - This replaces the earlier deaths (nap, photo smile, count, open door, eaten). Sounds: `tools/killed_sounds.py`.
 
@@ -53,14 +55,17 @@ Size, corners, shadow, tab and buttons of a real Windows Terminal. It can be dra
 - Seven charms, three stickers, three treats. No box and no workshop. Mic off.
 - Scopophobia at round 5, Trypanophobia at round 10, once per file. Fears the player has switched off stay off.
 - Goals grow by 1.28 a round (round 15: 3170). `demo_sim`: a simple player with five charms nearly always gets past 15, with two charms most do not.
-- After round 15 Pip's hand lies on Next. Three clicks, then "Demo finishes here", with Main menu and Quit.
+- The end (since 23 December, asked for by the user instead of the hand on Next): the last shop looks like any other while the music thins out. Next does nothing, the sound is gone, and the picture closes in on Pip for half a minute while Pip talks calmly ("You rolled 212 times. I counted every one."). The light goes out: "Demo finishes here", Main menu, Quit, and long after that, underneath: "I don't." Esc and the menu work all the way. No jumpscare. Lines **Proposed**.
+- Opening that file again (`demo.gd comes_back`): Pip's "You're a bad friend." bit from the full game, cut to the title, and that file is as new. Other files and the settings stay. Leaving in the middle of it erases nothing. If it was the only file, Pip's memory of earlier files goes too.
+- No archive in the demo: Messages, Tapes and the Maker's log belong to the full game.
+- The next 3D room is made while he plays (`demo.gd _process`, `room.start(m, true)`, `room_prep.warm_slowly`).
 - Its own save folder, `LuckyLittleDice-Demo`. The full game never makes the demo node.
 - Output: `builds/Demo` (not in Git, 373 MB). Built from a clean checkout, so files under a rights hold are not in it. Read [rights](../collaboration/rights.md) before giving it to anybody.
 - While developing: start the game with `-- demo`.
 
 ## The demo shows how to play, and a logo (asked for by the user, 22 December, **Tested**)
 
-- `demo_guide.gd`, demo only: a small pink hand points at what to press, a ring glows round it, a few words say why. File, ROLL, the dice that belong together, ROLL again, SCORE, the bar, a charm, a sticker, Next. Each step goes away for good once it is done. After nine quiet seconds the hand comes back. It never presses anything and stays away during scenes, menus and Pip's door. In the two fears: W A S D, Mouse, E, Esc for nine seconds, once you can move.
+- `demo_guide.gd`, demo only: a small pink hand points at what to press, a ring glows round it, a few words say why. File, ROLL, the dice that belong together, ROLL again, SCORE, the bar, a charm, a sticker, Next. Each step goes away for good once it is done. After nine quiet seconds the hand comes back. Since 23 December all of it is over with round 1, and a file that has been played never sees it again. It never presses anything and stays away during scenes, menus and Pip's door. In the two fears: W A S D, Mouse, E, Esc for nine seconds, once you can move.
 - Its words are **Proposed**.
 - `tools/logo.py` draws a die with Pip's face: `icon.png`, `icon.ico`, `assets/logo.png`, and `assets/start.png` while the game starts, in both the full game and the demo. `tools/demo_hand.py` draws the hand. The game's own title screen is unchanged.
 - PASS: `demo_guide_test` (whole way, and `room SCOPO`, `room TRYPANO`), `demo_test`.
@@ -84,6 +89,21 @@ On purpose, Pip still holds still: while staring at you, and while being torn, s
 Tested after the last change: `scopo_play`, `trypano_play`, `house_play`, `shaft_play`, `hall_safe_play` F071, `hall_fears_play` F065, `alive_test`, `demo_test` with both rooms, `cursor_grab_test`, `pip_touch_test`, `itch_test`, `title_preview`, `still_pip`, `scratch_look`, `own_street_look`, `own_shadow_look`, `all_scripts`.
 
 `continuity_test` fails at line 26 (a friend's icon), and did so before these changes: it is older than the rule that friends stay dead. Not repaired.
+
+## 23 December, after the user played it again (**Tested**)
+
+| What the user said | What changed |
+|---|---|
+| The friend should lie lifeless on the board | `friend_body.gd`, see above |
+| Take the archive out of the demo | see above |
+| The way into 3D is laggy | Pip's table stood still for about 5 seconds with one freeze of 2.3. Now .1 seconds, and the way in runs at 160 pictures a second on this PC. The price: 17 to 29 small hitches while the room is made, mostly 40 to 120 ms, the worst about .3 s, in the first ten seconds of a file and again after the first fear. The 2 seconds came from the first person's skin (light that goes into it makes the card redo all its programs): `core/first_light.gd` has that done behind the logo |
+| The bar does not match the score | It was measured against a wrong width. Now it is as full as the score (`main.meter_wide`) |
+| "ahhh almost almost" | Four of a kind, a goal missed by less than 12 %, and a run lost that close (`main.LINES.nearly`, `nearly_five`) |
+| Tutorial over by the first round, the ending, the bad friend | see the demo above |
+
+Also repaired: Pip could show the same reaction again too soon (`pip_touch.REST`, `grab`). `pip_touch_test` failed three times out of four before this round too. Now it passed six times out of six.
+
+Tested after the last change: `killed_test` 0 to 4, plain and `leave` (pause menu and title in the middle of a death), `dead_board`, `nearly_test` (also the bar), `demo_test` whole way, `back`, both rooms, and without the demo, `demo_guide_test`, `way_in_film`, `way_in_time`, `scopo_play`, `trypano_play`, `house_play`, `shaft_play`, `hall_safe_play` F071, `itch_test`, `pip_touch_test`, `alive_test`, `still_pip`, `title_preview`, `collapse_test`, `scratch_look`, `all_scripts`.
 
 ## Tests
 

@@ -145,6 +145,7 @@ func presented(id:String,slot) -> void:
 	m._save()
 
 func unlock(id: String, quiet := false) -> void:
+	if m.demo: return          # part of the full game
 	var f := found()
 	if f.has(id) or not TAPES.has(id):
 		return

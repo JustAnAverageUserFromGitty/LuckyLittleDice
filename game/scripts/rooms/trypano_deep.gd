@@ -82,7 +82,7 @@ func build():
 	total+=kit.field(n,Vector3(26.7,1.85,-47.128),Vector3(23.8,0,0),Vector3(0,.82,0),.092,Vector2(.06,.34),m,Callable(),[],false)
 	r.thousands+=total
 	await r.breathe()
-	kit.bake(n)
+	await kit.bake_all([n],r.breathe)
 	kit.door(kit.node(r.view,Vector3.ZERO),"z",DOOR,.95,"7e918c","deep",1.)
 	for l in LAMPS:
 		var p:Dictionary=kit.panel(Vector3(l[0],2.7,l[1]),0.,l[2],l[2]>.3)

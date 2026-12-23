@@ -269,7 +269,7 @@ func _prepare_view():
 	# Every mesh it reads waits for the card to finish its picture. Nobody sees one yet, so it draws none.
 	view.render_target_update_mode=SubViewport.UPDATE_DISABLED
 	await feels[1].warm([feels[-1],elbows[1],elbows[-1]],breathe)
-	view.render_target_update_mode=SubViewport.UPDATE_ALWAYS
+	if not ahead:view.render_target_update_mode=SubViewport.UPDATE_ALWAYS
 func hand(dt:float):
 	if not warmed:
 		warmed=true

@@ -2,6 +2,14 @@
 
 Newest first. Add an entry after every session.
 
+## 2026-12-23 · Claude · Deaths as children's games, a new end for the demo, no more waiting before 3D (branch feature/phobias-round-2)
+
+Changed: see [the notes](core/Claude-deaths-messages-demo.md#23-december-after-the-user-played-it-again-tested). In both games: the five deaths are children's games, words in bubbles in front, the dead friend stays on the board, near-miss lines, the score bar fits. Demo only: no archive, tutorial over after round 1, a new ending, the finished file resets after "You're a bad friend.", the next 3D room is made ahead.
+Files: scripts/{friend_end,friend_body,friends,speech,main,meta,menus,tapes,demo,demo_door,demo_guide,paw_pose,pip_touch}.gd, core/{first_light,room_prep}.gd, fears/director.gd, rooms/{room,worker,scopo_kit,scopo_town,trypano_deep}.gd, tests/{dead_board,nearly_test,way_in_film,way_in_time,demo_test,demo_guide_test,killed_test,pip_touch_test}.gd
+Tests: in the notes.
+Failed or untested: nobody has played it yet. Speed measured on one PC. `continuity_test` line 26 still fails, as before.
+Needs a decision: all new lines are proposals.
+
 ## 2026-12-22 · Claude · Speed, human moments, breath (branch feature/phobias-round-2)
 
 Changed: Scopophobia and Trypanophobia open two to four times faster and are playable on a weak graphics chip, without looking different. People fidget and freeze when they notice him. His hand goes to a wall he walks beside. His breath is twenty single breaths of the user's. Sounds behind walls are muffled. A park, a scream, bed creaks, a chair and people in the next room, all found by the user, and the user's own knocking on doors. The demo has a hand that shows what to press. A logo replaces Godot's as icon and start picture. After the user played the demo: the player's own body and shadow, the way into Scopophobia, and Pip's throw with an 8-bit "Yeet!". Pip scratches with fingertips. No Pip is a still picture any more, on the start screen either.

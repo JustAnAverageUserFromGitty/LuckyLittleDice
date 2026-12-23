@@ -119,7 +119,7 @@ var layer:={}                                # material -> how many hairs
 func bake(n:Node3D)->void:bake_all([n])
 
 ## Several at once. Reading and making meshes happens here, the sums on every core there is. A street of houses took four seconds.
-func bake_all(ones:Array)->void:
+func bake_all(ones:Array,breathe:=Callable())->void:
 	var jobs:=[]                                 # one mesh to be: [node, material, shadow, pieces, hairs, result]
 	var gone:=[]
 	for n in ones:
@@ -139,9 +139,13 @@ func bake_all(ones:Array)->void:
 			var where:Transform3D=inv*q.global_transform
 			for i in (1 if q.mesh is PrimitiveMesh else q.mesh.get_surface_count()):sets[id][3].append([_numbers(q.mesh,i),where,q.mesh.get_meta("coarse",[])])
 			gone.append(q)
+			if breathe.is_valid():await breathe.call()
 	if jobs.is_empty():return
-	WorkerThreadPool.wait_for_group_task_completion(WorkerThreadPool.add_group_task(func(k:int):jobs[k][5]=join(jobs[k][3],jobs[k][4]),jobs.size(),-1,true,"join a room's pieces"))
+	var task_:=WorkerThreadPool.add_group_task(func(k:int):jobs[k][5]=join(jobs[k][3],jobs[k][4]),jobs.size(),-1,true,"join a room's pieces")
+	while breathe.is_valid() and not WorkerThreadPool.is_group_task_completed(task_):await Engine.get_main_loop().process_frame
+	WorkerThreadPool.wait_for_group_task_completion(task_)
 	for j in jobs:
+		if breathe.is_valid():await breathe.call()
 		var mesh:=ArrayMesh.new()
 		var far:Dictionary=j[5].pop_back()
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,j[5],[],far)

@@ -3,6 +3,7 @@ extends CanvasLayer
 ## Nothing jumps out and nothing is torn. What is frightening is how careful the hands are.
 const Arm := preload("res://scripts/paw_arm.gd")
 const Pose := preload("res://scripts/paw_pose.gd")
+const Body := preload("res://scripts/friend_body.gd")
 const INK := Color("2b1d2e")
 const EYE := Color("3a2540")
 const BIG := 62.                   # how big the friend stands there
@@ -23,6 +24,8 @@ var squash_to := Vector2.ONE
 var turn := 0.
 var turn_to := 0.
 var breathing := 1.
+var limp := false                  # it falls by itself: run() sets how it lies
+var sag := Vector2.ONE             # flatter against the table
 var cracks := 0
 var stain := 0.
 var stain_to := 0.
@@ -39,7 +42,7 @@ func run(main_, i: int) -> void:
 	layer = m.morph.layer.layer
 	var die: Rect2 = m.die_rects[i].get_global_rect()
 	home = die.get_center()+Vector2(0, 4)
-	home.x = clampf(home.x, 74, 366 if i != 4 else 326)
+	home.x = clampf(home.x, 74, 366)
 	at = home
 	dim.color = Color(.05, .02, .05, 0)
 	dim.size = Vector2(640, 360)
@@ -60,11 +63,10 @@ func run(main_, i: int) -> void:
 	var from: Vector2 = m.friend_icons[i].get_global_rect().get_center()
 	m.friend_icons[i].modulate.a = 0.
 	var come := create_tween().set_parallel()
-	come.tween_property(dim, "color:a", .42, 1.1)
 	come.tween_method(func(k: float):
 		at = from.lerp(home, k)
 		squash = Vector2.ONE*lerpf(.4, 1., k), 0., 1., .7).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	m.pip_expr = "normal"
+	_bubbles()
 	_quiet()
 	await _w(1.0)
 	match i:
@@ -74,121 +76,180 @@ func run(main_, i: int) -> void:
 		3: await _biscuit()
 		4: await _nib()
 	heart_at = INF
-	m.friend_lbl.text = ""
+	_they("")
+	pips.say("")
+	_quiet()
 	for h in hands: _go(h, Vector2(52, 52), 1.6, "rest")
 	await _w(.55)
 	for h in hands: h[0].hide()
 	await _w(1.1)
-	# What is left goes back to where the friend always stood
+	# Nobody holds it up now. It stays like that for a breath, leans, and goes over onto its side. That is where it is left (friend_body.gd).
 	var gone := create_tween().set_parallel()
-	gone.tween_property(dim, "color:a", 0., 1.)
-	var small: Vector2 = m.friend_icons[i].get_global_rect().get_center()
+	gone.tween_property(dim, "color:a", 0., 1.3)
+	gone.tween_method(m.sfx.mix_change, m.sfx.change_gain, 1., 2.6 if i == 4 else 1.25)
+	var place: Vector2 = m.die_rects[i].get_parent().global_position+Body.REST
 	var was := at
-	gone.tween_method(func(k: float):
-		at = was.lerp(small+Vector2(0, 12.*(1.-k)), k)
-		squash_to = Vector2.ONE*lerpf(1., 24./BIG, k)
-		squash = squash_to, 0., 1., .9).set_trans(Tween.TRANS_SINE)
-	gone.tween_method(func(k: float): stain_to = k, stain_to, 0., .7)
-	await gone.finished
+	var tilt := turn
+	var small := Body.SIZE/BIG
+	stain_to = Body.BLOOD[i]*.52
+	if i != 4:
+		breathing = 0.
+		_place()
+		at += push+face.pivot_offset-Vector2.ONE*BIG*.5+_middle()
+		was = at
+		push = Vector2.ZERO
+		limp = true
+		gone.tween_method(func(k: float):
+			var lean := smoothstep(0., .45, k)*.10
+			var fall := pow(maxf(0., (k-.38)/.62), 2.2)            # slow at first, then all of its weight
+			turn = lerpf(tilt, Body.LIES[i], maxf(lean, fall))
+			at = was.lerp(place, maxf(lean*.4, fall))
+			squash_to = Vector2.ONE*lerpf(1., small, smoothstep(.2, 1., k))
+			squash = squash_to, 0., 1., 1.25)
+		await gone.finished
+		_sound("res://audio/goodbye/felt.wav", -9., .72)
+		# Dead weight: it gives where it lands, rocks back once, and is still.
+		var rest := create_tween()
+		rest.tween_method(func(k: float):
+			var sway := exp(-5.*k)*sin(k*13.)
+			turn = Body.LIES[i]*(1.+.07*sway)
+			at = place+Vector2(0, small*2.8*(1.-exp(-9.*k)))
+			var flat := .10*(1.-exp(-9.*k))+.10*exp(-7.*k)*sin(k*16.)
+			sag = Vector2(1.+flat*.6, 1.-flat), 0., 1., .9)
+		await rest.finished
+		await _w(.5)
+	else:
+		await gone.finished
+		Body.dust.clear()
+		for c in crumbs: Body.dust.append([c[0]-m.die_rects[i].get_parent().global_position, c[2], c[3]])
 	over = true
 
 # ---------- the five ----------
 
-## The end of the story. The hand is there before the word is.
+## Every one of them begins as a children's game (asked for by the user on 2026-12-23), in bright light and with the music on. Pip means it, too.
+## The game never stops being played. That is what is wrong with it. Lines are Proposed.
+
+## The light goes, and the music with it: from here on it is not a game for one of the two.
+var turned := Callable()           # friends.gd: what the table does then
+func _turns(sec := 1.6) -> void:
+	if turned.is_valid(): turned.call()
+	var go := create_tween().set_parallel()
+	go.tween_property(dim, "color:a", .46, sec)
+	go.tween_method(m.sfx.mix_change, 1., .16, sec*1.4)
+
+## Sleeping Lions: whoever lies still the longest has won.
 func _bo() -> void:
-	_they("...and the ending. The ending is the best part. Sit down, sit down.")
-	await _w(2.2)
+	_pip("Hey Bo! Let's play Sleeping Lions!", "happy")
+	await _w(2.3)
+	_they("Heh. The one where you lie still? I'm good at that one.")
+	await _w(2.7)
+	_pip("First one to move loses! Ready? Shhhh!", "happy")
+	await _w(1.9)
+	_look("shut")
+	squash = Vector2(1.05, .95)
 	var a := _hand(1.)
 	_go(a, at+Vector2(8, -30), _way(), "open")
-	await _w(.7)
+	await _w(.8)
 	for k in 3:                                                   # strokes his head, the way you would
 		_go(a, at+Vector2(10, -25), _way()+.1, "guard", .3)
-		_look("shut")
 		await _w(.42)
 		_go(a, at+Vector2(-7, -21), _way()-.12, "cover", .35)
 		m.sfx.kit("paper_open", -30.0, false)
+		if k == 1: _they("zzz. Heh heh.")
 		await _w(.46)
-	_look("normal")
-	_they("Heh. ...Where was I? Yes. Your grandmother looked at me, and she sai-")
-	await _w(2.5)
+	_pip("No laughing, Bo! Hehe!", "happy")
+	await _w(1.7)
+	_look("side")
+	_they("All right, all right. Did I win ye-")
+	await _w(1.35)
 	var b := _hand(-1.)
 	_go(b, at+Vector2(-5, 3), _way()+.35, "guard")
 	await _w(.30)
 	_they("")
+	_turns()
 	_press(b, 1.)
 	_sound("res://audio/goodbye/felt.wav", -9.)
 	_look("scared")
 	_go(a, at+Vector2(9, -12), _way()-.3, "cover", .8)            # and the other holds him still
+	_pip("Shh. No moving.")
 	heart_at = t
 	for k in 3:
 		fear = [1., .62, .28][k]
 		_sound("res://audio/killed/press.wav", -13.-3.*k, .9)
 		squash_to = Vector2(1.06, .90)
-		await _w([1.5, 1.1, .8][k])
-		if k == 0: _pip("Don't.")
+		await _w([1.7, 1.2, .8][k])
+		if k == 0: _pip("You're moving, Bo.")
 		fear = .06
 		heart_gap += .30
-		await _w([.45, .8, 1.3][k])
+		await _w([.5, .9, 1.3][k])
 	fear = 0.
 	breathing = 0.
 	heart_at = INF
-	await _w(1.7)                                                 # it stays there a little longer than it has to
+	await _w(1.8)                                                 # it stays there a little longer than it has to
 	_look("killed")
 	turn_to = .13
 	squash_to = Vector2(1.02, .96)
 	_go(b, at+Vector2(-52, 6), _way()+.7, "rest", 0.)
 	_go(a, at+Vector2(10, -27), _way(), "open", 0.)
-	await _w(1.3)
+	await _w(1.2)
 	_go(a, at+Vector2(-6, -21), _way()-.1, "cover", .3)           # one more
-	await _w(1.5)
+	_pip("There. You win.")
+	await _w(2.3)
 
-## She only wanted a nice picture.
+## Pat-a-cake: two hands that clap, and she is what is between them.
 func _tilly() -> void:
-	_they("Last page of the scrapbook! Get my good side!")
-	for k in 2:
-		squash = Vector2(.90, 1.12)
-		await _w(.55)
-	await _w(.5)
+	_pip("Hey Tilly! Let's play Pat-a-cake!", "happy")
+	await _w(2.1)
+	_they("Yay! I know ALL the claps!")
+	squash = Vector2(.90, 1.12)
+	await _w(1.7)
 	var a := _hand(1.)
 	var b := _hand(-1.)
-	_go(a, at+Vector2(46, 8), .10, "open")
-	_go(b, at+Vector2(-46, 8), -.10, "open")
-	await _w(.85)
-	_go(a, at+Vector2(35, 8), -.12, "guard", .4)
-	_go(b, at+Vector2(-35, 8), .12, "guard", .4)
-	await _w(.6)
-	turn_to = -.12                                                # her chin, a little to the left
-	push = Vector2(-3, 0)
-	_they("Like this? Hehe, that tickles!")
-	await _w(1.5)
-	turn_to = .10
-	push = Vector2(3, 1)
-	await _w(1.1)
-	turn_to = 0.
-	push = Vector2.ZERO
-	_they("...okay! You can take it now!")
-	await _w(1.7)
-	_pip("Don't move.")
+	_go(a, at+Vector2(50, 8), .10, "open")
+	_go(b, at+Vector2(-50, 8), -.10, "open")
+	await _w(.9)
+	var claps := func(n: int, gap: float, near: float, much: float):
+		for k in n:
+			_go(a, at+Vector2(near, 8), -.12, "flat", .4)
+			_go(b, at+Vector2(-near, 8), .12, "flat", .4)
+			await _w(.13)
+			_sound("res://audio/goodbye/felt.wav", -11.+much*12., 1.55-much)
+			_sound("res://audio/wipe/palm.wav", -16.+much*8., 1.25-much*.5)
+			squash = Vector2(.93-much*.35, 1.06+much*.2)
+			await _w(.10)
+			_go(a, at+Vector2(near+13., 7), .06, "open")
+			_go(b, at+Vector2(-near-13., 7), -.06, "open")
+			await _w(gap)
+	_pip("Clap! Clap! Clap!", "happy")
+	await claps.call(3, .34, 35., 0.)
+	_they("Hehe! Faster!")
+	await _w(1.)
+	_pip("Faster? Okay!", "happy")
+	await _w(.7)
+	await claps.call(5, .16, 33., .12)
+	_they("Ow. Hehe. That one was a bit har-")
 	await _w(1.2)
+	_look("scared")
+	_turns(1.2)
+	await claps.call(4, .08, 31., .30)
+	_pip("One more.")
+	await _w(1.5)
 	for k in 3:
 		_go(a, at+Vector2(34.-3.6*(k+1), 8), -.14, "cover", .7+.1*k)
 		_go(b, at+Vector2(-34.+3.6*(k+1), 8), .14, "cover", .7+.1*k)
 		_sound("res://audio/killed/press.wav", -11.+k*2, 1.-.05*k)
 		squash_to = Vector2(.92-.09*k, 1.03+.03*k)
-		if k == 0:
-			_they("Um. ...Ow.")
-			_look("scared")
+		if k == 0: _they("Pip? You didn't let g-")
 		fear = .25+.35*k
 		await _w([1.5, 1.2, .8][k])
 		cracks = k+1
 		_look("scared" if k < 2 else "killed")
 		_sound("res://audio/killed/crack%d.wav" % k, -5.)
 		_sound("res://audio/hands/joint%d.wav" % [3, 1, 5][k], -4., .9)
-		_they(["Pip, that's too t-", "", ""][k])
+		_they("")
 		fear = 0. if k == 2 else fear*.6
 		stain_to = [0., .35, 1.][k]
 		await _w(.5)
-	_they("")
 	breathing = 0.
 	await _w(1.6)
 	turn_to = -.06
@@ -196,44 +257,51 @@ func _tilly() -> void:
 	_go(b, at+Vector2(-56, 12), -.5, "rest", 0.)
 	await _w(.9)
 	_go(a, at+Vector2(19, -24), -.35, "hush", .1)                 # and tucks the bow back where it belongs
-	await _w(1.6)
+	_pip("All done. You were so good at it.")
+	await _w(2.3)
 
-## She counts. Something counts with her.
+## Duck, Duck, Goose, with one player. She worked it out before it was her turn.
 func _mags() -> void:
-	_they("I did the math. Every two runs, one of us goes.")
-	await _w(2.6)
+	_pip("Hey Mags! Let's play Duck, Duck, Goose!", "happy")
+	await _w(2.3)
+	_they("With only me? Then I'm always the goose. That's just math.")
+	await _w(3.0)
 	var a := _hand(1.)
 	a[10] = 0.
-	_look("side")
-	_they("It's always the one you lean on. It's always-")
 	_finger(a, at+Vector2(-6, -52))
-	await _w(1.9)
-	_look("scared")
-	_they("...One.")
+	await _w(1.)
 	for n in 5:
 		var spot: Vector2 = at+[Vector2(-13, -15), Vector2(14, -12), Vector2(-15, 7), Vector2(13, 9), Vector2(0, -3)][n]
 		_finger(a, spot+Vector2(0, -9))
 		await _w(maxf(.18, .5-n*.08))
+		_pip(["Duck!", "Duck!", "Duck.", "Duck.", "Duck."][n], "happy" if n < 2 else "normal")
 		_finger(a, spot+Vector2(0, 2), .5+.1*n)
 		await _w(.10)
-		_sound("res://audio/killed/crack%d.wav" % mini(n/2, 2), -14.+n*2., 1.15-.06*n)
-		_sound("res://audio/hands/joint%d.wav" % (n%7), -13.+n*1.5, 1.05-.03*n)
+		if n < 2: _sound("res://audio/goodbye/felt.wav", -12., 1.6)       # only a boop
+		else:
+			_sound("res://audio/killed/crack%d.wav" % mini(n/2, 2), -14.+n*2., 1.15-.06*n)
+			_sound("res://audio/hands/joint%d.wav" % (n%7), -13.+n*1.5, 1.05-.03*n)
 		squash = Vector2(1.03+.015*n, .95-.02*n)
-		fear = .15+.12*n
-		cracks = mini(3, (n+1)/2)
-		_look("scared")
-		_they(["...One.", "Two.", "Three. Pip, I'm still-", "f-four", "five. please"][n])
+		if n == 1: _they("Hehe. That tickles.")
+		if n >= 2:
+			fear = .15+.12*n
+			cracks = mini(3, (n+1)/2)
+			_look("scared")
+		if n == 2:
+			_turns()
+			_they("Ow. Pip, that one broke somethi-")
 		if n == 3: stain_to = .3
-		await _w([1.0, .95, 1.1, .9, 1.2][n])
+		if n == 4: _they("how many ducks are there")
+		await _w([1.1, 1.6, 1.7, 1.2, 1.7][n])
 	_finger(a, at+Vector2(0, -44))
-	await _w(1.1)
-	_pip("Don't count.")
-	await _w(1.7)
+	await _w(1.5)
 	_they("s-")
+	await _w(.5)
 	a[0].remove_meta("tip")
 	_go(a, at+Vector2(2, -6), _way(), "flat", .6)                 # the whole hand, and all of its weight
 	await _w(.45)
 	_they("")
+	_pip("Goose.")
 	_sound("res://audio/killed/press.wav", -8., .8)
 	a[10] = 1.
 	fear = .9
@@ -250,159 +318,176 @@ func _mags() -> void:
 	await _w(1.9)
 	squash_to = Vector2(1.10, .84)
 	_go(a, at+Vector2(26, -44), _way()+.3, "rest", 0.)
-	await _w(1.6)
+	await _w(.7)
+	_pip("Your turn to chase me!", "happy")
+	await _w(2.4)
+	_pip("...Mags?")
+	await _w(1.7)
 
-## He nearly made it out.
+## Peekaboo. The third time, the hands stay where they are.
 func _biscuit() -> void:
-	_they("Woof! (Biscuit is doing the spin.)")
+	_pip("Hey Biscuit! Let's play peekaboo!", "happy")
+	await _w(2.)
+	_they("Woof! Woof!")
 	for k in 2:
 		squash = Vector2(1.12, .88)
 		await _w(.35)
+	await _w(.6)
 	var a := _hand(1.)
-	_go(a, at+Vector2(9, -28), _way(), "open")
-	await _w(.75)
-	for k in 4:
-		_go(a, at+Vector2([10, -8][k%2], -24), _way()+[.14, -.14][k%2], "rub", .3)
-		_look("shut")
-		turn_to = [.09, -.09][k%2]
-		await _w(.33)
-	turn_to = 0.
-	_look("normal")
-	_they("*wag wag wag*")
-	await _w(.9)
-	# The hand stops, and stays on him.
-	_go(a, at+Vector2(0, -20), _way(), "dig", .6)
-	await _w(1.1)
-	_look("scared")
-	_they("...woof?")
-	await _w(1.2)
-	var out := Vector2(26, 252)
-	var door: Array = _door()
-	_sound("res://audio/goodbye/latch.wav", -12.)
-	await _w(.8)
-	# He slips out from under it, and runs.
-	_they("")
-	fear = .5
-	a[8] = "open"
-	var start := at
-	var run_ := create_tween()
-	run_.tween_method(func(k: float):
-		at = start.lerp(out+Vector2(44, -10), k)+Vector2(0, -8.*absf(sin(k*PI*5.)))
-		squash = Vector2(1.+.08*sin(k*TAU*5.), 1.-.08*sin(k*TAU*5.)), 0., 1., 1.25)
-	await _w(.55)
-	_go(a, out+Vector2(48, -40), _way(), "reach", 0.)
-	await run_.finished
-	_look("side")
-	await _w(.20)
-	_go(a, at+Vector2(4, -13), _way()+.2, "dig", 1.)
-	await _w(.13)
-	_look("scared")
-	squash = Vector2(1.16, .80)
-	_sound("res://audio/goodbye/felt.wav", -6., .8)
-	_they("*whine*")
-	await _w(.9)
-	# Back to where he belongs. He is looking at the door the whole way.
-	var pull := create_tween()
-	start = at
-	pull.tween_method(func(k: float):
-		at = start.lerp(home, k)
-		_go(a, at+Vector2(4, -13), _way(), "dig", 1.), 0., 1., 2.1).set_trans(Tween.TRANS_SINE)
-	fear = .7
-	await _w(1.2)
-	door[0].create_tween().tween_property(door[0], "scale:x", 1., .7)
-	await pull.finished
-	_sound("res://audio/goodbye/close.wav", -10.)
-	_pip("Don't look.")
 	var b := _hand(-1.)
-	_go(b, at+Vector2(-4, 4), _way()+.5, "guard", 1.)
+	var over_him := func(press: float):
+		_go(a, at+Vector2(11, -5), _way()-.22, "cover", press)
+		_go(b, at+Vector2(-10, -3), _way()+.30, "cover", press)
+	var open_up := func():
+		_go(a, at+Vector2(47, -8), _way()-.45, "open", 0.)
+		_go(b, at+Vector2(-47, -2), _way()+.55, "open", 0.)
+	open_up.call()
+	await _w(.8)
+	for k in 2:
+		over_him.call(.25)
+		_look("shut")
+		await _w(.35)
+		_sound("res://audio/goodbye/felt.wav", -17., 1.4)
+		_they("")
+		_pip(["Where's Biscuit?", "Where did he go?"][k], "happy")
+		await _w([1.7, 2.5][k])
+		if k == 1:
+			_they("...woof?")
+			await _w(1.1)
+		open_up.call()
+		_look("normal")
+		_pip(["THERE he is!", "There he is!"][k], "happy")
+		await _w(.25)
+		_they(["*wag wag wag*", "Woof! *wag wag*"][k])
+		for j in 3:
+			turn_to = [.10, -.10][j%2]
+			squash = Vector2(1.08, .92)
+			await _w(.30)
+		turn_to = 0.
+		await _w(.8)
+	# Again. He holds still for it by himself.
+	_look("shut")
+	_they("")
+	over_him.call(.3)
+	await _w(.5)
+	_pip("Where's Biscuit?", "happy")
+	await _w(1.9)
+	_turns(2.4)
+	over_him.call(1.)
+	_sound("res://audio/killed/press.wav", -12., .95)
+	_look("scared")
+	fear = .35
+	_they("...woof?")
 	heart_at = t
+	await _w(1.7)
+	_pip("I can't see him anywhere.")
 	_they("*whine*")
 	for k in 3:
-		fear = [.8, .45, .18][k]
+		fear = [.95, .55, .2][k]
 		squash_to = Vector2(1.05+.02*k, .90-.03*k)
-		await _w([1.3, 1.1, 1.]  [k])
+		if k < 2: _sound("res://audio/killed/press.wav", -15.-2.*k, .85)
+		await _w([1.6, 1.2, 1.1][k])
 		if k == 0: _they("")
+		fear *= .15
 		heart_gap += .35
+		await _w([.4, .7, .9][k])
 	fear = 0.
 	breathing = 0.
 	heart_at = INF
-	await _w(1.5)
+	await _w(1.8)
 	_look("killed")
 	turn_to = -.16
-	_go(b, at+Vector2(-54, 8), _way()+.8, "rest", 0.)
-	# It goes on stroking him.
-	for k in 5:
+	open_up.call()
+	await _w(1.2)
+	_pip("...There he is.")
+	await _w(2.)
+	for k in 4:                                                   # and goes on petting him
 		_go(a, at+Vector2([10, -8][k%2], -22), _way()+[.12, -.12][k%2], "rub", .3)
 		await _w(.42+.09*k)
-	_go(a, at+Vector2(0, -20), _way(), "cover", .2)
-	await _w(1.4)
-	for n in door: n.create_tween().tween_property(n, "modulate:a", 0., .9)
-	get_tree().create_timer(1.).timeout.connect(func():
-		for n in door: n.queue_free())
 
-## She has never been held before.
+## Itsy Bitsy Spider. The spider is a hand, and it walks to her on its fingers.
 func _nib() -> void:
-	_they("...h-hi.")
-	await _w(1.6)
-	var a := _hand(1., true)                                       # open, palm up, and it waits
-	a[1].z_index = 1
-	_go(a, at+Vector2(62, 34), -1.25, "open")
-	await _w(1.6)
-	_look("side")
-	await _w(1.3)
-	_they("for me?")
-	await _w(1.4)
-	_look("normal")
-	var start := at
-	var step := create_tween()
-	step.tween_method(func(k: float):
-		at = start.lerp(home+Vector2(40, 12), k)+Vector2(0, -16.*sin(PI*k))
-		squash_to = Vector2.ONE*lerpf(1., .66, k), 0., 1., .8)
-	await step.finished
-	squash = Vector2(.76, .56)
-	_sound("res://audio/goodbye/felt.wav", -16., 1.2)
-	a[8] = "rest"
-	_look("shut")
-	_they("it's warm.")
-	await _w(2.2)
-	var b := _hand(-1.)
-	_go(b, at+Vector2(-2, -44), PI-.35, "open")
+	_pip("Hey Nib! Let's play Itsy Bitsy Spider!", "happy")
+	await _w(2.4)
+	_they("...o-okay. i like that one.")
+	await _w(2.1)
+	var a := _hand(1.)
+	_go(a, Vector2(118, home.y-6), 1.75, "spider")
 	await _w(.9)
+	_look("side")
+	# It sets one leg down after the other, and the whole of it sinks a little with every step.
+	var from := Vector2(118, home.y-6)
+	var there := home+Vector2(-37, -6)
+	var steps := 11
+	for k in steps:
+		a[2].walk = 1.
+		_go(a, from.lerp(there, (k+1.)/steps)+Vector2(0, [-5., 3.][k%2]), 1.70+[.07, -.07][k%2], "spider")
+		await _w(.10)
+		_sound("res://audio/foley/tap.wav", -19.+k*.5, 1.25+.12*(k%3))
+		await _w([.16, .22, .13][k%3])
+		if k == 4: _they("hehe. it's coming.")
+	a[2].walk = .35
+	await _w(.7)
 	_look("normal")
-	_go(b, at+Vector2(0, -11), PI-.25, "guard", .5)
-	await _w(1.1)
-	_they("pip?")
+	_pip("Up, up, up he goes!", "happy")
+	a[2].walk = 1.
+	for k in 4:
+		_go(a, at+[Vector2(-28, -10), Vector2(-20, -20), Vector2(-9, -26), Vector2(0, -27)][k], 1.95+.24*k, "spider", .2)
+		_sound("res://audio/foley/tap.wav", -20., 1.5)
+		squash = Vector2(1.05, .94)
+		if k == 1:
+			_look("shut")
+			_they("hehehe. it tickles.")
+		await _w(.42)
+	a[2].walk = .5
+	await _w(1.4)
+	_pip("And then it starts to rain...", "happy")
+	await _w(1.2)
+	_look("normal")
+	var b := _hand(-1.)
+	for k in 7:                                                   # drops: one fingertip after another
+		var drop: Vector2 = at+Vector2([-14, 9, -4, 15, -11, 5, 0][k], -14)
+		_finger(b, drop+Vector2(-3, -13))
+		await _w(maxf(.10, .26-k*.03))
+		_finger(b, drop, .3+.1*k)
+		await _w(.09)
+		_sound("res://audio/foley/tap.wav", -15.+k*1.4, 1.1-.05*k)
+		squash = Vector2(1.03+.02*k, .96-.03*k)
+		if k == 3:
+			_look("scared")
+			_turns(1.4)
+			_they("pip? it's hard rain.")
+		await _w(.10)
+	b[0].remove_meta("tip")
+	_go(b, at+Vector2(-54, -22), _way()+.6, "rest", 0.)
+	a[2].walk = 0.
 	await _w(1.3)
-	_look("scared")
-	_go(b, at+Vector2(0, -3), PI-.2, "cover", .8)
-	a[8] = "close"
-	await _w(.8)
-	_pip("Don't cry.")
+	_pip("The spider doesn't let go when it rains.")
+	_go(a, at+Vector2(0, -9), 2.75, "cover", .8)                  # all its legs, round her
 	fear = .5
 	heart_at = t
 	heart_gap = .5
 	_sound("res://audio/killed/press.wav", -12., 1.1)
-	squash_to = Vector2(.56, .50)
-	await _w(1.9)
-	_they("i'm n-")
-	b[8] = "close"
-	b[10] = 1.
+	squash_to = Vector2(.86, .80)
+	await _w(1.7)
+	_they("i don't want to play any-")
+	await _w(1.3)
+	a[8] = "close"
 	a[10] = 1.
-	squash_to = Vector2(.40, .34)
+	squash_to = Vector2(.46, .40)
 	await _w(.8)
 	_they("")
 	_sound("res://audio/killed/crack1.wav", -6., 1.1)
 	fear = 0.
 	heart_at = INF
 	face.hide()
-	await _w(1.9)
-	# It turns over, and opens.
-	_go(b, at+Vector2(-46, -36), PI-.9, "rest", 0.)
-	await _w(.5)
-	a[8] = "open"
-	for k in 26: crumbs.append([at+Vector2(randf_range(-12, 12), randf_range(-3, 9)), Vector2(randf_range(-16, 16), randf_range(-22, 4)), randf_range(1.2, 3.6), Color("cecbf6").lerp(Color("8d858c"), randf_range(.3, .95))])
+	await _w(2.)
+	# It opens, and lets it fall.
+	_go(a, at+Vector2(4, -30), 2.75, "open", 0.)
+	for k in 26: crumbs.append([at+Vector2(randf_range(-12, 12), randf_range(-3, 9)), Vector2(randf_range(-16, 16), randf_range(-22, 4)), randf_range(1.2, 3.6), Color("cecbf6").lerp(Color("8d85b8"), randf())])
 	_sound("res://audio/killed/crumbs.wav", -8.)
-	a[7] = -1.75
+	await _w(1.8)
+	_pip("Down came the spider.")
 	await _w(2.3)
 	cracks = 3
 	_look("killed")
@@ -453,14 +538,16 @@ func _finger(h: Array, to: Vector2, press := 0.) -> void:
 
 func _process(dt: float) -> void:
 	if m == null: return
+	visible = _shown()
+	if not visible: return
 	dt = minf(dt, .05)
 	t += dt
 	var shake := Vector2(sin(t*37.)+.6*sin(t*61.+1.), .7*sin(t*43.+2.))*fear*1.7*(.6+.4*sin(t*5.3))
-	for n in 2:
+	for n in (0 if limp else 2):
 		var k := dt*.5
 		squash_v += ((squash_to-squash)*320.-squash_v*20.)*k
 		squash += squash_v*k
-	turn = lerpf(turn, turn_to, 1.-exp(-dt*7.))
+	if not limp: turn = lerpf(turn, turn_to, 1.-exp(-dt*7.))
 	stain = lerpf(stain, stain_to, 1.-exp(-dt*(.55 if stain_to > stain else 6.)))
 	for h in hands:
 		var paw: TextureRect = h[0]
@@ -499,25 +586,21 @@ func _process(dt: float) -> void:
 
 func _place() -> void:
 	var life := 1.+.018*sin(t*3.1)*breathing
-	face.scale = squash*Vector2(2.-life, life)
+	face.scale = squash*Vector2(2.-life, life)*Vector2(sag.y, sag.x)       # (sag only once it lies on its side)
 	face.rotation = turn
 	face.position = at+push+face.get_meta("shake", Vector2.ZERO)-Vector2(BIG*.5, BIG*.5)
+	if limp: face.position = at-face.pivot_offset-_middle()          # standing, it turns on its foot. Falling, its middle goes where it goes
+
+## Where the middle of the face is, seen from the foot it stands on
+func _middle() -> Vector2: return (Vector2(0, BIG*.5-face.pivot_offset.y)*face.scale).rotated(turn)
 
 func _ground() -> void:
-	var foot := at+push+Vector2(0, BIG*.44)
+	var foot := at+push+Vector2(0, BIG*.44*(squash.x if limp else 1.))
 	if face.visible and face.modulate.a > .1:
 		ground.draw_set_transform(foot, 0., Vector2(squash.x, .26))
 		for k in 4: ground.draw_circle(Vector2.ZERO, 27.-k*3., Color(0, 0, 0, .12), true, -1, true)
 	if stain > .01:
-		var out := PackedVector2Array()
-		for k in 40:
-			var a := TAU*k/40.
-			var r := 38.*stain*(.72+.28*sin(a*3.+who)+.16*sin(a*7.+who*2.))
-			out.append(Vector2(cos(a)*r*1.1+4., sin(a)*r*.30))
-		ground.draw_set_transform(foot+Vector2(0, 1))
-		if out[0].distance_to(out[20]) > 2.:
-			ground.draw_colored_polygon(out, Color(.23, .0, .015, .88))
-			for k in 3: ground.draw_circle(Vector2(-9+8*k, -2.-k)*stain, 1.2, Color(1, .8, .78, .22), true, -1, true)
+		Body.pool(ground, foot+Vector2(0, 1), stain, who)
 	ground.draw_set_transform(Vector2.ZERO)
 	for c in crumbs: ground.draw_rect(Rect2(c[0]-Vector2.ONE*c[2]*.5, Vector2.ONE*c[2]), c[3])
 
@@ -579,19 +662,43 @@ static func _dot(im: Image, p: Vector2, c: Color, w := 1.) -> void:
 	if x < 0 or y < 0 or x > 47 or y > 47 or im.get_pixel(x, y).a < .5: return
 	im.set_pixel(x, y, im.get_pixel(x, y).lerp(c, w))
 
-func _they(line: String) -> void: m.friend_lbl.text = "%s: \"%s\"" % [m.FRIENDS[who]["n"], line] if line != "" else ""
+const Speech := preload("res://scripts/speech.gd")
+var theirs: Control                # what the friend says, right under them
+var pips: Control                  # what Pip says, where Pip always speaks
+
+func _bubbles() -> void:
+	theirs = Speech.new(m.theme)
+	theirs.room = Rect2(12, 90, 420, 200)
+	theirs.wide = 240.
+	theirs.tick = func(): m.sfx.play("blip", -22.)
+	pips = Speech.new(m.theme)
+	pips.fixed = m.bubble_lbl.get_parent().get_parent().get_global_rect()      # exactly over the ordinary one
+	pips.mouth = Vector2(74, 40)
+	for b in [theirs, pips]: add_child(b)
+
+func _they(line: String) -> void:
+	theirs.mouth = at+Vector2(0, BIG*.46)
+	theirs.say(line)
 
 func _quiet() -> void:
 	m.bubble_lbl.text = ""
 	m.friend_lbl.text = ""
 
-## The only thing Pip says.
-func _pip(line: String) -> void:
-	var keep: String = m.friend_lbl.text
-	m.say(line, "normal")
-	m.friend_lbl.text = keep
+## Pip talks: with its own voice and face, and in a bubble in front of the dark.
+func _pip(line: String, look := "normal") -> void:
+	m.say(line, look)
+	if pips: pips.say(line)
 
-func _w(s: float) -> void: await get_tree().create_timer(s).timeout
+## The pause menu is under all of this: while it is open, this waits and is not to be seen.
+func _paused() -> bool: return m.menus.pause_panel.visible or m.menus.settings_panel.visible or get_tree().paused
+func _shown() -> bool: return not _paused()
+
+func _w(s: float) -> void:
+	while s > 0.:
+		await get_tree().process_frame
+		if not _paused(): s -= get_process_delta_time()
+
+func _exit_tree() -> void: m.sfx.mix_change(1.)       # left in the middle of it: the music is itself again
 
 func _sound(path: String, db := -8., pitch := 1.) -> void:
 	var p := AudioStreamPlayer.new()

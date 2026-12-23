@@ -6,7 +6,7 @@ extends Node
 ## About half say nothing anyway. After a few spoken ones Pip only answers with the face and the paws for a while.
 const Beats := preload("res://scripts/beats.gd")
 const Faces := preload("res://scripts/pip_faces.gd")
-const REST := 5                   # how many other reactions must come between one and itself
+const REST := 8                   # how many other reactions must come between one and itself
 const AGAIN := 12                 # runs before the same words may be said again
 const TALK := 3                   # spoken ones a minute, at most
 ## id, stages (A cute, B uneasy, C wrong, D the end), when, faces [[face, seconds]...], gesture, words.
@@ -224,6 +224,8 @@ func grab() -> void:
 	var s := stage()
 	var fits := LIST.filter(func(r): return r[4] == "grab" and r[1].contains(s))
 	if fits.is_empty() or not now.is_empty(): return
+	var other := fits.filter(func(r): return not book().last.has(r[0]))        # not the same way twice running, if there is another
+	if not other.is_empty(): fits = other
 	var r: Array = fits[rng.randi()%fits.size()]
 	last_at = t_now()
 	start(r, m.busy or m.bubble_lbl.visible_characters != -1 or spent(r))

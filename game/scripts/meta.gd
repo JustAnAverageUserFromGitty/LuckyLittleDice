@@ -225,6 +225,7 @@ func on_new_run() -> void:
 		return
 	if m.clock.enabled and m.flashes.calm:return
 	for e in EVENTS:
+		if m.demo and e.id in ["devlog", "message"]: continue   # the archive is part of the full game
 		if m.clock.enabled and e.id in m.clock.DISCOVERIES:continue
 		if m.hz.meta.has(e["id"]):
 			continue
@@ -935,12 +936,14 @@ func archive_visible() -> bool:
 
 
 func open_chat() -> void:
+	if m.demo: return          # the archive (Messages, tapes, the Maker's log) belongs to the full game
 	open_console("Messages", [["Type help for commands.", 0.05], ["<input>", 0.05]])
 	if archive:
 		archive.select(1)
 
 
 func open_console(title_text: String, lines: Array) -> void:
+	if m.demo: return
 	if is_instance_valid(shell):
 		shell.dismiss()
 	if archive_visible():
@@ -2244,7 +2247,7 @@ func messenger_open() -> bool:
 ## A fake "new message" notification in the corner of the real desktop. Drawn by the game, no
 ## real app's name or logo. Then a real voice: "Don't respond to that."
 func fake_message() -> void:
-	if not m.menus.outside_ok or m.menus.streamer or archive_visible():
+	if m.demo or not m.menus.outside_ok or m.menus.streamer or archive_visible():
 		return
 	m.weird()
 	if DisplayServer.get_name() == "headless":

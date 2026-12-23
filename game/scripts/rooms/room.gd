@@ -483,43 +483,95 @@ func _boots_on(dt: float) -> void:
 ## until Windows offers to close it. Costs one frame every 30 ms of work at most.
 var _breath := 0
 func breathe() -> void:
+	if ahead:                          # he is still playing: one step, then the table gets a while to itself
+		var took := Time.get_ticks_usec()-_step_from
+		if took < 3000: return
+		# The card makes its programs for whatever is new at the next picture, all at once and before it goes on. So there is a small
+		# picture after every step, that nobody sees, or the first one would stand still for two seconds.
+		view.render_target_update_mode = SubViewport.UPDATE_ONCE
+		for i in clampi(took/2500,2,40):
+			if make_fast: break
+			await get_tree().process_frame
+		_step_from = Time.get_ticks_usec()
+		if not make_fast: return
 	if Time.get_ticks_msec()-_breath < 30:
 		return
 	await get_tree().process_frame
 	_breath = Time.get_ticks_msec()
 
+## start(m, true): the whole room is made while he goes on playing, unseen and silent, and then waits for go_on(). (demo.gd)
+var ahead := false                 # being made, or made and waiting
+var make_fast := false                 # he is about to go in: finish it as fast as it will go
+var made_ready := false                # made, and only waiting
+var _step_from := 0
+var whole := Vector2i.ZERO         # the view's own size, while it only draws small ones
+
+func go_on() -> void:
+	make_fast = true
+	ahead = false
+
 func _prepare_view() -> void:
 	pass
 
-func start(m) -> void:
-	game = m
-	process_mode = Node.PROCESS_MODE_ALWAYS
-	previous_mode = m.process_mode
-	audio_mode = m.sfx.process_mode
-	old_pause = m.sfx.music.stream_paused
+func _lay_way(place: int) -> void:
+	way_over.setup(picture)
+	way_over.arrive(0.0)
+	# It must see the room through his camera filter, which reads the screen too: take a fresh copy in between.
+	way_copy.copy_mode = BackBufferCopy.COPY_MODE_VIEWPORT
+	way_copy.visible = crossing_in
+	add_child(way_copy)
+	add_child(way_over)
+	way_over.visible = crossing_in
+	if crossing_in and _way_in()!="":
+		t = -UiIn.LONG[_way_in()]
+		table_from = t
+		from_table = UiIn.new().build(self,_way_in())
+		add_child(from_table)
+		way_over.hide()
+		way_copy.hide()
+		crossed = true
+	for n in [way_copy,way_over,from_table]:
+		if n != null and n.get_parent() == self:
+			move_child(n,place)
+			place += 1
+
+## The table stops, and what it looks like now is what the way in is made of.
+func _take_over() -> void:
+	previous_mode = game.process_mode
+	audio_mode = game.sfx.process_mode
+	old_pause = game.sfx.music.stream_paused
 	mouse_before = Input.mouse_mode
-	layer = 100
-	ear.randomize()
-	hide()
 	await RenderingServer.frame_post_draw
 	if is_queued_for_deletion():
 		return
-	picture = ImageTexture.create_from_image(m.get_viewport().get_texture().get_image())
-	if m.stage.visible:
-		m.stage.hide()  # closes any tooltip still open over the table
-		m.stage.show()
-	m.sfx.process_mode = Node.PROCESS_MODE_ALWAYS
-	m.process_mode = Node.PROCESS_MODE_DISABLED
-	if not m.skip_menu:
+	picture = ImageTexture.create_from_image(game.get_viewport().get_texture().get_image())
+	if game.stage.visible:
+		game.stage.hide()  # closes any tooltip still open over the table
+		game.stage.show()
+	game.sfx.process_mode = Node.PROCESS_MODE_ALWAYS
+	game.process_mode = Node.PROCESS_MODE_DISABLED
+	if not game.skip_menu:
 		if not leave_mouse:
 			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	_cursor(false)
 	t = -LEAD if crossing_in else 0.0
-	original_duck = m.sfx.duck
-	m.sfx.stop_whispers()
+	original_duck = game.sfx.duck
+	game.sfx.stop_whispers()
+
+func start(m, early := false) -> void:
+	game = m
+	ahead = early
+	_step_from = Time.get_ticks_usec()
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	layer = 100
+	ear.randomize()
+	hide()
 	var prep:=preload("res://scripts/core/room_prep.gd").new()
-	await prep.prepare(self,picture)
-	if closed or is_queued_for_deletion():return
+	if not early:
+		await _take_over()
+		if closed or is_queued_for_deletion():return
+		await prep.prepare(self,picture)
+		if closed or is_queued_for_deletion():return
 	var surface := TextureRect.new()
 	surface.size = Vector2(640,360)
 	surface.mouse_filter = Control.MOUSE_FILTER_STOP  # the table underneath can't be hovered
@@ -559,37 +611,34 @@ func start(m) -> void:
 	# Nothing in there may move, and nobody sees it, until all of it stands.
 	view.process_mode = Node.PROCESS_MODE_DISABLED
 	view.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	if early:
+		whole = view.size
+		view.size = Vector2i(320,180)
 	await _build()
 	if closed or is_queued_for_deletion():
 		return
-	view.process_mode = Node.PROCESS_MODE_INHERIT
-	view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	if not early:
+		view.process_mode = Node.PROCESS_MODE_INHERIT
+		view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	_sound_space()
+	if early: await breathe()
 	if own_body:
 		figure_below = preload("res://scripts/rooms/own_body.gd").new()
 		view.add_child(figure_below)
 		figure_below.build(self,own_shadow)
+		if early: await breathe()
 	if guided:
 		finder = preload("res://scripts/rooms/guide.gd").new().build(self)
+	if early: await breathe()
 	_loose_things()
+	if early: await breathe()
 	_part_layers()
 	_build_words()
-	way_over.setup(picture)
-	way_over.arrive(0.0)
-	# It must see the room through his camera filter, which reads the screen too: take a fresh copy in between.
-	way_copy.copy_mode = BackBufferCopy.COPY_MODE_VIEWPORT
-	way_copy.visible = crossing_in
-	add_child(way_copy)
-	add_child(way_over)
-	way_over.visible = crossing_in
-	if crossing_in and _way_in()!="":
-		t = -UiIn.LONG[_way_in()]
-		table_from = t
-		from_table = UiIn.new().build(self,_way_in())
-		add_child(from_table)
-		way_over.hide()
-		way_copy.hide()
-		crossed = true
+	if early:
+		await breathe()
+		if closed or is_queued_for_deletion(): return
+	var place := get_child_count()     # the way in lies here, under the title and the veil
+	if not early: _lay_way(place)
 	for light in view.find_children("*","Light3D",true,false):
 		light.light_cull_mask &= ~2
 	glimpse.light_cull_mask = 2
@@ -606,7 +655,19 @@ func start(m) -> void:
 	veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(veil)
 	await _prepare_view()
-	await prep.warm(self)
+	if early:
+		await prep.warm_slowly(self)
+		made_ready = true
+		while ahead and not closed: await get_tree().process_frame
+		if closed or is_queued_for_deletion(): return
+		ahead = false
+		await _take_over()
+		if closed or is_queued_for_deletion(): return
+		_lay_way(place)
+		view.process_mode = Node.PROCESS_MODE_INHERIT
+		view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	else:
+		await prep.warm(self)
 	if closed or is_queued_for_deletion():return
 	show()
 	if not _words().is_empty():
@@ -617,7 +678,7 @@ func start(m) -> void:
 	if not may_come.is_empty():
 		fright = preload("res://scripts/rooms/fright.gd").new(self,may_come)
 	_process(0)
-	if prep.pause_requested:
+	if is_instance_valid(prep) and prep.pause_requested:
 		var key:=InputEventKey.new()
 		key.keycode=KEY_ESCAPE
 		key.pressed=true
@@ -1056,9 +1117,15 @@ func _title_frame() -> void:
 
 # ---------- The way in and out ----------
 
+var _unseen := 0
 func _crossing_frame(dt: float) -> void:
 	if is_instance_valid(from_table) and not from_table.over:
 		from_table.frame(t-table_from)
+		# Until it opens nobody sees the room: a picture now and then is enough, and the table moves smoothly on a slow card too.
+		if from_table.kind in ["eyes","needles"]:
+			var near: bool = t-table_from > UiIn.LONG[from_table.kind]-.4
+			_unseen = 0 if near else (_unseen+1)%12
+			view.render_target_update_mode = SubViewport.UPDATE_ALWAYS if near else (SubViewport.UPDATE_ONCE if _unseen == 1 else SubViewport.UPDATE_DISABLED)
 	if not way_over.visible:
 		return
 	if not crossing_out and not crossed and t >= -LEAD:

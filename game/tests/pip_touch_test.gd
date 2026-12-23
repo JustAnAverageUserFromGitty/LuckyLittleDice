@@ -104,7 +104,7 @@ func _init():
 				if T.said=="":silent+=1
 				else:
 					words+=1
-					check(not lines.has(id) or id.ends_with("_grab"),"the same words twice: "+id)      # "Yeet!" comes with every throw: the user asked for it
+					check(not lines.has(id) or "_grab" in id,"the same words twice: "+id)      # "Yeet!" comes with every throw: the user asked for it
 					lines[id]=true
 			check(not picture(),"a picture or a stare came from a click")
 			check(not m.roll_btn.disabled or m.rolls<=0,"the buttons stay")

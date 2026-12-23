@@ -6,6 +6,7 @@ extends Node
 ## brings back somebody Pip has killed (horror.gd return_one). The horror is how gentle the hands are.
 
 const L := preload("res://scripts/lore.gd")
+const Body := preload("res://scripts/friend_body.gd")
 const End := preload("res://scripts/friend_end.gd")  # what Pip does, with both hands
 
 ## [what the friend says, what Pip says about it]
@@ -38,6 +39,9 @@ const STORY := {
 
 var m  # main
 var busy := false
+var end: Node                              # the scene, while it plays
+var dying := -1                            # it is happening to this one right now (friend_end.gd draws them)
+var bodies := [null, null, null, null, null]  # friend_body.gd
 var said_this_run := false
 var hands_this_run := 0
 var queue: Array = []
@@ -84,20 +88,28 @@ func on_new_run() -> void:
 func after_rebuild() -> void:
 	if m == null or m.hz == null:
 		return
-	if died(2) and m.hz.gone(2):
-		m.name_lbls[2].text = "#3"
-	if not busy:
-		# There is nothing left of Nib to show.
-		m.friend_icons[4].modulate.a = 0.0 if died(4) and m.hz.gone(4) and m.arc.false_normal <= 0.0 else 1.0
-		if died(4) and m.hz.gone(4): m.name_lbls[4].text = ""
 	for i in 5:
-		if died(i) and m.hz.gone(i) and i != 4 and not busy and m.arc.false_normal <= 0.0:
+		if i == dying: continue
+		var dead := lies_there(i)
+		m.friend_icons[i].modulate.a = 0.0 if dead else 1.0      # the little face is for the living. bodies[i] is what is left
+		m.name_lbls[i].position.x = 50. if dead else 28.
+		if dead:
+			m.name_lbls[i].text = "#3" if i == 2 else ""
 			m.friend_icons[i].texture = End.picture(m.A, m.FRIENDS[i]["c"], i, "killed", [0, 3, 3, 0, 3][i])
-			m.friend_icons[i].texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-			m.friend_icons[i].modulate.a = 1.0
 	m.pip_rect.self_modulate = Color(0.92, 0.88, 1.0) if died(4) else Color.WHITE
 	if m.morph:
 		m.morph.dress_friends()  # what Pip sewed onto them
+	for i in 5:
+		if is_instance_valid(bodies[i]): bodies[i].queue_free()
+		bodies[i] = null
+		if i != dying and lies_there(i):
+			bodies[i] = Body.new(i, m.friend_icons[i].texture)
+			m.friend_icons[i].get_parent().add_child(bodies[i])
+
+
+## Pip killed this one, and it still lies on the table. (Not while the game pretends that nothing ever happened.)
+func lies_there(i: int) -> bool:
+	return died(i) and m.hz.gone(i) and m.arc.false_normal <= 0.0
 
 
 var spoke_now := false
@@ -152,6 +164,8 @@ func _notification(what: int) -> void:
 
 
 func _process(delta: float) -> void:
+	for i in 5:
+		if is_instance_valid(bodies[i]): bodies[i].visible = m.friend_icons[i].visible and m.friend_icons[i].self_modulate.a > 0.
 	if m and m.friendship.enabled:m.friendship.tick(m,delta)
 	if m and m.collapse.enabled:m.collapse.tick(m,delta)
 	if m == null or m.hz == null or busy or m.phase != "play" or m.scene():
@@ -187,6 +201,15 @@ func pet() -> void:
 # ---------- deaths ----------
 
 ## Pip kills friend i, on screen. how = "" (the erosion) or "sold" (you signed for it).
+## Back to the title in the middle of it: the scene stops there. It has happened all the same, and the body is on the board next time.
+func leave() -> void:
+	if not is_instance_valid(end): return
+	end.free()
+	if m.collapse.enabled: m.collapse.finish(m, dying)
+	dying = -1
+	busy = false
+
+
 func die(i: int, how := "") -> void:
 	if died(i):
 		return
@@ -194,20 +217,24 @@ func die(i: int, how := "") -> void:
 		m.when_quiet(die.bind(i, how), 2.0)  # never in the middle of something else: after it
 		return
 	busy = true
+	dying = i
 	m.hz.meta.append("died_%d" % i)
 	if m.friendship.enabled:m.friendship.leaving(m,i,how)
 	if m.collapse.enabled:m.collapse.begin(m,i,how)
-	if m.campaign.live():m.flashes.story_beat(90.,45.)
-	else:m.flashes.big_mark()
 	# For a moment they're back: alive, like nothing happened. Then Pip does it.
 	m.friend_icons[i].texture = m.A.face_icon(m.FRIENDS[i]["c"], false, i)
 	m.name_lbls[i].text = m.FRIENDS[i]["n"]
 	m.name_lbls[i].modulate = Color.WHITE
-	m.die_rects[i].texture = m.A.die(m.FRIENDS[i]["c"], 6, true)
+	m.die_rects[i].texture = m.A.die(m.FRIENDS[i]["c"], 6 if m.cur[0] >= 0 else 0, m.cur[0] >= 0)
 	m.die_rects[i].modulate = Color.WHITE
-	var end := End.new()
+	end = End.new()
+	end.turned = func():                  # the table only turns when the game does
+		if m.campaign.live(): m.flashes.story_beat(90., 45.)
+		else: m.flashes.big_mark()
 	m.add_child(end)
+	if is_instance_valid(bodies[i]): bodies[i].hide()
 	await end.run(m, i)
+	dying = -1
 	if how == "sold":
 		m.say("You signed it.", "normal")
 	m._rebuild_faces()

@@ -79,6 +79,9 @@ var LINES := {
 	"meh": ["That's okay! Next one!", "Hehe, the dice are sleepy.", "Ooh, close-ish!"],
 	"win": ["We did it!! Shop time!", "Pick something nice for YOU!"],
 	"lose": ["Aww... one more? Please?", "That's okay! One more run! Just one!", "Don't go yet! One more?"],
+	# So close (asked for by the user on 2026-12-23): as loud as somebody who has been watching the whole time
+	"nearly": ["AHHH! Almost! ALMOST!", "Ahhh! Almost, almost!", "NO NO NO! It was RIGHT THERE! Almost!"],
+	"nearly_five": ["AHHH! Almost FIVE! Almost!", "Ahhh! Almost, almost! ONE die!", "FOUR! So close! Ahhh, ALMOST!"],
 	"round": ["Round %d! Bigger number, bigger fun!", "Ooh, round %d! You've got this!"],
 }
 
@@ -153,6 +156,7 @@ var icon_tex := {}
 var pip_rect: TextureRect
 var pip_tex := {}
 var pip_expr := "happy"
+var near_miss := false  # this run ended a few points short
 var bubble_lbl: Label
 var friend_lbl: Label
 var die_rects: Array = []
@@ -391,6 +395,9 @@ func start_file(path: String) -> void:
 		hz.answers["story"] = minf(5.0, float(meta.G.get("total_runs", 0)) / 4.0)
 	elif not hz.answers.has("story"):
 		hz.answers["story"] = maxf(0.0, (best - 4) / 4.0)  # a file from before the story clock: credit its best run
+	if demo and demo.finished():
+		left_midrun = false  # demo.gd comes_back() does the talking
+		killed = false
 	# Away: Pip notices real breaks between sessions, and breaks calm the distortion.
 	away_text = ""
 	var away_moves := 0
@@ -442,6 +449,7 @@ func quit_to_menu() -> void:
 	menus.opening.hide()
 	menus.topics.hide()
 	if demo: demo.shut_door()
+	if friends: friends.leave()
 	morph.cancel_wipe()
 	album.close()
 	cancel_die_motion()
@@ -1493,6 +1501,7 @@ func do_roll(by_pip := false) -> void:
 	if rolls <= 0:
 		_mistake("I counted them too. That was the last roll. Press SCORE.")
 		return
+	if demo: hz.answers["demo_rolls"] = int(hz.answers.get("demo_rolls", 0)) + 1  # Pip says it at the end
 	var first: bool = cur[0] < 0
 	meta.repeat("reroll" if not first and not held.has(true) else "roll")
 	var targets := []
@@ -1883,7 +1892,13 @@ func do_score() -> void:
 		momentum += 1
 	last_text = "%s for %d" % [R.HANDS[r["t"]][0], total]
 	if friendship.enabled:friendship.observe(self,r,score>=target)
-	var can_talk := seat_bonus == 0 and tut < 0 and (seen_shop or score < target)
+	# Four alike, or a goal missed by a hair: Pip can't sit still.
+	var near := ""
+	near_miss = false
+	if score < target and not fears.active:
+		if score >= target * 0.88: near = "nearly"
+		elif r["t"] == "four": near = "nearly_five"
+	var can_talk := near == "" and seat_bonus == 0 and tut < 0 and (seen_shop or score < target)
 	var dared: bool = dares.scored(r, total, rolled, _cur_faces().map(func(f): return int(f["v"])), score >= target)
 	can_talk = can_talk and not dared
 	arc.on_scored(r, total, can_talk)
@@ -1910,8 +1925,9 @@ func do_score() -> void:
 		sfx.play("coin")
 	if R.BIG.has(r["t"]):
 		_shake()
-	var mt := create_tween()
-	mt.tween_property(meter_fill, "size:x", METER_W * minf(1.0, float(score) / target), 0.4).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	if meter_go: meter_go.kill()
+	meter_go = create_tween()
+	meter_go.tween_property(meter_fill, "size:x", meter_wide(), 0.4).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	meter_fill.modulate = Color(1.6, 1.6, 1.6)  # it flashes as it fills, then settles
 	create_tween().tween_property(meter_fill, "modulate", Color.WHITE, 0.45)
 	var friend := ""
@@ -1935,7 +1951,9 @@ func do_score() -> void:
 	var msg: String = LINES["good"].pick_random() if total >= target * 0.4 else LINES["meh"].pick_random()
 	if uncanny.has("again") and total >= target * 0.4 and randf() < 0.5:
 		msg = "Again! Again! Again!"
-	if uncanny.has("deflect") and randf() < 0.35:
+	if near != "":
+		msg = LINES[near].pick_random()
+	elif uncanny.has("deflect") and randf() < 0.35:
 		msg = "Hehe! Don't worry about it! Roll!"
 	# Pip still talks to friends who are gone.
 	for i in r["idx"]:
@@ -1972,13 +1990,14 @@ func do_score() -> void:
 		else:
 			msg = LINES["win"].pick_random()
 	elif hands <= 0:
-		_end_run(LINES["lose"].pick_random(), "You reached round %d.\nBest ever: round %d.", "hands")
+		near_miss = near == "nearly"
+		_end_run(LINES["nearly"].pick_random() + " " + str(target - score) + " more!" if near == "nearly" else LINES["lose"].pick_random(), "You reached round %d.\nBest ever: round %d.", "hands")
 		return
 	else:
 		new_hand()
 	if seat_bonus > 0 and not scene():
 		seat.speak(self)
-	elif not dared and not arc.spoke_now and not friends.spoke_now and not product.spoke_now and not scene() and not hiccup.after_score():
+	elif not dared and not arc.spoke_now and not friends.spoke_now and not product.spoke_now and not scene() and (near != "" or not hiccup.after_score()):
 		say(msg, expr, friend)
 		var tip_due:bool=not knew_power_tip and hz.answers.has("power_tip")
 		if friendship.enabled and can_talk and not tip_due and not uncanny.has("silence") and (friend=="" or (not uncanny.has("swap") and not hz.replaced.has(true))):
@@ -2564,7 +2583,15 @@ func _icon_row(parent: Control, word: String, count: int) -> Array:
 	return out
 
 
+var meter_go: Tween
+
+## How much of the bar is green: exactly as much as there is of the goal. The panel makes the bar wider than METER_W.
+func meter_wide() -> float:
+	return maxf(METER_W, meter_fill.get_parent().size.x) * clampf(float(score) / maxf(1.0, target), 0.0, 1.0)
+
 func refresh() -> void:
+	if meter_go == null or not meter_go.is_running(): meter_fill.size.x = meter_wide()
+	goal_lbl.size.x = maxf(METER_W, meter_fill.get_parent().size.x)
 	round_lbl.text = "Round %d" % round_n
 	run_lbl.text = "Run %d    Best round %d" % [played_runs(), best]
 	goal_lbl.text = "%d / %d points" % [score, target]
@@ -3025,14 +3052,14 @@ func _loss_reaction(msg: String) -> void:
 	say("...", "blank")
 	await get_tree().create_timer(Beats.after_loss(round_n, float(score) / maxf(1.0, target))).timeout
 	if phase == "over" and token == throw_id and not menus.title.visible:
-		say(msg, "worried")
+		say(msg, "happy" if near_miss else "worried")
 
 
 func _end_run(msg: String, over_text: String, cause := "hands") -> void:
 	if phase=="over":return
 	if clock.enabled:clock.loss(clock.data(hz.answers,legacy_story()))
 	cancel_die_motion()
-	if L.phase_of(srun()) >= 3 and randf() < 0.35:
+	if not near_miss and L.phase_of(srun()) >= 3 and randf() < 0.35:
 		msg = DIE_LINES.pick_random()
 	phase = "over"
 	fears.round_over()
@@ -3085,7 +3112,7 @@ func _horror_tick(delta: float) -> void:
 	# Pip / R.I.P: a gone friend's name tag sometimes reads R.I.P for a blink.
 	for i in name_lbls.size():
 		if hz.gone(i) and not flashes.pause_wrong and not (arc and arc.false_normal > 0.0):
-			var rest := "#3" if i == 2 and friends and friends.died(2) else "..."  # Mags is a number now
+			var rest := "..." if not friends or not friends.died(i) else ("#3" if i == 2 else "")  # Mags is a number now
 			name_lbls[i].text = "R.I.P" if fmod(t_time + i * 1.7, 9.0) < 0.12 else rest
 	if playing and ph >= 2 and cur[0] >= 0:
 		glow -= delta * 0.35  # the slow drain (FNAF's power)

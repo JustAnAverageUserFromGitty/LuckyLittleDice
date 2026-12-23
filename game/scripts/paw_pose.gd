@@ -20,6 +20,7 @@ const POSES := {
 	"close": [.55, .72, .76, .78, .80, -.03],
 	"grab": [.34, .27, .24, .28, .35, .03],       # round a wad of paper
 	"dig": [.33, .34, .31, .35, .42, .01],        # the same, harder
+	"spider": [.40, .40, .36, .38, .46, .10],      # it stands on its fingertips
 	"fist": [.85, 1., 1., 1., 1., -.03],
 	"hook": [.70, .30, .24, .28, .36, .015]}
 static var CUT := ShaderMaterial.new()
@@ -30,6 +31,7 @@ var speed := [0., 0., 0., 0., 0., 0.]
 var t := randf()*20.
 var front := false
 var flex := 0.                     # quick work of the fingers, on top of the pose: index first, the others a little after and a little less
+var walk := 0.                     # 0..1: the fingers step, one after the other, like legs
 var gap := 0.                      # index and middle apart, to look through
 
 func dress(q: TextureRect, palm: bool, grip := false) -> void:
@@ -58,9 +60,13 @@ func dress(q: TextureRect, palm: bool, grip := false) -> void:
 ## As they are right now: thumb, index, middle, ring, little, and how far apart. Never quite still.
 func living() -> Array:
 	var o := []
-	for i in 5: o.append(clampf(now[i]+.028*sin(t*(1.1+.23*i)+i*1.9)+.018*sin(t*2.7-i), 0., 1.))
+	for i in 5: o.append(clampf(now[i]+work(i)+.028*sin(t*(1.1+.23*i)+i*1.9)+.018*sin(t*2.7-i), 0., 1.))
 	o.append(now[5]+gap*.4)
 	return o
+
+## What a finger does on top of the pose
+func work(i: int) -> float:
+	return flex*[.05, 1., .92, .62, .30][i]+walk*.34*maxf(0., sin(t*15.+[0., 1.6, 4.7, 2.4, 5.6][i]))
 
 func frame(dt: float, pose: String) -> void:
 	if skin == null: return
@@ -75,7 +81,7 @@ func frame(dt: float, pose: String) -> void:
 	var b := PackedFloat32Array()
 	var way := 1. if front else -1.
 	for i in 5:
-		c.append(clampf(now[i]+flex*[.05, 1., .92, .62, .30][i]+.028*sin(t*(1.1+.23*i)+i*1.9)+.018*sin(t*2.7-i), 0., 1.))
+		c.append(clampf(now[i]+work(i)+.028*sin(t*(1.1+.23*i)+i*1.9)+.018*sin(t*2.7-i), 0., 1.))
 		var out: float = [-2.2, -1., 0., 1., 2.][i]*now[5]
 		if i == 1: out -= gap*.5
 		if i > 1: out += gap*.5

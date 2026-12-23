@@ -101,3 +101,64 @@ func warm(room):
 	hide()
 	set_process_input(false)
 	queue_free()
+
+## The same while he is still playing (room.start(m, true)): what stands in the room is shown to the card a few things at a time, in small
+## pictures nobody sees, looking all the way round. Only then is it as ready as it gets.
+func warm_slowly(room):
+	var view:SubViewport=room.view
+	var full:Vector2i=room.whole
+	var things:=view.find_children("*","GeometryInstance3D",true,false).filter(func(g):return g.is_visible_in_tree())
+	for g in things:RenderingServer.instance_set_visible(g.get_instance(),false)
+	view.size=Vector2i(320,180)
+	var cam:Camera3D=room.cam
+	var stood:=cam.transform
+	var known:={}
+	var some:=0
+	for g in things:
+		if not is_instance_valid(g):continue
+		RenderingServer.instance_set_visible(g.get_instance(),true)
+		var id:=_look_of(g)
+		if known.has(id) or room.make_fast:continue
+		known[id]=true
+		some+=1
+		# Right in front of him for one picture: the card has to do all of it, not find out later
+		var box:AABB=g.global_transform*g.get_aabb()
+		cam.global_transform=Transform3D(Basis.IDENTITY,box.get_center()+Vector3(0,0,clampf(box.size.length(),.6,30.)))
+		view.render_target_update_mode=SubViewport.UPDATE_ONCE
+		await _pause(room,4)
+		if room.closed or not is_instance_valid(room):return
+	for k in 8:
+		if room.make_fast:break
+		cam.transform=stood
+		cam.rotation.y+=TAU*k/8.
+		view.render_target_update_mode=SubViewport.UPDATE_ONCE
+		await _pause(room,6)
+		if room.closed:return
+	cam.transform=stood
+	view.size=full
+	var vp:RID=view.get_viewport_rid()
+	RenderingServer.viewport_set_measure_render_time(vp,true)
+	for i in 12:
+		view.render_target_update_mode=SubViewport.UPDATE_ONCE
+		await RenderingServer.frame_post_draw
+		if i%4==3 and not room.Graphics.watch(RenderingServer.viewport_get_measured_render_time_gpu(vp),true):break
+		if not room.make_fast:await _pause(room,4)
+	view.render_target_update_mode=SubViewport.UPDATE_DISABLED
+	if OS.is_debug_build() and room.game.skip_menu:print("AHEAD ",room.get_script().resource_path.get_file()," looks ",some," of ",things.size()," ms ",Time.get_ticks_msec()-started)
+	set_process_input(false)
+	queue_free()
+
+func _pause(room,frames:int):
+	for i in (1 if room.make_fast else frames):await Engine.get_main_loop().process_frame
+
+func _look_of(g:GeometryInstance3D)->String:
+	var o:=str(g.get_class(),g.cast_shadow,g.material_overlay)
+	var mesh:Mesh=g.mesh if g is MeshInstance3D else (g.multimesh.mesh if g is MultiMeshInstance3D and g.multimesh else null)
+	if g.material_override:o+=str(g.material_override.get_instance_id())
+	elif mesh:
+		for i in mesh.get_surface_count():
+			var mat:Material=g.get_active_material(i) if g is MeshInstance3D else mesh.surface_get_material(i)
+			o+=str(mat.get_instance_id() if mat else 0)+","
+	if mesh and not mesh is PrimitiveMesh:
+		for i in mesh.get_surface_count():o+=str(mesh.surface_get_format(i)) if mesh is ArrayMesh else ""
+	return o

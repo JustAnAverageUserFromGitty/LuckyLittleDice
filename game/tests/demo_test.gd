@@ -2,6 +2,7 @@ extends SceneTree
 ## The playable demo: -s tests/demo_test.gd -- demo             the whole way: limited shop, fifteen rounds, the door, the end card, back to the menu
 ##                    -s tests/demo_test.gd -- demo shots x     pictures of the door and the end: user://demo.png
 ##                    -s tests/demo_test.gd -- demo room SCOPO shots x   the fear really opens at its round, and the table comes back
+##                    -s tests/demo_test.gd -- demo back [shots x]   a finished file: the bad friend, then only that file is new again
 ##                    -s tests/demo_test.gd                     without the demo nothing is different
 var m
 var sheet:=Image.create_empty(1280,1080,false,Image.FORMAT_RGB8)
@@ -30,7 +31,8 @@ func _init():
 		quit()
 		return
 	assert(m.demo!=null)
-	if "room" in a:await room(a[a.find("room")+1])
+	if "back" in a:await back("shots" in a)
+	elif "room" in a:await room(a[a.find("room")+1])
 	else:await all_the_way("shots" in a)
 	quit()
 
@@ -69,39 +71,70 @@ func all_the_way(shots:bool):
 	assert(not m.fears.campaign_entry("F001","workshop"))
 	m.anim_lock=false
 	m.refresh()
+	# The archive (Messages, tapes, the Maker's log) is part of the full game
+	m.hz.meta.append("devlog")
+	m.hz.answers["seat_count"]=3
+	m.tapes.unlock("019",true)
+	m.meta.open_chat()
+	m.meta.open_console("pip.exe",[])
+	m.meta.fake_message()
+	assert(m.tapes.found().is_empty() and m.meta.archive==null and m.meta.toast==null)
+	m.menus.toggle_pause()
+	assert(m.menus.pause_panel.visible and not m.menus.archive_btn.visible and not m.menus.tapes_btn.visible,"the archive is in the demo")
+	m.menus.toggle_pause()
+	m.hz.meta.erase("devlog")
 	var d=m.demo.door
+	m.hz.answers["demo_rolls"]=212
+	if shots:await snap()
+	assert(m.next_button.is_visible_in_tree() and not m.next_button.disabled and m.stage.scale==Vector2.ONE,"the last shop gives it away")
+	await wait(1.)
+	m.next_round()                          # the click, as the button and the keyboard send it
+	assert(m.round_n==15 and m.phase=="shop" and d.pressed_at>=0. and d.cover.visible and m.sfx.change_gain==0.)
+	m.next_round()
+	await wait(2.)
+	# The pause menu is there all the way through
+	m.menus.toggle_pause()
+	for k in 3:await process_frame
+	assert(m.menus.pause_panel.visible and not d.visible,"no way out %s %s"%[m.menus.pause_panel.visible,d.visible])
+	if shots:await snap()
+	m.menus.toggle_pause()
+	for k in 3:await process_frame
+	assert(d.visible and not paused)
+	var heard:=[]
+	var pics:=0
+	var k:=0
+	while d.card==null and k<1500:
+		await process_frame
+		k+=1
+		if d.pips.words.text!="" and d.pips.typed>=0. and d.pips.words.visible_characters==-1 and not d.pips.words.text in heard:
+			heard.append(d.pips.words.text)
+			var b:Rect2=d.pips.box
+			assert(Rect2(0,0,640,360).encloses(b),"off the screen: "+str(b))
+			assert(d.pips.words.get_minimum_size().y<=b.size.y,"too small a bubble %s %s"%[d.pips.words.get_minimum_size(),b.size])
+			if shots:await snap()
+	print("quiet for %.1f s"%(k/30.),heard)
+	assert(heard==d.lines().map(func(l):return l[0]) and "212" in heard[1])
+	assert(d.card!=null and m.hz.answers.has("demo_over"))
+	await wait(1.)
+	var seen_words:=func():
+		var o:=[]
+		for l in d.card.find_children("*","Label",true,false):o.append(l.text)
+		return o
+	assert(seen_words.call()==[] )
+	await wait(5.)
+	assert(seen_words.call()==["Demo finishes here"])
+	assert(d.card.find_children("*","Button",true,false).size()==2)
+	if shots:await snap()
+	await wait(9.)
+	assert(seen_words.call()==["Demo finishes here","I don't."])
 	if shots:
 		await snap()
-		await wait(.8)
-		await snap()
-	await wait(2.4)
-	if shots:await snap()
-	assert(m.next_button.get_global_rect().grow(6).has_point(d.hand[3]),"the hand is not on Next")
-	assert(d.hand[0].visible and d.hand[1].is_visible_in_tree(),"no hand to be seen")
-	assert(d.cover.get_global_rect().is_equal_approx(m.next_button.get_global_rect()))
-	for k in 3:
-		m.next_round()                      # the click, as the button and the keyboard send it
-		assert(m.round_n==15 and m.phase=="shop" and d.pushes==k+1)
-		await wait(.12)
-		if shots:await snap()
-		await wait(1.3)
-		assert(m.bubble_lbl.text==d.LINES[k])
-		if shots:await snap()
-	await wait(1.6)
-	assert(d.card!=null)
-	if shots:await snap()
-	await wait(6.2)
-	if shots:await snap()
-	var words:=""
-	for l in d.card.find_children("*","Label",true,false):words+=l.text
-	assert(words=="Demo finishes here")
-	assert(d.card.find_children("*","Button",true,false).size()==2)
-	if shots:sheet.save_png("user://demo.png")
+		sheet.save_png("user://demo.png")
 	d._menu()
 	await process_frame
-	assert(m.menus.title.visible and m.demo.door==null and is_equal_approx(m.sfx.change_gain,1.))
+	assert(m.menus.title.visible and m.demo.door==null and is_equal_approx(m.sfx.change_gain,1.) and m.stage.scale==Vector2.ONE and not m.busy)
 	var data=JSON.parse_string(FileAccess.get_file_as_string(m.save_path))
-	assert(data!=null)
+	assert(data!=null and data.horror.answers.has("demo_over"))
 	print("PASS demo: ",seen.size()," different things in 90 shops, stops at 15")
 
 func room(id:String):
@@ -125,3 +158,44 @@ func room(id:String):
 	await wait(1.)
 	sheet.save_png("user://demo.png")
 	print("PASS room ",id)
+
+func put(k:int,answers:Dictionary):
+	m.SaveFile.write(m.menus.file_path(k),{"runs":3,"timeline":3,"best":15,"tut":-1,"seen_shop":true,"left_midrun":false,"in_run":true,"horror":{"answers":answers},"ctx":{"round":15,"score":0,"target":0,"hands":0,"phase":"shop","last":""}})
+
+func back(shots:bool):
+	for k in 3:m.SaveFile.erase(m.menus.file_path(k+1))
+	put(1,{"demo_over":true,"demo_guide":["done"],"demo_rooms":["SCOPO"]})
+	put(2,{"demo_guide":["done"]})
+	var other:=FileAccess.get_file_as_string(m.menus.file_path(2))
+	m.menus.show_title()
+	for once in 2:
+		m.menus._pick_file(1)
+		await wait(.5)
+		assert(m.meta.speaking,"Pip says nothing")
+		if once==0:                         # leaving in the middle of it changes nothing
+			m.quit_to_menu()
+			await wait(2.)
+			assert(not m.meta.speaking and m.SaveFile.read(m.menus.file_path(1)).horror.answers.has("demo_over"),"gone before Pip was done")
+			await wait(1.)
+	var heard:=[]
+	var k:=0
+	while m.meta.speaking and k<2400:
+		await process_frame
+		k+=1
+		if not m.meta.speech_line in heard and m.meta.speech_line.length()<90:
+			heard.append(m.meta.speech_line)
+			if shots:await snap()
+		if k%20==0:m.meta.press()
+	print("took %.1f s "%(k/30.),heard)
+	assert("You're a bad friend." in heard)
+	if shots:await snap()
+	await wait(2.)
+	if shots:
+		await snap()
+		sheet.save_png("user://demo.png")
+	assert(m.menus.title.visible and not FileAccess.file_exists(m.menus.file_path(1)) and m.menus.file_btns[0].text.contains("New File"))
+	assert(FileAccess.get_file_as_string(m.menus.file_path(2))==other,"another file was touched")
+	m.menus._pick_file(1)
+	await wait(1.)
+	assert(m.round_n==1 and m.played_runs()<=1 and not m.demo.finished() and not m.meta.speaking and m.demo.guide.learnt()==[] and m.demo.seen()==[])
+	print("PASS a bad friend, and a new file: ",m.bubble_lbl.text)

@@ -1,6 +1,7 @@
 extends CanvasLayer
 ## The demo shows you how to play (asked for by the user on 2026-12-22): a hand points at the thing to press, a ring glows round it, and a few words say
 ## what it does. Each step goes away for good once you have done it. After that the hand only comes back when nothing has happened for a while.
+## It is over with the first round (asked for by the user on 2026-12-23): from round 2 on, and in a file that has been played, it shows nothing.
 ## Made by demo.gd, so the full game does not have it. It never presses anything itself and never catches the mouse.
 const TIP := Vector2(10, 13)         # where the fingertip is in the picture, shown at twice its size
 const LATER := 9.                    # seconds of nothing before it helps again
@@ -95,12 +96,11 @@ func _input(e: InputEvent) -> void:
 func _next() -> Array:
 	if m.menus.title.visible:
 		if _in_the_way(true): return []
-		var old := -1
 		for k in 3:
-			var b: Button = m.menus.file_btns[k]
-			if b.text.contains("Run "): old = k
-		return ["file", m.menus.file_btns[maxi(old, 0)].get_global_rect(), "Click here to play" if old < 0 else "Click here to go on"]
-	if _in_the_way(false): return []
+			if m.menus.erase_btns[k].visible: return []             # somebody has played here before
+		return ["file", m.menus.file_btns[0].get_global_rect(), "Click here to play"]
+	if m.round_n >= 2: _learn("done")
+	if learnt().has("done") or m.demo.finished() or _in_the_way(false): return []
 	match m.phase:
 		"play": return _at_the_table()
 		"shop": return _in_the_shop()

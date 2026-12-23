@@ -27,6 +27,9 @@ func _init():
 	m.start_round()
 	await see("roll")
 	m.roll_btn.pressed.emit()
+	while m.busy or m.cur[0]<0:await process_frame
+	for i in 5:m.cur[i]=[2,0,2,5,3][i]     # a pair: something to keep, whatever fell
+	m.refresh()
 	await see("keep")
 	var r=m._evaluate(m._cur_faces())
 	assert(g.spots.size()==r.idx.size())
@@ -50,6 +53,12 @@ func _init():
 	assert(not g.box.visible,"still pointing at something already learnt")
 	await wait(9.)
 	assert(g.box.visible and g.step=="roll","no help for somebody who is stuck")
+	# A menu on top: the hand is gone.
+	m.menus.open_settings(false)
+	await wait(1.)
+	assert(not g.box.visible,"pointing under a menu")
+	m.menus.settings_panel.hide()
+	paused=false
 	m.coins=30
 	m.target=100
 	m.score=100
@@ -70,20 +79,19 @@ func _init():
 	m.next_button.pressed.emit()
 	await wait(.3)
 	assert(m.phase=="play" and g.learnt().has("next"))
-	# A menu on top: the hand is gone.
-	m.menus.open_settings(false)
-	await wait(1.)
-	assert(not g.box.visible,"pointing under a menu")
-	m.menus.settings_panel.hide()
-	paused=false
-	m.score=0
+	# The first round is over, and so is the help: nothing for a stuck player, nothing after a loss, nothing at the title.
+	assert(m.round_n==2)
+	await wait(14.)
+	assert(not g.box.visible and g.learnt().has("done"),"the hand is still there in round 2")
 	m.phase="over"
 	m.refresh()
-	await wait(4.5)
-	print("over: ",g.step," ",g.words.text)
-	if shots:
-		await snap()
-		sheet.save_png("user://guide.png")
+	await wait(5.)
+	assert(not g.box.visible)
+	m.start_round()
+	m.round_n=1                         # the next run
+	await wait(12.)
+	assert(not g.box.visible,"the tutorial starts again")
+	if shots:sheet.save_png("user://guide.png")
 	print("PASS the hand shows the way: ",g.learnt())
 	quit()
 ## Inside a fear: the keys, once, as soon as you can walk.

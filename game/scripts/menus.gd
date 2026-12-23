@@ -456,7 +456,9 @@ func _pick_file(k: int) -> void:
 			button.disabled = false
 	title.visible = false
 	m.start_file(file_path(k))
-	if opening.due():
+	if m.demo and m.demo.finished():
+		m.demo.comes_back()
+	elif opening.due():
 		opening.begin(_after_opening)
 	elif m.played_runs()==1 and m.fears.prefs().finished and not m.mic.asked:
 		# The player may have closed the window at the sound check offer.
@@ -486,7 +488,7 @@ func _jun_clicked() -> void:
 		m.endings.play("june")
 		return
 	# After you've read the Maker's log, June's save opens Pip's console (to type "remember <date>").
-	if m.meta.G.get("console", false):
+	if m.meta.G.get("console", false) and m.demo == null:
 		m.meta.open_console("pip.exe", [["you came to her save. ...okay. type a date.", 0.4, "t"], ["", 0.2], ["<input>", 0.2]])
 		return
 	# Nothing happens. Pip stops smiling for a moment.
@@ -1055,6 +1057,9 @@ func toggle_pause() -> void:
 	ledger_btn.visible = not m.hz.ledger.is_empty() or not m.hz.notes.is_empty()
 	tapes_btn.visible = not m.tapes.found().is_empty() or m.hz.meta.has("devlog")
 	archive_btn.visible = m.arc_stage() >= 4 or int(m.hz.answers.get("seat_count", 0)) > 0 or m.hz.notes.has(6)
+	if m.demo:                 # the archive is part of the full game
+		tapes_btn.hide()
+		archive_btn.hide()
 	memory_btn.visible=m.campaign.live() and not m.flashes.calm and m.campaign.candidate()!="" and (m.phase=="shop" or m.cur[0]<0)
 	pause_panel.visible = not pause_panel.visible
 	_fit_pause()

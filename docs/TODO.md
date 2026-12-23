@@ -4,6 +4,8 @@ Current tasks and problems. The suggested owner is a proposal until the user agr
 
 ## Waiting for the user
 
+- **Tested prototypes · [Deaths as games, the demo's end](core/Claude-deaths-messages-demo.md), 23 December** Play the demo to round 15, then open the finished file again. Decide: the lines in the five games and in the ending.
+
 - **Tested prototypes · [Human moments, breath, new sounds](core/Claude-human-moments.md), 22 December** Play Scopophobia and Trypanophobia with headphones. Send the pages of the two whale clips. Still worth recording: a drawer, real breathlessness, a sharp breath in.
 
 - **Tested prototype · [Your recordings](core/Claude-real-recordings.md), 22 December** Listen with headphones. The shouts and the scream stay, far away and echoing, by the user's choice.

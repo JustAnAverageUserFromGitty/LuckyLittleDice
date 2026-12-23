@@ -28,6 +28,26 @@ func _init():
 		print("PASS killed: stays dead, the others can still be brought back")
 		quit()
 		return
+	if a[0]=="leave":                       # the pause menu, and out of it to the title, in the middle of a death
+		for k in 40:await process_frame
+		m.friends.die(1)
+		for k in 420:await process_frame
+		assert(m.sfx.change_gain<1. and m.friends.end.visible)
+		m.menus.toggle_pause()
+		for k in 5:await process_frame
+		var was:float=m.friends.end.t
+		assert(m.menus.pause_panel.visible and not m.friends.end.visible,"the menu is under it")
+		for k in 60:await process_frame
+		assert(m.friends.end.t==was,"it goes on behind the menu")
+		m.quit_to_menu()
+		for k in 5:await process_frame
+		assert(m.menus.title.visible and not is_instance_valid(m.friends.end) and not m.friends.busy and is_equal_approx(m.sfx.change_gain,1.))
+		m.start_file("user://test_save.json")
+		for k in 30:await process_frame
+		assert(m.friends.died(1),"forgotten")
+		print("PASS leaving in the middle of it")
+		quit()
+		return
 	var i:=int(a[0])
 	m.hz.fade[i]=3
 	for k in 40:await process_frame
@@ -56,5 +76,12 @@ func _init():
 	print("SAID ",lines.keys()," in ",k/30," s")
 	assert(not m.friends.busy and m.friends.died(i) and m.hz.killed(i))
 	assert(get_nodes_in_group("x").is_empty())
+	assert(is_instance_valid(m.friends.bodies[i]) and m.friends.bodies[i].is_visible_in_tree(),"nothing is left lying there")      # straight away, not at the next rebuild
+	var still:Transform2D=m.friends.bodies[i].get_global_transform()
+	for q in 90:await process_frame
+	assert(m.friends.bodies[i].get_global_transform()==still,"a dead friend moved")
+	if a.has("shots"):
+		await RenderingServer.frame_post_draw
+		root.get_texture().get_image().save_png("user://after.png")
 	print("PASS killed ",i)
 	quit()
