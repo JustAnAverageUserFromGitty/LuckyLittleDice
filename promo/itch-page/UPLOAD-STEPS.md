@@ -1,5 +1,24 @@
 # Putting the page on itch.io
 
+## The demo first (23 December 2026)
+
+Everything below still works, with these differences:
+
+| Box | For the demo |
+|---|---|
+| Title | Lucky Little Dice (Demo) |
+| Release status | In development / Demo |
+| File | `builds/LuckyLittleDice-demo-windows.zip`. Tick **Windows** only |
+| Install instructions | Extract the whole .zip and launch LuckyLittleDiceDemo.exe |
+| Description | `demo-description.html`, not `description.html`: the other one promises a workshop, endings and a microphone, and the demo has none of them. Only one picture to put back by hand: `images/roll.gif` |
+| Screenshots | `demo-images/demo_1` to `demo_6`, in that order. All six are in the demo |
+| Trailer | Leave it empty, or say clearly that it shows the full game |
+| AI disclosure | Yes. Code and Text for certain. Graphics and Sound too, if any picture or sound came out of an AI tool |
+
+Publish only when all of it is there: a page goes to the top of "Most Recent" once, the first time it's made public. A **draft** can be shared with testers before that.
+
+**Before you publish, say where these three came from:** `game/art/real/hand_point.png` (a real pointing hand), `pip_mouth.png` (a real smile) and `pip_eye.png` (a real eye). They look like photos from the internet, and nothing here says who took them. If you didn't take them yourself or can't find a licence, they have to be replaced.
+
 Built like the ULTRAKILL Prelude page: one painting that stays still behind a dark see-through column. It needs **no custom CSS**, so you don't have to ask itch.io for anything.
 
 ## 1. Make the project
@@ -47,6 +66,6 @@ The names in itch.io's editor may be a little different.
 - Open the draft logged out, wide, narrow and on a phone. On a phone the column covers the painting. That's normal.
 - Pip's eye should be outside the column on the right, and the friends on the left.
 
-## Do not upload the game yet
+## The full game: not yet
 
-`game/audio/knock/knock_real.mp3` has no proof that you're allowed to share it, and 356 more files still need checking (`docs/core/AlphaReadiness.md`). The page can wait as a draft until that's settled.
+`game/audio/knock/knock_real.mp3` has no proof that you're allowed to share it, and neither has the shark in `game/assets/dive/shark_trial/`. Neither is in the demo. Files without a complete record: `docs/collaboration/asset-review.csv`.

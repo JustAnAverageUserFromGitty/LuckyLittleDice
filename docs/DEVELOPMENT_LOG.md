@@ -2,6 +2,15 @@
 
 Newest first. Add an entry after every session.
 
+## 2026-12-23, later · Claude · The demo gets ready for itch.io, and a TikTok video (branch feature/phobias-round-2)
+
+Changed: demo only: no Story Tour, none of Pip's questions at the start or in the pause menu. Both games: a children's game stays on the clean, bright table until it turns (it went dark and bloody at its first word). `promo/itch-page`: steps, page text and six pictures for the demo, because the old page promised things that are only in the full game. `promo/social/19-five-games-demo.mp4` with a caption in POSTING.md.
+Files: scripts/{menus,friend_end,spiral}.gd, tests/{demo_test,demo_through}.gd, promo/social/{games.py,POSTING.md}, promo/itch-page/{UPLOAD-STEPS.md,demo-description.html}
+Tests, PASS: demo_test (back, without the demo), all_scripts, killed_test (0 to 4, plain, leave), dead_board. On the exported demo: demo_through (446 real clicks from the warning to the end card, both fears, one lost run), demo_test (back, SCOPO, TRYPANO), demo_guide_test. way_in_time on the exported demo with the weak graphics part, 1080p: about 25 pictures a second in both fears, 14 in the first second, and one standstill of about a second at the table while a room is made.
+Failed or untested: no other computer, no person, no ears. The rooms were opened and closed in demo_through, not walked through.
+Found: friends can't die in the demo, so its players never see a children's game. Three pictures in `art/real` look like photos from the internet and have no record.
+Needs a decision: one children's game in the demo or not; where the three pictures came from.
+
 ## 2026-12-23 · Claude · Deaths as children's games, a new end for the demo, no more waiting before 3D (branch feature/phobias-round-2)
 
 Changed: see [the notes](core/Claude-deaths-messages-demo.md#23-december-after-the-user-played-it-again-tested). In both games: the five deaths are children's games, words in bubbles in front, the dead friend stays on the board, near-miss lines, the score bar fits. Demo only: no archive, tutorial over after round 1, a new ending, the finished file resets after "You're a bad friend.", the next 3D room is made ahead.

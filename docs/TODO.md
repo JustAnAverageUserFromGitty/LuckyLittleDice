@@ -4,6 +4,13 @@ Current tasks and problems. The suggested owner is a proposal until the user agr
 
 ## Waiting for the user
 
+- **Going public on itch.io**, 23 December, most important first. [The steps](../promo/itch-page/UPLOAD-STEPS.md).
+  1. Say where `hand_point.png`, `pip_mouth.png` and `pip_eye.png` in `game/art/real/` came from. Without an answer they have to be replaced.
+  2. Two or three people play the demo to the end, each on a different computer, one of them a cheap laptop. Send them the draft page.
+  3. Listen to the whole demo once with headphones.
+  4. Decide: should one children's game be in the demo? Nobody can see one there now.
+  5. Fill in the `[EDIT ME]` line and the AI disclosure.
+
 - **Tested prototypes · [Deaths as games, the demo's end](core/Claude-deaths-messages-demo.md), 23 December** Play the demo to round 15, then open the finished file again. Decide: the lines in the five games and in the ending.
 
 - **Tested prototypes · [Human moments, breath, new sounds](core/Claude-human-moments.md), 22 December** Play Scopophobia and Trypanophobia with headphones. Send the pages of the two whale clips. Still worth recording: a drawer, real breathlessness, a sharp breath in.

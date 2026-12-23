@@ -13,6 +13,7 @@
 - Pip scratches with fingertips. The fist that takes hold of the face may stay as it is.
 - Every Pip face in the demo moves.
 - Asked for on 2026-12-23: each death is a children's game that turns (the user named Itsy Bitsy Spider for Nib and peekaboo for Biscuit), with the words in clear bubbles in front. The dead friend stays on the board. No archive in the demo. "Ahhh almost almost" on near misses. The demo's tutorial is over by the first round. The demo ends with an ominous, uncomfortable statement **instead of Pip holding the door**. Coming back to that file: the "bad friend" bit, then a factory reset of it.
+- Asked for on 2026-12-23: the Story Tour button and Pip's five questions are out of the demo. Both stay in the full game.
 
 The result still needs the user's approval, above all the people in Messages and every new line.
 

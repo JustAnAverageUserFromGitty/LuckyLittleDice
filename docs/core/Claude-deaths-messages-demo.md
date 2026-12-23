@@ -52,12 +52,15 @@ Size, corners, shadow, tab and buttons of a real Windows Terminal. It can be dra
 
 ## The demo (`demo.gd`, `demo_door.gd`, `tools/demo_build.ps1`)
 
+- Going public: [the itch.io steps](../../promo/itch-page/UPLOAD-STEPS.md), with a page text and pictures of the demo only.
 - Seven charms, three stickers, three treats. No box and no workshop. Mic off.
 - Scopophobia at round 5, Trypanophobia at round 10, once per file. Fears the player has switched off stay off.
 - Goals grow by 1.28 a round (round 15: 3170). `demo_sim`: a simple player with five charms nearly always gets past 15, with two charms most do not.
 - The end (since 23 December, asked for by the user instead of the hand on Next): the last shop looks like any other while the music thins out. Next does nothing, the sound is gone, and the picture closes in on Pip for half a minute while Pip talks calmly ("You rolled 212 times. I counted every one."). The light goes out: "Demo finishes here", Main menu, Quit, and long after that, underneath: "I don't." Esc and the menu work all the way. No jumpscare. Lines **Proposed**.
 - Opening that file again (`demo.gd comes_back`): Pip's "You're a bad friend." bit from the full game, cut to the title, and that file is as new. Other files and the settings stay. Leaving in the middle of it erases nothing. If it was the only file, Pip's memory of earlier files goes too.
-- No archive in the demo: Messages, Tapes and the Maker's log belong to the full game.
+- No archive in the demo: Messages, Tapes and the Maker's log belong to the full game. No Story Tour either, and none of Pip's questions at the start (both asked for by the user, 23 December): the demo always has the same two fears.
+- **No children's game can be seen in the demo.** Friends only start to fade after about eight runs (`horror.gd due`). Whether the demo should get one is the user's decision.
+- `demo_through.gd` plays the whole demo with real clicks, from the content warning to the end card.
 - The next 3D room is made while he plays (`demo.gd _process`, `room.start(m, true)`, `room_prep.warm_slowly`).
 - Its own save folder, `LuckyLittleDice-Demo`. The full game never makes the demo node.
 - Output: `builds/Demo` (not in Git, 373 MB). Built from a clean checkout, so files under a rights hold are not in it. Read [rights](../collaboration/rights.md) before giving it to anybody.

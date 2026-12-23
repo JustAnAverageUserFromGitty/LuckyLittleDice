@@ -23,13 +23,13 @@ func _init():
 	while spent<1500.:
 		await wait(.35)
 		if await step():break
-		var sig:=str([m.phase,m.round_n,m.cur,m.hands,m.rolls,m.runs,m.bubble_lbl.text,m.menus.title.visible,m.menus.warning.visible,m.menus.opening.visible,m.menus.opening.words.text,is_instance_valid(m.meta.hall),is_instance_valid(m.demo.door) and str(m.demo.door.said)+str(m.demo.door.card!=null)])
+		var sig:=str([m.phase,m.round_n,m.cur,m.hands,m.rolls,m.runs,m.bubble_lbl.text,m.menus.title.visible,m.menus.warning.visible,m.menus.opening.visible,m.menus.opening.words.text,is_instance_valid(m.meta.hall),str(m.demo.door.said,m.demo.door.card!=null) if is_instance_valid(m.demo.door) else ""])
 		calm=0. if sig!=last_sig else calm+.35
 		last_sig=sig
 		if calm>40.:
 			await snap("stuck")
 			print("STUCK ",sig," scene ",m.scene()," busy ",m.busy," blocking ",m.menus.blocking())
-			assert(false,"stuck")
+			print("FAIL stuck")
 			quit(1)
 			return
 	print("PASS through: ",clicks," clicks, ",losses," lost runs, ",int(spent)," s of play")
@@ -74,7 +74,9 @@ func step()->bool:
 		print("WARNING ",b.map(func(x):return x.text))
 		await click(b[-1])
 	elif u.opening.visible:
-		assert(false,"the demo asks Pip's questions")
+		print("FAIL the demo asks Pip's questions")
+		quit(1)
+		return true
 		var b:=buttons(u.opening)
 		await snap("opening_%d"%told.size())
 		if b.is_empty():return false
@@ -86,6 +88,10 @@ func step()->bool:
 	elif u.title.visible:
 		await snap("title")
 		await click(u.file_btns[0])
+	elif m.june_version.visible:          # exactly 109 points in one hand
+		await snap("june")
+		print("JUNE at round ",m.round_n)
+		await click(buttons(m.june_version.root)[-1])
 	elif m.meta.asking and m.meta.blocker.is_visible_in_tree():
 		var b:=buttons(m.meta.ask_row)
 		if b.is_empty():return false

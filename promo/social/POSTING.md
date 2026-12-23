@@ -60,6 +60,15 @@ Somebody will ask what is behind the door, or who is missing. Don't tell them.
 
 16, 17 and 18 show the man from the staring room with a little blood on his shirt, and 16 and 17 a ceiling of needles. Mark them as scary wherever the app asks. The rooms in 16 to 18 are only in the F9 list so far, not in the normal game: don't promise when they come.
 
+## 19. The demo's video
+
+`19-five-games-demo.mp4` (26 s). Post it on the day the itch.io page is public, not before: it says DEMO ON ITCH.IO. Quiet, no jumpscare, no blood. The children's games are real pictures from the full game; the last picture says so, because the demo doesn't have them.
+> 5 games to play with your friends 💗 which one is your favourite?
+
+First comment: *it was a very fun day*
+
+Don't point at the number at the bottom. Somebody will find it, and that comment is the one to answer as Pip: *what number?*
+
 ### What to post first
 
 1. **16** (cozy checklist): shows the most of the real game in the least time.
