@@ -776,7 +776,7 @@ var topic_grid: GridContainer
 
 ## Pip's first words, now that the questions are out of the way.
 func _after_opening() -> void:
-	if not m.mic.asked:
+	if not m.mic.asked and m.demo == null:
 		intro_mic = true
 		_mic_page("Want to try a sound check?")
 		_mic_text("Optional. Voice controls work locally. Only settings are saved. You can always use M instead and change this in Settings.")

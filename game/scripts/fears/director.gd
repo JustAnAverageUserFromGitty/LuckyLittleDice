@@ -152,7 +152,7 @@ func told() -> String:
 
 ## Permission only. Launchers still check discoveries, phase and interruptions.
 func campaign_entry(id:String,entry:String)->bool:
-	if m.meta.tour:return false
+	if m.meta.tour or m.demo:return false          # the demo opens its own two (demo.gd)
 	if Registry.registered(id,entry):
 		var required:int=Registry.CAMPAIGN[id].get("round",0)
 		return (required==0 or required==m.round_n) and allows(id)

@@ -293,6 +293,10 @@ func _ready() -> void:
 	fears.build()
 	mic = preload("res://scripts/voice_input/microphone.gd").new()
 	add_child(mic)
+	if Demo.on():
+		demo = Demo.new()
+		add_child(demo)
+		demo.start(self)
 	offer = preload("res://scripts/marco_offer.gd").new()
 	offer.m = self
 	stage.add_child(offer)
@@ -437,6 +441,7 @@ func quit_to_menu() -> void:
 	menus.mic_test.hide()
 	menus.opening.hide()
 	menus.topics.hide()
+	if demo: demo.shut_door()
 	morph.cancel_wipe()
 	album.close()
 	cancel_die_motion()
@@ -884,6 +889,7 @@ func _build_ui() -> void:
 	rb.custom_minimum_size = Vector2(72, 62)
 	sv.add_child(rb)
 	var nb := _mk_btn("Next >", next_round, true)
+	next_button=nb
 	nb.custom_minimum_size = Vector2(72, 62)
 	sv.add_child(nb)
 	stage.add_child(album)
@@ -1362,7 +1368,7 @@ func start_round() -> void:
 	cancel_die_motion()
 	if not clock.enabled and morph and morph.due() and morph.can_offer() and randf() < 0.35:
 		get_tree().create_timer(1.6).timeout.connect(_offer_face)
-	target = R.target(round_n, runs)
+	target = R.target(round_n, runs) if demo == null else demo.goal(round_n)
 	builds.begin_round()
 	if treat["goal"] < 1.0:
 		target = int(round(target * treat["goal"] / 10.0)) * 10  # Lucky Penny
@@ -1379,6 +1385,7 @@ func start_round() -> void:
 	new_hand()
 	dares.begin()
 	meter_fill.size.x = 0
+	if demo: demo.round_begins()
 
 
 func new_hand() -> void:
@@ -2071,6 +2078,7 @@ func _stamp(id:String)->Dictionary:
 
 func _gen_shop() -> void:
 	var pool:Array=R.CHARMS+(builds.CARDS if builds.enabled else [])
+	if demo:pool=demo.only(R.CHARMS,demo.CHARMS)
 	var offers:=Pantry.deal(pool,charms,round_n,builds.refreshes,builds.enabled,builds.enabled)
 	var fk:Array=R.FACES.keys()
 	var food:Array=R.ITEMS.keys()
@@ -2078,6 +2086,9 @@ func _gen_shop() -> void:
 		fk.append_array(Pantry.STAMPS.keys())
 		food.append_array(Pantry.FOOD.keys())
 		for id in builds.stock:food.erase(id)
+	if demo:
+		fk=demo.FACES.duplicate()
+		food=demo.ITEMS.duplicate()
 	fk.shuffle()
 	shop=[]
 	for c in offers:
@@ -2086,7 +2097,7 @@ func _gen_shop() -> void:
 		shop.append(entry)
 	shop.append({"k":"f","id":fk[0]})
 	shop.append({"k":"i","id":food.pick_random()})
-	if round_n>=2 and not box.have and randf()<.28:shop[-1]={"k":"b","id":"box"}
+	if round_n>=2 and not box.have and demo==null and randf()<.28:shop[-1]={"k":"b","id":"box"}
 	if builds.refreshes==0:cups.shop_opens()
 	# Return: bring back something that was lost (phase 3+, or as soon as anything is lost).
 	if hz.latest_lost() != "" and (L.phase_of(srun()) >= 3 or hz.nib_gone() or hz.steps >= 2):
@@ -2100,6 +2111,7 @@ func _gen_shop() -> void:
 
 
 func _build_shop() -> void:
+	if demo: demo.shop_opens()
 	for c in shop_row.get_children():
 		c.queue_free()
 	if shop.is_empty():
@@ -2466,11 +2478,19 @@ func reroll_shop() -> void:
 	refresh()
 
 
+var next_button: Button
+const Demo := preload("res://scripts/demo.gd")
+var demo = null  # the playable demo (demo.gd). null in the full game
+
+
 func next_round() -> void:
 	if album.visible or anim_lock or phase != "shop":
 		return
 	if pending != "":
 		say("Stick your sticker on a friend first! Click a die.", "worried")
+		return
+	if demo and demo.at_the_end():
+		demo.pushed()
 		return
 	round_n += 1
 	start_round()
