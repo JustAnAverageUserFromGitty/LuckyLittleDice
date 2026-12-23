@@ -1052,6 +1052,7 @@ func _end(u:float,_dt:float):
 	if once("see",10.3):
 		emergency.visible=true
 		done_.stood=behind.position.z
+	if done_.has("stood") and u<11.7:_snatch(u-10.3,_dt)
 	if once("wheels",11.25):shock.strike("shelves",2.,true)
 	if u>11.25:behind.position.z=done_.stood-.47*pow(clampf((u-11.25)/.13,0.,1.),2.)
 	if once("em",7.4):
@@ -1065,6 +1066,45 @@ func _end(u:float,_dt:float):
 		move_child(veil,-1)
 		shock.hush()
 	if u>13.3:_over()
+
+## Somebody has taken a box out of that shelf from the other side. Four fingers lie over the edge of the board, much too long.
+## They drum on it, once, the little one first. Then it isn't only the shelf that comes.
+var taker
+var board:=Vector3.ZERO                      # the edge its fingers lie on
+func _snatch(u:float,dt:float):
+	if taker==null:
+		if held==null:return
+		taker=held.b
+		taker.reparent(view,false)
+		taker.show()
+		board=Vector3(-1.33,SHELVES[3]+.013,done_.stood-.10)
+		for mm in behind.find_children("*","MultiMeshInstance3D",true,false):
+			for i in mm.multimesh.instance_count:
+				var at_:Transform3D=mm.multimesh.get_instance_transform(i)
+				var p:Vector3=mm.global_transform*at_.origin
+				if absf(p.x-board.x)<.23 and p.y>SHELVES[3]-.02 and p.y<SHELVES[4]:mm.multimesh.set_instance_transform(i,Transform3D(Basis.from_scale(Vector3.ONE*.0001),at_.origin))
+	var from:=((board-cam.position)*Vector3(1,0,1)).normalized()
+	var go:=clampf((u-.95)/.17,0.,1.)
+	var shut:=smoothstep(1.11,1.28,u)
+	var edge:=board+Vector3(0,0,behind.position.z-done_.stood)
+	# On the board, the wrist a little higher than the knuckles. Then open, at his face, and round it.
+	var lies:=edge+Vector3(0,.052,.075)
+	var there:=cam.position+from*lerpf(.26,.13,shut)+Vector3(0,-.10,0)
+	var f0:=Vector3(0,-.16,-1.).normalized()
+	var f1:=(Vector3.UP*lerpf(.62,.95,shut)-from*lerpf(.72,.18,shut)).normalized()
+	var f:=f0.slerp(f1,smoothstep(0.,.8,go)).normalized()
+	var n:=Vector3.UP.lerp((from+Vector3.UP*.25).normalized(),smoothstep(0.,.8,go)).slide(f).normalized()
+	var palm:=Transform3D(Basis(f.cross(n),n,-f).orthonormalized(),lies.lerp(there,go*go*(3.-2.*go))+Vector3(0,.05*sin(PI*go),0))
+	var tips:={}
+	if go<=0.:
+		for i in 4:
+			var w:float=u-.36-[.33,.22,.11,0.][i]
+			var up_:=sin(PI*clampf(w/.15,0.,1.))
+			tips[i]=taker.tip(palm,i,edge+Vector3(taker.side*[-.052,-.017,.018,.050][i],-.050+.045*up_,-.010-.030*up_))
+			if once("drum%d"%i,10.81+[.33,.22,.11,0.][i]):_at(load("res://audio/shock/knuckle%d.wav"%i),edge,-13.,1.25)
+	taker.firm=0.
+	taker.step(dt,lerpf(.4,1.,go)*(1.-.7*shut),tips)
+	taker.reach(palm,edge+Vector3(.10,.10,lerpf(.62,.30,go)),Vector3(.5,-.8,.1))
 
 func _over():
 	if ended:return
@@ -1107,3 +1147,7 @@ func _life()->Array:
 		{"s":["res://audio/place/door0.wav","res://audio/place/door1.wav","res://audio/place/door2.wav"],"at":[Vector3(-3,6.0,2),Vector3(4,6.0,-6)],"every":[18.0, 42.0],"db":-11.0,"pace":0.08},
 		{"s":["res://audio/foley/creak2.wav","res://audio/foley/creak5.wav","res://audio/foley/creak7.wav"],"at":[Vector3(-1.5,2.8,-3),Vector3(2.2,2.8,-1),Vector3(0,2.8,-5)],"every":[10.0, 24.0],"db":-15.0,"pace":0.12},
 		{"s":["res://audio/place/lift.wav"],"at":[Vector3(-9,1,3)],"every":[34.0, 70.0],"db":-14.0,"pace":0.06}]
+
+## Nothing here ever hits before its time. But he isn't alone with his steps, and somebody may stand at the end of the room.
+func _frights()->Dictionary:return {"kinds":["steps","glimpse"],"loud":0,"who":"man_still","spots":func():return [Vector3(-3.7,0,.8),Vector3(3.8,0,1.1)] if cam.position.z>.35 else [],
+	"may":func():return phase in ["timer","fetch","wait"] and job.is_empty()}

@@ -3,6 +3,7 @@ extends "res://scripts/rooms/worker.gd"
 ## Nothing does. Not the first time, not in the trunk, not behind the curtain, and not at the end. Every time nothing happens, a few more
 ## seats have been folded down. An empty seat in here folds itself up. docs/core/Claude-false-security.md
 const Shock:=preload("res://scripts/rooms/shock.gd")
+const Lunge:=preload("res://scripts/rooms/lunge.gd")
 const Forms:=preload("res://scripts/rooms/forms.gd")
 const ROWS:=6
 const ACROSS:=9
@@ -825,17 +826,9 @@ func _leave_(u:float,dt:float):
 			jumper.show()
 			spot.hide()
 			behind.show()
-		var k:=clampf((u-HIT)/.20,0.,1.)
-		var me:=cam.position
-		jumper.global_position=Vector3(me.x-.05,me.y-lerpf(1.66,1.50,k),me.z+lerpf(1.25,.50,k*k))
-		jumper.lean=Vector3(lerpf(.15,.62,k),0,.05)
-		for s in [-1,1]:
-			var way:=Vector3(s*lerpf(.25,.5,k),lerpf(-.4,.05,k),-1.).normalized()
-			var top:=Vector3.UP.slide(way).normalized()
-			jumper.hands[s]={"at":Transform3D(Basis(top.cross(-way),top,-way),Vector3(me.x-s*.24,me.y-.02+.05*k,me.z+lerpf(.80,.20,k))),"w":smoothstep(0.,.5,k)}
-		jumper.step(dt,false)
-	if u>HIT+.36:
-		veil.modulate.a=1.
+		Lunge.frame(jumper,cam,u-HIT,Vector3(-.04,0,1.),1.25,dt)
+	if u-HIT>Lunge.SHUTS:
+		veil.modulate.a=Lunge.dark(u-HIT)
 		move_child(veil,-1)
 	if u>HIT+2.1:_over()
 
@@ -924,3 +917,7 @@ func _life()->Array:
 		{"s":["res://audio/foley/creak0.wav","res://audio/foley/creak3.wav","res://audio/foley/creak6.wav"],"at":[Vector3(-2.4,0.6,4),Vector3(1.6,0.6,7),Vector3(2.8,0.6,10)],"every":[9.0, 24.0],"db":-13.0,"pace":0.12},
 		{"s":["res://audio/place/car_pass.wav"],"at":[Vector3(12,1,-9)],"every":[24.0, 55.0],"db":-17.0,"pace":0.06},
 		{"s":["res://audio/place/door0.wav","res://audio/place/door1.wav","res://audio/place/door2.wav"],"at":[Vector3(0,1.4,17)],"every":[30.0, 66.0],"db":-10.0,"pace":0.06}]
+
+## Nothing here ever hits before its time. But his steps on the stage aren't the only ones, and not every seat is empty that looks it.
+func _frights()->Dictionary:return {"kinds":["steps","glimpse"],"loud":0,"who":"man_still","spots":[Vector3(-3.0,RISE*5,FRONT-BACK*5),Vector3(3.0,RISE*5,FRONT-BACK*5),Vector3(-3.0,RISE*2,FRONT-BACK*2),Vector3(3.0,RISE*3,FRONT-BACK*3)],
+	"may":func():return phase in ["card","wait","creak","notice","rope"]}

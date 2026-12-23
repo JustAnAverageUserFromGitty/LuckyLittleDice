@@ -4,10 +4,20 @@ extends RefCounted
 ##   face   he turns round, and somebody is right there. A third of a second, and there never was anybody
 ##   slam   something falls to right behind him. The room holds its breath. There is nothing
 ##   ear    somebody breathes at his ear, on one side, until he turns that way
+## Those are the loud ones, and there is seldom more than one of them in a room. The quiet ones leave the rest to him:
+##   steps    when he stops walking, somebody else takes one step more. The next time two, and nearer
+##   rush     bare feet, running, from far behind him, right up to his back. They stop when he turns round, or at half a metre
+##   glimpse  somebody stands at the edge of what he sees. When he looks there, nobody does
+##   far      a scream, a long way off, and for a while after it the building makes no sound at all
 ## A room asks for it with _frights(): {"may": Callable, "kinds": ["face","slam","ear"], "who": "man_still"}.
+##   "spots": [Vector3, ...]   where feet can stand, for glimpse (or a Callable that says so).   "far": Vector3   where a scream would come from
+##   "loud": 0                 never more than this many loud ones
 ## Gentler version, or flashes off: nobody appears, and what is heard is soft (shock.gd).
 const People:=preload("res://scripts/rooms/people.gd")
+const Lunge:=preload("res://scripts/rooms/lunge.gd")
 const Shock:=preload("res://scripts/rooms/shock.gd")
+const LOUD:=["face","slam","ear"]
+static var latest:=""                        # never the same kind twice running, not even in another room
 static var off:=false                        # tests that count what is in the script
 static var soon:=""                          # tests: this kind, as soon as it may
 var r
@@ -26,19 +36,30 @@ var side:=1.
 var from:=Vector3.ZERO
 var way:=Vector3.FORWARD
 var log_:=[]
+var loud:=1
+var count:=0                                 # steps so far, or how often he has stopped
+var walked:=0.
+var stopped:=0.
+var due:=[]                                  # [when, how far behind him, dB]
+var spot:=Vector3.ZERO
+var quiet:=0.
+var fresh:=false
+var held:=[]                                 # sounds that are read with the room
 
 func _init(room,what:Dictionary):
 	r=room
 	how=what
-	left=1+int(randf()<.55)
-	next=maxf(r.t,r.controls_at if r.controls_at<900. else 0.)+randf_range(24.,75.)
+	left=2+int(randf()<.5)
+	loud=how.get("loud",1+int(randf()<.35))
 	if not ("shock" in r and r.shock!=null and r.shock is Shock):own=Shock.new(r)
-	if "face" in how.kinds and not _shock().calm():
-		# Built now, while the picture is still covered: nothing may stop for a moment when it comes.
+	for q in [["far","far"],["rush","near"]]:
+		if q[0] in how.kinds:for i in 4:held.append(load("res://audio/shock/%s%d.wav"%[q[1],i]))
+	if ("face" in how.kinds or "glimpse" in how.kinds) and not _shock().calm():
+		# Built with the room, and far under it, in the open, so that the card gets to know him too. begin() takes him away.
 		man=People.new()
 		r.view.add_child(man)
 		man.make(how.get("who","man_still"),{"top":"#0e0f10","bottom":"#0c0d0e","hair":"#0d0c0c","seed":5,"pale":.55})
-		man.hide()
+		man.position=Vector3(0,-40,0)
 		man.turning=false
 		man.calm=0.
 		lamp=OmniLight3D.new()
@@ -47,6 +68,11 @@ func _init(room,what:Dictionary):
 		lamp.light_energy=0.
 		lamp.shadow_enabled=false
 		r.view.add_child(lamp)
+
+## The room is seen from now on.
+func begin():
+	next=maxf(r.t,r.controls_at if r.controls_at<900. else 0.)+randf_range(15.,48.)
+	if man!=null:man.hide()
 
 func _shock():return own if own!=null else r.shock
 
@@ -61,8 +87,9 @@ func _may()->bool:
 
 func _pick()->String:
 	if soon!="":return soon
-	var all:Array=how.kinds.filter(func(q):return q!="face" or man!=null)
-	return all.pick_random()
+	var all:Array=how.kinds.filter(func(q):return (man!=null or not q in ["face","glimpse"]) and (loud>0 or not q in LOUD))
+	var other:=all.filter(func(q):return q!=latest)
+	return "" if all.is_empty() else (other if not other.is_empty() else all).pick_random()
 
 func frame(dt:float):
 	if own!=null:own.frame(dt)
@@ -74,13 +101,41 @@ func frame(dt:float):
 	if left<=0 or r.t<next or not _may():return
 	if kind=="":
 		kind=_pick()
+		if kind=="":
+			left=0
+			return
 		limit=r.t+26.
 	match kind:
 		"face":
 			# Only when he looks behind him by himself. If he never does, it is something else.
 			if absf(angle_difference(views[0][1],r.yaw))>1.15 and _room_for():_begin()
-			elif r.t>limit:kind="slam"
+			elif r.t>limit:kind="slam" if "slam" in how.kinds or soon!="" else ""
+		"glimpse":
+			if _edge():_begin()
+			elif r.t>limit:kind=""
+		"steps":
+			# He has to be on his way somewhere.
+			if r.going>.8 and r.eye>1.:_begin()
+			elif r.t>limit:kind=""
+		"rush":
+			if r.eye>1.:_begin()
 		_:_begin()
+
+## Somewhere at the edge of what he sees, that nothing hides. The nearest such place.
+func _edge()->bool:
+	var here:=INF
+	var places=how.get("spots",[])
+	if places is Callable:places=places.call()
+	for p:Vector3 in places:
+		var to:Vector3=(p-r.cam.position)*Vector3(1,0,1)
+		var far:=to.length()
+		if far<2.6 or far>15. or far>=here or r.behind_wall(p)>0.:continue
+		var ahead:Vector3=(-r.cam.global_basis.z*Vector3(1,0,1)).normalized()
+		var off_:=rad_to_deg(ahead.angle_to(to/far))
+		if off_<27. or off_>41.:continue
+		here=far
+		spot=p
+	return here<INF
 
 ## Is there floor and air in front of him, where somebody could stand?
 func _room_for()->bool:
@@ -94,6 +149,13 @@ func _room_for()->bool:
 func _begin():
 	at=r.t
 	left-=1
+	latest=kind
+	if kind in LOUD:loud-=1
+	count=0
+	walked=0.
+	stopped=0.
+	due=[]
+	fresh=true
 	log_.append([kind,snappedf(r.t,.1)])
 	side=[-1.,1.].pick_random()
 
@@ -101,32 +163,25 @@ func _over(wait_:float):
 	if r.t-at<wait_:return
 	at=-9.
 	kind=""
-	next=r.t+randf_range(45.,110.)
+	next=r.t+randf_range(26.,68.)
 
-func _face(u:float,_dt:float):
+func _face(u:float,dt:float):
 	if man.get_meta("n",0)!=log_.size():
 		man.set_meta("n",log_.size())
 		_shock().strike("shade" if randf()<.5 else "grab",3.)
+		_put(r.cam.position+way*.95-Vector3(0,r.eye,0))
 		man.show()
 		man.play("Idle",0.)
-	var here:bool=u<.36
+	var here:bool=u<.40
 	man.visible=here
 	lamp.light_energy=.17*smoothstep(0.,.09,u) if here else 0.
 	r.lens.material.set_shader_parameter("fault",.55*(1.-u/.5) if u<.5 else 0.)
 	if here:
-		# It is already leaning in when he sees it, and it goes on coming.
+		# The same way they all come (lunge.gd), but this one is gone before his hands have closed.
 		way=way.lerp((-r.cam.global_basis.z*Vector3(1,0,1)).normalized(),.5).normalized()
-		var far:=lerpf(.78,.40,smoothstep(0.,.26,u))
-		var floor_:float=r.cam.position.y-r.eye
-		man.global_position=Vector3(r.cam.position.x,floor_,r.cam.position.z)+way*far
-		man.rotation.y=atan2(-way.x,-way.z)
-		man.lean=Vector3(.30,0,.06*side)
-		man.nod=Vector3(-.26,0,.42*side)
-		man.watch=null
-		man.step(.0333)
-		# its head where his eyes are, whatever its height
-		man.global_position.y+=r.cam.position.y-.02-man.head().y
+		Lunge.frame(man,r.cam,u,way,.95,dt)
 		lamp.global_position=r.cam.position+way*.10+Vector3(0,-.26,0)+r.cam.global_basis.x*.10*side
+	elif not man.hands.is_empty():man.hands.clear()
 	_over(1.4)
 
 func _slam(u:float,_dt:float):
@@ -162,3 +217,113 @@ func _ear(u:float,dt:float):
 		ear.queue_free()
 		ear=null
 		_over(0.)
+
+## Somewhere else, all of him: his feet still stand where he was last time.
+func _put(p:Vector3):
+	man.global_position=p
+	man.planted.clear()
+	man.steps_.clear()
+	man.feet.clear()
+	man.hands.clear()
+	man.velocity=0.
+
+func _first()->bool:
+	var was:=fresh
+	fresh=false
+	return was
+
+## One foot of somebody else: the same floor as his, a little heavier, and it is not his own.
+func _foot(p:Vector3,db:float,bare:=false):
+	var ground:String=r.ground_at(p)
+	var from_:String=r.steps.SURFACES.get(ground,r.steps.SURFACES.concrete).get("from",ground)
+	r._at(r.steps.pick("res://audio/steps/%s/"%("bare" if bare else from_)),p,db-(7. if _shock().calm() else 0.),randf_range(.86,.92) if not bare else randf_range(.94,1.02))
+
+func _back(far:float,to_side:=0.)->Vector3:
+	var b:Vector3=(r.cam.global_basis.z*Vector3(1,0,1)).normalized()
+	return Vector3(r.cam.position.x,r.cam.position.y-r.eye+.06,r.cam.position.z)+b*far+b.cross(Vector3.UP)*to_side
+
+func _steps(u:float,dt:float):
+	for q in due.duplicate():
+		if r.t>=q[0]:
+			due.erase(q)
+			_foot(_back(q[1],.16*(1. if due.size()%2 else -1.)),q[2])
+	if r.going>.8:
+		walked+=dt
+		stopped=0.
+	elif r.going<.25:
+		stopped+=dt
+		if walked>.9:
+			walked=0.
+			count+=1
+			# One more than he took himself. Then two. Then two, and they are right there.
+			var far:float=[2.6,1.9,1.0][mini(count,3)-1]
+			for i in mini(count,2):due.append([r.t+.34+.44*i,far-.45*i,[-7.,-4.,-1.][mini(count,3)-1]])
+			if count==3:log_[-1].append("three")
+	if count>=3 and due.is_empty() and stopped>.9 or u>34. and due.is_empty():_over(0.)
+
+const RUN_UP:=2.5                            # seconds
+func _rush(u:float,_dt:float):
+	if _first():from=_back(1.)-_back(0.)               # it stays behind where he was looking, whatever he does then
+	var k:=clampf(u/RUN_UP,0.,1.)
+	var far:=lerpf(13.,.55,pow(k,1.15))
+	var seen_:bool=(-r.cam.global_basis.z*Vector3(1,0,1)).normalized().dot(from.normalized())>.35
+	if stopped==0. and (seen_ or k>=1.):
+		# It is where it is. Not one step more, and the room does not say anything either.
+		stopped=u
+		log_[-1].append(snappedf(far,.1))
+		_shock().hush()
+		quiet=u+(1.5 if k>=1. else .8)
+	if stopped==0. and u>=walked:
+		walked=u+lerpf(.25,.165,k)
+		count+=1
+		var b:=from.normalized()
+		var p:Vector3=Vector3(r.cam.position.x,r.cam.position.y-r.eye+.06,r.cam.position.z)+b*far+b.cross(Vector3.UP)*(.14 if count%2 else -.14)
+		_foot(p,lerpf(-3.,5.,k),true)
+	if stopped>0. and quiet>0. and u>quiet:
+		quiet=0.
+		if not r.hushed():_shock().release()
+		r.bearing.startle(.55)
+		# He never turned round. It is still there, and it is not out of breath.
+		if log_[-1][-1]<.7:r._at(load("res://audio/shock/near%d.wav"%(randi()%4)),_back(.45)+Vector3(0,r.eye-.1,0),-3. if not _shock().calm() else -12.)
+	if stopped>0. and u>stopped+3.4:_over(0.)
+
+func _glimpse(u:float,_dt:float):
+	if _first():
+		man.show()
+		man.play("Idle",0.)
+		man.calm=0.
+		man.lean=Vector3(.06,0,.05*side)
+		man.nod=Vector3(-.10,0,.20*side)
+		_put(spot)
+		stopped=0.
+	var to:Vector3=(spot-r.cam.position)*Vector3(1,0,1)
+	man.rotation.y=atan2(-to.x,-to.z)
+	man.watch=null
+	man.step(.0333)
+	lamp.light_energy=0.
+	var off_:float=rad_to_deg((-r.cam.global_basis.z*Vector3(1,0,1)).normalized().angle_to(to.normalized()))
+	if stopped==0. and (off_<19. or off_>58. or to.length()<1.7 or u>11.):
+		# He has only just begun to look. What is left is one step on that floor, going away.
+		stopped=u
+		log_[-1].append("looked" if off_<19. else "missed")
+		man.hide()
+		if off_<19.:
+			r.lens.material.set_shader_parameter("fault",.22)
+			_foot(spot+to.normalized()*.7+Vector3(0,.06,0),-3.)
+	if stopped>0.:
+		var v:=u-stopped
+		if v<.2:r.lens.material.set_shader_parameter("fault",.22*(1.-v/.2))
+		elif v>.2:_over(0.)
+
+func _far(u:float,_dt:float):
+	if _first():
+		var where:Vector3=how.get("far",_back(17.)+Vector3(0,-1.,0))
+		r._at(load("res://audio/shock/far%d.wav"%(randi()%4)),where,7. if not _shock().calm() else -4.)
+		quiet=3.
+	if quiet>0. and u>quiet:
+		quiet=0.
+		_shock().hush()
+	if u>5.6 and count==0:
+		count=1
+		if not r.hushed():_shock().release()
+	_over(6.2)

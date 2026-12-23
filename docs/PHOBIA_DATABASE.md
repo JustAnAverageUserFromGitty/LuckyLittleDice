@@ -23,6 +23,8 @@ A fear is complete only when it meets all eight points in [MASTER_PLAN.md](MASTE
 
 **In the story since 23 December 2026, by the user's decision:** F001, F002, SCOPO, M008, MARCO, F065, F032, F095, TRYPANO, F042, F071, F051, F014, F094, then January 9 (ROUTE9). Where a note below says "not in the campaign" or "F9 only", this line is newer. The rooms themselves still wait for the user's approval. [Order, times and tests](core/Claude-story-and-new-fears.md).
 
+**Tested prototype, 23 December 2026:** harder hits, quiet random things and new last moments in MARCO, F071, F051 and F094. [Which fear has what](core/Claude-harder-hits.md).
+
 **Tested prototypes · F042 and F032**, 23 December 2026, from Astra's script. Tests: `f042_play.gd`, `f032_play.gd`, `f032_judge.gd`, `room_pause.gd`. The dice change of either is not built.
 
 **Second pass, 21 December 2026** on every F9 encounter except F014: [what changed](core/Claude-every-phobia.md), then [ways in and hits](core/Claude-ways-in-and-hits.md) after the user's feedback. Not approved.

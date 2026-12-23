@@ -5,6 +5,8 @@ extends RefCounted
 ##   shock.hush(.6)             everything stops. Wait about half a second, longer than is comfortable
 ##   shock.strike("shade")      audio/shock/shade.wav, both ears, and it goes through his body
 ##                              The room comes back by itself after a second, unless it is the last thing that happens: strike("shade",0.,true)
+##                              Of most there are three (shade, shade_b, shade_c), and never the same one twice running.
+##                              Afterwards the building rings on, his ears stay shut for three seconds, and he hears his own heart
 ##   shock.before()             first thing every frame, before the room touches the camera
 ##   shock.frame(dt)            last thing every frame
 ## Gentler version and reduced effects: one soft low note, no jolt. The game's sound slider always applies, and pausing holds it.
@@ -19,11 +21,42 @@ var fov:=0.
 var given:=Transform3D.IDENTITY
 var struck:=0
 var resume:=-1.               # seconds until the room can be heard again
+const DEAF:=3.4               # seconds until his ears are open again
+static var latest:={}         # which of the three it was
+var ears:AudioEffectLowPassFilter
+var ears_at:=-1               # where that sits on the room's bus
+var deaf:=0.
+
+## Read together with the room (core/room_files.json), never at the moment itself: a slow disk would hold the picture just then.
+const READ:=["shade","shade_b","shade_c","grab","grab_b","grab_c","wall","wall_b","wall_c","after0","after1","after2","heart_after","soft","under","rumble"]
+static var held:=[]
 
 func _init(r):
 	room=r
+	if held.is_empty():
+		for n in READ:held.append(load("res://audio/shock/"+n+".wav"))
 
 func calm()->bool:return room.mild or not room.game.menus.flashes_ok
+
+## One of the recordings of this kind, and not the one from last time.
+func variant(kind:String)->String:
+	var all:=[kind]
+	for v in ["_b","_c"]:if ResourceLoader.exists("res://audio/shock/"+kind+v+".wav"):all.append(kind+v)
+	if all.size()>1:all.erase(latest.get(kind,""))
+	latest[kind]=all.pick_random()
+	return latest[kind]
+
+func _shut_ears():
+	var i:=AudioServer.get_bus_index(room.sound_bus)
+	if i<1:return
+	if ears==null:
+		ears=AudioEffectLowPassFilter.new()
+		ears.resonance=.4
+		ears_at=AudioServer.get_bus_effect_count(i)
+		AudioServer.add_bus_effect(i,ears)
+	ears.cutoff_hz=340.
+	AudioServer.set_bus_effect_enabled(i,ears_at,true)
+	deaf=DEAF
 
 func player(n:String,db:float,speed:=1.)->AudioStreamPlayer:
 	if room.game.sfx.sfx_vol<=0.:return null
@@ -77,7 +110,11 @@ func strike(kind:String,gain:=0.,last:=false):
 		player("soft",-10.+gain)
 		room.bearing.startle(.3)
 		return
-	player(kind,LOUD+gain)
+	player(variant(kind),LOUD+gain)
+	player("after%d"%(randi()%3),-2.+gain)
+	if not last:
+		_shut_ears()
+		if not "heart_at" in room:player("heart_after",-7.)
 	room.bearing.startle(1.)
 	if room.loose!=null:room.loose.drop()          # whatever he was carrying
 	kick=1.35 if room.deep else 1.
@@ -96,6 +133,11 @@ func frame(dt:float):
 	bus_now=move_toward(bus_now,bus_to,dt*(520. if bus_to<bus_now else 70.))
 	var i:=AudioServer.get_bus_index(room.sound_bus)
 	if i>0:AudioServer.set_bus_volume_db(i,bus_now)
+	if deaf>0. and bus_to>-1.:
+		deaf-=dt
+		# From inside a wall to all of it, evenly to the ear.
+		ears.cutoff_hz=340.*pow(16000./340.,pow(clampf(1.-deaf/DEAF,0.,1.),1.6))
+		if deaf<=0. and i>0:AudioServer.set_bus_effect_enabled(i,ears_at,false)
 	if kick<=0.:return
 	age+=dt
 	var k:float=kick*exp(-age*5.5)*room.game.menus.bodycam.get("shake",1.)

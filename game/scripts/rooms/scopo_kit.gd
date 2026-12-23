@@ -114,6 +114,9 @@ func many(parent:Node,mesh:Mesh,m:Material,places:Array,custom:=[],shadow:=true)
 ## Every material lies a hair's breadth further out than the one before it. Where two pieces share a plane (the two faces of a wall
 ## seen from its end, a frame flush with the plaster) one of them always wins, instead of the picture flickering between them.
 const HAIR:=.00025
+var rest:=Callable()                          # the room's breathe(): a whole house in one picture held the table for a quarter of a second
+func _rest():
+	if rest.is_valid():await rest.call()
 var layer:={}                                # material -> how many hairs
 
 func bake(n:Node3D)->void:bake_all([n])
@@ -672,25 +675,30 @@ func home(at:Vector3,turn:float,how:={})->Node3D:
 	wall(n,"z",-8.,-5.,5.,.0,H,[[3.,1.,.0,2.08],[-2.9,1.5,.95,2.1]],skin,paper2,.16,-1.)
 	wall(n,"x",-5.,-8.,0.,.0,H,[[-6.2,1.2,.95,2.1],[-2.,1.2,.95,2.1]],skin,paper,.16,-1.)
 	wall(n,"x",5.,-8.,0.,.0,H,[[-6.2,1.2,1.05,2.1],[-2.,1.2,.95,2.1]],skin,paper,.16,1.)
+	await _rest()
 	wall(n,"z",-4.2,-5.,5.,.0,H,[[.2,1.2,.0,2.2],[3.,1.,.0,2.08]],paper,paper2,.12)
 	wall(n,"x",-.6,-8.,-4.26,.0,H,[[-5.4,.9,.0,2.08]],paper2,paper,.12,-1.)
 	wall(n,"x",1.,-8.,-4.26,.0,H,[],paper,paper2,.12,-1.)
 	box(n,Vector3(-4,H+.05,0),Vector3(8.1,.1,10.1),mat("plaster","e9e6de","808080",{"dirt":.05}))
+	await _rest()
 	var wood:=mat("boards",how.get("floor","8a5f3a"),"5a3a22",{"rough":.32})
 	box(n,Vector3(-4,.022,0),Vector3(7.9,.02,9.9),wood)
 	box(n,Vector3(-6.1,.030,-2.8),Vector3(3.7,.02,4.3),mat("carpet",how.get("carpet","8c8a86")))
 	box(n,Vector3(-6.1,.030,3.),Vector3(3.7,.02,3.9),mat("lino","cfcabc","a39a86",{"scale":2.,"rough":.25}))
 	roof(n,-8.,0.,-5.,5.,H+.05,1.9,tiles,skin)
+	await _rest()
 	var g:={"cloth":how.get("cloth","e4dcc8"),"share":.24,"shutters":how.get("shutters",false),"blind":how.get("blind",false)}
 	for z in [-2.9,2.9]:window(n,"z",Vector3(0,1.475,z),1.9,1.25,trim,1.,g)
 	window(n,"z",Vector3(-8,1.525,-2.9),1.5,1.15,trim,-1.,g)
 	for s in [-1,1]:
 		window(n,"x",Vector3(-6.2,1.525 if s<0 else 1.575,s*5.),1.2,1.15 if s<0 else 1.05,trim,s,g)
 		window(n,"x",Vector3(-2.,1.525,s*5.),1.2,1.15,trim,s,g)
+	await _rest()
 	door(n,"z",Vector3(0,.03,0),1.,how.get("door","2f4f4a"),name_+" front",-1.,true)
 	door(n,"z",Vector3(-8,.03,3.),1.,"e2e0d8",name_+" back",1.,true)
 	door(n,"x",Vector3(-5.4,.03,-.6),.9,"e2e0d8",name_+" bedroom",1.)
 	door(n,"z",Vector3(-4.2,.03,3.),1.,"e2e0d8",name_+" kitchen",-1.)
+	await _rest()
 	for q in [["z",-.085,-5.,-.55],["z",-.085,.55,5.],["z",-4.12,-5.,-.42],["z",-4.12,.82,2.45],["z",-4.12,3.55,5.]]:box(n,Vector3(q[1],.075,(q[2]+q[3])*.5),Vector3(.02,.10,q[3]-q[2]),trim)
 	for s in [-1,1]:box(n,Vector3(-2.1,.075,s*4.91),Vector3(4.,.10,.02),trim)
 	# a step, a path and a lamp by the door
@@ -698,7 +706,8 @@ func home(at:Vector3,turn:float,how:={})->Node3D:
 	box(n,Vector3(.75,-.03,0),Vector3(1.4,.10,1.9),c)
 	box(n,Vector3(4.2,.012,0),Vector3(6.6,.05,1.2),c)
 	turned(n,[Vector2(.03,0),Vector2(.06,.02),Vector2(.075,.16),Vector2(.03,.20)],glass("f2e6c4",.7),Vector3(.18,1.85,.78))
-	_furnish(n,how)
+	await _rest()
+	await _furnish(n,how)
 	return n
 
 func cushion(n:Node,at:Vector3,s:Vector3,tone:String,turn:=Vector3.ZERO):
@@ -747,6 +756,7 @@ func _furnish(n:Node3D,how:Dictionary):
 	cushion(arm,Vector3(0,.62,-.32),Vector3(.80,.72,.20),how.get("chair","8a6a4a"),Vector3(-.16,0,0))
 	for x in [-1,1]:cushion(arm,Vector3(x*.40,.42,0),Vector3(.18,.40,.78),how.get("chair","8a6a4a"))
 	solids.append(_around(n,Vector3(-.95,0,3.7),.95))
+	await _rest()
 	# the bedroom: the head of the bed is at the back wall
 	var b:=node(n,Vector3(-6.75,.03,-2.9),0.)
 	box(b,Vector3(-1.10,.55,0),Vector3(.06,1.05,1.65),oak,.015)
@@ -767,6 +777,7 @@ func _furnish(n:Node3D,how:Dictionary):
 	for z in [-1,1]:box(robe,Vector3(0,1.0,z*.665),Vector3(.62,2.0,.03),oak)
 	for y in [.04,1.98]:box(robe,Vector3(0,y,0),Vector3(.61,.05,1.32),oak)
 	solid(robe,Vector3.ZERO,Vector3(.64,1,1.36))
+	await _rest()
 	# the kitchen
 	var k:=node(n,Vector3(-6.1,.03,4.62),0.)
 	box(k,Vector3(0,.44,0),Vector3(3.6,.86,.58),white,.008)

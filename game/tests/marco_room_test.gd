@@ -173,8 +173,14 @@ func _init() -> void:
 	r.seeker.gap = 0
 	while r.taken<0:
 		await process_frame
-	await frames(4)
-	assert(r.veil.modulate.a==1 and r.scare>=0)
+	# Its hands and its face, for as long as a face takes. Then black.
+	assert(r.seized>=0. and r.scare>=0)
+	var since_:int=0
+	while r.veil.modulate.a<1.:
+		if since_%2==0:await shot("seized%02d"%since_)
+		since_+=1
+		await process_frame
+	assert(r.seized<0. and r.grip.struck==1 and since_>3)
 	var buses := AudioServer.bus_count
 	while is_instance_valid(m.meta.hall):
 		await process_frame

@@ -309,7 +309,8 @@ var safety_hint:=-1.
 func _frame(dt: float) -> void:
 	if exiting>=0:return
 	if taken>=0:
-		_waking(dt)
+		if seized>=0:_seize(dt)
+		else:_waking(dt)
 		return
 	_expose(1.0,dt)
 	if not intro.ended:
@@ -501,8 +502,16 @@ func _title_blocked() -> bool:
 
 
 # ---------- Caught ----------
-# It ends in the middle of things. Black, then the dice table, as if nothing had happened.
+# It ends in the middle of things: its hands, its face, and then black and the dice table, as if nothing had happened.
 # Astra's awakening at the desk goes here, in place of the plain fade.
+# Gentler version, or flashes off: black at once.
+
+const HAS_HIM:=.13             # it has pulled him round by now
+const FACE_:=.60               # and this is how long he sees it
+var seized:=-1.0
+var grip                       # the hit: shock.gd
+var held_from:=[]
+var near_lamp:OmniLight3D
 
 func _caught() -> void:
 	taken = 0
@@ -510,7 +519,46 @@ func _caught() -> void:
 	game.mic.close()
 	for p in view.find_children("*","AudioStreamPlayer3D",true,false):
 		p.stop()
-	preload("res://scripts/rooms/shock.gd").new(self).strike("grab")      # the picture is already gone: it is only heard
+	grip=preload("res://scripts/rooms/shock.gd").new(self)
+	if grip.calm():
+		grip.strike("grab")
+		_gone()
+		return
+	seized=0.
+	line_until=-9.
+	caption.text=""
+	var from:=Vector3(clown.position.x-cam.position.x,0,clown.position.z-cam.position.z)
+	if from.length()<.05:from=-cam.global_basis.z*Vector3(1,0,1)
+	held_from=[from.normalized(),clampf(from.length(),.75,1.3),yaw,pitch,cam.position]
+	near_lamp=_lamp(cam.position,"d8e2d2",1.6,0.)
+	clown.show()
+
+func _seize(dt:float) -> void:
+	grip.before()
+	seized+=dt
+	var from:Vector3=held_from[0]
+	var k:=smoothstep(0.,HAS_HIM,seized)
+	yaw=lerp_angle(held_from[2],atan2(-from.x,-from.z),k)
+	pitch=lerpf(held_from[3],0.,k)
+	cam.position=held_from[4]
+	cam.rotation=Vector3(pitch,yaw,.16*sin(PI*k))
+	var far:=lerpf(held_from[1],.43,pow(smoothstep(.04,.24,seized),1.4))-.07*smoothstep(.30,FACE_,seized)
+	clown.position=Vector3(cam.position.x,cam.position.y-1.785,cam.position.z)+from*far
+	clown.rotation.y=atan2(from.x,from.z)
+	clown.seize(seized,cam.global_position)
+	# Its eyes where his are, whichever way it leans.
+	clown.position+=cam.position+from*far+Vector3(0,-.02,0)-clown.head.global_position
+	near_lamp.position=cam.position+from*.08+Vector3(0,-.24,0)
+	near_lamp.light_energy=.34*smoothstep(.03,.16,seized)
+	if grip.struck==0 and seized>=HAS_HIM*.6:grip.strike("shade",2.,true)
+	lens.material.set_shader_parameter("fault",.35*smoothstep(.36,FACE_,seized))
+	grip.frame(dt)
+	if seized>=FACE_:
+		seized=-1.
+		_gone()
+
+func _gone() -> void:
+	clown.hide()
 	veil.modulate.a = 1
 	move_child(veil,-1)
 	awake=TextureRect.new()
@@ -556,4 +604,4 @@ func _life()->Array:
 		{"s":["res://audio/place/pipe0.wav","res://audio/place/pipe1.wav","res://audio/place/pipe2.wav"],"at":[Vector3(8,3,-9),Vector3(-8,3,-15)],"every":[14.0, 33.0],"db":-12.0,"pace":0.06}]
 
 ## Only something falling: he has to be able to trust what he hears of the mannequin.
-func _frights()->Dictionary:return {"kinds":["slam"],"may":func():return running and taken<0. and echo_until<t}
+func _frights()->Dictionary:return {"kinds":["slam","glimpse"],"who":"man_still","spots":[Vector3(-7.9,0,-4),Vector3(7.9,0,-4),Vector3(-7.9,0,-11),Vector3(7.9,0,-11),Vector3(-4.3,0,-17.7),Vector3(4.3,0,-17.7),Vector3(0,0,-17.9)],"may":func():return running and taken<0. and echo_until<t}

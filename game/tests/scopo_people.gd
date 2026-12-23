@@ -44,7 +44,7 @@ func _initialize():
 	kit.big_house(Vector3(13.5,0,-2),PI,{"tone":"d8cfb4","roof":"5c4334"})
 	kit.big_house(Vector3(13.5,0,-24),PI,{"tone":"c4cbb8","base":true})
 	kit.big_house(Vector3(-13.5,0,-46),0.,{"tone":"dcd6c8"})
-	kit.home(Vector3(13.5,0,-46),PI,{"tone":"c8d2c2"})
+	await kit.home(Vector3(13.5,0,-46),PI,{"tone":"c8d2c2"})
 	kit.picket(Vector3(-7.2,0,-12.2),Vector3(-7.2,0,-19.5))
 	kit.hedge(Vector3(-13.,0,-12.2),Vector3(-7.4,0,-12.2))
 	for q in [[-9.6,-9.,0],[9.,-10.,1],[-9.,-33.,2],[9.4,-34.,3],[-10,-56,1],[10,-60,0]]:kit.tree(Vector3(q[0],0,q[1]),q[2],1.25)

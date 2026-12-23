@@ -38,9 +38,7 @@ def strike(s, slam, voice, lo, hold, seed):
         x = body+.85*room(hit, s, .16, seed+ear)+hold*room(np.roll(v, ear*19), s, .22, seed+7+ear); out.append(cut(np.tanh(x*1.05), s))
     return np.array(out)
 mid = lambda x, at: x[int(at*SR):int(at*SR)+2*SR]
-save('shade', strike(1.35, [(weight, 1.7, 1.), (boards[1], 2.1, .8), (iron, 1.9, .5)], both(slow(mid(growl[2], .8), .62), slow(mid(scream[1], .9), 1.5), .6), 33, .95, 1), .97)
-save('wall', strike(1.20, [(door, 1.3, 1.), (wb, 1.35, .9), (boot[1], 1.5, .8)], both(slow(mid(scream[0], 1.), 1.25), slow(mid(growl[0], 1.), .7), .7), 38, .85, 3), .97)
-save('grab', strike(1.05, [(boot[3], 1.2, 1.), (boards[0], 1.6, .8), (door, 1.8, .7)], both(slow(mid(growl[1], 1.), .55), slow(mid(scream[2], .8), 1.3), .5), 40, .9, 5), .97)
+# shade, wall and grab are made by scare_sound.py now (23 December 2026). ear_sound.py runs this part too, and must not put the old ones back.
 save('glass', strike(1.10, [(load('night/clang_glass'), 2.6, .7), (iron, 1.5, 1.), (weight, 1.5, .9)], both(slow(mid(scream[1], 1.2), 1.1), slow(mid(growl[3], 1.), .6), .5), 36, .9, 9), .97)
 # The soft one, for the gentler version: only the low part, and it breathes out.
 save('soft', np.array([drop(1.6, 80, 34, .45)*np.clip(T(1.6)/.05, 0, 1)]*2), .6)

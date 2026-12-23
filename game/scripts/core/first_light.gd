@@ -41,12 +41,14 @@ func _ready() -> void:
 		var skin := ShaderMaterial.new()
 		skin.shader = load(path)
 		skins.append(skin)
-	for mat in [kit.mat("asphalt", "4a4a4c"), kit.mat("slabs", "aaa69c"), plain]+skins:
+	# The first window of the first house was a quarter of a second of its own: glass, the linen of the blind, a curtain seen from both sides.
+	var house := [kit.glass(), kit._linen(), kit._two_sided(null, "clothd8d2c4")]
+	for mat in [kit.mat("asphalt", "4a4a4c"), kit.mat("slabs", "aaa69c"), plain]+skins+house:
 		var box := MeshInstance3D.new()
 		box.mesh = BoxMesh.new()
 		box.material_override = mat
 		box.position.x = x
-		x += .6
+		x += .28
 		add_child(box)
 	# And one whole person: hair, cloth and bones are programs of their own, a fifth of a second for whoever comes first.
 	var someone = preload("res://scripts/rooms/people.gd").new()

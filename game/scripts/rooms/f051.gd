@@ -2,6 +2,7 @@ extends "res://scripts/rooms/alpha_room.gd"
 ## Only the first four flights are walked on; the rest are there to be seen, until the lamps are too far to make out.
 ## Four physical flights. Each crossing returns the player to the same
 ## relative point on the first flight, three steps from the original door.
+const Lunge:=preload("res://scripts/rooms/lunge.gd")
 const Kit:=preload("res://scripts/rooms/scopo_kit.gd")
 const People:=preload("res://scripts/rooms/people.gd")
 const Shock:=preload("res://scripts/rooms/shock.gd")
@@ -497,7 +498,7 @@ func _opens(dt:float):
 	if soft:
 		if u>2.6:leave("completed")
 		return
-	man.step(dt,false)
+	if u<=4.3:man.step(dt,false)
 	if u>1.7 and u-dt<=1.7:say("...Those are my clothes.",2.2)
 	if u>2.9 and once("blink"):
 		shock.hush()
@@ -511,16 +512,9 @@ func _opens(dt:float):
 		man.watch=cam.position
 		man.heed=1.
 	if u>4.3 and u-dt<=4.3:shock.strike("shade",2.,true)
-	if u>4.3:
-		var q:=clampf((u-4.3)/.22,0.,1.)
-		man.position=Vector3(lerpf(.10,.02,q),0,lerpf(1.45,cam.position.z+.42,q*q))
-		man.lean=Vector3(.42*q,0,.06)
-		for s in [-1,1]:
-			var way:=Vector3(s*lerpf(.2,.5,q),lerpf(-.5,.02,q),-1.).normalized()
-			var top:=Vector3.UP.slide(way).normalized()
-			man.hands[s]={"at":Transform3D(Basis(top.cross(-way),top,-way),man.position+Vector3(-s*.24,1.46,-.34)),"w":smoothstep(0.,.5,q)}
-	if u>4.64:
-		veil.modulate.a=1.
+	if u>4.3:Lunge.frame(man,cam,u-4.3,Vector3(.10,0,1.),2.07,dt)
+	if u-4.3>Lunge.SHUTS:
+		veil.modulate.a=Lunge.dark(u-4.3)
 		move_child(veil,-1)
 	if u>6.2:leave("completed")
 
@@ -579,7 +573,7 @@ func _life()->Array:
 		{"s":["res://audio/place/pipe0.wav","res://audio/place/pipe1.wav","res://audio/place/pipe2.wav"],"at":[Vector3(1.2,1.6,-3),Vector3(-1.2,-4,-12)],"every":[10.0, 26.0],"db":-13.0,"pace":0.06},
 		{"s":["res://audio/place/gust.wav"],"at":[Vector3(0,16,0)],"every":[20.0, 44.0],"db":-12.0,"pace":0.06}]
 
-func _frights()->Dictionary:return {"kinds":["face","face","slam","ear"],"who":"man_still","may":func():return caught<=0. and not man.visible}
+func _frights()->Dictionary:return {"kinds":["face","slam","ear","steps","rush","far"],"who":"man_still","may":func():return caught<=0. and not man.visible}
 
 ## The box on the wall of every landing stands out as far as his shoulder.
 func _collide(prev:Vector3,to:Vector2)->Vector2:

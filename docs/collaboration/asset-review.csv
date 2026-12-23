@@ -606,26 +606,44 @@ game/audio/shaft/whoosh.wav,70444,REVIEW - generator candidates / tools/shaft_so
 game/audio/shaft/wince0.wav,96044,REVIEW - generator candidates / tools/shaft_sound.py and line_sound.py
 game/audio/shaft/wince1.wav,217644,REVIEW - generator candidates / tools/shaft_sound.py and line_sound.py
 game/audio/shaft/works.wav,768044,REVIEW - generator candidates / tools/shaft_sound.py and line_sound.py
+game/audio/shock/after0.wav,588844,RECORD - tools/sources/cc0_scares/SOURCES.md (CC0) and project recordings
+game/audio/shock/after1.wav,588844,RECORD - tools/sources/cc0_scares/SOURCES.md (CC0) and project recordings
+game/audio/shock/after2.wav,588844,RECORD - tools/sources/cc0_scares/SOURCES.md (CC0) and project recordings
 game/audio/shock/answer0.wav,57644,REVIEW - no previous record
 game/audio/shock/answer1.wav,57644,REVIEW - no previous record
 game/audio/shock/answer2.wav,57644,REVIEW - no previous record
 game/audio/shock/answer3.wav,57644,REVIEW - no previous record
 game/audio/shock/at_ear.wav,435244,REVIEW - no previous record
 game/audio/shock/drag.wav,288044,REVIEW - no previous record
+game/audio/shock/far0.wav,537644,RECORD - tools/sources/cc0_scares/SOURCES.md (CC0) and project recordings
+game/audio/shock/far1.wav,537644,RECORD - tools/sources/cc0_scares/SOURCES.md (CC0) and project recordings
+game/audio/shock/far2.wav,537644,RECORD - tools/sources/cc0_scares/SOURCES.md (CC0) and project recordings
+game/audio/shock/far3.wav,537644,RECORD - tools/sources/cc0_scares/SOURCES.md (CC0) and project recordings
 game/audio/shock/glass.wav,140844,REVIEW - no previous record
-game/audio/shock/grab.wav,134444,REVIEW - no previous record
+game/audio/shock/grab.wav,192044,RECORD - tools/sources/cc0_scares/SOURCES.md (CC0) and project recordings
+game/audio/shock/grab_b.wav,192044,RECORD - tools/sources/cc0_scares/SOURCES.md (CC0) and project recordings
+game/audio/shock/grab_c.wav,192044,RECORD - tools/sources/cc0_scares/SOURCES.md (CC0) and project recordings
+game/audio/shock/heart_after.wav,409644,RECORD - tools/sources/cc0_scares/SOURCES.md (CC0) and project recordings
 game/audio/shock/knuckle0.wav,32044,REVIEW - no previous record
 game/audio/shock/knuckle1.wav,32044,REVIEW - no previous record
 game/audio/shock/knuckle2.wav,32044,REVIEW - no previous record
 game/audio/shock/knuckle3.wav,32044,REVIEW - no previous record
 game/audio/shock/lamp.wav,256044,REVIEW - no previous record
 game/audio/shock/nails.wav,166444,REVIEW - no previous record
-game/audio/shock/shade.wav,172844,REVIEW - no previous record
+game/audio/shock/near0.wav,179244,RECORD - tools/sources/cc0_scares/SOURCES.md (CC0) and project recordings
+game/audio/shock/near1.wav,179244,RECORD - tools/sources/cc0_scares/SOURCES.md (CC0) and project recordings
+game/audio/shock/near2.wav,179244,RECORD - tools/sources/cc0_scares/SOURCES.md (CC0) and project recordings
+game/audio/shock/near3.wav,179244,RECORD - tools/sources/cc0_scares/SOURCES.md (CC0) and project recordings
+game/audio/shock/shade.wav,217644,RECORD - tools/sources/cc0_scares/SOURCES.md (CC0) and project recordings
+game/audio/shock/shade_b.wav,217644,RECORD - tools/sources/cc0_scares/SOURCES.md (CC0) and project recordings
+game/audio/shock/shade_c.wav,217644,RECORD - tools/sources/cc0_scares/SOURCES.md (CC0) and project recordings
 game/audio/shock/sheet.wav,51244,REVIEW - no previous record
 game/audio/shock/soft.wav,204844,REVIEW - no previous record
 game/audio/shock/under.wav,896044,REVIEW - no previous record
-game/audio/shock/wall.wav,153644,REVIEW - no previous record
+game/audio/shock/wall.wav,204844,RECORD - tools/sources/cc0_scares/SOURCES.md (CC0) and project recordings
+game/audio/shock/wall_b.wav,204844,RECORD - tools/sources/cc0_scares/SOURCES.md (CC0) and project recordings
 game/audio/shock/wall_breath.wav,268844,REVIEW - no previous record
+game/audio/shock/wall_c.wav,204844,RECORD - tools/sources/cc0_scares/SOURCES.md (CC0) and project recordings
 game/audio/steps/carpet/0.wav,14764,RECORD - cross-check audio-sources.md
 game/audio/steps/carpet/1.wav,12558,RECORD - cross-check audio-sources.md
 game/audio/steps/carpet/2.wav,12558,RECORD - cross-check audio-sources.md
@@ -771,3 +789,16 @@ tools/night_sources/textures/wooden_crate_01_nor_gl_1k.jpg,594076,RECORD - Poly 
 tools/night_sources/wooden_crate_01.bin,189408,RECORD - Poly Haven CC0 / docs/night-assets.md
 tools/night_sources/wooden_crate_01.gltf,5612,RECORD - Poly Haven CC0 / docs/night-assets.md
 tools/sound_sources/noaa_akhumphi1x.wav,754056,NOTICE - NOAA / tools/sound_sources/README.md
+tools/sources/cc0_scares/Beast Growl 2.wav,201536,RECORD - tools/sources/cc0_scares/SOURCES.md (CC0)
+tools/sources/cc0_scares/Beast Growl 5.wav,239660,RECORD - tools/sources/cc0_scares/SOURCES.md (CC0)
+tools/sources/cc0_scares/Deep Break 6.wav,274226,RECORD - tools/sources/cc0_scares/SOURCES.md (CC0)
+tools/sources/cc0_scares/NenadSimic_-_Muffled_Distant_Explosion.wav,907518,RECORD - tools/sources/cc0_scares/SOURCES.md (CC0)
+tools/sources/cc0_scares/Spirit Shout.wav,115244,RECORD - tools/sources/cc0_scares/SOURCES.md (CC0)
+tools/sources/cc0_scares/heartbeat.mp3_.flac,68646,RECORD - tools/sources/cc0_scares/SOURCES.md (CC0)
+tools/sources/cc0_scares/monster-snarl-5.ogg,201559,RECORD - tools/sources/cc0_scares/SOURCES.md (CC0)
+tools/sources/cc0_scares/monster-snarl-attack.ogg,185872,RECORD - tools/sources/cc0_scares/SOURCES.md (CC0)
+tools/sources/cc0_scares/monsters-snarls-3_0.ogg,203942,RECORD - tools/sources/cc0_scares/SOURCES.md (CC0)
+tools/sources/cc0_scares/qubodup-DoorClose08.flac,161503,RECORD - tools/sources/cc0_scares/SOURCES.md (CC0)
+tools/sources/cc0_scares/screams_0.ogg,143566,RECORD - tools/sources/cc0_scares/SOURCES.md (CC0)
+tools/sources/cc0_scares/thwack-03.wav,13980,RECORD - tools/sources/cc0_scares/SOURCES.md (CC0)
+tools/sources/cc0_scares/wolf_monster_6.mp3,12955,RECORD - tools/sources/cc0_scares/SOURCES.md (CC0)

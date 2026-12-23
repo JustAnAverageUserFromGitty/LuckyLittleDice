@@ -271,6 +271,23 @@ func look(at: Vector3) -> void:
 			eye.look_at(at)
 			eye.rotation = eye.rotation.clamp(Vector3(-.4,-.6,0),Vector3(.4,.6,0))
 
+## It has him. u: seconds since its hands closed. The arms come up past both sides of his head, and the head goes over to one side,
+## further than a neck goes, in two jerks. Its eyes do not move with it.
+func seize(u: float, at: Vector3) -> void:
+	pose(1,_side,1.)
+	look(at)
+	var up := smoothstep(0.,.13,u)
+	var jerk := .30*smoothstep(.10,.15,u)+.42*smoothstep(.27,.31,u)
+	body.rotation = Vector3(-.10*up,.05*sin(u*61.)*up,0)
+	head.rotation = Vector3(-.10*up+.02*sin(u*83.),.03*sin(u*71.),jerk+.02*sin(u*97.))
+	for i in 2:
+		var s := i*2-1
+		arms[i][0].rotation = Vector3(lerpf(.5,1.50,up)+.05*sin(u*67.+i),0,s*lerpf(.1,.22,up))
+		arms[i][1].rotation = Vector3(lerpf(.5,.10,up),0,-s*.10*up)
+		arms[i][2].rotation = Vector3(-.5*up,s*-.35,0)
+	for eye in eyes:
+		if eye.global_position.distance_to(at)>.05: eye.look_at(at)
+
 ## One heavy step at a time. u runs 0 to 1 through the step, side is the leg that moves, `to` is
 ## where the body will be at the end (in the parent's x and z). The standing foot never slides; the
 ## hips ride over it, and the arms and head are dead weight that arrives late and overshoots.

@@ -57,6 +57,10 @@ Not in the game and not in the repository: two whale clips the user sent as CC0 
 
 Nothing downloaded. `tools/greenhouse_sound.py` makes `audio/web` and `tools/attic_sound.py` makes `audio/attic` and `shock/china`: computed, partly from the user's own knocks and creaks. Nobody has listened to them yet.
 
+## The harder hits, 2026-12-23
+
+Thirteen CC0 1.0 recordings from OpenGameArt, by Darsycho, pauliuw, CaveboyTup, WuxiaScrub, AntumDeluge, Zane Little Music, qubodup, NenadSimic and Independent.nu. Each page was opened and its licence read that day. [Every file, its page and where it is heard](../tools/sources/cc0_scares/SOURCES.md). Cut by `tools/scare_sound.py`, mixed with sounds the project already had.
+
 ## The user's own recordings
 
 Recorded and given by the user, 2026-12-22. All rights are theirs. List: [real recordings](core/Claude-real-recordings.md). Combinations of them: `tools/real_combos.py`.

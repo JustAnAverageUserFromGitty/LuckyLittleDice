@@ -414,7 +414,8 @@ func _breach(dt: float) -> void:
 	point.y = cam.position.y-1.85-.116*u
 	if scare>.13 and scare<.708:
 		if not watcher.visible:
-			preload("res://scripts/rooms/shock.gd").new(self).player("soft" if reduced else "grab",-15. if reduced else -2.)
+			var hit:=preload("res://scripts/rooms/shock.gd").new(self)
+			hit.player("soft" if reduced else hit.variant("grab"),-15. if reduced else -2.)
 			_at(METAL[1],cam.position+offset,-20 if reduced else -12,.68)
 			_at(SOLES[4],cam.position+offset-Vector3.UP,-21 if reduced else -12,.71)
 		_pose(point,attack_side*(.225-.315*u))
@@ -451,7 +452,8 @@ func _reveal():
 	if u>.1 and u<.53:
 		if not watcher.visible:
 			# Not at full: it only passes.
-			preload("res://scripts/rooms/shock.gd").new(self).player("soft" if low else "grab",-15. if low else -2.)
+			var hit:=preload("res://scripts/rooms/shock.gd").new(self)
+			hit.player("soft" if low else hit.variant("grab"),-15. if low else -2.)
 		var p:=cam.position+launch
 		p.y=cam.position.y-1.9
 		_pose(p,-attack_side*.14)
@@ -913,7 +915,7 @@ func _loose_things() -> void:
 		loose.put(p[0],p[1],.5,p[2])
 
 func _frights() -> Dictionary:
-	return {"kinds": ["slam","ear"], "may": func(): return warning<0 and blackout<0 and not completed and peek<0}
+	return {"kinds": ["slam","ear","steps","far"], "may": func(): return warning<0 and blackout<0 and not completed and peek<0}
 
 ## A workshop at the edge of a village at night. All of it outside or in the pipes: what moves inside is never one of these.
 func _life() -> Array:

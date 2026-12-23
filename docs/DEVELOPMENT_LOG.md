@@ -2,6 +2,14 @@
 
 Newest first. Add an entry after every session.
 
+## 2026-12-23, late · Claude · Harder scares in every fear (branch feature/phobias-round-2)
+
+Changed: see [the notes](core/Claude-harder-hits.md), with the research. Nine new hits from CC0 recordings, never the same twice running, with an echo, shut ears and a heartbeat afterwards. Four quiet things at random moments: a step too many, bare feet running up behind him, somebody at the edge of the picture, a far scream. New last moments in the arcade (the mannequin's face), the archive (a hand out of the shelf), the stairs and the theatre. Scare sounds and figures are read and made with the room. One pause of a quarter of a second in the first seconds of the demo removed.
+Files: core/first_light.gd, rooms/{scopo_kit,scopo_town,shock,fright,lunge,room,clown,marco,f002,f032,f051,f071,f094,f095,trypano}.gd, hall.gd (`_frights`, two hits), core/room_files.json, audio/shock, tools/{scare_sound,shock_sound}.py, tools/sources/cc0_scares, tests/{fright_test,lunge_look,marco_room_test}.gd
+Tests: in the notes.
+Failed or untested: `hall_test` fails without a renderer, as it always needs one; with one it passes. No person has played or listened to it. One computer.
+Needs a decision: is it frightening enough, or too loud.
+
 ## 2026-12-23, evening · Claude · No lag on the way into a fear, no question, new hair and cars (branch feature/phobias-round-2)
 
 Changed: see [the notes](core/Claude-smooth-ways-in.md). Both exported games bring their graphics programs with them, the driver finishes its own part on other processor cores before anything new is drawn (`core/card.gd`, `msaa_3d` in project.godot), the first start does it behind the content warning, every room is made in smaller steps and reads its files on other processor cores, and the hall is made ahead too. Two bugs in the shadows (F002) fixed: seven guests made in one moment, footsteps started again and again. A 3D room starts out of the dice game, Pip asks nothing. No skin through anybody's clothes. MakeHuman hairstyles (CC0) on all twelve people, three cars made here.

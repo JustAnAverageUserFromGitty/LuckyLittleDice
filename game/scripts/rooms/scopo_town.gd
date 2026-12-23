@@ -48,6 +48,7 @@ func _breath():
 	if breathe.is_valid():await breathe.call()
 
 func build(cam:Camera3D):
+	kit.rest=breathe
 	kit.daylight(cam)
 	await _ground()
 	await _houses()
@@ -95,17 +96,27 @@ func _ground():
 func _houses():
 	var n0:=0
 	await _breath()
-	home=kit.home(HOME,0.,{"name":"mine","tone":"dcd8c6","door":"2f4f4a","blind":true})
+	home=await kit.home(HOME,0.,{"name":"mine","tone":"dcd8c6","door":"2f4f4a","blind":true})
 	await _breath()
-	var left:Node3D=kit.home(Vector3(-13.5,0,-32),0.,{"name":"left","tone":"c8d2c2","door":"6d3a2c","sofa":"7a5a4c","carpet":"76806e","quilt":"9a6a5a","inside":"cdd2c4"})
+	var left:Node3D=await kit.home(Vector3(-13.5,0,-32),0.,{"name":"left","tone":"c8d2c2","door":"6d3a2c","sofa":"7a5a4c","carpet":"76806e","quilt":"9a6a5a","inside":"cdd2c4"})
 	await _breath()
-	var right:Node3D=kit.home(Vector3(13.5,0,-29),PI,{"name":"right","tone":"d9c9b2","door":"34465a","sofa":"58664c","carpet":"86766a","quilt":"6a7a5c","roof":"474a50"})
+	var right:Node3D=await kit.home(Vector3(13.5,0,-29),PI,{"name":"right","tone":"d9c9b2","door":"34465a","sofa":"58664c","carpet":"86766a","quilt":"6a7a5c","roof":"474a50"})
 	await _breath()
-	var big:=[kit.big_house(Vector3(-13.5,0,-14),0.,{"tone":"b9c6cf"}),kit.big_house(Vector3(-13.5,0,-50),0.,{"wall":"brick","tone":"8a4a3c","shutter":"26352c"}),
-		kit.big_house(Vector3(13.5,0,8),PI,{"tone":"d8cfb4","roof":"5c4334"}),kit.big_house(Vector3(13.5,0,-10),PI,{"tone":"c4cbb8","base":true}),kit.big_house(Vector3(13.5,0,-47),PI,{"tone":"dcd6c8","shutter":"5a3a34"})]
+	var big:=[]
+	big.append(kit.big_house(Vector3(-13.5,0,-14),0.,{"tone":"b9c6cf"}))
 	await _breath()
-	var back:=[kit.home(HOMES[3][1],HOMES[3][2],{"name":"west","tone":"b8c0b0","door":"4a3a5c","sofa":"6a5f4a","carpet":"6f6a72","quilt":"8a7a4a","roof":"4d4640"}),
-		kit.home(HOMES[4][1],HOMES[4][2],{"name":"east","tone":"cbb8a4","door":"5a5f2f","sofa":"4f5a6a","carpet":"7f7466","quilt":"5f6f86","roof":"5a4038"})]
+	big.append(kit.big_house(Vector3(-13.5,0,-50),0.,{"wall":"brick","tone":"8a4a3c","shutter":"26352c"}))
+	await _breath()
+	big.append(kit.big_house(Vector3(13.5,0,8),PI,{"tone":"d8cfb4","roof":"5c4334"}))
+	await _breath()
+	big.append(kit.big_house(Vector3(13.5,0,-10),PI,{"tone":"c4cbb8","base":true}))
+	await _breath()
+	big.append(kit.big_house(Vector3(13.5,0,-47),PI,{"tone":"dcd6c8","shutter":"5a3a34"}))
+	await _breath()
+	var back:=[]
+	back.append(await kit.home(HOMES[3][1],HOMES[3][2],{"name":"west","tone":"b8c0b0","door":"4a3a5c","sofa":"6a5f4a","carpet":"6f6a72","quilt":"8a7a4a","roof":"4d4640"}))
+	await _breath()
+	back.append(await kit.home(HOMES[4][1],HOMES[4][2],{"name":"east","tone":"cbb8a4","door":"5a5f2f","sofa":"4f5a6a","carpet":"7f7466","quilt":"5f6f86","roof":"5a4038"}))
 	# the second row, on the back lanes
 	for q in [[-36.,7.,0.,{"wall":"brick","tone":"93604c","shutter":"2f3f36","roof":"46403c"}],[-36.,-12.,0.,{"tone":"d6d0be","shutter":"4a5a6a","base":true}],[-36.,-51.,0.,{"tone":"a9b8b0","roof":"5b4a3c","shutter":"5a2f2a"}],
 		[36.,9.,PI,{"tone":"c0cbd4","roof":"3f4248"}],[36.,-33.,PI,{"wall":"brick","tone":"7f4a40","shutter":"3a3a40"}],[36.,-53.,PI,{"tone":"e0d4b8","shutter":"3f5a44","roof":"54463a"}]]:

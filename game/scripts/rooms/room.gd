@@ -643,6 +643,11 @@ func start(m, early := false) -> void:
 	if early: await breathe()
 	_loose_things()
 	if early: await breathe()
+	# Whoever may turn up is made with the room, or it would stand still for a moment when he does.
+	var may_come := _frights()
+	if not may_come.is_empty():
+		fright = preload("res://scripts/rooms/fright.gd").new(self,may_come)
+		if early: await breathe()
 	_part_layers()
 	_build_words()
 	if early:
@@ -690,9 +695,7 @@ func start(m, early := false) -> void:
 		game.mic.word.connect(_word_in)
 		game.mic.open(_words())
 	_begin()
-	var may_come := _frights()
-	if not may_come.is_empty():
-		fright = preload("res://scripts/rooms/fright.gd").new(self,may_come)
+	if fright != null: fright.begin()
 	_process(0)
 	if is_instance_valid(prep) and prep.pause_requested:
 		var key:=InputEventKey.new()
