@@ -653,10 +653,23 @@ func show_warning() -> void:
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 		_warn_box(l, Rect2(36+k*292, 104, 280, 122))
 	_warn_box(_warn_label(WARNING_CARE, 16, Color("e6dfd6")), Rect2(24, 236, 592, 66))
-	var b := _btn("I understand", _privacy_page, true, 30)
+	var b := _btn("I understand", func(): pass, true, 30)
+	b.pressed.connect(_card_first.bind(b))
 	b.position = Vector2(230, 312)
 	b.size = Vector2(180, 30)
 	warning.add_child(b)
+
+
+## The first time on a computer its graphics card learns the 3D rooms, and the game stands still for a second or two at a time. Better here than
+## at the table. Every later start is done with it before anybody has read the page.
+func _card_first(b: Button) -> void:
+	var until := Time.get_ticks_msec()+25000
+	while preload("res://scripts/core/first_light.gd").busy and Time.get_ticks_msec() < until:
+		b.disabled = true
+		b.text = "Getting ready…"
+		await get_tree().process_frame
+		if not is_instance_valid(b) or not is_inside_tree(): return
+	_privacy_page()
 
 
 ## Keeps the words inside their box, whatever they say: they wrap, and if there are still too many they get smaller.

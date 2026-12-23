@@ -15,6 +15,7 @@ func _init():
 	m.skip_menu=true
 	m.save_path="user://test_save.json"
 	root.add_child(m)
+	load("res://scripts/core/first_light.gd").strike(m)          # as the game does when it starts with its menu
 	await process_frame
 	m.menus.outside_ok=false
 	m.tut=-1
@@ -65,7 +66,22 @@ func _init():
 	print("PASS timed")
 	quit()
 
+## With "why": what the card had to make in every long picture. draw = while the picture waited, surface and mesh = in the background
+const KINDS:={"canvas":RenderingServer.RENDERING_INFO_PIPELINE_COMPILATIONS_CANVAS,"mesh":RenderingServer.RENDERING_INFO_PIPELINE_COMPILATIONS_MESH,"surface":RenderingServer.RENDERING_INFO_PIPELINE_COMPILATIONS_SURFACE,"draw":RenderingServer.RENDERING_INFO_PIPELINE_COMPILATIONS_DRAW,"special":RenderingServer.RENDERING_INFO_PIPELINE_COMPILATIONS_SPECIALIZATION}
+var kinds:={}
 func tick():
 	var now:=Time.get_ticks_usec()
 	if was:hist.append([note,(now-was)/1000.])
+	if "why" in OS.get_cmdline_user_args():
+		var said:=""
+		for k in KINDS:
+			var n:=RenderingServer.get_rendering_info(KINDS[k])
+			if n!=kinds.get(k,0):said+=" %s %d"%[k,n-kinds.get(k,0)]
+			kinds[k]=n
+		var R=load("res://scripts/rooms/room.gd")
+		if R.made_in==null:R.made_in=[]
+		var step:=""
+		if not R.made_in.is_empty():
+			for q in R.made_in[-1][1].slice(1,4):step+=" %s:%d"%[q.source.get_file().get_basename(),q.line]
+		if was and (now-was>100000 or said!=""):print("WHY %.1f s %s: %d ms%s  after step %d%s"%[now/1000000.,note,(now-was)/1000,said,R.made_in.size(),step])
 	was=now

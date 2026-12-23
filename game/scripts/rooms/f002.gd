@@ -79,7 +79,7 @@ func _build():
 	view.positional_shadow_atlas_size=maxi(view.positional_shadow_atlas_size,4096)
 	view.set_positional_shadow_atlas_quadrant_subdiv(0,Viewport.SHADOW_ATLAS_QUADRANT_SUBDIV_1)
 	await breathe()
-	_shop()
+	await _shop()
 	await breathe()
 	_work_lamp()
 	_things()
@@ -90,7 +90,7 @@ func _build():
 	it_box=it.get_parent()
 	it_box.hide()
 	await breathe()
-	_chalk()
+	await _chalk()
 	await breathe()
 	leap_box=Node3D.new()
 	view.add_child(leap_box)
@@ -106,6 +106,9 @@ func _build():
 		part.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		part.extra_cull_margin=4.
 	leap_box.hide()
+	for i in GUESTS.size() if not soft else 3:
+		await breathe()
+		_guest(i)
 	cam.position=Vector3(.9,eye,-.1)
 	yaw=.15
 	pitch=-.06
@@ -140,7 +143,9 @@ func _slab(p:Vector3,s:Vector3,m:Material)->MeshInstance3D:
 func _shop():
 	props=load("res://assets/house/house.glb").instantiate()
 	view.add_child(props)
+	await breathe()
 	_dress(props)
+	await breathe()
 	for n in props.get_children():n.hide()
 	var pale:=_plaster("9c917b")
 	var side:=_plaster("77705f")
@@ -153,6 +158,7 @@ func _shop():
 		var m:ShaderMaterial=_stuff("floor").duplicate()
 		m.set_shader_parameter("tone",Color("4a3423").lerp(Color("5d4530"),ear.randf()))
 		b.material_override=m
+		await breathe()
 	_slab(Vector3(0,.07,WALL_Z+.012),Vector3(5.5,.14,.024),_stuff("varnish"))
 	for s in [-1,1]:_slab(Vector3(s*2.69,.07,0),Vector3(.024,.14,6.),_stuff("varnish"))
 	# The door, and the light of a landing under it. It is the only light he doesn't own.
@@ -162,6 +168,7 @@ func _shop():
 	door.rotation.y=0.
 	crack=_lamp(Vector3(2.55,.05,1.35),"ffcf97",1.5,.10)
 	block(Vector3(2.688,.006,1.36),Vector3(.02,.010,.74),"ffcf97","",.8)
+	await breathe()
 	# Shades, waiting for somebody to come back for them.
 	for q in [[-2.52,1.62],[-2.52,1.18],[2.52,1.70]]:
 		var far:=0. if q[0]<0. else -1.55
@@ -177,6 +184,7 @@ func _shop():
 			one.position=Vector3(q[0]+ear.randf_range(-.02,.02),q[1]+.014,-.42+k*.47+ear.randf_range(-.05,.05))
 			one.rotation.y=ear.randf()*TAU
 			_paint(one,["8d7f63","6e5f4c","7b7468","8a6f52","5f6558"][k])
+			await breathe()
 	_model("metal_office_desk",view,Vector3(0,0,2.52))
 	_slab(Vector3(-.5,.712,2.24),Vector3(2.5,.022,.05),_stuff("brass"))
 	for x in [-1.70,.70]:_slab(Vector3(x,.70,2.24),Vector3(.03,.05,.08),_stuff("dark"))
@@ -405,7 +413,9 @@ func _draw(line_:PackedVector2Array,seed_:int):
 	outlines.append(m)
 
 func _chalk():
-	for i in things.size():_draw(_round(things[i]),i+3)
+	for i in things.size():
+		_draw(_round(things[i]),i+3)
+		await breathe()
 	# His own: a man on the cross, arms at his sides.
 	var him:=PackedVector2Array()
 	var half:=[[.17,.10],[.17,.45],[.20,.80],[.27,.86],[.29,1.05],[.26,1.30],[.215,1.44],[.09,1.50],[.075,1.55],[.095,1.62],[.09,1.70],[.05,1.76]]
@@ -421,6 +431,7 @@ func _chalk():
 # ---------------------------------------------------------------- what happens
 
 func _begin():
+	for q in crowd:q[0].hide()                   # until they come. While the room is made they are there, so the card knows them
 	hum("lamp","res://audio/shock/lamp.wav",-24.,Vector3(NOTCH[0],LAMP_Y,LAMP_Z))
 	hum("air","res://audio/night/fridge.wav",-40.)
 	loops.air.k=1.
@@ -637,24 +648,26 @@ func _alone(_u:float,_dt:float):pass
 const COME:=2.7
 const GUESTS:=[["woman_dress",-1,-1.75,-1.1],["man_shirt",1,1.85,-1.5],["girl",-1,-1.05,-1.9],["man_coat",1,1.25,-.7],["woman_old",-1,-2.35,-1.7],["boy",1,.72,-2.1],["man_gown",-1,-1.45,.0],["woman_blouse",1,2.3,-1.0]]
 
+## Made with the room, because eight people at once are a standstill, and it came in the middle of the end.
+func _guest(i:int):
+	var g:Array=GUESTS[i]
+	var p=People.new()
+	view.add_child(p)
+	p.make(g[0],{"seed":i*3})
+	for part in p.find_children("*","MeshInstance3D",true,false):
+		part.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+		part.extra_cull_margin=4.
+	p.global_position=Vector3(g[1]*3.6,0,g[3])
+	p.rotation.y=-g[1]*PI*.5
+	crowd.append([p,Vector3(g[2],0,g[3]),.25+i*.42])
+
 func _gather(u:float,dt:float):
 	if u<=0.:return
-	if crowd.is_empty():
-		for i in GUESTS.size() if not soft else 3:
-			var g:Array=GUESTS[i]
-			var p=People.new()
-			view.add_child(p)
-			p.make(g[0],{"seed":i*3})
-			for part in p.find_children("*","MeshInstance3D",true,false):
-				part.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
-				part.extra_cull_margin=4.
-			p.global_position=Vector3(g[1]*3.6,0,g[3])
-			p.rotation.y=-g[1]*PI*.5
-			crowd.append([p,Vector3(g[2],0,g[3]),.25+i*.42])
 	for q in crowd:
 		if u<q[2]:continue
 		if q.size()<4:
 			q.append(true)
+			q[0].show()
 			q[0].walk_to(q[1],1.15)
 		if q[0].there:
 			q[0].watch=own_at          # all of them look at his

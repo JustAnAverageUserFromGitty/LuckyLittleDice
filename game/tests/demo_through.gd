@@ -127,7 +127,9 @@ func step()->bool:
 			var keep:Array=r.idx.filter(func(i):return not m.held[i])
 			if m.rolls>0 and r.idx.size()<5 and not (keep.is_empty() and m.held.all(func(h):return h)):
 				if not keep.is_empty():await click(m.die_rects[keep[0]])
-				else:await click(m.roll_btn)
+				else:
+					var free:=range(5).filter(func(i):return not m.held[i])
+					await click(m.die_rects[free[0]] if free.all(func(i):return m.sleepy[i]) else m.roll_btn)       # only sleepers left: wake one, as Pip says
 			else:
 				if losses>0 and m.hands<=2:m.score=maxi(m.score,m.target-1)       # the first run is honest
 				if losses==0 and m.round_n>=4 and m.hands==1:m.score=0

@@ -1,7 +1,7 @@
 """Ordinary people for the fears that have people in them: dressed, with real faces, eyes that turn and lids that close.
 
 Bodies: Blender Studio "Human Base Meshes" bundle v1.4.1, CC0. Skeleton: Quaternius Universal Animation Library, CC0
-(assets/m032/anim), so its clips fit without retargeting. Clothes, hair, lashes, ages and children are made here.
+(assets/m032/anim), so its clips fit without retargeting. Hairstyles: MakeHuman, CC0 (tools/hair_strands.py makes their pictures). Clothes, lashes, ages and children are made here.
 Run:  blender -b <human_base_meshes_bundle.blend> --factory-startup --disable-autoexec --python tools/build_people.py -- <project> [name ...]
 Makes game/assets/people/<name>.glb. Metres, up +Y, front +Z. UV and UV2.x hold where a point was on the first body, so shaders can paint by place.
 """
@@ -310,6 +310,57 @@ def hair(P, style, rnd):
             F += [(at+2*j, at+2*j+1, at+2*j+3, at+2*j+2) for j in range(12)]
     return dict(v=V(V_), f=F, p0=V(P0), W=V(W), n=V(C))
 
+HAIRS = ROOT+'/.wipe-check/core/people-sources/hair/'
+def obj(path):
+    v, t, f, g = [], [], [], ''
+    for l in open(path, encoding='utf-8', errors='replace'):
+        q = l.split()
+        if not q: continue
+        if q[0] == 'v': v.append([float(x) for x in q[1:4]])
+        elif q[0] == 'vt': t.append([float(x) for x in q[1:3]])
+        elif q[0] == 'g': g = q[1] if len(q) > 1 else ''
+        elif q[0] == 'f': f.append((g, [tuple(int(y or 0)-1 for y in (x.split('/')+['0'])[:2]) for x in q[1:]]))
+    return V(v), V(t), f
+BASE = None
+def worn(name):
+    """A hairstyle as it sits on MakeHuman's own body, for which it was made: every point is tied to three points of that body."""
+    global BASE
+    if BASE is None:
+        v, _, f = obj(HAIRS+'base.obj'); eye = [v[sorted({i for g, p in f if g == f'joint-{s}-eye' for i, _ in p})].mean(0) for s in 'lr']; body_ = [tuple(i for i, _ in p) for g, p in f if g == 'body']; high = eye[0][1]-3.2; keep = [p for p in body_ if all(v[i][1] > high for i in p)]
+        ids = sorted({i for p in keep for i in p}); at = {a: i for i, a in enumerate(ids)}; BASE = v, eye, v[ids], [tuple(at[i] for i in p) for p in keep]
+    v = BASE[0]; size = {}; rows = []; on = False
+    for l in open(HAIRS+name+'.mhclo', encoding='utf-8', errors='replace'):
+        q = l.split()
+        if not q or q[0][0] == '#': continue
+        if q[0] in ('x_scale', 'y_scale', 'z_scale'): size[q[0][0]] = abs(v[int(q[1])]['xyz'.index(q[0][0])]-v[int(q[2])]['xyz'.index(q[0][0])])/float(q[3])
+        elif q[0] == 'verts': on = True
+        elif on and len(q) in (1, 9) and q[0].isdigit():
+            if len(q) == 1: rows.append(v[int(q[0])])
+            else: a = [float(x) for x in q[3:]]; rows.append(sum(v[int(q[i])]*a[i] for i in range(3))+V(a[3:])*V([size.get(c, 1.) for c in 'xyz']))
+    _, t, f = obj(HAIRS+name+'.obj'); assert len(rows) > 500, (name, len(rows)); return V(rows), t, [p for _, p in f]
+def wig(P, style):
+    """A modelled hairstyle (MakeHuman's own, CC0) put on this head: first its size, then every lock as far from the skin as it was made."""
+    h, uv, f = worn(style['mesh']); _, eye, bv, bf = BASE; k = P['k_head']; H = P['J']['Head']; S = P['skin']; ours = P['v'][np.linalg.norm(P['v']-H-V([0, .09*k, 0]), axis=1) < .24*k]; e = sum(P['eyes'])/2; m = (eye[0]+eye[1])/2
+    def marks(q, e, u):                            # top, half the width above the ears, forehead and back of the head
+        a = q[np.abs(q[:, 1]-e[1]-.055*u) < .012*u]; return q[:, 1].max()-e[1], np.abs(a[:, 0]).max(), a[:, 2].max(), a[:, 2].min()
+    A = marks(bv, m, 10.); B = marks(ours, e, k); big = V([B[1]/A[1], B[0]/A[0], (B[2]-B[3])/(A[2]-A[3])]); mv = lambda q: np.stack([q[:, 0]*big[0], e[1]+(q[:, 1]-m[1])*big[1], B[3]+(q[:, 2]-A[3])*big[2]], 1)
+    p = mv(h); skull = mv(bv); old = Skin(skull, bf); chin = e[1]-.115*k; short = style.get('short', 1.); p[:, 1] = np.where(p[:, 1] < chin, chin+(p[:, 1]-chin)*short, p[:, 1]); wide = style.get('full', 1.)
+    p1 = p.copy()
+    for i in range(len(p)):
+        a, n, _, _ = old.t.find_nearest(Vector(p[i])); d0 = (p[i]-V(a))@V(n); a, n, _, _ = S.t.find_nearest(Vector(p[i])); d1 = (p[i]-V(a))@V(n); near = math.exp(-(max(0, d0)/(.030*k))**2)*smooth(chin-.02*k, chin+.03*k, p[i][1]); p[i] = p[i]+V(n)*(max(d0*wide, .0015*k)-d1)*near
+    low = smooth(H[1]+.02*k, H[1]-.05*k, p[:, 1]); least = (.0025+.0195*low)*k
+    def calm(d, r):                                 # what moves one lock moves the ones around it, or every ear and bump shows through
+        o = np.empty_like(d)
+        for i in range(0, len(d), 512): w = np.exp(-((p1[i:i+512, None]-p1[None])**2).sum(2)/(r*k)**2); o[i:i+512] = w@d/w.sum(1, keepdims=True)
+        return o
+    d = calm(p-p1, .022)
+    for r in (.030, .026, .022, .018, .014, .010, .007): q = p1+d; d = d+calm(S.push(q.copy(), least)-q, r)*1.25
+    p = S.push(p1+d, least)
+    n0 = normals(p, [tuple(i for i, _ in q) for q in f]); out = p-(H+V([0, .075*k, -.01*k])); out[:, 1] *= np.where(p[:, 1] < H[1]+.05*k, .15, 1.); n0 = np.where((n0*out).sum(1, keepdims=True) < 0, -n0, n0); n0 = unit(n0+unit(out)*.55)   # softly round, so that no single card shines by itself
+    pts = sorted({x for q in f for x in q}); at = {a: i for i, a in enumerate(pts)}; I = {x: i for i, x in enumerate(BONES)}; W = np.zeros((len(pts), len(BONES))); vi = V([a for a, _ in pts], int); ti = V([b for _, b in pts], int)
+    y = p[vi, 1]; low = smooth(H[1]+.01*k, H[1]-.13*k, y); W[:, I['Head']] = 1-.65*low; W[:, I['neck_01']] = .35*low; W[:, I['spine_03']] = .30*low; out = np.linalg.norm(out, axis=1); lay = smooth(np.percentile(out, 5), np.percentile(out, 80), out)[vi]
+    print('  hair', style['mesh'], 'points', len(pts), 'size', big.round(4)); return dict(v=p[vi], f=[tuple(at[x] for x in q) for q in f], p0=np.stack([uv[ti, 0], 1-uv[ti, 1], lay], 1), W=W, n=n0[vi])
+
 class Glb:
     def __init__(s): s.bin = bytearray(); s.views = []; s.acc = []
     def add(s, a, kind, comp, target=None, span=False):
@@ -422,10 +473,13 @@ def person(name, sex, spec, look, wear, style, seed):
                 k = smooth(J['foot_l'][2]+.01, J['foot_l'][2]+.05, z)*low; n_ = d*(1-k)+R[j, i]*k; f_ = n_/np.maximum(d, 1e-4); r[m, 0] = c+(q[:, 0]-c)*f_; r[m, 1] = h+(q[:, 1]-h)*f_
             return r
         c = cloth(P, f, None, .010, ease=5, soft=.6, drape=cap, fold=.0004, hem=.02, loose_fit=True); q = c['v']; q[:, 1] = np.where(q[:, 1] < .018, -.011, q[:, 1]); c['name'] = 'shoes'; parts.append(c); hidden[:] = np.maximum(hidden, f(P['place'])*(b['v'][:, 1] < .2))
-    env = dict(top=top, bottom=bottom, shoes=shoes, P=P, J=J, parts=parts, tube=tube, s0=s0, tall=tall, Skin=Skin, seed=seed); wear(env)
+    def under(top_, low):
+        # What a skirt or a gown hangs over is not there: walking, the seat came out through the cloth. It stops a little above the hem, where one could look in.
+        y = b['v'][:, 1]; hidden[:] = np.maximum(hidden, np.where(on_arm < .3, np.minimum(y-(low+.05), top_+.06-y), -1.))
+    env = dict(top=top, bottom=bottom, shoes=shoes, under=under, P=P, J=J, parts=parts, tube=tube, s0=s0, tall=tall, Skin=Skin, seed=seed); wear(env)
     keep = [p for p in b['f'] if not all(hidden[i] > .022 for i in p)]; ids = sorted({i for p in keep for i in p}); at = {a: i for i, a in enumerate(ids)}; ids = V(ids); jaw = np.zeros_like(v); e = b['eyes'][0]; g = b['v']; y = g[:, 1]-e[1]
     parts.insert(0, dict(name='skin', v=v[ids], f=[tuple(at[i] for i in p) for p in keep], n=skin.n[ids], p0=g[ids]/s0*V([1, 1, 1]), W=b['W'][ids]))
-    if style: h = hair(P, style, rnd); h['name'] = 'hair'; parts.append(h)
+    if style: h = wig(P, style) if 'mesh' in style else hair(P, style, rnd); h['name'] = 'hair'; parts.append(h)
     ey = eyes[0]; extra.update(tall=float(v[:, 1].max()), hip=float(J['pelvis'][1]), eye=[float(x) for x in b['eyes'][0]/s0], sex=sex, head=float(k)); write(name, parts, J, eyes, extra)
 
 short = dict(n=1700, len=lambda q: .016+.026*smooth(-.01, .09, q[1]), comb=(.45, .1, .0), lift=.30, fall=.07, wild=.06, thick=.007, wide=.0055, seg=5)
@@ -440,19 +494,19 @@ def blouse(e): e['bottom'](.06, .005, .11); e['top'](1.55, .87, 1.40, .006, vee=
 def shorts(e): e['bottom'](.52, .012, .02); e['top'](.70, .84, 1.42, .008, loose=.012, taper=.04); e['shoes']()
 def scrubs(e): e['bottom'](.045, .014, .03); e['top'](.72, .80, 1.40, .009, vee=.075, loose=.018, taper=.03); e['shoes']()
 def dress(e):
-    c = e['top'](.45, .98, 1.38, .006, loose=.004, taper=.25); y = 1.0*e['s0']*e['tall']; t = e['tube'](e['P'], y, .47*e['tall'], .008, flare=1.9, gather=.011, seed=e['seed']); t['name'] = 'skirt'; e['parts'].append(t); e['shoes'](.05)
+    c = e['top'](.45, .98, 1.38, .006, loose=.004, taper=.25); y = 1.0*e['s0']*e['tall']; t = e['tube'](e['P'], y, .47*e['tall'], .008, flare=1.9, gather=.011, seed=e['seed']); t['name'] = 'skirt'; e['parts'].append(t); e['under'](1.0*e['s0'], .47); e['shoes'](.05)
 def coat(e):
     e['bottom'](.045, .010, .04); c = e['top'](1.80, .90, 1.425, .006, loose=.006, collar=1., taper=.10); o = e['top'](1.86, .97, 1.405, .017, vee=.16, loose=.020, taper=.02, name_='coat', collar=.8); t = e['tube'](e['P'], .99*e['tall'], .50*e['tall'], .030, front=.13, flare=.55, gather=.006, seed=e['seed']); t['name'] = 'coat_tail'; e['parts'].append(t); e['shoes']()
-def gown(e): c = e['top'](.85, .98, 1.40, .012, loose=.022, taper=.0); t = e['tube'](e['P'], 1.0*e['tall'], .44*e['tall'], .030, flare=.6, gather=.009, seed=e['seed']); t['name'] = 'skirt'; e['parts'].append(t)
+def gown(e): c = e['top'](.85, .98, 1.40, .012, loose=.022, taper=.0); t = e['tube'](e['P'], 1.0*e['tall'], .44*e['tall'], .030, flare=.6, gather=.009, seed=e['seed']); t['name'] = 'skirt'; e['parts'].append(t); e['under'](1.0, .44)
 def kid(h): s = h/1.69; return dict(Head=(.93, .93), neck=(.62, .60), torso=(s*.98, s*1.02), leg=(s*.93, s*.93), arm=(s*.95, s*.90), hand=(s*1.02, s*1.02), foot=(s*1.05, s*1.08))
 child = dict(jaw=-1.6, chin=-1.6, nose=-.7, nose_long=-.55, bridge=-.6, cheek=1.6, brow=-1.6, brows=.6, brow_thick=.6)
 def big(h, g=1.): return dict(Head=(1.03, 1.03), neck=(h, g), torso=(h, h*g), leg=(h, h*(.5+.5*g)), arm=(h, h*(.4+.6*g)), hand=(h, h), foot=(h, h))
 WHO = {
-    'man_tee': ('m', big(1.05), dict(jaw=.5), jeans_tee, short, 11), 'man_shirt': ('m', big(1.03, 1.05) | dict(belly=.045), dict(old=.9, nose=.8, cheek=.6, nose_long=.8), shirt, thin, 23),
-    'man_still': ('m', big(1.09, .97), dict(jaw=-.3, cheek=-1.1, chin=.6, brow=.5, nose_long=.6), shirt, side, 37), 'man_jog': ('m', big(1.04, .96), dict(nose=.7, chin=.4), shorts, short, 41),
-    'man_coat': ('m', big(1.06), dict(jaw=-.2, nose_long=.7, old=.4), coat, side, 53), 'man_gown': ('m', big(1.0, .95), dict(old=1.2, cheek=-1.2), gown, thin, 61),
-    'woman_blouse': ('f', big(1.01), dict(lash=1.1, brow_thick=.65), blouse, long_, 71), 'woman_dress': ('f', big(1.0), dict(cheek=.6, lash=1.1, brow_thick=.7), dress, bob, 83),
-    'woman_scrubs': ('f', big(1.02), dict(jaw=-.4, lash=.9, brow_thick=.6), scrubs, bun, 97), 'woman_old': ('f', big(.96, 1.08) | dict(belly=.03), dict(old=1.3, nose=.5, lash=.5, brow_thick=.6, brows=.7), blouse, bob, 101),
-    'boy': ('m', kid(1.27), child, shorts, short, 113), 'girl': ('m', kid(1.20), child | dict(lash=1.1, lips=.4), dress, long_ | dict(n=1200, len=lambda q: .22), 127), }
+    'man_tee': ('m', big(1.05), dict(jaw=.5), jeans_tee, dict(mesh='short02'), 11), 'man_shirt': ('m', big(1.03, 1.05) | dict(belly=.045), dict(old=.9, nose=.8, cheek=.6, nose_long=.8), shirt, dict(mesh='short04'), 23),
+    'man_still': ('m', big(1.09, .97), dict(jaw=-.3, cheek=-1.1, chin=.6, brow=.5, nose_long=.6), shirt, dict(mesh='short04'), 37), 'man_jog': ('m', big(1.04, .96), dict(nose=.7, chin=.4), shorts, dict(mesh='short01'), 41),
+    'man_coat': ('m', big(1.06), dict(jaw=-.2, nose_long=.7, old=.4), coat, dict(mesh='short02'), 53), 'man_gown': ('m', big(1.0, .95), dict(old=1.2, cheek=-1.2), gown, dict(mesh='short04'), 61),
+    'woman_blouse': ('f', big(1.01), dict(lash=1.1, brow_thick=.65), blouse, dict(mesh='long01', short=.42), 71), 'woman_dress': ('f', big(1.0), dict(cheek=.6, lash=1.1, brow_thick=.7), dress, dict(mesh='bob01'), 83),
+    'woman_scrubs': ('f', big(1.02), dict(jaw=-.4, lash=.9, brow_thick=.6), scrubs, dict(mesh='ponytail01', short=.8), 97), 'woman_old': ('f', big(.96, 1.08) | dict(belly=.03), dict(old=1.3, nose=.5, lash=.5, brow_thick=.6, brows=.7), blouse, dict(mesh='bob02'), 101),
+    'boy': ('m', kid(1.27), child, shorts, dict(mesh='short02'), 113), 'girl': ('m', kid(1.20), child | dict(lash=1.1, lips=.4), dress, dict(mesh='ponytail01', short=.7), 127), }
 for n, (sex, spec, look, wear, style, seed) in WHO.items():
     if not ONLY or n in ONLY: person(n, sex, spec, look, wear, style, seed)

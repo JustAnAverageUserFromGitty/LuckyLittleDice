@@ -2,6 +2,14 @@
 
 Newest first. Add an entry after every session.
 
+## 2026-12-23, evening · Claude · No lag on the way into a fear, no question, new hair and cars (branch feature/phobias-round-2)
+
+Changed: see [the notes](core/Claude-smooth-ways-in.md). Both exported games bring their graphics programs with them, the driver finishes its own part on other processor cores before anything new is drawn (`core/card.gd`, `msaa_3d` in project.godot), the first start does it behind the content warning, every room is made in smaller steps and reads its files on other processor cores, and the hall is made ahead too. Two bugs in the shadows (F002) fixed: seven guests made in one moment, footsteps started again and again. A 3D room starts out of the dice game, Pip asks nothing. No skin through anybody's clothes. MakeHuman hairstyles (CC0) on all twelve people, three cars made here.
+Files: rooms/{room,people,people_hair,arcade,f002,f014,f032,f032_attic,f042,f042_glasshouse,f071,f095,house,marco,route9,route9_yard,scopo_kit,scopo_town,trypano,trypano_deep,trypano_kit,trypano_staff,car_paint}, core/{campaign,memories,first_light,room_prep,ready_programs,room_files,card,graphics}, cinema/out_of_reach_intro, rooms/ui_in, demo.gd, menus.gd, project.godot, hall.gd, meta.gd, main.gd, endings.gd, assets/{people,cars}, export_presets.cfg, tools/{build_people,build_cars,hair_strands,ready_programs,room_files}.py, tools/{demo,alpha}_build.ps1 (`-Stage`), tests/{way_cold,way_from_table,steps_look,room_files,make_cost,skin_check,heads_look,cars_look,first_start}, story_route, story_rooms, demo_test, demo_through.
+Tests: in the notes.
+Failed or untested: one computer, one graphics card. No person has played it. The boat (M008) still takes about 2 s behind a still picture of the shop, and about 13 s the first time on a computer. Numbers given earlier today were too good: the driver knew the test program already.
+Needs a decision: hair, cars, rooms without a question in play.
+
 ## 2026-12-23, newest · Claude · The whole story, spiders, dolls, and no more standstill at the table (branch feature/phobias-round-2)
 
 Changed: see [the notes](core/Claude-story-and-new-fears.md). All 3D fears are in the main story in chapter order. The story ends: January 9 as the father, "Somebody Came", an empty table. Two new fears from Astra's script, spiders (F042) and dolls (F032). One wrong thing nobody mentions in Scopophobia, the needles and Marco Polo. [Notes on Fears to Fathom](scare-notes-fears-to-fathom.md). The table no longer stands still for two seconds while a room is made, and exported games carry their shaders.

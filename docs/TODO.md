@@ -6,7 +6,8 @@ Current tasks and problems. The suggested owner is a proposal until the user agr
 
 - **Tested prototypes · [The whole story, spiders, dolls](core/Claude-story-and-new-fears.md), 23 December** Play both new fears from F9 with headphones, then the story from a new file. Decide: the new lines, June's notes, the ending and its name, the order. Listen to the new sounds, nobody has.
 - **Proposed · Astra or Claude** The dice changes of F042 and F032. June's reason for going out is told in two ways ([Continuity](core/Continuity.md)).
-- **Disk space** `.wipe-check/dice-alpha` holds every old build's copy of the project, 6 GB and 2 GB more with each build. Only the user should clear it, and `windows_release_x86_64.exe` in it has to stay.
+- **Tested prototype · [No lag on the way in, new hair and cars](core/Claude-smooth-ways-in.md), 23 December** Play the demo and the full game. Decide: the hair of all twelve people, the three cars, the rooms that now start without a question. Try it on a second computer with another graphics card.
+- **Disk space** Old build copies: `.wipe-check/demo` 10.7 GB and `.wipe-check/dice-alpha` 7.3 GB. `windows_release_x86_64.exe` in `dice-alpha` has to stay, everything else may go. Builds can now share one copy (`-Stage` in both build scripts).
 
 - **Going public on itch.io**, 23 December, most important first. [The steps](../promo/itch-page/UPLOAD-STEPS.md).
   1. Say where `hand_point.png`, `pip_mouth.png` and `pip_eye.png` in `game/art/real/` came from. Without an answer they have to be replaced.

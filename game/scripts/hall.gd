@@ -69,7 +69,9 @@ func _drink(dt: float) -> void:
 
 func _desk(frame: Texture2D) -> void:
 	_model("metal_office_desk",view,Vector3(0,0,.92)).rotation.y = PI
+	await breathe()
 	_model("workstation",view)
+	await breathe()
 	var panel := MeshInstance3D.new()
 	var quad := QuadMesh.new()
 	quad.size = Vector2(1.28,.72)
@@ -147,6 +149,7 @@ var knock_side := -1.0
 
 func _hall() -> void:
 	var building := _model("long_structure",view)
+	await breathe()
 	var tile := {}
 	for pair in [["paving","hall_diff","hall_nor_gl"],["brick","worn_brick_wall_Diffuse","worn_brick_wall_nor_gl"],["wood","wooden_planks_Diffuse","wooden_planks_nor_gl"]]:
 		var mat := ShaderMaterial.new()
@@ -166,14 +169,20 @@ func _hall() -> void:
 		for j in int(group.y):
 			var chest := _model("wooden_crate_01",view,Vector3(group.x,.64*j,group.z))
 			chest.rotation.y = rng.randf_range(-.21,.21)
+		await breathe()
+	await breathe()
 	Workshop.dress(_model("workshop",view))
+	await breathe()
 	Workshop.motes(view)
 	bo = Workshop.memory(view)
+	await breathe()
 	cup = _model("water",view,Vector3(-.08,.883,-20.67))
 	cup.scale = Vector3.ONE*1.18
 	chair = _model("chair",view)
 	chair.set_meta("moves",true)
+	await breathe()
 	_side_light(-1,-3.92)
+	await breathe()
 	var moon := SpotLight3D.new()
 	view.add_child(moon)
 	moon.position = Vector3(4.016,3.17,-11.59)
@@ -206,10 +215,13 @@ func _hall() -> void:
 		practicals.append(light)
 	for i in 4:
 		lamps.append(_lamp(Vector3((-1 if i%2 else 1)*2.9,2.94,-3.8-5.44*i),"849ab2",5.65,.114))
+	await breathe()
 	view.add_child(watcher)
 	Workshop.dress(_model("shroud",watcher))
 	watcher.hide()
+	await breathe()
 	_setup_listener()
+	await breathe()
 	_give_torch()
 
 func _knock(side: float) -> void:
@@ -698,6 +710,11 @@ func _voice(words: String) -> Color:
 func _acoustics(idx: int) -> void:
 	acoustics.install(idx)
 
+## Made ahead: what the table looks like is known only when he goes in.
+func _table_known() -> void:
+	screen_mat.set_shader_parameter("board",picture)
+	match_frame.texture = picture
+
 func _build() -> void:
 	own_body = true
 	peripheral=game.menus.peripheral_test
@@ -707,11 +724,13 @@ func _build() -> void:
 	title_out = 9.6
 	bounds = Rect2(-3.68,-20.03,7.36,19.75)
 	lurk_area = Rect2(-3.7,-22.6,7.4,23.5)
-	_desk(picture)
+	await _desk(picture)
+	await breathe()
 	cam.fov = 63
 	cam.position.y = 1.17
 	Workshop.atmosphere(cam.environment)
-	_hall()
+	await _hall()
+	await breathe()
 	match_frame.texture = picture
 	match_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	match_frame.expand_mode = TextureRect.EXPAND_IGNORE_SIZE

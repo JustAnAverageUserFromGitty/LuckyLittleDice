@@ -111,7 +111,9 @@ func _build():
 		await breathe()
 	var d:Dictionary=glasses.window
 	d.shade=Maker.new()
+	await breathe()
 	view.add_child(d.shade)
+	await breathe()
 	d.glass.only_there(d.shade)
 	var black:=StandardMaterial3D.new()
 	black.albedo_color=Color("050506")
@@ -120,9 +122,15 @@ func _build():
 		part.material_override=black
 		part.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	d.shade.hide()
+	await breathe()
 	wrong=["tall","wide","old","oval"][ear.randi_range(0,3)]
 	_wake_at(0.)
+	await breathe()
+	if feels.has(1) and not warmed:
+		warmed=true
+		await feels[1].warm([feels[-1],elbows[1],elbows[-1]],breathe)
 	hand(0.)
+	await breathe()
 	controls_at=99999.
 	title_in=.7
 	title_out=4.6

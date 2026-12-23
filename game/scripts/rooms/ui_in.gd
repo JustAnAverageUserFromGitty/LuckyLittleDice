@@ -700,6 +700,7 @@ func _eyes():
 	night.visible=mine<.999
 	(night.material as ShaderMaterial).set_shader_parameter("open",mine)
 
+const NIGHT:="shader_type canvas_item;uniform float open=1.;void fragment(){float x=(UV.x-.5)*2.;float arch=1.-.42*x*x;float o=open*1.35;float top=.54-o*.74*arch;float low=.54+o*.62*arch;float soft=.05+.07*(1.-open);float lit=smoothstep(top-soft,top+soft,UV.y)*(1.-smoothstep(low-soft,low+soft,UV.y))*smoothstep(0.,.10,open);COLOR=vec4(vec3(.018,.006,.004)*(.5+open)*smoothstep(0.,.2,open),1.-lit);}"
 var night:=ColorRect.new()
 func _open_eyes():
 	var paint:Shader=load("res://scripts/rooms/real_eye.gdshader")
@@ -739,7 +740,7 @@ func _open_eyes():
 	last_eye.wide=minf(last_eye.wide*1.25,10.)
 	move_child(last_eye.node,-1)
 	var own:=Shader.new()                   # the same two curves as rooms/eyelids.gdshader, only without the blur
-	own.code="shader_type canvas_item;uniform float open=1.;void fragment(){float x=(UV.x-.5)*2.;float arch=1.-.42*x*x;float o=open*1.35;float top=.54-o*.74*arch;float low=.54+o*.62*arch;float soft=.05+.07*(1.-open);float lit=smoothstep(top-soft,top+soft,UV.y)*(1.-smoothstep(low-soft,low+soft,UV.y))*smoothstep(0.,.10,open);COLOR=vec4(vec3(.018,.006,.004)*(.5+open)*smoothstep(0.,.2,open),1.-lit);}"
+	own.code=NIGHT
 	night.material=ShaderMaterial.new()
 	night.material.shader=own
 	night.size=FULL.size

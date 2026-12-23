@@ -31,7 +31,6 @@ func start(main) -> void:
 	l.add_theme_color_override("font_color", m.INK)
 	l.position = Vector2(452, 104)
 	m.menus.title.add_child(l)
-	preload("res://scripts/core/first_light.gd").strike(self)
 	add_child(guide)
 	guide.start(m)
 

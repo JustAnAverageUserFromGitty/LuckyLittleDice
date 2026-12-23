@@ -28,6 +28,26 @@ func _build():
 	view.add_child(water_audio)
 	water_audio.setup(null,cam)
 
+## The boat itself is only made in _begin. The card gets to know all of it before, or the film stands still for its first second.
+func _prepare_view():
+	await super()
+	if not entry in ["Shop","Opening"]:return
+	var some:=Node3D.new()
+	view.add_child(some)
+	for key in ["Set","Reflection","Door","Vest","Pull","Lantern"]:
+		var path:String="res://assets/m032/"+key+".glb"
+		if ResourceLoader.exists(path):some.add_child(load(path).instantiate())
+	some.add_child(Take.Actor.new())
+	var rain:=Take.Storm.new()
+	var sea:=ShaderMaterial.new()
+	sea.shader=preload("res://scripts/cinema/surface.gdshader")
+	some.add_child(rain)
+	rain.setup(sea,0.)
+	for puffs in rain.spray:some.add_child(puffs)
+	await Card.settle()
+	for i in 3:await RenderingServer.frame_post_draw
+	some.queue_free()
+
 func _begin():
 	super()
 	room_started=true

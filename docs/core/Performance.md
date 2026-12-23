@@ -1,5 +1,7 @@
 # Performance
 
+**Newest, 23 December:** [no lag on the way into a fear](Claude-smooth-ways-in.md), with numbers for all 15 rooms.
+
 ## 2026-12-22 · Loading and weak graphics (Claude) · Tested on one computer
 
 Measured with `load_cost.gd` (opening times, longest standstill, memory) and `room_speed.gd`, 1080p, Quality, one game at a time. "Weak" is the small graphics part inside this computer's own processor, used as a stand-in. No real weak computer has been tried.

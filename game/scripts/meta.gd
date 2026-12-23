@@ -645,15 +645,17 @@ func _build_room() -> void:
 	box.add_child(room_text)
 
 
-func _start_hall(desk_only := false, preview := false) -> void:
+func _start_hall(desk_only := false, preview := false, made: Node = null) -> void:
 	if is_instance_valid(hall) or DisplayServer.get_name() == "headless" or (not preview and not _hall_due()):
 		return
-	hall = preload("res://scripts/hall.gd").new()
-	add_child(hall)
-	m.fears.ready_room(hall, "F001")
+	hall = made if made else preload("res://scripts/hall.gd").new()
+	if made == null:
+		add_child(hall)
+		m.fears.ready_room(hall, "F001")
 	m.fears.opened("F001", preview)
 	hall.done.connect(_hall_done.bind(desk_only,preview))
-	hall.start(m)
+	if made: hall.go_on()
+	else: hall.start(m)
 
 
 ## result: true / false, or an outcome (see fears/director.gd room_result).

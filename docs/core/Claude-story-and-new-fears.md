@@ -6,9 +6,10 @@
 
 1. All finished 3D fears are part of the main story, in the order of its chapters.
 2. The story ends with the father going after June. He is too late, and nothing is shown. Then Pip lets go, and the next time the table is empty.
-3. New fears follow Astra's script: spiders and dolls (`docs/phobia-design-bible.md`, F042 and F032).
-4. Good CC0 files may be downloaded without asking. Anything that isn't CC0 still needs a yes.
-5. "TAKE NOTES AND COPY THAT FEELING" about Fears to Fathom. Its methods only, not its scenes, sounds or models. [Notes](../scare-notes-fears-to-fathom.md).
+3. No question before a fear (later the same day). It comes out of the dice game with one line from Pip. [How, and what became of the lag](Claude-smooth-ways-in.md).
+4. New fears follow Astra's script: spiders and dolls (`docs/phobia-design-bible.md`, F042 and F032).
+5. Good CC0 files may be downloaded without asking. Anything that isn't CC0 still needs a yes.
+6. "TAKE NOTES AND COPY THAT FEELING" about Fears to Fathom. Its methods only, not its scenes, sounds or models. [Notes](../scare-notes-fears-to-fathom.md).
 
 ## The order
 
@@ -64,6 +65,8 @@ Both have a gentle version (no hits, slower, no chase), pause, and can be lost a
 | Marco Polo | the balls lie in a row before the door, and one "Polo" nobody called for | same |
 
 ## Speed
+
+**Newer numbers and the rest of the lag: [Claude-smooth-ways-in.md](Claude-smooth-ways-in.md).** What follows is from the night before.
 
 The room for the next fear is made while the player rolls dice. On a new computer that made the table stand still for 2.0 s once, and for 0.2 to 0.8 s in most rooms.
 

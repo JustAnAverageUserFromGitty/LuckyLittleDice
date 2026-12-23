@@ -99,12 +99,14 @@ func _build():
 	out_.landed=_finger_down
 	shock=Shock.new(self)
 	await breathe()
-	_people()
-	_card_on_box()
-	_grips()
+	for part in [_people,_card_on_box,_grips]:
+		part.call()
+		await breathe()
 	for id in Attic.FIRST:parts[id]=Attic.FIRST[id].duplicate()
 	_solids()
+	await breathe()
 	make_arms()
+	await breathe()
 	cam.position=Vector3(-.02,eye,-1.42)
 	yaw=.0
 	pitch=-.04

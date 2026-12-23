@@ -90,11 +90,15 @@ func _build():
 	yard.breathe=breathe
 	await yard.build(cam)
 	for n in ["Cheval","FrameBath","FrameCrack","HandMirror"]:piece(n).hide()
-	_front_door()
-	_desk()
+	await breathe()
+	await _front_door()
+	await breathe()
+	await _desk()
 	await breathe()
 	_mitten()
+	await breathe()
 	_her_light()
+	await breathe()
 	await _himself()
 	await breathe()
 	make_arms()
@@ -124,12 +128,16 @@ func _front_door():
 	for m in ([piece("Shell")] if piece("Shell") is MeshInstance3D else [])+piece("Shell").find_children("*","MeshInstance3D",true,false):shell=m
 	var made:=ArrayMesh.new()
 	for i in shell.mesh.get_surface_count():
+		await breathe()
 		var a:=shell.mesh.surface_get_arrays(i)
 		var v:PackedVector3Array=a[Mesh.ARRAY_VERTEX]
 		var ix:PackedInt32Array=a[Mesh.ARRAY_INDEX]
 		var keep:=PackedInt32Array()
-		for k in range(0,ix.size(),3):
-			var out:=str(shell.mesh.surface_get_material(i).resource_name)=="paper1"
+		var papered:=str(shell.mesh.surface_get_material(i).resource_name)=="paper1"
+		if not papered:keep=ix
+		for k in range(0,ix.size() if papered else 0,3):
+			if k%1500==0:await breathe()
+			var out:=true
 			for e in 3:
 				var p:=v[ix[k+e]]
 				out=out and absf(p.x)<.656 and p.z>3.86 and p.z<4.02
@@ -139,7 +147,9 @@ func _front_door():
 		made.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,a)
 		made.surface_set_material(made.get_surface_count()-1,shell.mesh.surface_get_material(i))
 	shell.mesh=made
+	await breathe()
 	_dress(shell)
+	await breathe()
 	var paper:=_stuff("paper1")
 	for s in [-1,1]:_slab(Vector3(s*.583,1.25,3.95),Vector3(.146,2.5,.1),paper)
 	_slab(Vector3(0,2.31,3.95),Vector3(1.02,.40,.1),paper)
@@ -148,6 +158,7 @@ func _front_door():
 	door_.open=.20
 	door_.to=.20
 	door_.leaf.rotation.y=door_.way*door_.open*TURN
+	await breathe()
 	# what has blown in, and it is thawing at the edges
 	for q in [[Vector3(.06,-.012,4.02),Vector3(1.32,.24,1.10),0.],[Vector3(-.20,-.009,3.62),Vector3(.72,.075,1.05),.5],[Vector3(.30,-.009,3.66),Vector3(.60,.07,.90),-.4]]:yard.heap(q[0],q[1],q[2])
 	var wet:=StandardMaterial3D.new()
@@ -184,6 +195,7 @@ func _desk():
 	screen.glow.omni_range=2.6
 	screen.glow.shadow_enabled=true
 	if picture==null:_face_on("happy")
+	await breathe()
 	# a mug, his notes, her drawings, a plate nobody took back
 	var mug:Material=kit.plain("4f6a7c",.3)
 	kit.turned(view,[Vector2(0,0),Vector2(.037,0),Vector2(.041,.092),Vector2(.036,.092),Vector2(.033,.012),Vector2(0,.012)],mug,Vector3(4.30,.742,.02))
@@ -193,8 +205,15 @@ func _desk():
 	for i in 6:_slab(Vector3(4.55,.744+i*.0012,-.10),Vector3(.21,.001,.297),paper,0.,Vector3(0,.2+.35*sin(i*2.1),0))
 	kit.turned(view,[Vector2(0,0),Vector2(.06,0),Vector2(.105,.014),Vector2(.102,.017),Vector2(.058,.005),Vector2(0,.005)],kit.plain("c9ccca",.2),Vector3(4.62,.742,1.10))
 	for q in [[4.60,1.09],[4.65,1.13]]:_slab(Vector3(q[0],.757,q[1]),Vector3(.04,.016,.045),kit.plain("9a7446",.95),.006,Vector3(.1,q[1]*4.,0))
-	var made:Image=June.drawing(false)
-	made.generate_mipmaps()
+	# She draws on another processor core: a third of a second of crayon.
+	var sheet:=[null]
+	var crayon:=WorkerThreadPool.add_task(func():
+		sheet[0]=June.drawing(false)
+		sheet[0].generate_mipmaps(),false,"June draws")
+	while ahead and not make_fast and not WorkerThreadPool.is_task_completed(crayon):await get_tree().process_frame
+	WorkerThreadPool.wait_for_task_completion(crayon)
+	var made:Image=sheet[0]
+	await breathe()
 	var pic:=StandardMaterial3D.new()
 	pic.albedo_texture=ImageTexture.create_from_image(made)
 	pic.roughness=.95
@@ -217,6 +236,7 @@ func _desk():
 		m.material_override=pic
 		f.add_child(m)
 		m.position.z=.004
+	await breathe()
 	chair=_model("chair",view,Vector3(3.74,0,.45))
 	chair.rotation.y=PI/2
 	phones=_headphones()

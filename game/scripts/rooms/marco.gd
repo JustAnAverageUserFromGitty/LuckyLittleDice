@@ -144,14 +144,16 @@ func _hall() -> void:
 		_box(Vector3(x,1.6,-9.5),Vector3(.2,3.3,20),"4d4a58",.85).material_override=wall
 	for z in [.3,-19.3]:
 		_box(Vector3(0,1.6,z),Vector3(18.4,3.3,.2),"4d4a58",.85).material_override=wall
+	await breathe()
 	for i in BLOCKS.size():
 		var r: Rect2 = BLOCKS[i]
 		var tall := 1.9 if i%3!=2 else 2.25
 		var mid := r.get_center()
+		await breathe()
 		_box(Vector3(mid.x,tall*.5,mid.y),Vector3(r.size.x,tall,r.size.y),"000000").hide()
 		_box(Vector3(mid.x,tall+.11,mid.y),Vector3(r.size.x+.12,.22,r.size.y+.12),"000000").hide()
 	await breathe()
-	arcade.build(self,BLOCKS)
+	await arcade.build(self,BLOCKS)
 	await breathe()
 	for p in [Vector3(-4.2,2.9,-8),Vector3(4.2,2.9,-14.6)]:
 		_lamp(p,"e8b878",9,2.4)
@@ -198,6 +200,7 @@ func _table_known() -> void:
 	intro.show_table(picture)
 
 func _prepare_view() -> void:
+	view.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	intro.build(self)
 	torch.hide()
 	# Draw particles on temporary emitters so the real impact still begins
@@ -215,6 +218,8 @@ func _prepare_view() -> void:
 		effect.emitting=true
 	intro.arcs.show()
 	intro.arcs.multimesh.set_instance_transform(0,Transform3D(Basis.IDENTITY,intro.wall))
+	await Card.settle()
+	view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	for i in 4:await RenderingServer.frame_post_draw
 	for hand in intro.hands:hand.hide()     # and once more as they leave the picture
 	for i in 2:await RenderingServer.frame_post_draw

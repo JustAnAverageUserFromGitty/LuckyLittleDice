@@ -214,6 +214,7 @@ var pip_base_y := 14.0
 
 
 func _ready() -> void:
+	preload("res://scripts/core/ready_programs.gd").lay_out()
 	randomize()
 	_build_theme()
 	sfx = SfxScript.new()
@@ -340,7 +341,7 @@ func _ready() -> void:
 	meta.set_game_icon()  # Pip instead of the Godot logo
 	get_tree().auto_accept_quit = false  # so Pip can ask once (see meta.gd); the second click always closes
 	menus.load_settings(not skip_menu)
-	if not skip_menu: preload("res://scripts/core/first_skin.gd").show_to_card(self)
+	if not skip_menu: preload("res://scripts/core/first_light.gd").strike(self)
 	menus.use_mic_settings()
 	get_tree().root.size_changed.connect(update_cursor)
 	if get_viewport() == get_tree().root:
@@ -1503,21 +1504,22 @@ func do_roll(by_pip := false) -> void:
 	if rolls <= 0:
 		_mistake("I counted them too. That was the last roll. Press SCORE.")
 		return
-	if demo: hz.answers["demo_rolls"] = int(hz.answers.get("demo_rolls", 0)) + 1  # Pip says it at the end
 	var first: bool = cur[0] < 0
 	meta.repeat("reroll" if not first and not held.has(true) else "roll")
 	var targets := []
+	var asleep := []
 	for i in 5:
 		if first or not held[i]:
-			if sleepy[i] and not first:
-				# A sleepy friend you didn't wake skips the roll. Neglect speeds up their fading.
-				_distort(0.1)
-				hz.use[i] += 2
-				continue
-			targets.append(i)
+			if sleepy[i] and not first: asleep.append(i)
+			else: targets.append(i)
 	if targets.is_empty():
-		_mistake("You kept everyone. Let one go, or press SCORE.")
+		_mistake("You kept everyone. Let one go, or press SCORE." if asleep.is_empty() else "%s fell asleep! Click on them, or press SCORE." % FRIENDS[asleep[0]]["n"])
 		return
+	for i in asleep:
+		# A sleepy friend you didn't wake skips the roll. Neglect speeds up their fading.
+		_distort(0.1)
+		hz.use[i] += 2
+	if demo: hz.answers["demo_rolls"] = int(hz.answers.get("demo_rolls", 0)) + 1  # Pip says it at the end
 	cancel_die_motion()
 	fears.before_roll(targets)
 	notebook.previous = [] if first else cur.duplicate()

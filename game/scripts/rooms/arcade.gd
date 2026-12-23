@@ -108,6 +108,7 @@ func build(room,blocks:Array):
 		"coin":[tube([Vector3(0,0,0),Vector3(0,.003,0)],.013,10),.35,.8,0.,[]]}
 	var at:=[]
 	for i in blocks.size():
+		await room.breathe()
 		var r:Rect2=blocks[i]
 		var tall:=1.9 if i%3!=2 else 2.25
 		var mid:=r.get_center()

@@ -101,13 +101,16 @@ func _build():
 	grain_soft.color_ramp.set_color(0,Color(.88,.88,.87))
 	grain_soft.color_ramp.set_color(1,Color(1.,1.,.98))
 	bounds=Rect2(-4.3,-LONG+.42,8.6,LONG+1.28)
+	await breathe()
 	_shell()
+	await breathe()
 	for side in [-1,1]:
-		for rank in 3:_unit(side,rank)
-	_room_71()
-	_wreckage()
-	_traces()
-	make_arms()
+		for rank in 3:
+			_unit(side,rank)
+			await breathe()
+	for part in [_room_71,_wreckage,_traces,make_arms]:
+		part.call()
+		await breathe()
 	if not soft:
 		held=preload("res://scripts/rooms/held.gd").new()
 		view.add_child(held)

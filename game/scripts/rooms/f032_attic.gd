@@ -98,14 +98,13 @@ func build():
 		m.layers=8
 	great.hide()
 	await room.breathe()
-	_furnish(view,real,false)
+	await _furnish(view,real,false)
 	await room.breathe()
-	_furnish(little,small,true)
+	await _furnish(little,small,true)
 	await room.breathe()
-	_lights()
-	_curtains()
-	_underneath()
-	_peg()
+	for part in [_lights,_curtains,_underneath,_peg]:
+		part.call()
+		await room.breathe()
 
 ## The same bulb, on the same chain, eleven metres up. It lights that attic only; great_sun is what of it falls into this one.
 func _great_bulb():
@@ -292,33 +291,41 @@ func _furnish(to:Node,into_:Dictionary,tiny:bool):
 	var c:Node3D=kit.node(to,CHAIR,1.02)
 	piece("Rockingchair_01","",Vector3.ZERO,0.,1.,c)
 	into_.chair=c
+	await room.breathe()
 	var tb:Node3D=kit.node(to,TABLE,PI*.5)
 	var top:=piece("wooden_table_02","",Vector3.ZERO,0.,1.,tb)
 	top.scale=Vector3(1.,.736,1.)
 	tone(top,"8d8078")
 	into_.table=tb
+	await room.breathe()
 	into_.chest=_chest(to)
+	await room.breathe()
 	into_.screen=_screen(to)
+	await room.breathe()
 	for id in FIRST:set_piece(into_[id],FIRST[id][0],FIRST[id][1])
 	for i in 3:
 		var x:Node3D=kit.node(to,SPOTS[i][0],SPOTS[i][1])
 		piece("cardboard_box_01","",Vector3(0,.007,0),0.,1.,x)
 		if not tiny:_label_box(x,["SNOW","BOOKS","MOMS ROOM"][i],i)
 		into_["box%d"%i]=x
+		await room.breathe()
 	# what nobody has looked for in years
 	piece("vintage_suitcase","",Vector3(-1.52,.40,-3.42),PI*.5-.12,1.,to).rotation.x=-.10
 	piece("book_encyclopedia_set_01","",Vector3(1.72,.0,-1.42),-PI*.5+.1,1.,to)
 	var mirror_:=piece("ornate_mirror_01","",Vector3(1.60,.46,-2.10),-PI*.5+.25,1.05,to)
 	mirror_.rotation.x=-.16
+	await room.breathe()
 	piece("wooden_stool_01","",Vector3(1.38,0,-.62),.4,1.,to)
 	piece("boombox","",Vector3(1.38,.44,-.62),-PI*.5-.5,.86,to)
 	for q in [[Vector3(-1.62,.007,-1.75),.1],[Vector3(-1.60,.332,-1.72),.32],[Vector3(-1.64,.007,-1.18),-.08],[Vector3(1.72,.007,-.98),1.4]]:piece("cardboard_box_01","",q[0],q[1],1.,to)
+	await room.breathe()
 	# a rug, rolled up, and boards somebody meant to use
 	var n:Node3D=kit.node(to,Vector3.ZERO)
 	var roll:=tex("velour_velvet","6e4a3c",2.4,1.,false)
 	kit.rod(n,[Vector3(-1.86,.10,-2.45),Vector3(-1.80,.11,-4.85)],.10,roll,18)
 	kit.rod(n,[Vector3(-1.862,.10,-2.442),Vector3(-1.861,.10,-2.45)],.065,kit.plain("3a2a22",1.),18)
 	for i in 4:kit.box(n,Vector3(1.86-.03*i,.03+.025*i,-4.9+.05*i),Vector3(.13,.022,2.6),wood("rough_wood","9a8469",Vector3(0,0,1),.8,true),.002,Vector3(0,.02*i,0))
+	await room.breathe()
 	kit.bake(n)
 	if tiny:return
 	room.solid.append(Rect2(.60,-6.4,1.6,2.11))

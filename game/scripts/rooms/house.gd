@@ -94,6 +94,7 @@ func build_house():
 	_dress(props)
 	await breathe()
 	for n in ["curtain","shower","shade","coat1","coat2"]:mats[n].shader=_double_sided(WALL)
+	await breathe()
 	for r in [Rect2(-.7,-2.6,.1,1.66),Rect2(-.7,-.16,.1,.66),Rect2(-.7,1.34,.1,2.56),Rect2(.6,-2.6,.1,2.65),Rect2(.6,1.15,.1,2.75),Rect2(-4.4,.2,3.7,.1),Rect2(-4.5,-2.7,1.4,2.9)]:
 		walls.append(r)
 		solid.append(r)
@@ -109,6 +110,7 @@ func build_house():
 	other.name="Handle2"
 	props.add_child(other)
 	other.position=SINK+Vector3(.105,0,-.15)
+	await breathe()
 	_lights()
 	await breathe()
 	_water()

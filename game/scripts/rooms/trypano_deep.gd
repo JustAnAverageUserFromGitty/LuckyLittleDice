@@ -45,6 +45,7 @@ func build():
 	kit.face(n,"x",-47.2,26.6,50.6,1.)
 	for q in [[Vector3(37.2,0,-40),"x"],[Vector3(38.8,0,-32.6),"z"],[Vector3(44.4,0,-30.2),"x"],[Vector3(48.4,0,-40.),"z"]]:_frame(n,q[0],q[1])
 	for q in [[Vector3(35.0,2.42,-38.9),PI*.5],[Vector3(39.9,2.42,-34.8),0.],[Vector3(44.6,2.42,-29.1),PI*.5],[Vector3(49.5,2.42,-38.),0.],[Vector3(38.,2.42,-46.1),PI*.5]]:kit.exit_sign(n,q[0],q[1])
+	await r.breathe()
 	# things that stand about
 	kit.bed(n,Vector3(40.45,0,-35.9),.02)
 	kit.trolley(n,Vector3(46.8,0,-28.42),PI*.5)
@@ -52,11 +53,9 @@ func build():
 	kit.solids.append(Rect2(41.4,-28.6,.4,.4))
 	kit.chairs(n,Vector3(50.2,0,-33.6),-PI*.5,3)
 	kit.wheelchair(n,Vector3(48.95,0,-43.4),PI*.5+.1)
-	r.things.behind(n)
-	_linen(n)
-	_day_room(n)
-	_treatment(n)
-	_beds(n)
+	for part in [r.things.behind,_linen,_day_room,_treatment,_beds]:
+		await r.breathe()
+		await part.call(n)
 	# The needles come through here too, thin at the door and thick at the end.
 	var m:ShaderMaterial=r.skins.deep.m
 	var total:=0
@@ -71,15 +70,15 @@ func build():
 		for s in [[35.,-38.9],[39.9,-34.8],[44.6,-29.1],[49.5,-38.],[38.,-46.1]]:
 			if h.has_point(Vector2(s[0],s[1])):holes.append(Rect2(s[0]-h.position.x-.3,s[1]-h.position.y-.3,.6,.6))
 		await r.breathe()
-		total+=kit.field(n,Vector3(h.position.x+.08,2.699,h.position.y+.08),Vector3(h.size.x-.16,0,0),Vector3(0,0,h.size.y-.16),.092,Vector2(.10,.52),m,func(_u):return much,holes,false)
+		total+=await kit.field(n,Vector3(h.position.x+.08,2.699,h.position.y+.08),Vector3(h.size.x-.16,0,0),Vector3(0,0,h.size.y-.16),.092,Vector2(.10,.52),m,func(_u):return much,holes,false)
 	await r.breathe()
-	total+=kit.field(n,Vector3(50.528,1.15,-47.1),Vector3(0,0,16.8),Vector3(0,1.5,0),.10,Vector2(.05,.30),m,func(u):return lerpf(1.,.25,u/16.8),[Rect2(12.5,0,2.,.3)],false)
+	total+=await kit.field(n,Vector3(50.528,1.15,-47.1),Vector3(0,0,16.8),Vector3(0,1.5,0),.10,Vector2(.05,.30),m,func(u):return lerpf(1.,.25,u/16.8),[Rect2(12.5,0,2.,.3)],false)
 	await r.breathe()
-	total+=kit.field(n,Vector3(48.472,1.15,-30.3),Vector3(0,0,-14.6),Vector3(0,1.5,0),.10,Vector2(.05,.30),m,func(u):return lerpf(.25,1.,u/14.6),[Rect2(9.05,0,1.3,1.1)],false)
+	total+=await kit.field(n,Vector3(48.472,1.15,-30.3),Vector3(0,0,-14.6),Vector3(0,1.5,0),.10,Vector2(.05,.30),m,func(u):return lerpf(.25,1.,u/14.6),[Rect2(9.05,0,1.3,1.1)],false)
 	await r.breathe()
-	total+=kit.field(n,Vector3(48.3,1.85,-45.072),Vector3(-21.5,0,0),Vector3(0,.82,0),.092,Vector2(.06,.34),m,Callable(),[],false)
+	total+=await kit.field(n,Vector3(48.3,1.85,-45.072),Vector3(-21.5,0,0),Vector3(0,.82,0),.092,Vector2(.06,.34),m,Callable(),[],false)
 	await r.breathe()
-	total+=kit.field(n,Vector3(26.7,1.85,-47.128),Vector3(23.8,0,0),Vector3(0,.82,0),.092,Vector2(.06,.34),m,Callable(),[],false)
+	total+=await kit.field(n,Vector3(26.7,1.85,-47.128),Vector3(23.8,0,0),Vector3(0,.82,0),.092,Vector2(.06,.34),m,Callable(),[],false)
 	r.thousands+=total
 	await r.breathe()
 	await kit.bake_all([n],r.breathe)
@@ -217,7 +216,7 @@ func _treatment(n:Node3D):
 	for s in [-1,1]:kit.box(d,Vector3(0,-.05,s*.31),Vector3(.40,.14,.008),tin)
 	kit.box(d,Vector3(-.196,-.05,0),Vector3(.008,.14,.62),tin)
 	kit.rod(d,[Vector3(.207,.05,-.10),Vector3(.238,.05,-.10),Vector3(.238,.05,.10),Vector3(.207,.05,.10)],.007,kit.chrome,8)
-	r.thousands+=kit.field(d,Vector3(-.18,-.114,.29),Vector3(.36,0,0),Vector3(0,0,-.58),.026,Vector2(.05,.17),r.skins.drawer.m,Callable(),[],false)
+	r.thousands+=await kit.field(d,Vector3(-.18,-.114,.29),Vector3(.36,0,0),Vector3(0,0,-.58),.026,Vector2(.05,.17),r.skins.drawer.m,Callable(),[],false)
 	drawer={"node":d,"home":d.position,"out":0.,"open":false}
 
 ## Beds, and a curtain with a lamp behind it. Somebody sits there, until one goes round to look.
@@ -227,12 +226,14 @@ func _beds(n:Node3D):
 	kit.face(n,"x",-43.4,42.4,48.4,1.)
 	kit.face(n,"x",-36.6,42.4,48.4,-1.)
 	kit.face(n,"z",48.33,-43.4,-36.6,-1.,[[-40.,.95,2.08]],2.7,false,true)
+	await r.breathe()
 	kit.bed(n,Vector3(43.65,0,-37.55),PI*.5)
 	kit.bed(n,Vector3(43.65,0,-41.9),PI*.5)
 	kit.curtain(n,Vector3(45.35,0,-43.3),Vector3(45.35,0,-40.55),"d8cda8")
 	kit.curtain(n,Vector3(42.5,0,-39.4),Vector3(44.2,0,-39.4))
 	kit.drip(n,Vector3(42.75,0,-40.9),.9)
 	kit.trolley(n,Vector3(47.9,0,-42.6),0.)
+	await r.breathe()
 	# What lies in the bed: not a person. Only where the needles would be, if there were one.
 	pins_=kit.node(r.view,Vector3(43.65,.72,-41.9),PI*.5)
 	pins_.set_meta("moves",true)

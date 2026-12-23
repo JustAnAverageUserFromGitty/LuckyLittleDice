@@ -868,59 +868,31 @@ func ride(b:Dictionary,who,dt:float,speed:float,pedal:=true):
 		who.feet[s]={"at":Transform3D(w.basis*Basis(Vector3.RIGHT,.18+.22*sin(a)),p.global_position+w.basis*Vector3(0,.092,-.095)),"pole":Vector3(.10*s,.15,1.)}
 		who.hands[s]={"at":Transform3D(w.basis*Basis(Vector3.UP,-s*.62+PI)*Basis(Vector3.RIGHT,-.35),w*(b.grips[s]+Vector3(s*.004,.032,-.075))),"grip":.86,"pole":Vector3(.8*s,-.6,-.4)}
 
-func car(at:Vector3,turn:float,tone:="7d1f22")->Node3D:
+## A parked car (tools/build_cars.py made them): "saloon", "estate" or "hatch".
+var car_stuff:={}
+func car(at:Vector3,turn:float,tone:="7d1f22",kind:="saloon")->Node3D:
 	var n:=node(view,at,turn)
-	var paint:=mat("paint",tone,"808080",{"still":true,"rough":.25,"gloss":1.,"dirt":.15})
-	# rings from back to front: z, half width, bottom, belt, roof (roof 0: no cabin here), tuck of the roof
-	var st:=SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var rows:=[[-2.22,.72,.40,.78],[-2.16,.80,.30,.90],[-1.75,.86,.24,.96],[-1.1,.88,.22,.95],[0.,.89,.22,.93],[.75,.89,.22,.92],[1.3,.87,.23,.86],[1.9,.82,.27,.77],[2.16,.74,.34,.66],[2.22,.66,.40,.58]]
-	var n_:=12
-	for r in rows:
-		for i in n_+1:
-			var u:=float(i)/n_
-			var prof:=[Vector2(1.,r[2]),Vector2(1.03,lerpf(r[2],r[3],.35)),Vector2(1.02,lerpf(r[2],r[3],.72)),Vector2(.95,r[3]-.015),Vector2(.80,r[3]+.02),Vector2(.4,r[3]+.045),Vector2(0,r[3]+.05)]
-			var k:=absf(u*2.-1.)
-			var q:=(1.-k)*6.
-			var a:Vector2=prof[int(minf(q,5.))].lerp(prof[int(minf(q,5.))+1],q-minf(floorf(q),5.))
-			st.set_uv(Vector2(u,r[0]))
-			st.add_vertex(Vector3(a.x*r[1]*(1. if u<.5 else -1.),a.y,r[0]))
-	for j in rows.size()-1:
-		for i in n_:
-			var q:=j*(n_+1)+i
-			for e in [q,q+n_+1,q+1,q+1,q+n_+1,q+n_+2]:st.add_index(e)
-	st.generate_normals()
-	Forms.put(n,st.commit(),paint)
-	box(n,Vector3(0,.60,-2.19),Vector3(1.40,.36,.06),paint,.025)
-	box(n,Vector3(0,.50,2.19),Vector3(1.30,.26,.06),paint,.025)
-	# the cabin: dark glass between painted posts
-	var dark:=plain("0c1114",.05,.35)
-	var cab:=SurfaceTool.new()
-	cab.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var low:=[Vector3(.80,.93,-1.70),Vector3(.80,.93,1.02)]
-	var high:=[Vector3(.60,1.40,-1.12),Vector3(.60,1.41,.18)]
-	for s in [1.,-1.]:
-		var q:=[low[0],low[1],high[1],high[0]].map(func(v):return Vector3(v.x*s,v.y,v.z))
-		for e in ([0,2,1,0,3,2] if s>0 else [0,1,2,0,2,3]):cab.add_vertex(q[e])
-	for e in [[low[1],high[1],1.],[low[0],high[0],-1.]]:
-		var q:=[e[0],Vector3(-e[0].x,e[0].y,e[0].z),Vector3(-e[1].x,e[1].y,e[1].z),e[1]]
-		for i in ([0,2,1,0,3,2] if e[2]<0 else [0,1,2,0,2,3]):cab.add_vertex(q[i])
-	cab.generate_normals()
-	Forms.put(n,cab.commit(),dark).material_override.cull_mode=BaseMaterial3D.CULL_DISABLED
-	box(n,Vector3(0,1.42,-.47),Vector3(1.24,.05,1.34),paint,.024)
-	for s in [-1,1]:
-		for q in [[Vector3(.80,.93,1.02),Vector3(.61,1.41,.18)],[Vector3(.80,.93,-1.70),Vector3(.61,1.41,-1.12)],[Vector3(.82,.93,-.42),Vector3(.62,1.41,-.42)]]:rod(n,q.map(func(v):return Vector3(v.x*s,v.y,v.z)),.030,paint,8)
-		box(n,Vector3(s*.95,.98,.72),Vector3(.18,.11,.08),paint,.03)
-		for z in [1.38,-1.38]:
-			var w:=node(n,Vector3(s*.80,.31,z))
-			turned(w,[Vector2(.20,-.10),Vector2(.30,-.10),Vector2(.315,-.07),Vector2(.315,.07),Vector2(.30,.10),Vector2(.20,.10)],plain("151617",.9),Vector3.ZERO,Vector3(0,0,PI*.5),26)
-			turned(w,[Vector2(.0,.07),Vector2(.05,.075),Vector2(.17,.055),Vector2(.205,.095)],plain("a4a8aa",.3,.85),Vector3.ZERO,Vector3(0,0,-s*PI*.5),26)
-			turned(n,[Vector2(.36,-.02),Vector2(.36,.03)],plain("0a0a0b",1.),Vector3(s*.86,.33,z),Vector3(0,0,PI*.5),26)
-		box(n,Vector3(s*.56,.66,2.17),Vector3(.30,.13,.08),plain("dfe6e8",.05,.3),.03)
-		box(n,Vector3(s*.60,.74,-2.19),Vector3(.26,.14,.07),plain("8a1512",.15),.03)
-	box(n,Vector3(0,.42,2.215),Vector3(.9,.10,.03),plain("16181a",.5),.01)
-	box(n,Vector3(0,.55,-2.225),Vector3(.50,.11,.01),plain("e8e6da",.5),.004)
-	solid(n,Vector3.ZERO,Vector3(1.85,1,4.5))
+	if car_stuff.is_empty():
+		var see_through:=plain("0b1012",.04,.0)
+		see_through.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
+		see_through.albedo_color.a=.62
+		see_through.metallic_specular=.9
+		var lens:=plain("cfd8da",.05,.1)
+		lens.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
+		lens.albedo_color.a=.34
+		car_stuff={"glass":see_through,"lens":lens,"black":plain("191a1b",.62),"rubber":plain("121314",.9),"metal":plain("a9adaf",.32,.85),"disc":plain("55524e",.5,.7),"lamp":plain("f2f0e2",.2),
+			"red":plain("7c0f10",.12),"amber":plain("b8590c",.14),"seat":plain("25262a",.95),"plate":plain("dcdbd2",.5),"mirror":plain("c8d0d4",.03,1.)}
+	var paint:=ShaderMaterial.new()
+	paint.shader=preload("res://scripts/rooms/car_paint.gdshader")
+	paint.set_shader_parameter("tone",Color(tone))
+	paint.set_shader_parameter("seed",at.x*.37+at.z*.11)
+	var it:Node3D=load("res://assets/cars/%s.glb"%kind).instantiate()
+	n.add_child(it)
+	for m in it.find_children("*","MeshInstance3D",true,false):
+		for i in m.mesh.get_surface_count():
+			var of:=str(m.mesh.surface_get_material(i).resource_name)
+			m.set_surface_override_material(i,paint if of=="paint" else car_stuff[of])
+	solid(n,Vector3(0,0,-.02),Vector3(1.85,1,3.75 if kind=="hatch" else 4.5))
 	return n
 
 func mailbox(at:Vector3,turn:=0.):

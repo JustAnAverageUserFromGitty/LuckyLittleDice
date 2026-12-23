@@ -1,4 +1,6 @@
 extends CanvasLayer
+const Card:=preload("res://scripts/core/card.gd")
+const People:=preload("res://scripts/rooms/people.gd")
 # A single confirmed transition. Never request a second room during normal play.
 const MODELS := {
 	"hall.gd":"night metal_office_desk workstation long_structure wooden_crate_01 workshop water chair shroud blackout_cloth",
@@ -10,8 +12,10 @@ const MODELS := {
 	"f065.gd":"house house",
 	"route9.gd":"house house",
 }
+static var files:={}
 var keep:Array[Resource]=[]
-var pending:Array[String]=[]
+var pending:Array[String]=[]                  # being read now
+var waiting:Array[String]=[]                  # not yet asked for
 var pause_requested:=false
 var caption:=Label.new()
 var started:=Time.get_ticks_msec()
@@ -70,15 +74,28 @@ func prepare(room, still:Texture2D):
 		caption.show()
 	await fetch()
 
-## Its big models come from the disk while the game goes on.
+## What it is made of comes from the disk while the game goes on.
 func _ask(room):
 	var file:String=room.get_script().resource_path.get_file()
-	var parts:String=MODELS.get(file,"")
-	var names:=parts.split(" ")
-	for i in range(1,names.size()):
-		var path:="res://assets/%s/%s.glb"%[names[0],names[i]]
-		if ResourceLoader.exists(path) and ResourceLoader.load_threaded_request(path)==OK:
-			pending.append(path)
+	var wanted:=[]
+	for parts:String in MODELS.get(file,"").split(","):
+		var names:=parts.split(" ")
+		for i in range(1,names.size()):wanted.append("assets/%s/%s.glb"%[names[0],names[i]])
+	# And everything else it was seen to read (tests/room_files.gd): or each of them stands in the way of a picture while the room is made.
+	if files.is_empty():files=JSON.parse_string(FileAccess.get_file_as_string("res://scripts/core/room_files.json"))
+	for f in files.get(file,[]):if not f in wanted:wanted.append(f)
+	if wanted.any(func(f):return f.begins_with("assets/people/")):wanted.append(People.LIB.trim_prefix("res://"))    # read once, for all of people.fit_ahead
+	for f in wanted:
+		var path:String="res://"+f
+		if ResourceLoader.exists(path) and not path in waiting:waiting.append(path)
+	_next()
+
+## Only a few at a time. The card's programs are built on the same processor threads, and the picture waits for those, while a file that is being
+## read can wait for the picture. With a file on every thread the demo stood still for good at one start in three.
+func _next():
+	while not waiting.is_empty() and pending.size()<clampi(OS.get_processor_count()/4,1,4):
+		var path:String=waiting.pop_front()
+		if ResourceLoader.load_threaded_request(path)==OK:pending.append(path)
 
 func fetch(room=null):
 	if room:_ask(room)
@@ -89,10 +106,18 @@ func fetch(room=null):
 			if status==ResourceLoader.THREAD_LOAD_LOADED:keep.append(ResourceLoader.load_threaded_get(path))
 			else:push_warning("Room will retry "+path+" during construction")
 			pending.erase(path)
+		_next()
 		if not pending.is_empty():await Engine.get_main_loop().process_frame
+	var people:=keep.filter(func(r):return r is PackedScene and r.resource_path.begins_with("res://assets/people/"))
+	if people.is_empty():return
+	for task in People.fit_ahead(people):
+		while not WorkerThreadPool.is_task_completed(task):await Engine.get_main_loop().process_frame
+		WorkerThreadPool.wait_for_task_completion(task)
+	await Engine.get_main_loop().process_frame
 
 func warm(room):
 	# Real camera, lights and renderer. No simulated time, cues or mic startup.
+	await Card.settle()
 	var stable:=0
 	var last:=-1
 	for i in 12:
@@ -120,6 +145,7 @@ func warm_slowly(room):
 	var full:Vector2i=room.whole
 	var things:=view.find_children("*","GeometryInstance3D",true,false).filter(func(g):return g.is_visible_in_tree())
 	for g in things:RenderingServer.instance_set_visible(g.get_instance(),false)
+	await Card.settle()
 	view.size=Vector2i(320,180)
 	var cam:Camera3D=room.cam
 	var stood:=cam.transform

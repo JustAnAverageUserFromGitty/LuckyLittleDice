@@ -54,7 +54,7 @@ func build(cam:Camera3D):
 	await _breath()
 	_park()
 	await _breath()
-	_lanes()
+	await _lanes()
 	await _breath()
 	_edges()
 	await _breath()
@@ -123,7 +123,10 @@ func _houses():
 			if m is MeshInstance3D and m.mesh!=null:
 				var d:=Forms.put(c,m.mesh,m.material_override)
 				d.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	for q in [[-9.6,-21.5,0],[9.2,-19.,1],[-9.,-41.,2],[9.4,-38.5,3],[-10.4,-1.2,1],[9.8,15.5,0],[-23.4,-22,2],[23.2,-19,0],[-9.5,15.8,3]]:_tree(q[0],q[1],q[2],1.25)
+				await _breath()
+	for q in [[-9.6,-21.5,0],[9.2,-19.,1],[-9.,-41.,2],[9.4,-38.5,3],[-10.4,-1.2,1],[9.8,15.5,0],[-23.4,-22,2],[23.2,-19,0],[-9.5,15.8,3]]:
+		_tree(q[0],q[1],q[2],1.25)
+		await _breath()
 	await _breath()
 	kit.hedge(Vector3(-13.,0,-3.6),Vector3(-7.6,0,-3.6))
 	await _breath()
@@ -137,9 +140,9 @@ func _houses():
 	await _breath()
 	kit.car(Vector3(9.4,.04,1.6),PI*.5)
 	await _breath()
-	kit.car(Vector3(-9.6,.04,-7.55),-PI*.5,"3a5568")
+	kit.car(Vector3(-9.6,.04,-7.55),-PI*.5,"3a5568","estate")
 	await _breath()
-	kit.car(Vector3(2.9,.012,-34.),PI,"8a8d8c")
+	kit.car(Vector3(2.9,.012,-34.),PI,"8a8d8c","hatch")
 	for q in [[-7.1,3.6,PI*.5],[-7.1,-16.8,PI*.5],[-7.1,-34.8,PI*.5],[7.1,-12.6,-PI*.5],[7.1,-31.4,-PI*.5],[7.1,5.4,-PI*.5]]:kit.mailbox(Vector3(q[0],0,q[1]),q[2])
 
 func _tree(x:float,z:float,k:int,size:float):
@@ -233,11 +236,18 @@ func _lanes():
 	for q in [[-20.5,-5.4,1],[21.4,1.2,0],[-32.9,-21.2,2],[32.6,-22.6,3],[-33.0,-41.6,0],[32.4,-43.6,1],[-22.6,-60.5,2],[22.4,-58.4,3],[-40.,-.1,1],[44.3,-22.,2]]:_tree(q[0],q[1],q[2],1.2)
 	var n0:=0
 	n0=kit.solids.size()
-	for q in [[Vector3(-23.3,0,-19.4),0.,"9a8f7c"],[Vector3(23.4,0,-3.4),PI,"7f8f86"],[Vector3(23.5,0,-41.8),PI,"8a7a66"],[Vector3(-23.4,0,-45.6),0.,"6f7f8a"],[Vector3(-33.6,0,-61.4),0.,"8f8a78"],[Vector3(33.4,0,-22.0),PI,"94775f"],[Vector3(19.8,0,-71.8),PI*.5,"7a6a58"]]:_shed(q[0],q[1],q[2])
+	await _breath()
+	for q in [[Vector3(-23.3,0,-19.4),0.,"9a8f7c"],[Vector3(23.4,0,-3.4),PI,"7f8f86"],[Vector3(23.5,0,-41.8),PI,"8a7a66"],[Vector3(-23.4,0,-45.6),0.,"6f7f8a"],[Vector3(-33.6,0,-61.4),0.,"8f8a78"],[Vector3(33.4,0,-22.0),PI,"94775f"],[Vector3(19.8,0,-71.8),PI*.5,"7a6a58"]]:
+		_shed(q[0],q[1],q[2])
+		await _breath()
 	tall.append_array(kit.solids.slice(n0).filter(func(r):return maxf(r.size.x,r.size.y)>1.4))
+	await _breath()
 	kit.car(Vector3(-31.3,.012,-19.5),PI,"d8d4c8")
-	kit.car(Vector3(31.3,.012,-46.),0.,"2f4a3a")
-	kit.car(Vector3(-32.3,.04,13.45),PI*.5,"8a3a2c")
+	await _breath()
+	kit.car(Vector3(31.3,.012,-46.),0.,"2f4a3a","estate")
+	await _breath()
+	kit.car(Vector3(-32.3,.04,13.45),PI*.5,"8a3a2c","hatch")
+	await _breath()
 	for q in [[-26.2,-9.,0],[-26.2,-9.8,1],[26.3,-26.8,2],[26.3,-27.6,0],[-26.2,-49.6,2],[32.6,-1.9,1],[32.6,-2.7,0],[-32.8,-38.6,1]]:_bin(Vector3(q[0],0,q[1]),-1. if q[0]>0. else 1.,["2f4a3c","3a3f46","5a4632"][q[2]])
 	for q in [[Vector3(-23.2,0,-28.2),Vector3(-23.2,0,-24.4)],[Vector3(23.4,0,-24.4),Vector3(23.4,0,-29.6)],[Vector3(33.6,0,-37.),Vector3(33.6,0,-41.4)]]:_washing(q[0],q[1])
 
@@ -559,6 +569,7 @@ func populate():
 		p.calm=.5
 		p.hide()
 		behind.append({"p":p,"after":q[3]})
+		await _breath()
 	await _breath()
 	# and the one at the far end
 	stranger=person("man_still",Vector3(1.6,0,-107.5),PI,{"seed":3})

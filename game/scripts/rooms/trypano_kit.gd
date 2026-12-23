@@ -330,6 +330,7 @@ static func needle(long:float,r:float,slant:=3.1,n:=18)->ArrayMesh:
 ## Needles over a whole wall. The patch starts at `at` and runs along `u` and `v` (their length is its size), looking along u x v.
 ## gap: how far apart. long: shortest and longest. some(along u in metres)->0..1: how many of them. holes: Rect2 in (u,v) metres to leave free.
 ## Returns how many. They all share `m`, a material from field_skin().
+var breathe:=Callable()                       # the room's own, while it is made ahead (room.gd)
 func field(n:Node3D,at:Vector3,u:Vector3,v:Vector3,gap:float,long:Vector2,m:ShaderMaterial,some:=Callable(),holes:=[],shadow:=true)->int:
 	var out:=u.cross(v).normalized()
 	var a:=u.length()
@@ -340,6 +341,7 @@ func field(n:Node3D,at:Vector3,u:Vector3,v:Vector3,gap:float,long:Vector2,m:Shad
 	var count:=0
 	for part in ceili(a/3.):                       # in pieces, so that what is behind him costs nothing
 		var places:=[]
+		var row:=0
 		var x:=part*3.+gap*.5
 		while x<minf(a,(part+1)*3.):
 			var y:=gap*.5
@@ -354,6 +356,8 @@ func field(n:Node3D,at:Vector3,u:Vector3,v:Vector3,gap:float,long:Vector2,m:Shad
 				var side:=way.cross(un).normalized()
 				places.append(Transform3D(Basis(side.cross(way)*k,side*k,way*(far/FIELD_LONG)).rotated(way,rng.randf()*TAU),at+un*q.x+vn*q.y))
 			x+=gap
+			row+=1
+			if row%6==0 and breathe.is_valid():await breathe.call()
 		if places.is_empty():continue
 		var custom:=places.map(func(_q):return rng.randf())
 		var o:=many(n,mesh,m,places,custom,shadow)

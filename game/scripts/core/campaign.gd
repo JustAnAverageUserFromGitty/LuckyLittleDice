@@ -20,6 +20,7 @@ var slot
 var rng:=RandomNumberGenerator.new()
 var launching:=""
 var pending:=""
+var leading:=false              # Pip is saying it: the room comes next
 var current:=""
 var scene_node
 var saved_at:=0.
@@ -360,13 +361,48 @@ func opportunity():
 	manual=false
 	pending=id
 	note(id,"offered")
-	if story:
-		# The last time he asks, every letter is where it belongs.
-		var was:bool=m.meta.speaking
-		m.meta.speaking=was or id==Memories.LAST
-		m.meta.ask(Memories.line(id),Memories.YES,decide)
-		m.meta.speaking=was
+	if story:lead(id)
 	else:m.meta.ask("Visit memory — "+TITLES[id]+"?",["Visit","Later","Skip"],decide)
+
+## It comes out of the game: he rolls, the dice land, Pip says one line, and the table itself turns into it (rooms/ui_in.gd). The demo does the same.
+## The boat starts in the shop, where Pip finds the ticket.
+const LATE:=30.                    # seconds he may go on playing while the room is finished
+func lead(id:String):
+	var from=slot
+	var calm:=0.
+	var waited:=0.
+	while calm<(.9 if id!="M008" else .3):
+		await get_tree().process_frame
+		if pending!=id:return
+		if slot!=from or not live() or m.menus.title.visible or m.phase=="over" or id=="M008" and m.phase=="play":
+			pending=""                 # another file, a lost run, or he left the shop: it comes back later
+			return
+		var dt:=get_process_delta_time()
+		waited+=dt
+		var made_now:bool=not is_instance_valid(made) or made_id!=id or made.made_ready
+		calm=calm+dt if _table_lies(id) and (made_now or waited>LATE) else 0.
+	leading=true
+	if is_instance_valid(made) and made_id==id:made.make_fast=true
+	var line:=Memories.line(id)
+	m.busy=true
+	# The last time, every letter is where it belongs.
+	var was:bool=m.meta.speaking
+	m.meta.speaking=was or id==Memories.LAST
+	m.say(line,"normal")
+	m.meta.speaking=was
+	await get_tree().create_timer(minf(3.6,1.2+line.length()*.045)).timeout
+	while get_tree().paused:await get_tree().process_frame
+	m.busy=false
+	leading=false
+	if pending!=id:return
+	pending=""
+	if slot==from:launch(id)
+
+func _table_lies(id:String)->bool:
+	if m.phase!=("shop" if id=="M008" else "play") or m.busy or m.anim_lock or m.staring or m.pending!="" or get_tree().paused or not m.clock.focused:return false
+	if m.scene() or m.meta.asking or m.menus.blocking_menu() or m.fears.active!=null or m.events.live.on or m.mic.live or m.flashes.calm:return false
+	if m.bubble_lbl.visible_characters!=-1 or m.voice and m.voice.talking:return false
+	return id=="M008" or m.cur[0]>=0
 
 func decide(index:int):
 	if pending=="" or not live():return
@@ -386,7 +422,7 @@ func decide(index:int):
 			data().put_off[id]=int(data().put_off.get(id,0))+1
 		note(id,"skipped" if index==2 else "deferred")
 		data().due=maxf(data().due,data().seconds+180.)
-		data().room_due=maxf(data().room_due,data().seconds+(Memories.AFTER_BIG if index!=2 else 60.))
+		data().room_due=maxf(data().room_due,data().seconds+Memories.AFTER_BIG)
 		m._save()
 		return
 	launch(id)
@@ -395,7 +431,12 @@ func launch(id:String):
 	if not live() or id!=candidate() or current!="" or m.scene() or m.menus.blocking_menu():return
 	launching=id
 	match id:
-		"F001":m.meta._start_hall(true)
+		"F001":
+			var there:Node=made if is_instance_valid(made) and made_id==id else null
+			made=null
+			made_id=""
+			m.meta._start_hall(true,false,there)
+			if there and m.meta.hall!=there:there.queue_free()
 		"M008":m.open_dive("Shop",true)
 		_:
 			var ready:Node=made if is_instance_valid(made) and made_id==id else null
@@ -436,15 +477,17 @@ func finish(id:String,outcome:String):
 func make_next():
 	if DisplayServer.get_name()=="headless":return
 	var id:=""
-	if is_instance_valid(m.meta.hall) or pending!="":return
+	if is_instance_valid(m.meta.hall) or leading or pending!="" and not story:return
 	for next in ROUTES:
-		if next in ["F001","M008"] or data().resolved.has(next) or not open(next) or not allowed(next):continue
+		if next=="M008" or data().resolved.has(next) or not open(next) or not allowed(next):continue
 		if id=="" or _turn(next)<_turn(id):id=next
 	if is_instance_valid(made):
 		if made_id!=id:unmake()
 		return
-	if id=="" or opening() or data().seconds<room_due()-Memories.MADE_EARLY or m.phase!="play":return
-	var path:String=m.fears.Registry.room_path(id)
+	if id=="" or m.phase!="play":return
+	# Until he has been in one, the next comes a few hands later, whatever room_due says: so it is made at once.
+	if not opening() and data().seconds<room_due()-Memories.MADE_EARLY:return
+	var path:String="res://scripts/hall.gd" if id=="F001" else m.fears.Registry.room_path(id)
 	if path=="":return
 	if asked_for!=id:
 		asked_for=id

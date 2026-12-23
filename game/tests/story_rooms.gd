@@ -4,10 +4,19 @@ extends SceneTree
 var m
 var bad := 0
 var tick := 0
+var known := [0,0,0,0,0]
 var slow: Array = []                           # pictures that took longer than 34 ms while he plays and the room is made
 func _tick():
 	var now := Time.get_ticks_usec()
 	if tick > 0 and now-tick > 34000: slow.append(int((now-tick)/1000.))
+	# With the word "why": what the card's programs did in every long picture (canvas, mesh, surface, draw, special) and what was being made.
+	var kinds := range(5).map(func(k): return RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_PIPELINE_COMPILATIONS_CANVAS+k))
+	if tick > 0 and now-tick > 150000 and "why" in OS.get_cmdline_user_args():
+		var steps = preload("res://scripts/rooms/room.gd").made_in
+		if steps == null: steps = []
+		print("  LONG %d ms at %.1f s %s things %d light %s step %d %s" % [(now-tick)/1000., now/1e6, range(5).map(func(k): return kinds[k]-known[k]),
+			root.get_child_count(), m != null and m.get_children().any(func(n): return n is SubViewport), steps.size(), str(steps.slice(-1)).left(160)])
+	known = kinds
 	tick = now
 
 func _init():
@@ -50,7 +59,7 @@ func run():
 	m.skip_menu = true
 	root.add_child(m)
 	process_frame.connect(_tick)
-	preload("res://scripts/core/first_skin.gd").show_to_card(m)          # as the game does when it starts with its menu
+	preload("res://scripts/core/first_light.gd").strike(m)          # as the game does when it starts with its menu
 	for i in 8: await process_frame
 	process_frame.disconnect(_tick)
 	print("START slow pictures ", slow)
@@ -79,13 +88,12 @@ func run():
 		if id == "ROUTE9": a["m013"]["story"] = 38
 		c.sync()
 		if id == "M008": m.phase = "shop"
-		var before := [m.cur.duplicate(), m.held.duplicate(), m.score, m.hands, m.rolls, m.round_n, m.coins]
 		var from := Time.get_ticks_msec()
 		tick = 0
 		slow = []
 		process_frame.connect(_tick)
 		d.room_due = d.seconds + 40.
-		if id not in ["F001", "M008"]:
+		if id != "M008":
 			if not await until(func():
 				c.make_next()
 				return is_instance_valid(c.made) and c.made.made_ready, 100, "made ahead: " + id):
@@ -97,12 +105,18 @@ func run():
 		slow.reverse()
 		d.room_due = d.seconds
 		check(c.candidate() == id, "%s is next, not %s" % [id, c.candidate()])
-		if not await until(func(): return c.pending == id and m.meta.asking, 40, "Pip asks about " + id):
+		if not await until(func(): return c.pending == id, 40, "its turn: " + id):
 			print("  why ", c.last_block, " quiet ", c.quiet, " ", c.safe(), " ", m.clock.essential(m))
 			continue
 		for i in 40: await process_frame
+		check(not m.meta.asking and not (is_instance_valid(m.meta.hall) and m.meta.hall.visible), "nobody asks, and nothing comes before he has rolled: " + id)
+		if id != "M008": m.do_roll()
+		if not await until(func(): return c.leading, 40, "Pip says it: " + id):
+			print("  why ", c.last_block, " calm ", m.flashes.calm, " busy ", m.busy, " says ", m.bubble_lbl.text)
+			continue
+		var before := [m.cur.duplicate(), m.held.duplicate(), m.score, m.hands, m.rolls, m.round_n, m.coins]
+		if not await until(func(): return not c.leading, 10, "and then it starts: " + id): continue
 		from = Time.get_ticks_msec()
-		m.meta.ask_row.get_child(0).pressed.emit()
 		var place = func(): return m.dive_room if id == "M008" else m.meta.hall
 		if not await until(func(): return is_instance_valid(place.call()) and place.call().visible and c.current == id, 60, "opens: " + id):
 			print("  now ", c.current, " ", place.call(), " ", c.data().log.slice(-3))
@@ -118,6 +132,7 @@ func run():
 			continue
 		if id == "M008": m.phase = "play"
 		check(before == [m.cur, m.held, m.score, m.hands, m.rolls, m.round_n, m.coins], "the table is the same after " + id)
+		if m.cur[0] >= 0: m.new_hand()             # he finishes that hand: the next one waits for an empty table
 		check(m.process_mode != Node.PROCESS_MODE_DISABLED, "the table goes on after " + id)
 		print("ROOM %-7s made %.1f s, open in %.1f s, slow pictures %d %s" % [id, made_ms/1000., open_ms/1000., slow.size(), slow.slice(0,5)])
 		if m.fears.active: m.fears.abort()

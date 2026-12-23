@@ -3,6 +3,7 @@ extends SceneTree
 ##                    -s tests/demo_test.gd -- demo shots x     pictures of the door and the end: user://demo.png
 ##                    -s tests/demo_test.gd -- demo room SCOPO shots x   the fear really opens at its round, and the table comes back
 ##                    -s tests/demo_test.gd -- demo back [shots x]   a finished file: the bad friend, then only that file is new again
+##                    -s tests/demo_test.gd -- demo asleep      the only die left to roll is asleep: ROLL says so and costs nothing, a click wakes it
 ##                    -s tests/demo_test.gd                     without the demo nothing is different
 var m
 var sheet:=Image.create_empty(1280,1080,false,Image.FORMAT_RGB8)
@@ -33,9 +34,35 @@ func _init():
 		return
 	assert(m.demo!=null)
 	if "back" in a:await back("shots" in a)
+	elif "asleep" in a:await asleep()
 	elif "room" in a:await room(a[a.find("room")+1])
 	else:await all_the_way("shots" in a)
 	quit()
+
+func asleep():
+	m.start_round()
+	while m.busy or m.scene():await process_frame
+	m.do_roll()
+	while m.busy or m.anim_lock:await process_frame
+	await wait(3.)
+	for i in 5:m.held[i]=i!=3
+	m.sleepy[3]=true
+	var before:=[m.rolls,m.hz.use.duplicate(),m.hz.answers.demo_rolls,m.cur.duplicate()]
+	m.do_roll()
+	await wait(4.)
+	assert(m.bubble_lbl.text.contains("asleep"),m.bubble_lbl.text)
+	assert(before==[m.rolls,m.hz.use,m.hz.answers.demo_rolls,m.cur])
+	print("SAYS ",m.bubble_lbl.text)
+	m.hold(3)
+	assert(not m.sleepy[3] and not m.held[3])
+	m.do_roll()
+	assert(m.rolls==before[0]-1)
+	while m.busy or m.anim_lock:await process_frame
+	m.held.fill(true)
+	m.do_roll()
+	await wait(4.)
+	assert(m.bubble_lbl.text.contains("kept everyone"),m.bubble_lbl.text)
+	print("PASS asleep")
 
 func snap():
 	await RenderingServer.frame_post_draw

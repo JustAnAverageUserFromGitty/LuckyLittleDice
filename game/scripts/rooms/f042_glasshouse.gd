@@ -115,10 +115,13 @@ func build():
 	await _green()
 	await room.breathe()
 	_far_end()
+	await room.breathe()
 	_lamps()
 	await room.breathe()
 	await _garden()
+	await room.breathe()
 	_vines()
+	await room.breathe()
 
 # ---------------------------------------------------------------- timber and glass
 
@@ -288,7 +291,7 @@ func _green():
 		else:kit.rod(n,[Vector3(.01,.18,0),Vector3(.015,.27,.01),Vector3(.045,.335,.012),Vector3(.075,.30,.015)],.0035,bark,6)
 		_label(n,JUNES[i][0],i)
 		pots.append({"n":n,"at":at,"name":JUNES[i][0],"soil":n.get_node("Soil"),"wet":0.})
-	await room.breathe()
+		await room.breathe()
 	# and his: whatever would grow, further in more of it than anybody needs
 	var r:=RandomNumberGenerator.new()
 	r.seed=11
@@ -452,7 +455,9 @@ func _garden():
 	var flat_:=PlaneMesh.new()
 	flat_.size=Vector2(44,44)
 	Forms.put(view,flat_,grass,Vector3(0,-.06,-4)).cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	for q in [[Vector3(-5.2,0,-1.5),0],[Vector3(-6.4,0,-7.2),1],[Vector3(5.9,0,-8.6),2],[Vector3(-3.2,0,-12.),1],[Vector3(2.6,0,-12.6),0],[Vector3(7.6,0,-3.),1]]:kit.tree(q[0],q[1],1.,.8)
+	for q in [[Vector3(-5.2,0,-1.5),0],[Vector3(-6.4,0,-7.2),1],[Vector3(5.9,0,-8.6),2],[Vector3(-3.2,0,-12.),1],[Vector3(2.6,0,-12.6),0],[Vector3(7.6,0,-3.),1]]:
+		kit.tree(q[0],q[1],1.,.8)
+		await room.breathe()
 	await room.breathe()
 	kit.hedge(Vector3(-8,0,-14.),Vector3(8,0,-14.),1.5,.9)
 	await room.breathe()
@@ -487,6 +492,7 @@ func _garden():
 	kitchen.spot_attenuation=.5
 	kitchen.light_energy=1.5
 	kitchen.visible=false
+	await room.breathe()
 	# the rain itself, seen in that light
 	shower=GPUParticles3D.new()
 	shower.amount=900
@@ -517,6 +523,7 @@ func _garden():
 	shower.draw_pass_1=streak
 	shower.position=Vector3(0,4.1,2.0)
 	view.add_child(shower)
+	await room.breathe()
 	yard_lamp=SpotLight3D.new()
 	view.add_child(yard_lamp)
 	yard_lamp.look_at_from_position(Vector3(5.6,4.2,-1.2),Vector3(-.2,1.1,-4.6))

@@ -1,12 +1,13 @@
 # The playable demo: powershell -File tools/demo_build.ps1 -Godot <Godot 4.8 console exe> -Template <Godot 4.8 Windows release exe> [-Out <folder>] [-Work <folder>]
 # Like alpha_build.ps1: it exports a snapshot, so the project itself is never touched. The demo keeps its saves in its own folder, away from the full game's.
-param([string]$Godot, [string]$Template, [string]$Out, [string]$Work)
+param([string]$Godot, [string]$Template, [string]$Out, [string]$Work, [string]$Stage)
 $ErrorActionPreference='Stop'
 $root=Split-Path $PSScriptRoot
 $game=Join-Path $root 'game'
 if(-not $Out){$Out=Join-Path $root 'builds/Demo'}
 if(-not $Work){$Work=Join-Path $root '.wipe-check/demo'}
-$stage=Join-Path $Work ([guid]::NewGuid().ToString())
+# -Stage <folder of an earlier build>: only what changed since is copied. A new snapshot takes 2.2 GB and stays there.
+if($Stage){$stage=(Resolve-Path -LiteralPath $Stage).Path}else{$stage=Join-Path $Work ([guid]::NewGuid().ToString())}
 $src=Join-Path $stage 'source'
 $env:APPDATA=Join-Path $stage 'profile'
 $env:LOCALAPPDATA=$env:APPDATA
@@ -14,6 +15,7 @@ $exe=Join-Path $Out 'LuckyLittleDiceDemo.exe'
 New-Item -ItemType Directory -Force $src,$env:APPDATA,$Out | Out-Null
 robocopy $game $src /E /XD tests bin editor shader_cache /XF '*.tmp' /NFL /NDL /NJH /NJS /R:1 /W:1 | Out-Null
 if($LASTEXITCODE -ge 8){throw "Snapshot failed $LASTEXITCODE"}
+if($Stage){$gone=@(Get-ChildItem $src -File -Recurse|Where-Object {$_.FullName -notmatch '\\\.godot\\' -and !(Test-Path -LiteralPath ($game+$_.FullName.Substring($src.Length)))}); if($gone.Count){throw "The old snapshot still has $($gone.Count) files the game no longer has, first $($gone[0].FullName). Build without -Stage."}}
 $project=Join-Path $src 'project.godot'
 [IO.File]::WriteAllText($project,[IO.File]::ReadAllText($project).Replace('[application]',"[application]`nconfig/use_custom_user_dir=true`nconfig/custom_user_dir_name=`"LuckyLittleDice-Demo`""))
 $preset=Join-Path $src 'export_presets.cfg'

@@ -13,6 +13,7 @@ extends CanvasLayer
 
 signal done(result)
 
+const Card := preload("res://scripts/core/card.gd")
 const Crossing := preload("res://scripts/rooms/crossing.gd")
 const UiIn := preload("res://scripts/rooms/ui_in.gd")
 const LEAD := 1.5          # the room is there but not in focus yet: t runs from -LEAD to 0
@@ -485,9 +486,11 @@ var _breath := 0
 func breathe() -> void:
 	if ahead:                          # he is still playing: one step, then the table gets a while to itself
 		var took := Time.get_ticks_usec()-_step_from
+		if made_in is Array: made_in.append([took/1000.,get_stack()])
 		if took < 3000: return
 		# The card makes its programs for whatever is new at the next picture, all at once and before it goes on. So there is a small
 		# picture after every step, that nobody sees, or the first one would stand still for two seconds.
+		await Card.settle()
 		view.render_target_update_mode = SubViewport.UPDATE_ONCE
 		for i in clampi(took/2500,2,40):
 			if make_fast: break
@@ -496,6 +499,7 @@ func breathe() -> void:
 		if not make_fast: return
 	if Time.get_ticks_msec()-_breath < 30:
 		return
+	Card.start()
 	await get_tree().process_frame
 	_breath = Time.get_ticks_msec()
 
@@ -504,6 +508,7 @@ var ahead := false                 # being made, or made and waiting
 var make_fast := false                 # he is about to go in: finish it as fast as it will go
 var made_ready := false                # made, and only waiting
 var _step_from := 0
+static var made_in = null            # an Array while a test wants to know how long each step takes (tests/steps_look.gd)
 var whole := Vector2i.ZERO         # the view's own size, while it only draws small ones
 
 func go_on() -> void:
@@ -625,9 +630,7 @@ func start(m, early := false) -> void:
 	await _build()
 	if closed or is_queued_for_deletion():
 		return
-	if not early:
-		view.process_mode = Node.PROCESS_MODE_INHERIT
-		view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	if not early: view.process_mode = Node.PROCESS_MODE_INHERIT
 	_sound_space()
 	if early: await breathe()
 	if own_body:
@@ -662,8 +665,12 @@ func start(m, early := false) -> void:
 	veil.size = Vector2(640,360)
 	veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(veil)
+	await Card.settle(20.)             # nothing is drawn before the card knows all of it
+	if closed or is_queued_for_deletion(): return
+	view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	await _prepare_view()
 	if early:
+		view.render_target_update_mode = SubViewport.UPDATE_DISABLED
 		await prep.warm_slowly(self)
 		made_ready = true
 		while ahead and not closed: await get_tree().process_frame

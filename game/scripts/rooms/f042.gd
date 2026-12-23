@@ -98,16 +98,15 @@ func _build():
 	place=House_.new(self)
 	await place.build()
 	silk=Silk.new(view)
+	await breathe()
 	legs=Legs.new(self)
+	await breathe()
 	legs.landed=_foot_down
 	shock=Shock.new(self)
 	await breathe()
-	_webs()
-	_note()
-	_water()
-	_glass_pieces()
-	_eyes()
-	make_arms()
+	for part in [_webs,_note,_water,_glass_pieces,_eyes,make_arms]:
+		part.call()
+		await breathe()
 	place.can.global_transform=STANDS
 	for v in place.vents:
 		v.to=.46

@@ -87,35 +87,63 @@ func _on(bone:String)->Node3D:
 static var bodies:={}
 func body(bone:String)->Array:
 	var who:String=p.get_child(0).scene_file_path
-	if not bodies.has(who):
-		var all:={}
-		for m in p.find_children("*","MeshInstance3D",true,false):
-			if m.skin==null:continue
-			var kind_:="hair" if m.material_override is ShaderMaterial and m.material_override.shader==People.HAIR else ("skin" if m.material_override is ShaderMaterial and m.material_override.shader==People.SKIN else "cloth")
-			var rest:=[]
-			var names:=[]
-			for b in m.skin.get_bind_count():
-				var id:int=m.skin.get_bind_bone(b)
-				if id<0:id=p.bones.find_bone(m.skin.get_bind_name(b))
-				rest.append(p.bones.get_bone_global_rest(id)*m.skin.get_bind_pose(b))
-				names.append(p.bones.get_bone_name(id))
-			for f in m.mesh.get_surface_count():
-				var a:Array=m.mesh.surface_get_arrays(f)
-				var v:PackedVector3Array=a[Mesh.ARRAY_VERTEX]
-				var nn:PackedVector3Array=a[Mesh.ARRAY_NORMAL]
-				var w:PackedFloat32Array=a[Mesh.ARRAY_WEIGHTS]
-				var bi:PackedInt32Array=a[Mesh.ARRAY_BONES]
-				var per:=w.size()/maxi(v.size(),1)
-				for k in v.size():
-					var best:=0
-					for c in range(1,per):
-						if w[k*per+c]>w[k*per+best]:best=c
-					var b:int=bi[k*per+best]
-					var name__:String=names[b]
-					if not all.has(name__):all[name__]=[]
-					all[name__].append([rest[b]*v[k],(rest[b].basis*nn[k]).normalized(),kind_])
-		bodies[who]=all
+	if not bodies.has(who):bodies[who]=_by_bone(_rows(p,p.bones))
 	return bodies[who].get(bone,[])
+
+## The same for several, on other processor cores, before any of them is made: up to 80 ms each. (room.breathe)
+static func learn(who:Array,room):
+	var asked:=[]
+	for w in who:
+		var one:Node=load("res://assets/people/%s.glb"%w).instantiate()
+		var path:=one.scene_file_path
+		if not bodies.has(path):
+			var rows:=_rows(one,one.find_children("*","Skeleton3D",true,false)[0])
+			var found:=[null]
+			asked.append([path,found,WorkerThreadPool.add_task(func():found[0]=_by_bone(rows),false,"a body's surface")])
+		one.free()
+		await room.breathe()
+	for a in asked:
+		while not WorkerThreadPool.is_task_completed(a[2]):await room.get_tree().process_frame
+		WorkerThreadPool.wait_for_task_completion(a[2])
+		bodies[a[0]]=a[1][0]
+
+static func _rows(from:Node,bones:Skeleton3D)->Array:
+	var out:=[]
+	for m in from.find_children("*","MeshInstance3D",true,false):
+		if m.skin==null:continue
+		var mat:Material=m.mesh.surface_get_material(0)
+		var kind_:=str(mat.resource_name) if mat else str(m.name)
+		if kind_ not in ["hair","skin"]:kind_="cloth"
+		var rest:=[]
+		var names:=[]
+		for b in m.skin.get_bind_count():
+			var id:int=m.skin.get_bind_bone(b)
+			if id<0:id=bones.find_bone(m.skin.get_bind_name(b))
+			rest.append(bones.get_bone_global_rest(id)*m.skin.get_bind_pose(b))
+			names.append(bones.get_bone_name(id))
+		for f in m.mesh.get_surface_count():out.append([rest,names,kind_,m.mesh.surface_get_arrays(f)])
+	return out
+
+static func _by_bone(rows:Array)->Dictionary:
+	var all:={}
+	for row in rows:
+		var rest:Array=row[0]
+		var names:Array=row[1]
+		var a:Array=row[3]
+		var v:PackedVector3Array=a[Mesh.ARRAY_VERTEX]
+		var nn:PackedVector3Array=a[Mesh.ARRAY_NORMAL]
+		var w:PackedFloat32Array=a[Mesh.ARRAY_WEIGHTS]
+		var bi:PackedInt32Array=a[Mesh.ARRAY_BONES]
+		var per:=w.size()/maxi(v.size(),1)
+		for k in v.size():
+			var best:=0
+			for c in range(1,per):
+				if w[k*per+c]>w[k*per+best]:best=c
+			var b:int=bi[k*per+best]
+			var name__:String=names[b]
+			if not all.has(name__):all[name__]=[]
+			all[name__].append([rest[b]*v[k],(rest[b].basis*nn[k]).normalized(),row[2]])
+	return all
 
 ## The furthest anything of them (hair too) comes forward, in a window of x and y.
 func front(bone_:Array,x0:float,x1:float,y0:float,y1:float,or_:=0.)->float:

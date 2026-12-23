@@ -79,23 +79,23 @@ func run():
 			for i in 5: await process_frame
 			stuck = 0.
 			continue
+		if c.leading and c.pending != "":              # no renderer here: he says it, and the room itself is left out
+			var id: String = c.pending
+			check(not m.meta.asking, "nobody asks about " + id)
+			check(id == "M008" or m.cur[0] >= 0, "his dice lie there for " + id)
+			went.append(id)
+			print("%5.1f min  >> %-7s run %d round %d stage %d  \"%s\"" % [secs/60., id, m.played_runs(), m.round_n, m.arc_stage(), m.bubble_lbl.text])
+			stuck = 0.
+			c.pending = ""
+			while c.leading: await process_frame
+			c.data().resolved[id] = "skipped" if args.has("skip") else "completed"
+			c.reserve(id)
+			if not args.has("skip"): secs += 300.
+			if id == "ROUTE9": break
+			continue
 		if secs < next_at: continue
 		next_at = secs + 4.0
 		if m.meta.asking and m.meta.ask_box.visible:
-			if c.pending != "":
-				var id: String = c.pending
-				check(m.meta.ask_row.get_child_count() == 3, "three answers for " + id)
-				went.append(id)
-				print("%5.1f min  >> %-7s run %d round %d stage %d  \"%s\"" % [secs/60., id, m.played_runs(), m.round_n, m.arc_stage(), m.bubble_lbl.text])
-				stuck = 0.
-				m.meta._answer(2 if args.has("skip") else 1)
-				while c.pending != "" or m.meta.asking: await process_frame
-				if not args.has("skip"):
-					c.data().resolved[id] = "completed"
-					c.reserve(id)
-					secs += 300.
-				if id == "ROUTE9": break
-				continue
 			if m.meta.name_edit.visible: m.meta.name_edit.text = "Test"
 			for b in m.meta.ask_row.get_children():
 				if b is Button and b.visible and not b.disabled:

@@ -388,6 +388,9 @@ func _man():
 
 ## Pose everything that is only placed once the scene runs, so it is drawn behind the loading picture.
 func _prepare_view()->void:
+	await super()                                # what his hands can feel, or it is all read when he takes the winch
+	await Card.settle()
+	view.render_target_update_mode=SubViewport.UPDATE_ALWAYS
 	var from:=cam.transform
 	_rig(0.)
 	_meeting(0.)

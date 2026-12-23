@@ -15,6 +15,9 @@ const Acts:=preload("res://scripts/rooms/hand_acts.gd")
 const SKIN:=preload("res://scripts/rooms/people_skin.gdshader")
 const CLOTH:=preload("res://scripts/rooms/people_cloth.gdshader")
 const HAIR:=preload("res://scripts/rooms/people_hair.gdshader")
+## Which hairstyle each of them was made with (tools/build_people.py): the picture of its strands.
+const STYLE:={"man_tee":"short02","man_shirt":"short04","man_still":"short04","man_jog":"short01","man_coat":"short02","man_gown":"short04",
+	"woman_blouse":"long01","woman_dress":"bob01","woman_scrubs":"ponytail01","woman_old":"bob02","boy":"short02","girl":"ponytail01"}
 const FREE:=["Fixing_Kneeling","PickUp_Table","Roll","Death01"]
 static var libraries:={}                      # hip height -> AnimationLibrary
 static var paces:={}                          # clip -> metres a second, for a hip at 1 m
@@ -77,11 +80,35 @@ var _carry:=0.                                # which leg carries: 1 the left on
 var _set:=0.                                  # getting ready before they run
 var footfalls:=0                              # how often a foot has come down while they walk or run
 var _up:={1:false,-1:false}
-var stepped:=false                            # a foot has just come down: for the sound
+var stepped:=false                            # a foot has just come down, for the sound: true until the next step()
+
+## Their movements, fitted to how long their legs are: 35 ms for everybody of another height. Done on another processor core while
+## a room is made ahead (core/room_prep.gd), for the models that were just read.
+static func fit_ahead(models:Array)->Array:
+	var tasks:=[]
+	var asked:={}
+	for glb:PackedScene in models:
+		var one:Node=glb.instantiate()
+		var sk:Skeleton3D=one.find_children("*","Skeleton3D",true,false)[0]
+		var hip:float=sk.get_bone_global_rest(sk.find_bone("pelvis")).origin.y
+		one.free()
+		var key:=snappedf(hip,.01)
+		if libraries.has(key) or asked.has(key):continue
+		asked[key]=true
+		tasks.append(WorkerThreadPool.add_task(func():
+			var made:=_fit(hip)
+			_keep.call_deferred(key,made),false,"movements"))
+	return tasks
+
+static func _keep(key:float,made:AnimationLibrary):
+	if not libraries.has(key):libraries[key]=made
 
 static func _clips(hip:float)->AnimationLibrary:
 	var key:=snappedf(hip,.01)
-	if libraries.has(key):return libraries[key]
+	if not libraries.has(key):libraries[key]=_fit(hip)
+	return libraries[key]
+
+static func _fit(hip:float)->AnimationLibrary:
 	var scene:Node=load(LIB).instantiate()
 	var from:AnimationPlayer=scene.find_children("*","AnimationPlayer",true,false)[0]
 	var sk:Skeleton3D=scene.find_children("*","Skeleton3D",true,false)[0]
@@ -99,7 +126,6 @@ static func _clips(hip:float)->AnimationLibrary:
 		if from.get_animation(n).loop_mode!=Animation.LOOP_NONE or str(n)=="Fixing_Kneeling":a.loop_mode=Animation.LOOP_LINEAR
 		out.add_animation(n,a)
 	scene.free()
-	libraries[key]=out
 	return out
 
 func make(who:String,how:={}):
@@ -154,6 +180,7 @@ func _dress(scene:Node,who:String):
 				s.shader=HAIR
 				s.set_shader_parameter("tone",hair)
 				s.set_shader_parameter("grey",look.get("grey",EXTRA[who][2]*.7))
+				s.set_shader_parameter("strands",load("res://assets/people/hair/%s.png"%STYLE[who]))
 				mat=s
 			"bottom":mat=_cloth(look.get("bottom","#33445c"),look.get("bottom_weave",2),look.get("bottom_how",{}))
 			"shoes":mat=_cloth(look.get("shoes","#3a2a20"),4)
@@ -268,6 +295,7 @@ func head()->Vector3:return bones.global_transform*bones.get_bone_global_pose(_i
 
 func step(dt:float,moving:=true):
 	t+=dt
+	stepped=false
 	if moving:_walk(dt)
 	# Bones a clip leaves alone have no track, so what was added last frame is taken off first.
 	for i in _touched:bones.set_bone_pose_rotation(i,_touched[i])

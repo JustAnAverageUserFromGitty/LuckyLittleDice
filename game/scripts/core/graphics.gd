@@ -57,6 +57,8 @@ static func _fit(view: SubViewport) -> void:
 	view.scaling_3d_scale = k
 	view.fsr_sharpness = .35
 	view.msaa_3d = Viewport.MSAA_DISABLED if bare else p.msaa
+	# Godot prepares its programs for this many samples (core/card.gd). It is not written into any file.
+	if ProjectSettings.get_setting("rendering/anti_aliasing/quality/msaa_3d") != view.msaa_3d: ProjectSettings.set_setting("rendering/anti_aliasing/quality/msaa_3d",view.msaa_3d)
 	view.mesh_lod_threshold = 2.5 if bare else 1.
 	view.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if p.fxaa or bare else Viewport.SCREEN_SPACE_AA_DISABLED
 	view.positional_shadow_atlas_size = p.atlas

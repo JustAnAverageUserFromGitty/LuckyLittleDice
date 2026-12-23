@@ -1,10 +1,11 @@
-param([string]$Godot, [string]$Template)
+param([string]$Godot, [string]$Template, [string]$Stage)
 $ErrorActionPreference='Stop'
 $root=Split-Path $PSScriptRoot
 $work=Join-Path $root '.wipe-check/dice-alpha'
 $out=Join-Path $root 'builds/DiceAlpha'
 $game=Join-Path $root 'game'
-$stage=Join-Path $work ([guid]::NewGuid().ToString())
+# -Stage <folder of an earlier build>: only what changed since is copied. A new snapshot takes 2.2 GB and stays there.
+if($Stage){$stage=(Resolve-Path -LiteralPath $Stage).Path}else{$stage=Join-Path $work ([guid]::NewGuid().ToString())}
 $src=Join-Path $stage 'source'
 $env:APPDATA=Join-Path $stage 'profile'
 $env:LOCALAPPDATA=$env:APPDATA
@@ -15,6 +16,7 @@ $stage|Set-Content (Join-Path $work 'stage.path')
 # Export a snapshot so editor-generated metadata and imports never alter the shared source.
 robocopy $game $src /E /XD tests bin editor shader_cache /XF '*.tmp' /NFL /NDL /NJH /NJS /R:1 /W:1 | Out-Null
 if($LASTEXITCODE -ge 8){throw "Snapshot failed $LASTEXITCODE"}
+if($Stage){$gone=@(Get-ChildItem $src -File -Recurse|Where-Object {$_.FullName -notmatch '\\\.godot\\' -and !(Test-Path -LiteralPath ($game+$_.FullName.Substring($src.Length)))}); if($gone.Count){throw "The old snapshot still has $($gone.Count) files the game no longer has, first $($gone[0].FullName). Build without -Stage."}}
 # The release preset gets its own user directory. Never migrate live player slots implicitly.
 $project=Join-Path $src 'project.godot'
 [IO.File]::WriteAllText($project,[IO.File]::ReadAllText($project).Replace('[application]',"[application]`nconfig/use_custom_user_dir=true`nconfig/custom_user_dir_name=`"LuckyLittleDice-InternalAlpha`""))

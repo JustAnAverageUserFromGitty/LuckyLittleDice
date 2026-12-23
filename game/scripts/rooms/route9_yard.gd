@@ -64,10 +64,12 @@ func build(cam:Camera3D):
 	await _street()
 	await _field()
 	await _road()
-	_prints()
+	await _prints()
 	await _breath()
 	_own_prints()
+	await _breath()
 	_snowfall()
+	await _breath()
 
 func _night(cam:Camera3D):
 	var e:=cam.environment
@@ -329,7 +331,9 @@ func _street():
 	var next:Node3D=kit.big_house(Vector3(-13.,-.05,2.),-PI*.5,{"tone":"9a8f84","roof":"3a3a3c"})
 	var far:Node3D=kit.big_house(Vector3(18.,-.05,25.),PI*.5,{"tone":"8b979f","wall":"brick","roof":"3a3a3c"})
 	await kit.bake_all([across,next,far],breathe)
-	for h in [across,next,far]:white_roof(h)
+	for h in [across,next,far]:
+		white_roof(h)
+		await _breath()
 	# her light is on: somebody over there saw it
 	var porch:=OmniLight3D.new()
 	view.add_child(porch)
@@ -345,15 +349,18 @@ func _street():
 	car.rotation.y=PI*.5+.03
 	for m in car.find_children("*","MeshInstance3D",true,false):m.material_overlay=over
 	kit.solids.append(Rect2(-7.7,9.6,4.6,2.))
+	await _breath()
 	heap(Vector3(-5.4,1.36,10.6),Vector3(2.2,.18,1.15))
 	heap(Vector3(-5.4,.0,9.55),Vector3(4.6,.45,.8))
 	heap(Vector3(-5.4,.0,11.6),Vector3(4.6,.35,.7))
-	var other:Node3D=kit.car(Vector3(9.6,-.02,17.2),PI*.5,"30414f")
+	var other:Node3D=kit.car(Vector3(9.6,-.02,17.2),PI*.5,"30414f","estate")
 	for m in other.find_children("*","MeshInstance3D",true,false):m.material_overlay=over
 	heap(Vector3(9.1,1.43,17.2),Vector3(1.6,.16,1.3))
+	await _breath()
 	lamp_post(Vector3(7.4,0,10.2),0.,1.05)
 	kit.mailbox(Vector3(1.9,-.05,9.4),0.)
 	heap(Vector3(1.9,1.13,9.45),Vector3(.19,.13,.44),0.,true)
+	await _breath()
 	# the hedge by the gate is only a white shape
 	for x in 3:heap(Vector3(-6.1+x*1.85,-.1,8.5+rng.randf_range(-.05,.05)),Vector3(2.0,2.2+rng.randf()*.3,1.05),rng.randf_range(-.03,.03),true)
 	heap(Vector3(-4.2,-.02,8.45),Vector3(7.6,.5,2.4))
@@ -558,6 +565,7 @@ func _road():
 				for i in 9:line.append(p+Vector3(x*1.15,8.02-1.1*(1.-pow(i/4.-1.,2.)),i/8.*23.))
 				kit.rod(view,line,.011,black,4)
 	set_.free()
+	await _breath()
 	lamp_post(LAMP,PI*.5,.95,1.5)
 	await _breath()
 
@@ -609,6 +617,7 @@ func _prints():
 	var d:=.35
 	var s:=1.
 	while d<long_-.35:
+		await _breath()
 		if absf(d-stopped_at)<.42 or absf(d-fall)<.75:
 			d+=.1
 			continue
@@ -628,12 +637,14 @@ func _prints():
 	for q in [[.62,-.07],[.66,.08]]:list.append([BOOT,f.at+f.f*q[0]+f.r*q[1],f.yaw,signf(q[1]),1.,.30])
 	hers.append(_print_mat())
 	_marks(list,hers[-1])
+	await _breath()
 	# Biscuit was here first. He goes where the smells are, and the lead goes after him.
 	var paws:=[]
 	var drag:=[]
 	d=.2
 	var k:=0
 	while d<long_-.2:
+		await _breath()
 		var w:=way_at(d)
 		var side:float=.62*sin(d*.55)+.25*sin(d*1.31+2.)
 		var turn:float=-(.62*.55*cos(d*.55)+.25*1.31*cos(d*1.31+2.))
@@ -650,6 +661,7 @@ func _prints():
 		var c:=Vector2(ROAD-1.62,-10.35)+Vector2(cos(a)*.95,sin(a)*1.25)*(.95+.16*sin(i*.7))
 		paws.append([PAW,c+Vector2(cos(a),sin(a))*(.05 if i%2 else -.05),-a-PI*.5-PI*.5+PI*.5,1.,.66,.085])
 	hers.append(_print_mat())
+	await _breath()
 	_marks(paws+drag,hers[-1])
 
 func _own_prints():
