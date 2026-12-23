@@ -1443,12 +1443,13 @@ func _table_toys(v: Control) -> void:
 	grid.custom_minimum_size.x = 598
 	grid.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	v.add_child(grid)
-	for row in [["A dare", "dare"], ["Dare: still", "still"], ["Dare: eyes", "eyes"], ["Dare: look", "look"], ["Cups (shop)", "cups"], ["The sealed box", "box"], ["5 new charms", "charms"], ["+20 coins", "coins"]]:
+	for row in [["A dare", "dare"], ["Dare: still", "still"], ["Dare: eyes", "eyes"], ["Dare: look", "look"], ["Cups (shop)", "cups"], ["The sealed box", "box"], ["5 new charms", "charms"], ["5 luck charms", "luck"], ["Next shop", "shop"], ["+20 coins", "coins"]]:
 		var b := _btn(row[0], _table_toy.bind(row[1]), false, 20)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		grid.add_child(b)
 
 var _toy_charms := 0
+var _toy_luck := 0
 func _table_toy(what: String) -> void:
 	match what:
 		"charms":
@@ -1456,6 +1457,20 @@ func _table_toy(what: String) -> void:
 			m.charms.clear()
 			for i in 5: m.charms.append(fresh[(_toy_charms+i) % fresh.size()])
 			_toy_charms += 5
+		"luck":
+			# Five that go together, and the next five: core/lucky.gd
+			var sets := [["tracing", "eight", "clover", "sock", "leader"], ["leader", "wish", "clover", "doover", "scratch"], ["domino", "hungry", "still", "raffle", "flip"], ["fuzzy", "weight6", "weight1", "tracing", "window"], ["crown", "tracing", "flip", "sample", "still"]]
+			m.charms.clear()
+			for id in sets[_toy_luck % sets.size()]: m._got(id)
+			_toy_luck += 1
+		"shop":
+			toggle_dev()
+			if m.phase == "play" and not m.busy and not m.scene():
+				m.coins += 20
+				m.score = m.target
+				if m.cur[0] < 0: await m.do_roll()
+				await get_tree().create_timer(1.6).timeout
+				m.do_score()
 		"coins": m.coins += 20
 		"box":
 			toggle_dev()

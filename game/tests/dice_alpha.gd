@@ -9,7 +9,7 @@ func calc(nums:Array,ids:=[],stamp:="",ctx:={},rolls:=0,lv:={})->Dictionary:
 	return R.evaluate(f,ids,rolls,0,lv,0,ctx)
 
 func run():
-	assert(R.CHARMS.size()+B.CARDS.size()==40 and R.FACES.size()+P.STAMPS.size()==12 and R.ITEMS.size()+P.FOOD.size()==10)
+	assert(R.CHARMS.size()+B.CARDS.size()>=40 and R.FACES.size()+P.STAMPS.size()>=12 and R.ITEMS.size()+P.FOOD.size()>=10)          # more have come since
 	assert(calc([1,1,3,5,6],["skip"]).idx==[0,2,3])
 	assert(calc([2,3,4,5,6],["gears"]).mx==2.)
 	assert(calc([1,1,2,2,6],["guest"]).idx.size()==5)

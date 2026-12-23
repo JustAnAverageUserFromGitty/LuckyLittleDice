@@ -81,6 +81,9 @@ var LINES := {
 	"lose": ["Aww... one more? Please?", "That's okay! One more run! Just one!", "Don't go yet! One more?"],
 	# So close (asked for by the user on 2026-12-23): as loud as somebody who has been watching the whole time
 	"nearly": ["AHHH! Almost! ALMOST!", "Ahhh! Almost, almost!", "NO NO NO! It was RIGHT THERE! Almost!"],
+	"reroll": ["Again? It's %d now! Hehe. I can do this all day!", "%d coins. ...What are you looking for?"],
+	"ate": ["It ate %s! Nom! It was still in the wrapper!", "Bye bye, %s! ...It chewed for a long time.", "%s is gone! The box says thank you!"],
+	"ate_still": ["It ate that one too. ...It didn't do anything. You were just supposed to keep it."],
 	"nearly_five": ["AHHH! Almost FIVE! Almost!", "Ahhh! Almost, almost! ONE die!", "FOUR! So close! Ahhh, ALMOST!"],
 	"round": ["Round %d! Bigger number, bigger fun!", "Ooh, round %d! You've got this!"],
 }
@@ -102,6 +105,11 @@ var played_hands := 0
 var marble := false                 # Marble: the first hand of this round scores more
 var charms: Array = []
 var momentum := 0
+const Lucky := preload("res://scripts/core/lucky.gd")
+var grown := {}  # what charms gather during a run: sock, hungry, window (mult) and raffle (this round's number)
+var luck := RandomNumberGenerator.new()  # every "1 in N" of the table (core/lucky.gd)
+var wishing := false  # Dandelion: every chance twice as likely this round
+var freed := 0  # rolls that cost nothing in this hand (Do-Over)
 var dice: Array = []
 var target := 0
 var score := 0
@@ -1305,6 +1313,8 @@ func new_run(count_attempt := true, returning := false) -> void:
 	builds.reset()
 	charms = []
 	momentum = 0
+	grown = {}
+	treat.erase("wishing")
 	levels = {}
 	shop = []
 	box.reset()
@@ -1394,9 +1404,11 @@ func start_round() -> void:
 	hands = 4 + int(treat["hands"])
 	round_rolls = 3 + int(treat["rolls"])
 	marble = bool(treat.get("marble", false))
+	wishing = bool(treat.get("wishing", false))
 	played_hands = 0
 	treat = {"hands": 0, "rolls": 0, "goal": 1.0, "sugar": treat.get("sugar", false)}
 	phase = "play"
+	_round_charms()
 	seat.begin(self)
 	notebook.begin()
 	box.round_begins()
@@ -1413,6 +1425,7 @@ func new_hand() -> void:
 		flashes.rested_hand = false
 	rolls = round_rolls+builds.extra
 	rolled = 0
+	freed = 0
 	builds.extra=0
 	rr = [0, 0, 0, 0, 0]
 	if sixth_die:
@@ -1534,6 +1547,7 @@ func do_roll(by_pip := false) -> void:
 	notebook.refresh()
 	rolls -= 1
 	rolled += 1
+	if not by_pip: _do_over()
 	preview_lbl.text = "Rolling..."
 	roll_btn.text = "ROLL (%d)" % rolls
 	if not first:
@@ -1563,19 +1577,20 @@ func do_roll(by_pip := false) -> void:
 	_roll_anim(targets)
 
 
-# Each owned weight transfers 5 percentage points to its face on a standard die.
-# One exclusive draw keeps the three bonuses additive even with multiple weights.
+# Each owned weight, and each copy of one, gives its face 5 percentage points on a standard die (core/lucky.gd weights).
+# One exclusive draw keeps the bonuses additive.
 func weighted_face(faces: Array) -> int:
 	var base := randi() % 6
 	var ticket := randf()
-	var weights := []
-	for v in [6,1,3]:
-		if charms.has("weight"+str(v)):
-			weights.append(v)
-	var width := .30/(6-weights.size())
-	if ticket >= width*weights.size():
+	var target_value := 0
+	var share := Lucky.weights(charms)
+	for v in share:
+		if ticket < share[v]:
+			target_value = v
+			break
+		ticket -= share[v]
+	if target_value == 0:
 		return base
-	var target_value: int = weights[int(ticket/width)]
 	var matches := []
 	for k in faces.size():
 		if faces[k].v == target_value:
@@ -1853,12 +1868,14 @@ func _on_die_input(event: InputEvent, i: int) -> void:
 		hold(i)
 
 
-func _evaluate(faces:Array)->Dictionary:
+## real: the hand is being scored, so luck is rolled for. Otherwise he only looks at it.
+func _evaluate(faces:Array,real:=false)->Dictionary:
 	var ready:=[]
 	for i in 5:
 		if powers.ready(i) and not sleepy[i]:ready.append(i)
 	var with:Dictionary=builds.context(coins,ready)
-	with.merge({"played":played_hands,"left":hands,"glow":glow/maxf(1.,hz.glow_max()),"marble":marble and played_hands==0})
+	with.merge({"played":played_hands,"left":hands,"glow":glow/maxf(1.,hz.glow_max()),"marble":marble and played_hands==0,"grown":grown,"wishing":wishing})
+	if real:with["luck"]=luck
 	return R.evaluate(faces,charms,rolls,momentum,levels,round_n-1,with)
 
 func do_score() -> void:
@@ -1869,7 +1886,7 @@ func do_score() -> void:
 		return
 	cancel_die_motion()
 	fears.on_score()
-	var r := _evaluate(_cur_faces())
+	var r := _evaluate(_cur_faces(),true)
 	builds.commit(r.t,rolls,charms,levels,r.effects)
 	meta.hand_scored()
 	offer.scored(r["t"], rolls)
@@ -1901,6 +1918,9 @@ func do_score() -> void:
 			glow = minf(hz.glow_max(), glow + 8.0*int(dice[i][cur[i]].get("lv", 1)))
 	if charms.has("momentum") and R.BIG.has(r["t"]):
 		momentum += 1
+	if charms.has("sock"): grown["sock"] = int(grown.get("sock", 0)) + int(r.misses)
+	for i in r.cracked: _crack(i)
+	_charms_fire(r.fired)
 	last_text = "%s for %d" % [R.HANDS[r["t"]][0], total]
 	if friendship.enabled:friendship.observe(self,r,score>=target)
 	# Four alike, or a goal missed by a hair: Pip can't sit still.
@@ -1986,7 +2006,7 @@ func do_score() -> void:
 	if score >= target:
 		coins += 3 + hands
 		phase = "shop"
-		builds.refreshes=0
+		builds.shop_opens("sample" in Lucky.effective(charms) and demo == null)
 		fears.round_over()
 		_save()  # a finished fear round is kept
 		flashes.play_safe()  # the safe room has its own sound
@@ -2095,14 +2115,22 @@ func _item(it: Dictionary) -> Dictionary:
 		return {"n": "Old Note", "c": 1, "d": "Someone left this behind."}
 	if it["k"] == "c":
 		if builds.enabled and it.has("intro"):return it.intro
-		for c in R.CHARMS+builds.CARDS:
+		for c in _all_charms():
 			if c["id"] == it["id"]:
 				return c
 	if it["k"] == "i":
+		if it.id in Lucky.FOOD:return Lucky.FOOD[it.id]
 		return Pantry.FOOD[it.id] if it.id in Pantry.FOOD else R.ITEMS[it.id]
 	return _stamp(it.id)
 
+func _all_charms() -> Array:
+	return R.CHARMS+builds.CARDS+Lucky.CARDS
+
+func _stamp_color(id: String):
+	return Lucky.COLORS.get(id, Pantry.COLORS.get(id))
+
 func _stamp(id:String)->Dictionary:
+	if id in Lucky.STAMPS:return Lucky.STAMPS[id]
 	return Pantry.STAMPS[id] if id in Pantry.STAMPS else R.FACES[id]
 
 
@@ -2110,8 +2138,12 @@ func _gen_shop() -> void:
 	var pool:Array=R.CHARMS+(builds.CARDS if builds.enabled else [])
 	if demo:pool=demo.only(R.CHARMS,demo.CHARMS)
 	var offers:=Pantry.deal(pool,charms,round_n,builds.refreshes,builds.enabled,builds.enabled)
+	if not builds.enabled and demo==null:offers=Lucky.deal(offers,charms,round_n)
 	var fk:Array=R.FACES.keys()
 	var food:Array=R.ITEMS.keys()
+	if not builds.enabled:
+		fk.append_array(Lucky.STAMPS.keys())
+		food.append_array(Lucky.FOOD.keys())
 	if builds.enabled:
 		fk.append_array(Pantry.STAMPS.keys())
 		food.append_array(Pantry.FOOD.keys())
@@ -2214,7 +2246,7 @@ func buy(j: int) -> void:
 	if coins < d["c"]:
 		say("Not enough coins! Hehe.", "worried")
 		return
-	if it["k"] == "c" and charms.size() >= 5:
+	if (it["k"] == "c" or it["id"] == "grab") and charms.size() >= 5:
 		say("Your pockets are full! (5 charms max)", "worried")
 		return
 	var from: Vector2 = shop_row.get_child(j).global_position if j < shop_row.get_child_count() else Vector2(200, 260)
@@ -2248,7 +2280,7 @@ func buy(j: int) -> void:
 		return
 	if it["k"] == "c":
 		sel_charm = ""
-		charms.append(it["id"])
+		_got(it["id"])
 		if Uneasy.LINES.has(it["id"]):
 			say(Uneasy.LINES[it["id"]][0], "worried")
 		else:
@@ -2263,7 +2295,17 @@ func buy(j: int) -> void:
 	refresh()
 
 
+## A new charm lies at the bottom of the row.
+func _got(id: String) -> void:
+	charms.append(id)
+	grown.erase(id)
+	if id == "raffle": grown["raffle"] = luck.randi_range(1, 6)
+
+
 func _use_treat(id: String) -> void:
+	if id in Lucky.FOOD:
+		_use_lucky(id)
+		return
 	if id in Pantry.FOOD:
 		if id=="cocoa":
 			for i in 5:
@@ -2307,7 +2349,7 @@ var uneasy_times := {}
 
 
 func sell_price(id: String) -> int:
-	for c in R.CHARMS+builds.CARDS:
+	for c in _all_charms():
 		if c["id"] == id:
 			return maxi(1, int(c["c"]) / 2)
 	return 1
@@ -2333,6 +2375,7 @@ func sell_charm(id: String) -> void:
 		return
 	var p := sell_price(id)
 	charms.erase(id)
+	grown.erase(id)
 	coins += p
 	sel_charm = ""
 	if id == "momentum":
@@ -2386,7 +2429,7 @@ func _show_sticker_cursor(mod: String, from: Vector2) -> void:
 	if sticker_cursor:
 		sticker_cursor.queue_free()
 	sticker_cursor = TextureRect.new()
-	sticker_cursor.texture = A.mini_face(Pantry.COLORS[mod],Pantry.STAMPS[mod].v,mod) if mod in Pantry.STAMPS else A.sticker(mod)
+	sticker_cursor.texture = A.mini_face(_stamp_color(mod),_stamp(mod).v,mod) if _stamp_color(mod)!=null else A.sticker(mod)
 	sticker_cursor.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	sticker_cursor.stretch_mode = TextureRect.STRETCH_SCALE
 	sticker_cursor.size = Vector2(30, 30)
@@ -2503,9 +2546,14 @@ func reroll_shop() -> void:
 	coins -= price
 	builds.spent+=price
 	builds.refreshes+=1
+	if builds.free:builds.free=false
+	else:builds.paid+=1
+	if "window" in charms:grown["window"]=int(grown.get("window",0))+1
 	sfx.play("coin")
 	_gen_shop()
 	refresh()
+	_price_up()
+	if builds.paid in [4,8] and demo==null:say(LINES["reroll"][0 if builds.paid==4 else 1]%builds.cost(),"happy" if builds.paid==4 else "normal")
 
 
 var next_button: Button
@@ -2546,7 +2594,7 @@ func _die_tex(i: int, face: Dictionary) -> ImageTexture:
 	var key := "%d_%d_%s_%s" % [i, face["v"], mod, hz.gone(i)]
 	if not die_cache.has(key):
 		var body: Color = R.TINT[mod] if mod in ["gold", "mult", "pal", "moon", "heart", "shy"] else _fcolor(i)
-		if mod in Pantry.COLORS:body=Pantry.COLORS[mod]
+		if _stamp_color(mod)!=null:body=_stamp_color(mod)
 		var pips: bool = face["v"] > 0 and not (mod in ["x2", "plus", "wild"])
 		die_cache[key] = A.die(body, face["v"], pips)
 	return die_cache[key]
@@ -2556,7 +2604,7 @@ func _mini_tex(i: int, f: Dictionary) -> ImageTexture:
 	var lv: int = int(f.get("lv", 1))
 	var key := "m%d_%d_%s_%d_%s" % [i, f["v"], f["mod"], lv, hz.gone(i)]
 	if not die_cache.has(key):
-		die_cache[key] = A.mini_face(Pantry.COLORS.get(f.mod,_fcolor(i)), f["v"], f["mod"], lv)
+		die_cache[key] = A.mini_face(_stamp_color(f.mod) if _stamp_color(f.mod)!=null else _fcolor(i), f["v"], f["mod"], lv)
 	return die_cache[key]
 
 
@@ -2637,7 +2685,7 @@ func refresh() -> void:
 		var mx := (" x %s" % _num(r["mx"])) if r["mx"] > 1.0 else ""
 		var result:int=r.total*(2 if powers.double else 1)+bonus
 		var formula:="%d x %d%s%s%s"%[r.points,r.mult,mx," x2" if powers.double else ""," +%d"%bonus if bonus else ""]
-		preview_lbl.text="%s   %s = %d"%[R.HANDS[r.t][0],formula,result]
+		preview_lbl.text="%s   %s = %d%s"%[R.HANDS[r.t][0],formula,result," +?" if r.maybe>0 else ""]
 		preview_lbl.add_theme_font_size_override("font_size",14 if preview_lbl.text.length()>39 else 16)
 		score_btn.tooltip_text="%s · Level %d\n%d points x %d mult%s%s%s\n%d total · %d coins"%[R.HANDS[r.t][0],r.lv+1,r.points,r.mult,mx," x2 Mags" if powers.double else ""," +%d bonus"%bonus if bonus else "",result,r.gold]
 		if fears.any_hidden():
@@ -2665,8 +2713,8 @@ func refresh() -> void:
 	roll_btn.text = ("FAST" if builds.quick else "ROLL")+" (%d)"%rolls
 	roll_btn.tooltip_text="F toggles quick rolls. Hold Shift for one quick roll."
 	shop_panel.visible = phase == "shop"
-	reroll_button.text="Reroll %d"%builds.cost()
-	reroll_button.tooltip_text="Refresh number %d. Prices rise each time and reset next shop."%(builds.refreshes+1) if builds.enabled else ""
+	reroll_button.text="Reroll %d"%builds.cost() if builds.cost()>0 else "Reroll free"
+	reroll_button.tooltip_text="Refresh number %d. Prices rise each time and reset next shop."%(builds.refreshes+1) if builds.enabled else "New things to buy. Each reroll costs 1 coin more than the last one, until the next shop."
 	album.refresh()
 	over_panel.visible = phase == "over"
 	charms_title.text = "Charms %d/5" % charms.size()
@@ -2676,11 +2724,11 @@ func refresh() -> void:
 		charms_title.text+="  +%d"%food_names.size()
 		charms_title.tooltip_text=("Next round · " if phase=="shop" else "Ready · ")+", ".join(food_names)
 	else:charms_title.tooltip_text=""
-	for c in charms_box.get_children():
+	for c in charms_box.get_children()+charms_title.get_children():
 		c.queue_free()
 	if charms.is_empty():
 		var e := Label.new()
-		e.text = "Win a round to\nvisit the shop!"
+		e.text = "Win a round to\nvisit the shop!" if phase != "shop" else "Nothing yet.\nPick something nice!"
 		e.add_theme_font_size_override("font_size", 16)
 		e.add_theme_color_override("font_color", SOFT)
 		charms_box.add_child(e)
@@ -2699,18 +2747,20 @@ func refresh() -> void:
 		charms_box.add_child(tl)
 	if sel_charm != "" and not charms.has(sel_charm):
 		sel_charm = ""
+	var doing := Lucky.effective(charms)
 	for id in charms:
-		for c in R.CHARMS+builds.CARDS:
+		for c in _all_charms():
 			if c["id"] == id:
 				var row := HBoxContainer.new()
+				row.set_meta("charm", charms.find(id))
 				row.add_theme_constant_override("separation", 2)
 				charms_box.add_child(row)
 				var l := Button.new()
 				l.flat = true
 				l.focus_mode = Control.FOCUS_NONE
 				l.alignment = HORIZONTAL_ALIGNMENT_LEFT
-				l.text = ("> " if id == sel_charm else "") + c["n"] + ((" (+%d)" % momentum) if id == "momentum" else "")
-				l.tooltip_text = c["d"] + "\n(Click to select. Then you can sell it.)"
+				l.text = ("> " if id == sel_charm else "") + c["n"] + _charm_count(id)
+				l.tooltip_text = c["d"] + _charm_hint(id, doing) + "\n(Click to select. Then you can move it or sell it.)"
 				l.add_theme_font_size_override("font_size", 16)
 				var col := PINK if id == sel_charm else INK
 				for st in ["font_color", "font_hover_color", "font_pressed_color"]:
@@ -2725,7 +2775,24 @@ func refresh() -> void:
 					var sb := _mk_btn("Sell +%d" % sell_price(id), sell_charm.bind(id))
 					sb.add_theme_font_size_override("font_size", 13)
 					sb.custom_minimum_size = Vector2(54, 18)
-					row.add_child(sb)
+					# The order counts for some of them: up and down. They stand beside the title, where there is room for them.
+					var way_row := row if charms.size() < 2 or demo != null else HBoxContainer.new()
+					way_row.add_theme_constant_override("separation", 3)
+					for way in [-1, 1]:
+						if charms.size() < 2 or demo != null: break
+						var mb := _mk_btn("", move_charm.bind(id, way))
+						mb.custom_minimum_size = Vector2(18, 18)
+						mb.disabled = charms.find(id)+way < 0 or charms.find(id)+way >= charms.size()
+						mb.tooltip_text = "Move it up" if way < 0 else "Move it down"
+						mb.draw.connect(func():
+							var mid: Vector2 = (mb.size*.5).round()
+							for k in 4: mb.draw_rect(Rect2(mid+Vector2(-k-1, (k-2)*(-way)-(1 if way > 0 else 0)), Vector2(k*2+2, 1)), INK if not mb.disabled else Color(INK, .3)))
+						way_row.add_child(mb)
+					way_row.add_child(sb)
+					if way_row != row:
+						charms_title.text = "Charms"
+						charms_title.add_child(way_row)
+						way_row.position = Vector2(174-way_row.get_combined_minimum_size().x, -3)
 
 
 func _input(e: InputEvent) -> void:
@@ -3202,3 +3269,154 @@ func _notification(what: int) -> void:
 		meta.focus_out()
 	elif what == NOTIFICATION_APPLICATION_FOCUS_IN and meta:
 		meta.focus_in()
+
+
+# ---------- Luck, order and copies (core/lucky.gd) ----------
+
+## What stands behind a charm's name: how far it has grown, or this round's number.
+func _charm_count(id: String) -> String:
+	if id == "momentum": return " (+%d)" % momentum
+	if id in Lucky.GROWS: return " (+%d)" % int(grown.get(id, 0))
+	if id == "raffle": return " (%d)" % int(grown.get("raffle", 0))
+	return ""
+
+
+func _charm_hint(id: String, doing: Array) -> String:
+	if id in Lucky.COPIES:
+		var what: String = doing[charms.find(id)]
+		return "\nRight now: " + (_item({"k": "c", "id": what})["n"] if what != "" else "nothing. Move it")
+	if id == "hungry": return "\nIt eats when the next round starts."
+	return ""
+
+
+## One place up or down.
+func move_charm(id: String, way: int) -> void:
+	var at := charms.find(id)
+	if busy or anim_lock or at < 0 or at+way < 0 or at+way >= charms.size() or not (phase in ["play", "shop"]):
+		return
+	charms[at] = charms[at+way]
+	charms[at+way] = id
+	sfx.play_pitched("blip", -6.0, 1.15 if way < 0 else .9)
+	refresh()
+
+
+## A round begins: the raffle draws, and the box is hungry.
+func _round_charms() -> void:
+	if "raffle" in charms: grown["raffle"] = luck.randi_range(1, 6)
+	var at := charms.find("hungry")
+	if at < 0 or at+1 >= charms.size() or round_n < 2:
+		return
+	var eaten: String = charms[at+1]
+	charms.remove_at(at+1)
+	grown.erase(eaten)
+	if eaten == "momentum": momentum = 0
+	grown["hungry"] = int(grown.get("hungry", 0)) + 2*R.price(eaten)
+	sel_charm = ""
+	_ate.call_deferred(at, _item({"k": "c", "id": eaten})["n"], eaten)
+
+
+func _ate(at: int, called: String, id: String) -> void:
+	await get_tree().create_timer(.9).timeout
+	if not is_inside_tree() or phase != "play": return
+	sfx.play("treat")
+	_charm_pop(at, "+%d mult" % (2*R.price(id)), 1)
+	if not scene():
+		say(LINES["ate_still"][0] if id == "still" else LINES["ate"].pick_random() % called, "normal" if id == "still" else "happy")
+
+
+## A roll that costs nothing. Three in a hand, no more, or nobody would ever stop.
+func _do_over() -> void:
+	var eff := Lucky.effective(charms)
+	for k in eff.size():
+		if eff[k] != "doover" or freed >= 3: continue
+		if Lucky.roll(luck, 3., Lucky.better(eff, wishing)) == 1:
+			freed += 1
+			rolls += 1
+			_charm_pop(k, "free roll", 1)
+			sfx.play("sparkle")
+			return
+		if "sock" in charms: grown["sock"] = int(grown.get("sock", 0)) + 1
+
+
+func _use_lucky(id: String) -> void:
+	sfx.play("treat")
+	match id:
+		"fortune":
+			if Lucky.roll(luck, 2., Lucky.better(Lucky.effective(charms), false)) == 1:
+				coins += 8
+				sfx.play("coin")
+				_sparkle(Vector2(560, 200), Color("ffd36e"), 14)
+				say("It says: \"You will find 8 coins.\" And there they are! Hehe!", "happy")
+			else:
+				if "sock" in charms: grown["sock"] = int(grown.get("sock", 0)) + 1
+				say("It's empty. ...Who writes those, anyway?", "normal")
+		"dandelion":
+			treat["wishing"] = true
+			say("Blow! ...All gone. Every chance is twice as likely next round!", "happy")
+		"grab":
+			var pool: Array = (R.CHARMS+Lucky.CARDS).filter(func(c): return not c["id"] in charms)
+			var c: Dictionary = pool.pick_random()
+			_got(c["id"])
+			say("It's a %s! Is that good? I think that's good!" % c["n"], "happy")
+			_fly_charm(c["n"], Vector2(200, 230))
+
+
+## The crystal sticker did not hold. What is left is the plain side it was stuck on.
+func _crack(i: int) -> void:
+	var f: Dictionary = dice[i][cur[i]]
+	dice[i][cur[i]] = {"v": f["v"], "mod": ""}
+	sfx.play_pitched("sparkle", -4.0, .6)
+	var d: TextureRect = die_rects[i]
+	_sparkle(d.global_position+d.size*.5, Color("cfeef7"), 16)
+
+
+## Which charm did what, one after the other, each a little higher than the last. A missed chance goes down instead.
+func _charms_fire(fired: Array) -> void:
+	var token := throw_id
+	var pace := .15 if fired.size() < 5 else .11
+	for n in fired.size():
+		await get_tree().create_timer(.30 if n == 0 else pace).timeout
+		if not is_inside_tree() or token != throw_id: return
+		var q: Array = fired[n]
+		_charm_pop(q[0], q[1], q[2])
+		if q[2] == 1: sfx.play("sparkle", -4.0)
+		else: sfx.play_pitched("blip", -13.0, .62 if q[2] == 0 else 1.0+.09*n)
+
+
+func _charm_pop(at: int, text: String, lucky: int) -> void:
+	if at >= charms_box.get_child_count(): return
+	var row: Control = null
+	for c in charms_box.get_children():
+		if not c.is_queued_for_deletion() and c.get_meta("charm", -1) == at: row = c
+	if row == null: return
+	row.pivot_offset = Vector2(20, 9)
+	var tw := row.create_tween()
+	tw.tween_property(row, "scale", Vector2(1.10, 1.10) if lucky != 0 else Vector2(.96, .96), .05)
+	tw.tween_property(row, "scale", Vector2.ONE, .22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	var l := Label.new()
+	l.text = text
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	l.add_theme_font_size_override("font_size", 16)
+	l.add_theme_color_override("font_color", Color("8b8296") if lucky == 0 else (Color("c07a10") if lucky == 1 else PINK))
+	l.add_theme_color_override("font_outline_color", Color.WHITE)
+	l.add_theme_constant_override("outline_size", 5)
+	_px(l)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	l.size = Vector2(90, 18)
+	l.z_index = 21
+	stage.add_child(l)
+	l.global_position = Vector2(charms_panel.global_position.x+charms_panel.size.x-98, row.global_position.y-1)
+	if lucky == 1: _sparkle(l.position+Vector2(70, 9), Color("ffd36e"), 8)
+	var up := l.create_tween()
+	up.tween_property(l, "position:y", l.position.y-5.0, .12).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	up.tween_interval(.55 if lucky != 1 else .8)
+	up.tween_property(l, "modulate:a", 0.0, .25)
+	up.tween_callback(l.queue_free)
+
+
+## The price goes up, and he sees it do so.
+func _price_up() -> void:
+	reroll_button.pivot_offset = reroll_button.size*.5
+	var tw := reroll_button.create_tween()
+	tw.tween_property(reroll_button, "scale", Vector2(1.12, 1.18), .06)
+	tw.tween_property(reroll_button, "scale", Vector2.ONE, .25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)

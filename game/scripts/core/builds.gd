@@ -29,6 +29,8 @@ var enabled:=false
 var prices:=[2,3,4,6,8]
 var price_step:=2
 var refreshes:=0
+var paid:=0                 # rerolls of this shop that cost something
+var free:=false             # the next one does not (Free Sample)
 var spent:=0
 var streak:=0
 var extra:=0
@@ -38,12 +40,22 @@ func reset():
 	stock.clear()
 	last=""
 	refreshes=0
+	paid=0
+	free=false
 	spent=0
 	streak=0
 	extra=0
 
+## A new shop: the first price again.
+func shop_opens(sample:bool):
+	refreshes=0
+	paid=0
+	free=sample
+
+## 2 coins, then 3, then 4. Every reroll costs one more than the last, until the next shop (the user, 2026-12-23).
 func cost()->int:
-	if not enabled:return 2
+	if free:return 0
+	if not enabled:return 2+paid
 	return int(prices[mini(refreshes,prices.size()-1)])+maxi(0,refreshes+1-prices.size())*price_step
 
 func commit(kind:String,rolls:int,charms:Array,levels:Dictionary={},effects:Array=[]):

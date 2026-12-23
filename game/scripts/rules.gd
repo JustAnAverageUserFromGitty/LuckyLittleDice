@@ -1,5 +1,6 @@
 extends RefCounted
 const Pantry=preload("res://scripts/core/pantry.gd")
+const Lucky=preload("res://scripts/core/lucky.gd")
 ## The dice rules: hand types, scoring, charms and sticker faces.
 ## No graphics here, just the maths.
 
@@ -183,17 +184,25 @@ static func calc(faces: Array, vals: Array, charms: Array, rolls: int, momentum:
 	var mult: int = h[2] + lv / 4
 	var mx := 1.0
 	var gold := 0
-	var lows:=0
 	var ready:Array=context.get("ready",[])
 	var charged:=0
 	var scored:=[]
+	var sum := 0
+	for x in vals:
+		sum += x
+	# Luck: null while he only looks (then every chance counts as missed, and "maybe" says how many there are).
+	var luck=context.get("luck",null)
+	var grown:Dictionary=context.get("grown",{})
+	var eff:=Lucky.effective(charms)
+	var better:=Lucky.better(eff,context.get("wishing",false))
+	var maybe:=0
+	var misses:=0
+	var hits:=0
+	var cracked:=[]
 	for i in idx:
 		scored.append(vals[i])
 		if i in ready:charged+=1
 		points += vals[i]
-		if "pocket" in charms and vals[i] in [1,2]:
-			lows+=1
-			points+=9-vals[i]
 		var md: String = faces[i]["mod"]
 		var sl: int = faces[i].get("lv", 1)  # stacked stickers are stronger
 		match md:
@@ -206,110 +215,157 @@ static func calc(faces: Array, vals: Array, charms: Array, rolls: int, momentum:
 			"clock":mult+=2*rolls*sl
 			"token":
 				if rolls==0:gold+=2*sl
-		if md == "plus":
-			points += 10 * sl
-		elif md == "x2":
-			mx *= 1 + sl
-		elif md == "gold":
-			gold += 3 * sl
-		elif md == "mult":
-			mult += 3 * sl
-		elif md == "pal":
-			mult += charms.size() * sl
-		elif md == "moon":
-			mult += 2 * sl * int(context.get("played", 0))
-		elif md == "shy":
-			if faces.filter(func(f): return f["mod"] != "").size() == 1:
-				points += 25 * sl
-		if charms.has("steps") and vals[i] <= 2:
-			points += 8
-		if charms.has("sixes") and vals[i] == 6:
-			points += 6
-	if charms.has("odd"):
-		var all_odd := true
-		for i in idx:
-			if vals[i] % 2 == 0:
-				all_odd = false
-		if all_odd:
-			mult += 2
-	if charms.has("evens"):
-		var all_even := true
-		for i in idx:
-			if vals[i] % 2 == 1:
-				all_even = false
-		if all_even:
-			mult += 2
-	if charms.has("cozy") and t == "full":
-		mx *= 2.0
-	if charms.has("piggy"):
-		gold += 1
-	if charms.has("allin") and rolls == 0:
-		mult += 4
-	if charms.has("third") and t == "three":
-		mult += 2
-		points += 20
-	if charms.has("jackpot") and t == "five":
-		mx *= 3.0
-	if charms.has("patience"):
-		mult += 3 * rolls
-	if charms.has("pairs") and (t == "pair" or t == "two"):
-		points += 15
-	if charms.has("middle") and idx.has(2):
-		points += 10
-		mult += 2
-	if charms.has("bookends") and vals.size() > 1 and vals[0] == vals[-1]:
-		mult += 4
-	if charms.has("ladder") and vals.size() > 1 and range(vals.size() - 1).all(func(k): return vals[k] <= vals[k + 1]):
-		mx *= 2.0
-	if charms.has("lonely") and t == "high":
-		points += 25
-		mult += 5
-	var sum := 0
-	for x in vals:
-		sum += x
-	if charms.has("heavy") and sum >= 23:
-		mult += 4
-	if charms.has("thirteen") and sum == 13:
-		mx *= 3.0
-	if charms.has("lastlight") and int(context.get("left", 0)) == 1:
-		mx *= 2.0
-	if charms.has("glass") and vals.size() > 2 and range(vals.size() / 2).all(func(k): return vals[k] == vals[-1 - k]):
-		mx *= 3.0
-	if charms.has("stub") and int(context.get("played", 1)) == 0:
-		mx *= 2.0
-	if charms.has("frame"):
-		mult += maxi(0, 5 - charms.size())
-	if charms.has("button") and idx.size() == 4:
-		points += 40
-	if charms.has("tag"):
-		for k in vals.size():
-			if vals[k] == k + 1:
-				mult += 2
-	if charms.has("parrot") and previous == t:
-		mult += 3
-	if charms.has("nightlight"):
-		mult += int(6.0 * (1.0 - clampf(float(context.get("glow", 1.0)), 0.0, 1.0)))
+			"plus":points += 10 * sl
+			"x2":mx *= 1 + sl
+			"gold":gold += 3 * sl
+			"mult":mult += 3 * sl
+			"pal":mult += charms.size() * sl
+			"moon":mult += 2 * sl * int(context.get("played", 0))
+			"shy":
+				if faces.filter(func(f): return f["mod"] != "").size() == 1:
+					points += 25 * sl
+			"lucky":
+				for kind in 2:
+					var got:=Lucky.roll(luck,4.,better)
+					if got<0:maybe+=1
+					elif got==0:misses+=1
+					else:
+						hits+=1
+						if kind==0:mult+=12*sl
+						else:gold+=4*sl
+			"crystal":
+				mx*=1+2*sl
+				if Lucky.roll(luck,4.,better)==1:cracked.append(i)
+	# The charms, from the top down, each doing its own thing. A copy does what it copies, once more.
+	var fired:=[]                                 # [place in the row, what it did, 1 lucky / 0 missed / -1 no luck in it]
+	for k in eff.size():
+		var was:=[points,mult,mx,gold]
+		var got:=-1
+		match eff[k]:
+			"pocket":
+				var lows:=0
+				for i in idx:
+					if vals[i] in [1,2]:
+						lows+=1
+						points+=9-vals[i]
+				if lows>=3:gold+=1
+			"steps":
+				for i in idx:
+					if vals[i]<=2:points+=8
+			"sixes":
+				for i in idx:
+					if vals[i]==6:points+=6
+			"odd":
+				if idx.all(func(i):return vals[i]%2==1):mult+=2
+			"evens":
+				if idx.all(func(i):return vals[i]%2==0):mult+=2
+			"cozy":
+				if t=="full":mx*=2.0
+			"piggy":gold+=1
+			"allin":
+				if rolls==0:mult+=4
+			"third":
+				if t=="three":
+					mult+=2
+					points+=20
+			"jackpot":
+				if t=="five":mx*=3.0
+			"patience":mult+=3*rolls
+			"pairs":
+				if t=="pair" or t=="two":points+=15
+			"middle":
+				if idx.has(2):
+					points+=10
+					mult+=2
+			"bookends":
+				if vals.size()>1 and vals[0]==vals[-1]:mult+=4
+			"ladder":
+				if vals.size()>1 and range(vals.size()-1).all(func(j):return vals[j]<=vals[j+1]):mx*=2.0
+			"lonely":
+				if t=="high":
+					points+=25
+					mult+=5
+			"heavy":
+				if sum>=23:mult+=4
+			"thirteen":
+				if sum==13:mx*=3.0
+			"lastlight":
+				if int(context.get("left",0))==1:mx*=2.0
+			"glass":
+				if vals.size()>2 and range(vals.size()/2).all(func(j):return vals[j]==vals[-1-j]):mx*=3.0
+			"stub":
+				if int(context.get("played",1))==0:mx*=2.0
+			"frame":mult+=maxi(0,5-charms.size())
+			"button":
+				if idx.size()==4:points+=40
+			"tag":
+				for j in vals.size():
+					if vals[j]==j+1:mult+=2
+			"parrot":
+				if previous==t:mult+=3
+			"nightlight":mult+=int(6.0*(1.0-clampf(float(context.get("glow",1.0)),0.0,1.0)))
+			"streak":
+				if t=="small" or t=="large":mx*=2
+			"tiny":
+				if sum<=12:mult+=4
+			"collector":points+=5*charms.size()
+			"momentum":mult+=momentum
+			"hug":
+				if idx.size()==5:mx*=1.5
+			"dreams":
+				if t=="four" or t=="five":mx*=2.0
+			"baton":
+				if charged>=3:mx*=2.
+			"gears":
+				if 2 in scored and 4 in scored and 6 in scored:mx*=2.
+			"relay":
+				if t in BIG:mult+=2*int(context.get("streak",0))
+			"jar":mult+=mini(4,int(context.get("coins",0))/5)
+			"receipt":points+=3*int(context.get("spent",0))
+			"rent":mult+=cleared
+			"film":points+=8*cleared
+			"echo":mx*=minf(4.0,pow(1.15,cleared))
+			"grow":mx*=1.0+0.1*cleared
+			# Luck, order and copies: core/lucky.gd
+			"flip":
+				got=Lucky.roll(luck,2.,better)
+				if got==1:mx*=2.
+			"eight":
+				got=Lucky.roll(luck,8.,better)
+				if got==1:mx*=8.
+			"scratch":
+				got=Lucky.roll(luck,6.,better)
+				if got==1:gold+=6
+			"wish":
+				for i in idx:
+					if vals[i]!=6:continue
+					var one:=Lucky.roll(luck,3.,better)
+					got=maxi(got,one)
+					if one<0:maybe+=1
+					elif one==0:misses+=1
+					else:
+						hits+=1
+						mx*=1.5
+			"raffle":mult+=3*scored.count(int(grown.get("raffle",0)))
+			"sock":mult+=int(grown.get("sock",0))
+			"hungry":mult+=int(grown.get("hungry",0))
+			"window":mult+=int(grown.get("window",0))
+			"domino":mx*=1.+.1*(eff.size()-1-k)
+			"fuzzy":mx*=pow(1.5,charms.filter(func(id):return id in Lucky.WEIGHTS).size())
+			"crown":mx*=pow(1.2,charms.filter(func(id):return price(id)<=4).size())
+		if eff[k] in ["flip","eight","scratch"]:
+			if got<0:maybe+=1
+			elif got==0:misses+=1
+			else:hits+=1
+		var did:=""
+		if mx>was[2]:did="x"+str(snappedf(mx/was[2],.01)).trim_suffix(".0")
+		elif mult>was[1]:did="+%d mult"%(mult-was[1])
+		elif points>was[0]:did="+%d"%(points-was[0])
+		elif gold>was[3]:did="+%d coin%s"%[gold-was[3],"s" if gold-was[3]>1 else ""]
+		elif got==0:did="miss"
+		if did!="":fired.append([k,did,got])
 	if context.get("marble", false):
 		mx *= 1.5
-	if charms.has("streak") and (t == "small" or t == "large"):
-		mx *= 2
-	if charms.has("tiny"):
-		var total := 0
-		for x in vals:
-			total += x
-		if total <= 12:
-			mult += 4
-	if charms.has("collector"):
-		points += 5 * charms.size()
-	if charms.has("momentum"):
-		mult += momentum
-	if charms.has("hug") and idx.size() == 5:
-		mx *= 1.5
-	if charms.has("dreams") and (t == "four" or t == "five"):
-		mx *= 2.0
-	if lows>=3:gold+=1
-	if "baton" in charms and charged>=3:mx*=2.
-	if "gears" in charms and 2 in scored and 4 in scored and 6 in scored:mx*=2.
 	if "toast" in food:effects.append("toast")
 	if "jam" in food and 1 in vals and 2 in vals:
 		mx*=2.
@@ -317,18 +373,15 @@ static func calc(faces: Array, vals: Array, charms: Array, rolls: int, momentum:
 	if "soda" in food and t in ["small","large"]:effects.append("soda")
 	if "pie" in food and t=="full":effects.append("pie")
 	if context.get("trial",false):gold=mini(gold,context.get("income_limit",6))
-	if "relay" in charms and t in BIG:mult+=2*int(context.get("streak",0))
-	if "jar" in charms:mult+=mini(4,int(context.get("coins",0))/5)
-	if "receipt" in charms:points+=3*int(context.get("spent",0))
-	if charms.has("rent"):
-		mult += cleared
-	if charms.has("film"):
-		points += 8*cleared
-	if charms.has("echo"):
-		mx *= minf(4.0,pow(1.15,cleared))
-	if charms.has("grow"):
-		mx *= 1.0 + 0.1 * cleared
-	return {"t": t, "lv": lv, "idx": idx, "points": points, "mult": mult, "mx": mx, "gold": gold, "total": int(points * mult * mx),"effects":effects}
+	return {"t": t, "lv": lv, "idx": idx, "points": points, "mult": mult, "mx": mx, "gold": gold, "total": int(points * mult * mx + .00001),"effects":effects,
+		"fired":fired,"maybe":maybe,"misses":misses,"hits":hits,"cracked":cracked,"vals":vals}
+
+
+static var _prices:={}
+static func price(id:String)->int:
+	if _prices.is_empty():
+		for c in CHARMS+Lucky.CARDS+preload("res://scripts/core/builds.gd").CARDS:_prices[c.id]=int(c.c)
+	return _prices.get(id,99)
 
 
 ## Scores the current dice, trying every number for wild stickers.
@@ -338,6 +391,11 @@ static func evaluate(faces: Array, charms: Array, rolls: int, momentum: int, lev
 		if faces[i]["mod"] == "wild":
 			wild.append(i)
 	var best := {}
+	# A wild sticker looks for its best number before anybody rolls for luck, or it would pick the luckiest try of six.
+	var luck=context.get("luck",null)
+	if luck!=null:
+		context=context.duplicate()
+		context.luck=null
 	var n := int(pow(6, wild.size()))
 	for k in n:
 		var vals := []
@@ -350,4 +408,8 @@ static func evaluate(faces: Array, charms: Array, rolls: int, momentum: int, lev
 		var r := calc(faces, vals, charms, rolls, momentum, levels, cleared,context)
 		if best.is_empty() or r["total"] > best["total"]:
 			best = r
+			best.tried=vals.duplicate() if not "reverse" in charms else vals.map(func(v):return 7-v if v in [1,2,3,4,5,6] else v)
+	if luck!=null:
+		context.luck=luck
+		return calc(faces,best.tried,charms,rolls,momentum,levels,cleared,context)
 	return best
