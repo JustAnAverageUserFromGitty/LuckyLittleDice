@@ -2,6 +2,15 @@
 
 Newest first. Add an entry after every session.
 
+## 2026-12-23, evening · Claude · Two new fears, new ways in, luck in the shop, funny videos (branch feature/phobias-round-2)
+
+Changed: **Heights** (F013, "The Last Rung") and **mannequins** (F031, "First Shift") are built and in the story, 17 fears in order ([notes](core/Claude-two-more-fears.md)). The four newest fears each come out of the dice table in their own new way, and there are two new quiet scares ([notes](core/Claude-ways-in-and-hits.md)). **Shop:** a reroll costs one coin more each time, 16 new charms (luck, order, two that copy others), 2 stickers, 3 treats ([notes](core/Claude-luck-and-copies.md)). **Marketing:** six videos and three pictures about the toilet, and a command that turns any sound somebody sends into a monster video ([posting plan](../promo/social/POSTING.md)).
+Files: rooms/{f013*,f031*,ui_in,touch,fright,f095,trypano,f002,f071,marco}.gd, hall.gd (`_frights()` only), fears/registry.gd, core/{memories,lucky,builds}.gd, rules.gd, main.gd, uneasy.gd, menus.gd, promo/social/{funny.py,POSTING.md}, tests
+Tests: in the three notes. Corrected: `dice_alpha` expected the item pool of 18 December. Rebuilt games: see the end of this entry.
+Failed or untested: nobody has played or listened to any of it. One computer. `story_rooms` with M008 alone as the very first fear fails; the story never does that.
+Needs a decision: all new names, lines and numbers; the dice changes of F042, F032, F013 and F031 (not built); whether Astra's trial set (15 cards, 6 stickers, 6 treats, off) should join the shop.
+Rebuilt: RESULT_HERE
+
 ## 2026-12-23, afternoon · Claude · The boat: June, her mitten, after the jump (branch feature/phobias-round-2)
 
 Changed: see [the notes](core/Claude-boat-June.md). June is a real child with one knitted mitten and acts through the whole scene. After the jump the player sees the splash, comes up, talks to her and goes down the rope. The ending is on the same boat. Runners' feet no longer slide, in every fear. The boat is made ahead in the story, so going in takes 0.2 s.

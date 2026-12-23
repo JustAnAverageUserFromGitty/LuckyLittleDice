@@ -69,6 +69,37 @@ First comment: *it was a very fun day*
 
 Don't point at the number at the bottom. Somebody will find it, and that comment is the one to answer as Pip: *what number?*
 
+## 20 to 25: the toilet is the star
+
+The monster in the shaft really is a toilet, and that is the easiest thing to tell a friend about this game. So the toilet gets a career: one character, one running joke, a week of posts. Every noise in these is a real recording. Nothing has been posted.
+
+| # | File | What it is | Caption | First comment |
+|---|---|---|---|---|
+| 20 | `20-the-toilet-sings` (30 s) | It drones at 490 Hz, which is a B. So it plays "In the Hall of the Mountain King" with a door, a chair, tape and your own scream. **Loud at 0:23** | our toilet sings in B. so we gave it a song 🎶 sound on | *it's 14 cents flat. it knows* |
+| 21 | `21-monster-auditions` (26 s) | Four things try out for the monster. **Loud at 0:10 and 0:17** | the last one got the job ⚠️ loud | *the coat hanger is still upset* |
+| 22 | `22-we-asked-the-monster` (26 s) | A talk show. It answers for itself. **Loud at 0:16**. Works without sound too | we asked our monster how he does the voice | *he does his own stunts* |
+| 23 | `23-the-neighbours` (24 s) | A group chat after the "PULL THE LINE" recording. **Loud at 0:02 and 0:18**. Works without sound too | sorry to everyone on my street | *who gave the toilet our number* |
+| 24 | `24-monster-or-toilet` (20 s) | A quiz with one answer | monster or toilet? 4 questions. how many did you get? | *nobody gets number 4* |
+| 25 | `25-send-me-a-sound` (18 s) | An office chair becomes a monster, then it's their turn. **Loud at 0:07** | send me a sound. i'll make it a monster 🎤 | *best one so far: a fridge* (only write this once it's true) |
+
+Pictures (`posts/`): `post-best-monster` (*for your consideration*), `post-monster-bill` (*the budget*), `post-wanted` (*know anybody?*).
+
+**The stunt is number 25.** People send a noise, and you answer their comment with a video of it as a monster. One command makes the whole answer, about 13 seconds long:
+
+```
+python promo/social/answer.py "C:/path/to/their-sound.m4a" "A FRIDGE"
+```
+
+It takes nearly any sound or video file, finds the loudest part, and writes `promo/social/answer-a-fridge.mp4`. `answer-my-kitchen-tap.mp4` is an example made of your own tap recording. Or ask Claude: "make an answer from this file".
+
+- Use only a sound somebody sent for this, and ask "ok if I post it?" first. No voices of children, no full names.
+- Their sound stays in the video. It only goes into the game if they made it themselves and say it is CC0.
+- Never pretend that somebody sent one. The first answers can be your own: a fridge, a drawer, a zip.
+
+**The week:** Monday 21, Tuesday `post-wanted`, Wednesday 24, Thursday `post-monster-bill`, Friday 20, Saturday 22, Sunday 25. Then answers, as long as sounds keep coming. 7 short (the recipe) fits before Monday. Keep 23 for a day when somebody asks about the screaming.
+
+Why this shape: viewers decide in about a second, so the joke is in the first picture and needs no explanation; short films that get watched to the end are shown to more people; and what worked once is worth repeating in the same format. [Seven tips for TikTok](https://howtomarketagame.com/2022/02/07/seven-great-tips-for-marketing-your-indie-game-on-tiktok/), [Indie Game Joe](https://80.lv/articles/the-secrets-to-viral-success-in-game-marketing-according-to-indie-game-joe).
+
 ### What to post first
 
 1. **16** (cozy checklist): shows the most of the real game in the least time.
@@ -137,5 +168,5 @@ Videos 4, 5 and 7 go completely silent on purpose. **Don't add music over them i
 
 ## Making them again
 
-`python promo/social/social.py` and `python promo/social/posts.py`, from the project folder. 7 to 18: `monster.py`, `guess.py`, `more.py` and `rooms.py`; each says at its top what it needs.
+`python promo/social/social.py` and `python promo/social/posts.py`, from the project folder. 7 to 18: `monster.py`, `guess.py`, `more.py` and `rooms.py`; 20 to 25, the answers and three pictures: `funny.py`; each says at its top what it needs.
 Sound: the CC0 Game Jam Audio Kit, the game's own generated scream, a CC0 door creak, the game's table tune, Pip's own laugh, and tones made by the script.

@@ -10,8 +10,7 @@ Add a row before editing and remove it when finished.
 
 | Agent | Task | Files being edited | Since |
 |---|---|---|---|
-| Claude | Two new fears: heights (F013) and mannequins (F031) | game/scripts/rooms/{f013*,f031*}.gd, their assets, tools and tests, fears/registry.gd, core/memories.gd | 2026-12-23 |
-| Claude | Shop: reroll price, luck items, charms that copy each other | game/scripts/{main,data,charms}*.gd, item tests | 2026-12-23 |
+| nobody | | | |
 
 ### Usual areas
 
@@ -24,6 +23,8 @@ Proposed by Astra. Ask through this file before working in the other agent's are
 | **Shared, one at a time:** `main.gd`, `meta.gd`, `menus.gd`, `project.godot`, `docs/code-map.md` | Whoever lists it first |
 
 ## 1. Current project state
+
+**23 Dec, evening · Claude · Tested prototypes, same branch.** Two new fears in the story: heights (F013) and mannequins (F031), [notes](core/Claude-two-more-fears.md). Four new ways in and two new quiet scares, [notes](core/Claude-ways-in-and-hits.md). Shop with a climbing reroll price, luck charms and charms that copy others, [notes](core/Claude-luck-and-copies.md). Six funny videos, [plan](../promo/social/POSTING.md). **Astra:** shared code that changed: `rules.calc` counts all charms in one loop over `Lucky.effective()`, top to bottom, and returns `fired`; `builds.cost()` is the climbing price while your trial is off, and your trial's own price is untouched; `rooms/fright.gd` has the kinds `fingers` and `moved`; `hall.gd` got `"moved"` in `_frights()` and nothing else; `rooms/ui_in.gd` has `web`, `lid`, `drop`, `copy`; `worker.gd` takes an `arm` key; `story_route` expects 17 fears. Your 15 cards, 6 stickers and 6 treats are still off: the user has not said yes to them.
 
 **23 Dec, afternoon · Claude · Tested prototype, same branch.** The boat (M008) has a real June with one knitted mitten, shows what happens after the jump, and ends on the same boat. [What, times, tests](core/Claude-boat-June.md). **Astra:** shared files changed: `main.gd` (`dive_path`, `open_dive` takes a boat that is already made), `core/campaign.gd` (M008 is made ahead too), `room_prep.gd`, `people.gd` (`pace()`: runners' feet hold). `dive/set.gd`, `life.gd` and `wreck.gd` have `build(rest)` instead of `_ready()`.
 
