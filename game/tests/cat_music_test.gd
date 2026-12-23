@@ -67,12 +67,12 @@ func _init():
 			m.phase="shop" if t=="shop" else "play"
 			m.round_n=r+1 if t=="jazz" else mini(r+1,3)
 			m._pick_music()
-			var name_:String=s.CAT_SONGS[t][(m.round_n-1+maxi(0,m.played_runs()-1))%3]
+			var name_:String=s.CAT_SONGS[t][(m.round_n-1+maxi(0,m.played_runs()-1))%s.CAT_SONGS[t].size()]
 			var key:String="cat_"+t if name_=="" else "meow_"+name_
 			await until(func():return s.tracks.has(key) and s.music.stream==s.tracks[key] and s.music.playing,"round %d: %s"%[r+1,key])
 			if key not in heard:heard.append(key)
-	check(heard.size()==6,"six cat tunes in a run: %s"%[heard])
-	for n in ["paws","fence","sill","nap"]:
+	check(heard.size()==7,"seven cat tunes in a run: %s"%[heard])
+	for n in ["paws","fence","sill","nap","wait"]:
 		var song:AudioStreamOggVorbis=s.tracks["meow_"+n]
 		check(song.loop and song.get_length()>55.,"%s loops, %.2f s"%[n,song.get_length()])
 	m.phase="play";m.round_n=2

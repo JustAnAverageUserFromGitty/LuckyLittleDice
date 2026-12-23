@@ -1,9 +1,10 @@
-"""Four songs sung by the game's own cat. Our own melodies, chords and playing: nothing is sampled or copied.
+"""Five songs sung by the game's own cat. Our own melodies, chords and playing: nothing is sampled or copied.
 What they learned from: MeowSynth songs in general (a soft synth cat carries the whole tune over a small, warm band).
   sill   Windowsill            bossa nova, 118, D      shop
   paws   Soft Paws             slow swung beat, 92, G  table
   nap    Sunday Nap            waltz, 88, F            shop
   fence  Two Cats on a Fence   sneaky swing, 126, Dm   table, a duet
+  wait   Waiting Up            rainy night, straight and slow, 76, Am   table. A band of its own: thumb piano, warm pad, deep bass, small 8-bit lead, rain
 python tools/cat_songs.py score DIR           checks the tunes and writes what the cats sing to DIR/<song>.json
   (godot -s res://tests/cat_stem.gd -- DIR    the cats sing: DIR/<song>_1.f32, _2.f32, made by scripts/cat_voice.gd)
 python tools/cat_songs.py mix DIR [OUT [SONG]] plays the band, mixes, writes game/audio/meow/<song>.ogg. Loops are exact."""
@@ -67,11 +68,25 @@ SONGS={
  . . . . . . . .|. . F4 . A4 . F4 .|. . . . . . . .|. . F4 . A4 . F4 .|. . . . . . . Bb4|. . . . . . . A4|G#4 . B4 . G4 . A4 .|A4 . . F4 . . . .
  D4 _ _ _ F4 _ _ .|. . . . . . . .|C4 _ _ _ E4 _ _ .|. . . . . . . .|. . . . . . F4 G4|. . . . . . . .|. . . . . . A4 G4|. . . . . . A4 .
  F5 _ ~E5 . F5 . D5 .|A4 . F4 . A4 . F4 .|E5 _ ~D#5 . E5 . C#5 .|A4 . F4 . A4 . F4 .|. . . . . . . Bb4|. . . . . . . A4|G#4 . B4 . G4 . A4 .|A4 . . A4 . . . ."""),
+# No jazz in this one: plain chords, a straight beat. The tune reaches up, holds on, and comes down again without having got there.
+'wait':dict(bpm=76,beats=4,grid=2,swing=.5,chords="""
+ A:m F:add9 C:add9 G:sus,G:maj A:m F:add9 D:m7 E:sus,E:maj
+ A:m F:add9 C:add9 G:maj F:add9 E:maj A:m A:m,G:maj
+ F:add9 G:maj E:m7 A:m F:add9 G:maj C:add9 E:sus,E:maj
+ A:m F:add9 C:add9 G:sus,G:maj F:add9 D:m7 A:m A:m""",one="""
+ . C5 A5 _ _ G5 E5 _ | . C5 G5 _ _ F5 ~E5 _ | . . E5 D5 C5 _ G4 _ | C5 _ _ _ ~B4 _ _ . | . C5 A5 _ _ G5 A5 _ | . C5 A5 _ _ G5 F5 E5 | D5 _ _ F5 A5 _ G5 F5 | A4 _ B4 _ ~G#4 _ _ .
+ . C5 A5 _ _ G5 E5 _ | . C5 G5 _ _ F5 E5 C5 | E5 _ . G5 _ E5 D5 C5 | ~D5 _ _ _ B4 _ . . | . A4 C5 _ F5 _ E5 C5 | B4 _ _ E5 ~G#5 _ _ . | ~A5 _ _ _ _ _ _ . | . . . . . E5 F5 G5
+ A5 _ _ _ G5 _ F5 _ | ~G5 _ _ _ D5 _ . D5 | G5 _ _ E5 _ D5 B4 _ | ~C5 _ _ _ _ _ . . | . A4 C5 _ F5 _ A5 _ | ~B5 _ _ _ A5 G5 _ D5 | ~E5 _ _ _ _ _ _ . | . . . . B4 _ E5 _
+ . C5 A5 _ _ G5 E5 _ | . C5 G5 _ _ F5 ~E5 _ | . . E5 D5 C5 _ G4 _ | C5 _ _ _ ~B4 _ _ . | . A4 C5 _ F5 _ E5 C5 | D5 _ _ F5 _ E5 D5 _ | ~C5 _ B4 _ ~A4 _ _ _ | _ _ . . . . . .""",two="""
+ .|.|.|.|.|.|.|.
+ .|.|.|. . . . . . G4 A4|.|.|. . . . E4 _ ~C5 _|A4 _ _ . . . . .
+ F5 _ _ _ E5 _ C5 _|~D5 _ _ _ B4 _ . .|E5 _ _ B4 _ B4 G4 _|~A4 _ _ _ _ _ . .|.|D5 _ _ _ . . . .|G4 _ _ _ ~C5 _ _ .|.
+ . . . . . . . C5|~A4 _ _ _ . . . .|. . . . . . . E4|~G4 _ _ _ . . . .|.|. . . . . . . .|A4 _ G4 _ ~E4 _ _ _|_ _ . . A4 _ ~C5 _"""),
 }
 for _s in SONGS.values():                             # a song is a whole number of 1024 samples, so the file has no silence where it loops
     _n=len(_s['chords'].split())*_s['beats']*60/_s['bpm']*R;_s['bpm']*=_n/(round(_n/1024)*1024)
-Q={'maj9':[0,4,7,11,14],'m9':[0,3,7,10,14],'m7':[0,3,7,10],'m6':[0,3,7,9],'13':[0,4,10,14,21],'9':[0,4,7,10,14],'7':[0,4,7,10],'7b9':[0,4,7,10,13],'69':[0,4,7,9,14]}
-AVOID={'maj9':[5,8,10,1,3],'m9':[4,8,1,11,6],'m7':[4,8,1,11,6],'m6':[4,1,8,10],'13':[5,11,3,8,1],'9':[5,11,3,8,1],'7':[5,11],'7b9':[5,11,2],'69':[5,8,10,1,3]}
+Q={'maj9':[0,4,7,11,14],'m9':[0,3,7,10,14],'m7':[0,3,7,10],'m6':[0,3,7,9],'13':[0,4,10,14,21],'9':[0,4,7,10,14],'7':[0,4,7,10],'7b9':[0,4,7,10,13],'69':[0,4,7,9,14],'m':[0,3,7],'maj':[0,4,7],'add9':[0,4,7,14],'sus':[0,5,7]}
+AVOID={'maj9':[5,8,10,1,3],'m9':[4,8,1,11,6],'m7':[4,8,1,11,6],'m6':[4,1,8,10],'13':[5,11,3,8,1],'9':[5,11,3,8,1],'7':[5,11],'7b9':[5,11,2],'69':[5,8,10,1,3],'m':[4,8,1,11,6],'maj':[5,8,10,1,3,6],'add9':[5,8,10,1,3,6],'sus':[3,4,1,6,8]}
 def chords(s):
     out=[]
     for bar in s['chords'].split():
@@ -149,6 +164,32 @@ def hat(d=.05):n=int(d*2.5*R);t=np.arange(n)/R;return filt(g.standard_normal(n),
 def shake(d=.075):n=int(d*R);return filt(g.standard_normal(n),3400,8200,2)*np.sin(np.pi*np.linspace(0,1,n)**.7)
 def brush(d=.2):n=int(d*R);return filt(g.standard_normal(n),700,3800,2)*np.sin(np.pi*np.linspace(0,1,n)**.55)*.8
 def snap():t=np.arange(int(.12*R))/R;return filt(g.standard_normal(len(t)),1300,3300,3)*np.exp(-t*55)*1.6
+# the rainy one plays nothing the others play
+def thumb(m,d=1.6):                                  # a thumb piano: a steel tongue on a hollow box, a dull knock under the nail
+    n=int(d*R);t=np.arange(n)/R;f=hz(m);x=np.sin(2*np.pi*f*t)*np.exp(-t*3.1)+.16*np.sin(2*np.pi*2*f*t)*np.exp(-t*6)+.07*np.sin(2*np.pi*5.4*f*t)*np.exp(-t*34)
+    x=x+.22*filt(g.standard_normal(n),200,900,2)*np.exp(-t/.010)+.12*np.sin(2*np.pi*172*t)*np.exp(-t*30);return x*np.minimum(1,t/.0025)*np.clip((d-t)/.1,0,1)*.7
+def warm(m,d):                                       # an old synthesiser with its filter nearly shut, opening and closing like breath
+    n=int((d+1.1)*R);t,e=rel(n,d,.45);x=0
+    for k,a in ((-.0045,.8),(.0005,1.),(.0052,.8)):
+        ph=hz(m)*(1+k)*t+a*m;x=x+a*sum(np.sin(2*np.pi*h*ph)/h for h in range(1,10))
+    a=filt(x,0,420,1);b=filt(x,0,1500,1);u=.5-.5*np.cos(2*np.pi*np.minimum(1,t/(d+.4)));return (a*(1-.55*u)+b*.55*u)*e*np.minimum(1,t/.5)*.22
+def deep(m,d):                                       # felt more than heard, with just enough edge for small speakers
+    n=int((d+.2)*R);t,e=rel(n,d,.06);x=np.sin(2*np.pi*hz(m)*t);x=np.tanh(1.9*x*(.72+.28*np.exp(-t*5)))+.10*np.sin(2*np.pi*3*hz(m)*t)*np.exp(-t*7);return filt(x*e*np.minimum(1,t/.012),0,700,1)*.55
+def pulse(m,d):                                      # the little lead of a game console, played softly
+    n=int((d+.25)*R);t,e=rel(n,d,.07);f=hz(m)*(1+.0045*np.sin(2*np.pi*5.2*t)*np.clip(t*2-.4,0,1));ph=np.cumsum(f)/R
+    x=sum(np.sin(np.pi*h*.25)*2/(np.pi*h)*np.cos(2*np.pi*h*ph) for h in range(1,12));return filt(x*e*np.minimum(1,t/.02),0,2600,1)*.5
+def thud():t=np.arange(int(.34*R))/R;return np.tanh(1.6*np.sin(2*np.pi*np.cumsum(43+58*np.exp(-t*30))/R)*np.exp(-t*10))*np.minimum(1,t/.004)*.8
+def clap():
+    t=np.arange(int(.30*R))/R;x=filt(g.standard_normal(len(t)),700,3600,2);e=sum(np.exp(-np.clip(t-a,0,9)*150)*(t>=a)*.6 for a in (0,.011,.021))+np.exp(-np.clip(t-.028,0,9)*19)*(t>=.028);return x*e*.6+.35*np.sin(2*np.pi*168*t)*np.exp(-t*26)
+def tick():t=np.arange(int(.05*R))/R;return filt(g.standard_normal(len(t)),4200,8200,2)*np.exp(-t*95)*.8
+def rain(n):
+    """The user's own tap (audio/foley/tap_run.wav), thinned until it is rain on a roof. Laid in overlapping pieces that go round with the loop."""
+    import wave
+    w=wave.open(os.path.join(HERE,'..','game','audio','foley','tap_run.wav'));r0=w.getframerate();x=np.frombuffer(w.readframes(10**9),np.int16)/32768;x=np.interp(np.arange(0,len(x)-1,r0/R),np.arange(len(x)),x);x=filt(x,700,5200,1);x/=np.sqrt((x**2).mean())
+    q=np.random.default_rng(12);out=np.zeros((2,n));L=int(2.4*R);k=int(round(n/(L/2)));win=np.sin(np.pi*np.arange(L)/L)
+    for c in (0,1):
+        for i in range(k):a=int(i*n/k);b=int(q.integers(0,len(x)-L));np.add.at(out[c],(a+np.arange(L))%n,x[b:b+L]*win*q.uniform(.8,1.15))
+    return out
 def low(r,top=43):
     m=r+36
     while m>top:m-=12
@@ -206,6 +247,26 @@ def band(name,s,M):
                 for m in voicing(*c0,60)[-2:]:M.add(i*B*b,hum(m,(2 if two else 3)*b),.05,-.35,.6)
             M.add(T(i,0)+j(.006),brush(.30),v(.045),.2,.3)
             for beat in (1,2):M.add(T(i,beat)+j(.006),brush(.14),v(.055),.25,.3)
+        elif name=='wait':
+            lift=16<=i<24;bare=i<4 or i>=30             # it starts and ends with hardly anything but the thumbs and the rain
+            S16=lambda k:(i*B+k/4+(.035 if k%2 else 0))*b
+            for h,ch in enumerate(c):
+                at=(i*B+h*2)*b;d=(2 if two else 4)*b
+                for q,m in enumerate(voicing(*ch,51)):M.add(at,warm(m,d*.97),(.19 if lift else .15) if not bare else .10,(-.5,.5,0,.25)[q%4],.5)
+                if not bare:
+                    r=low(ch[0],41)
+                    for k,ln,g_ in ([(0,1.35,.50),(6,.42,.30),(8,1.1,.46)] if not two else [(0,1.3,.50)]) if not lift else [(0,.9,.50),(3,.2,.24),(6,.4,.36),(8,.9,.46),(14,.4,.34)] if not two else [(0,.9,.50),(6,.4,.34)]:M.add(at+k/4*b+j(.003),deep(r+(12 if k==14 else 0),ln*b),v(g_*.72),0,.03)
+            # the thumbs: one pattern that never quite sits on the beat, three over four
+            for k in ((0,3,6,10,12) if i%2==0 else (0,3,6,9,12,14)):
+                ch=chord_at(C,s,i,k/4+.01);V=voicing(*ch,64);m=V[(k*2//3+i)%len(V)]+(12 if k in (6,14) else 0);M.add(S16(k)+j(.006),thumb(m),v(.16 if k else .20),-.38 if k%4 else -.2,.42)
+            if not bare:
+                for k in ((0,7,10) if i%2==0 else (0,10,13)):M.add(S16(k)+j(.004),thud(),v(.30 if k in (0,10) else .18),0,.03)
+                for k in (4,12):M.add(S16(k)+.016+j(.003),clap(),v(.17),.06,.4)     # a little late, like someone half asleep
+                for k in range(0,16,2 if not lift else 1):M.add(S16(k)+j(.004),tick(),v(.075 if k%4==2 else .045 if k%2==0 else .026),.4,.12)
+            if lift or i in (7,15,29):                                               # the small console answers when the cat lets go of a note
+                V=voicing(*c1,72)
+                for q,(k,ln) in enumerate(((10,.4),(12,.4),(14,.7)) if i%2 else ((14,.45),)):
+                    for e_ in range(3):M.add(S16(k)+e_*.75*b,pulse(V[(q+i)%len(V)],ln*b),.075*.42**e_,(.55,-.5,.3)[e_],.5)
         else:                                        # tiptoes: short strings and finger snaps
             walk=low(c0[0]);third=walk+(3 if c0[1][0]=='m' and c0[1][:2]!='ma' else 4);w2=low(c1[0]) if two else walk+7
             line=[walk,third,w2,low(nx[0])+(1 if i%2 else -1)] if 16<=i<24 else [walk,None,w2,None]
@@ -241,8 +302,9 @@ def mix(d,out,only=None):
             if len(x)<M.n:x=np.pad(x,(0,M.n-len(x)))
             cats.add(0,x,vol,pan,rm)
         play=M.dry+room(M.wet);sing=cats.dry+room(cats.wet);sing*=10**((loud(play)+CAT_DB-loud(sing))/20)
+        if name=='wait':play=play+rain(M.n)*np.sqrt((play**2).mean())*10**(-19/20)
         x=play+sing;x=np.array([filt(c,32,15000,1) for c in x])
-        if name=='paws':                             # an old tape: very slightly unsteady, the top worn off
+        if name in ('paws','wait'):                           # an old tape: very slightly unsteady, the top worn off
             t=np.arange(M.n);w=2*np.pi/M.n;off=9*np.sin(w*round(sec*.55)*t)+3*np.sin(w*round(sec*3.1)*t+1);x=np.array([np.interp(t+off,np.arange(-64,M.n+64),np.concatenate([c[-64:],c,c[:64]])) for c in x]);x=np.array([filt(c,0,8500,1) for c in x])
         x*=10**((LEVEL-loud(x))/20);pk=np.abs(x).max()
         if pk>.8:x=np.where(np.abs(x)>.6,np.sign(x)*(.6+.25*np.tanh((np.abs(x)-.6)/.25)),x)

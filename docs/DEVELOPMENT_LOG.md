@@ -12,7 +12,7 @@ Needs a decision: whether the levels and places are right.
 
 ## 2026-12-22 · Claude · Deaths by hand, the father's phone, a demo (branch feature/phobias-round-2)
 
-Changed: four new cat songs. Pip has real hands without arms, draws exactly under the fingertip and wipes like a person, with smears. Pip kills friends by hand, and they never come back. Messages, the father's old phone, replaced the Pip Archive. The PowerShell window looks and types like a real one. A playable demo: two fears, fifteen rounds.
+Changed: five new cat songs (the fifth, Waiting Up, at the end of the day: tested with cat_music_test, cat_story_test, f9_test, music_dark_test and the exported demo; not judged by ear). Pip has real hands without arms, draws exactly under the fingertip and wipes like a person, with smears. Pip kills friends by hand, and they never come back. Messages, the father's old phone, replaced the Pip Archive. The PowerShell window looks and types like a real one. A playable demo: two fears, fifteen rounds.
 Files: scripts/{friend_end,texts,archive,pip_shell,demo,demo_door,paw_arm,paw_pose,round_wipe,wipe_smudge,cups,friends,horror,tapes,meta,menus,main,audio}.gd, fears/director.gd, export_presets.cfg, tools/{cat_songs,killed_sounds,long_hand}.py, tools/demo_build.ps1, tests/{killed,messages,demo,shell}_test.gd, docs/core/Claude-deaths-messages-demo.md
 Tests: [list and results](core/Claude-deaths-messages-demo.md#tests)
 Failed or untested: no human playtest, nobody has heard the songs, one PC.

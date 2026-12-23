@@ -62,7 +62,7 @@ Commercial use and changes are allowed and credit is not required. The recording
 
 **References:** MeowSynth (knobster) is the target sound. It was used only through public descriptions: one oscillator, a filter that opens and closes on every note, envelope, vibrato, chorus. Nyasynth (a2aaron) likewise. Neither was opened, installed or listened to, and no code or sound comes from them. Somebody who knows MeowSynth has to compare.
 
-## Four songs, 2026-12-22
+## Five songs, 2026-12-22
 
 Asked for by the user ("more music using that cat sound"). Here the cat carries the whole tune over a small band. Own melodies, chords and playing. The two songs the user named were read about (tempo, key, style), not copied or sampled.
 
@@ -72,6 +72,9 @@ Asked for by the user ("more music using that cat sound"). Here the cat carries 
 | Soft Paws `paws` | slow swing, 92, G | table |
 | Sunday Nap `nap` | waltz, 88, F | shop |
 | Two Cats on a Fence `fence` | sneaky swing, 126, D minor, a duet | table |
+| Waiting Up `wait` | rainy night, straight and slow, 76, A minor | table, round 4 in a first game |
+
+**Waiting Up** was asked for later the same day: "create a new music entirely using meowsyth, a new one, new melody, new instruments, everything, another kind of mood instead of bossa nova". Plain chords instead of jazz. It shares no instrument with the others: thumb piano, warm pad, deep bass, a small 8-bit lead, a slow beat. The rain is the user's own tap (`foley/tap_run`). A cat sits up and waits for someone. Nothing in the game says who.
 
 They take turns with the original tunes, one step each round (`audio.CAT_SONGS`). They only play while the cat is still whole (`cat_here()` is 3), so they are the first to go when the story darkens. That is **Proposed**. After the first friend's goodbye they never return. Made by `tools/cat_songs.py` and `tests/cat_stem.gd`, played from `game/audio/meow`. Tests: `cat_story_test` first and again, `cat_music_test`. Nobody has listened to them yet.
 

@@ -1578,12 +1578,12 @@ func _experiments(v:Control):
 		if not on:collapse.button_pressed=false)
 	v.add_child(collapse)
 	var cats:=OptionButton.new()                      # to listen to. Nothing here is saved
-	for t in ["Cat music: as the story has it","Cat music: gone","Cat music: its last few notes","Cat music: a quarter","Cat music: half (early game)","Cat song: Soft Paws","Cat song: Two Cats on a Fence","Cat song: Windowsill","Cat song: Sunday Nap"]:cats.add_item(t)
-	cats.selected=m.sfx.cat_try+1 if m.sfx.song_try=="" else 5+["paws","fence","sill","nap"].find(m.sfx.song_try)
+	for t in ["Cat music: as the story has it","Cat music: gone","Cat music: its last few notes","Cat music: a quarter","Cat music: half (early game)","Cat song: Soft Paws","Cat song: Two Cats on a Fence","Cat song: Windowsill","Cat song: Sunday Nap","Cat song: Waiting Up"]:cats.add_item(t)
+	cats.selected=m.sfx.cat_try+1 if m.sfx.song_try=="" else 5+["paws","fence","sill","nap","wait"].find(m.sfx.song_try)
 	cats.add_theme_font_size_override("font_size",14)
 	cats.item_selected.connect(func(i):
 		m.sfx.cat_try=mini(i-1,3)
-		m.sfx.song_try=["paws","fence","sill","nap"][i-5] if i>4 else ""
+		m.sfx.song_try=["paws","fence","sill","nap","wait"][i-5] if i>4 else ""
 		m.sfx.set_track(m.sfx.want)
 		m.sfx._cats_ready())
 	v.add_child(cats)

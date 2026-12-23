@@ -170,7 +170,7 @@ func _band_levels(dt:float):
 const CAT_TUNES:={"jazz":"cat_jazz","shop":"cat_shop"}
 ## The cat's own songs (tools/cat_songs.py): it sings the whole tune. They take turns with the original from round to round, only while
 ## the cat is as it was at the start. They are the first thing to go when it sings less.
-const CAT_SONGS:={"jazz":["","paws","fence"],"shop":["","sill","nap"]}
+const CAT_SONGS:={"jazz":["","paws","fence","wait"],"shop":["","sill","nap"]}
 var song_turn:=0                                   # main.gd counts it up every round
 var song_try:=""                                   # F9 only: one song, whatever is asked for
 var cat_left:=0
