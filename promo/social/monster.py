@@ -1,5 +1,5 @@
 """How to make a scary monster noise: the true story of shaft/huge0.wav in nine steps. 1080 x 1920, for TikTok, Reels and Shorts.
-  python promo/social/monster.py WORK RAW TRAILER [sheet]      WORK holds art/*.png (Pip's faces, exported from the game) and raw/view.avi
+  python promo/social/monster.py WORK RAW TRAILER [short] [sheet]      WORK holds art/*.png (Pip's faces, exported from the game) and raw/view.avi
   (tests/shaft_play.gd -- view, --write-movie); RAW the user's recordings; TRAILER .wipe-check/core/trailer (the friends' sprites)
 Every sound is the user's own recording, the CC0 kit or the game's own cat songs. The step 8 picture is the game."""
 import os, sys, math
@@ -16,11 +16,16 @@ W, H, w, h, FPS, SR = 1080, 1920, 270, 480, 30, 48000
 p.W, p.H, p.w, p.h, p.T = W, H, w, h, TRAILER; p.YY, p.XX = np.mgrid[0:h, 0:w].astype(float)
 N = Image.Resampling.NEAREST; PLUM, MILK, PINK, GOLD = p.PLUM, p.MILK, p.PINK, p.GOLD
 SOFT, MINT, SKY, SAND, LILAC = (250, 205, 214), (176, 228, 210), (190, 218, 246), (255, 222, 170), (212, 204, 242)
-OUT = Path('promo/social/6-monster-noise.mp4')
+SHORT = 'short' in ARGS; OUT = Path('promo/social/7-monster-noise%s.mp4' % ('-short' if SHORT else ''))
 # ---------------------------------------------------------------- the running order, in seconds
 ORDER = [('hook', 2.4), ('find', 2.6), ('record', 4.2), ('wait', 3.8), ('desktop', 2.6), ('code', 4.4), ('meme', 3.8), ('upload', 4.8), ('slow', 4.6), ('play', 1.9), ('monster', 9.0), ('amazing', 3.4), ('end', 3.6)]
+# The short cut opens on the monster and says what it is. The steps run faster, so each keeps its joke: natural length / new length.
+FULL = dict(ORDER)
+if SHORT: ORDER = [('cold', 2.6), ('find', 1.7), ('record', 2.9), ('wait', 2.7), ('desktop', 1.8), ('code', 2.9), ('meme', 3.0), ('upload', 3.3), ('slow', 3.4), ('play', 1.5), ('monster', 5.6), ('amazing', 2.2), ('end', 2.4)]
+KEEP = ('cold', 'monster', 'amazing', 'end')                    # these are cut, not hurried
 AT = {}; _t = 0.
 for _n, _d in ORDER: AT[_n] = (_t, _d); _t += _d
+def pace(k): return 1. if k in KEEP else FULL.get(k, AT[k][1]) / AT[k][1]
 TOTAL = _t
 # ---------------------------------------------------------------- small helpers
 def up(im): return im.resize((W, H), N)
@@ -31,12 +36,13 @@ def ease(v): v = min(1, max(0, v)); return 1 - (1 - v) ** 3
 def bounce(v): v = min(1, max(0, v)); return 1 + .16 * math.sin(math.pi * v) * (1 - v) if v < 1 else 1.
 @lru_cache(40)
 def art(k): return Image.open(WORK / 'art' / (k + '.png')).convert('RGBA')
-def pip(im, k, x, floor, size=92, u=0., hop=5., tilt=0.):
+def pip(im, k, x, floor, size=92, u=0., hop=5., tilt=0., shadow=True):
     """Pip breathes: a little wider when low, a little taller when high."""
     s = math.sin(u * 4.2); a = round(size * (1 + .018 * s)); b = round(size * (1 - .018 * s)); g = art('pip_' + k).resize((a, b), N)
     if tilt: g = g.rotate(tilt, N, expand=True)
     y = floor - g.height - abs(math.sin(u * 4.2)) * hop * .5
-    ImageDraw.Draw(im).ellipse((x - size * .38, floor - 5, x + size * .38, floor + 4), fill=tuple(int(c * .82) for c in im.getpixel((2, 470))[:3])); im.paste(g, (round(x - g.width / 2), round(y)), g)
+    if shadow: ImageDraw.Draw(im).ellipse((x - size * .38, floor - 5, x + size * .38, floor + 4), fill=tuple(int(c * .82) for c in im.getpixel((2, 470))[:3]))
+    im.paste(g, (round(x - g.width / 2), round(y)), g)
 def say(im, x, y, t, tail=0, fill=MILK):
     d = ImageDraw.Draw(im); n = max(p.font(16).getlength(q) for q in t.split('|')); k = len(t.split('|')); a, b = x - n / 2 - 8, x + n / 2 + 8
     d.rounded_rectangle((a, y, b, y + 9 + 17 * k), 5, fill, PLUM, 2)
@@ -100,7 +106,7 @@ def cursor(im, x, y):
     d = ImageDraw.Draw(im); q = [(0, 0), (0, 17), (4, 13), (7, 20), (10, 19), (7, 12), (13, 12)]; d.polygon([(round(x + a), round(y + b)) for a, b in q], MILK, PLUM)
 # ---------------------------------------------------------------- the scenes: u = seconds since the cut
 def hook(u):
-    im = p.rays(SOFT, u, 135, 330); lines(im, 'HOW TO|MAKE A', u, 66, 32, MILK); lines(im, 'SCARY|MONSTER|NOISE', u - .35, 146, 48, PINK, 48)
+    u += .75; im = p.rays(SOFT, u, 135, 330); lines(im, 'HOW TO|MAKE A', u, 66, 32, MILK); lines(im, 'SCARY|MONSTER|NOISE', u - .35, 146, 48, PINK, 48)
     pip(im, 'surprised' if u > 1.1 else 'happy', 135, 424, 112, u, 8); return up(im)
 def find(u):
     im = bathroom(); x = round(135 + 210 * (1 - ease((u - .55) / .35))); v = u - .9
@@ -183,11 +189,14 @@ def play(u):
 FROM = 17.7                                      # where the look down the shaft starts in raw/view.avi
 @lru_cache(4)
 def reel(i): return Image.open(WORK / 'raw' / 'f' / ('%04d.jpg' % min(i, 245))).convert('RGB')
-def monster(u):
-    if u < .35 or u > 8.75: return Image.new('RGB', (W, H))
+def cold(u): return monster(u + 4.4, True)
+def monster(u, first=False):
+    if u < .35 or (u > 8.75 if not SHORT else not first and u > 5.45): return Image.new('RGB', (W, H))
+    if SHORT and not first: u += 3.4 * min(1, max(0, (u - .35) / .1))                 # only the breath out
     im = reel(int((u - .35) * FPS)); loud = float(np.interp(u, np.arange(len(ENV['huge'])) / 60, ENV['huge'])); r = np.random.default_rng(int(u * 30)); z = 1.12 + .022 * u + .05 * loud; s = im.height / z; ww = s * 9 / 16; dx, dy = r.uniform(-1, 1, 2) * loud * 15; x = min(im.width - ww, max(0, im.width * .5 - ww / 2 + dx)); y = min(im.height - s, max(0, (im.height - s) / 2 + dy))
     im = im.resize((W, H), Image.Resampling.BICUBIC, box=(x, y, x + ww, y + s)); f = min(1, (u - .35) / .8) * (.82 + .5 * loud); a = np.asarray(im).astype(float) * f * .62; yy, xx = np.mgrid[0:H, 0:W]; a *= np.clip(1.25 - ((xx / W - .5) ** 2 * 1.6 + (yy / H - .5) ** 2 * 2.), .2, 1)[..., None]; a += np.kron(r.normal(0, 5, (H // 3, W // 3)), np.ones((3, 3)))[..., None]; a *= (1 - .10 * (yy // 4 % 2))[..., None]; a[..., 0] *= 1.05; im = Image.fromarray(np.clip(a, 0, 255).astype('uint8'))
-    if 3.55 < u < 7.2: lay = Image.new('RGBA', (w, h)); p.words(lay, '(this is the toilet)', u - 3.55, 330, 16, (236, 228, 220), None, False); lay = up(lay); im.paste(lay, (0, 0), lay)
+    if first: lay = Image.new('RGBA', (w, h)); lines(lay, 'THIS|MONSTER|IS A|TOILET', 9, 104, 48, MILK, 50); lay = up(lay); im.paste(lay, (0, 0), lay)
+    elif 3.55 < u < 7.2: lay = Image.new('RGBA', (w, h)); p.words(lay, '(this is the toilet)' if not SHORT else '(still the toilet)', u - 3.55, 330, 16, (236, 228, 220), None, False); lay = up(lay); im.paste(lay, (0, 0), lay)
     return im
 def amazing(u):
     im = p.rays(MINT, u, 135, 290); toilet(im, 135, 392, u, .6, 0, 1.2, True); d = ImageDraw.Draw(im)
@@ -205,36 +214,50 @@ def sound():
     y = np.zeros(int((TOTAL + 1) * SR)); db = lambda v: 10 ** (v / 20); rms = lambda x, v: x * db(v) / np.sqrt((x ** 2).mean() + 1e-12); peak = lambda x, v: x * db(v) / np.abs(x).max()
     def put(t, x, fi=.004, fo=.02):
         x = x.copy(); a, b = int(fi * SR), int(fo * SR); x[:a] *= np.linspace(0, 1, a); x[-b:] *= np.linspace(1, 0, b); i = int(t * SR); n = min(len(x), len(y) - i); y[i:i + n] += x[:n]
-    at = lambda k: AT[k][0]; kit = lambda n: decode(f'game/audio/kit/{n}.wav' if Path(f'game/audio/kit/{n}.wav').exists() else f'game/audio/kit/{n}.ogg')
+    at = lambda k, o=0.: AT[k][0] + o / pace(k); kit = lambda n: decode(f'game/audio/kit/{n}.wav')
     raw = T['quiet']('Toilet grumple', 8, 3, 60); raw = raw[int(1.2 * SR):]
     # the recording itself, as it came out of the microphone (only the hiss is lowered)
-    a = at('record') + .75; l = at('wait') + 2.95 - a; put(a, np.tanh(rms(raw[:int(l * SR)], -17) * 1.3) / 1.3, .05, .10)
-    put(at('desktop') + 1.95, rms(raw[int(3 * SR):int(3.6 * SR)], -21), .02, .1)
+    a = at('record', .75); l = at('wait', 2.95) - a; put(a, np.tanh(rms(raw[:int(l * SR)], -17) * 1.3) / 1.3, .05, .10)
+    put(at('desktop', 1.95), rms(raw[int(3 * SR):int(3.6 * SR)], -21), .02, .1)
     # step 7: the same recording, slower and slower, further and further away
-    n = int(3.9 * SR); k = np.clip(np.arange(n) / SR / 3., 0, 1); q = 9 * SR + np.cumsum(1 - .8 * k); s = np.interp(q, np.arange(len(raw)), raw); wet = T['hall'](s, 3.2, 1., 1500)[:n]; wet *= np.sqrt((s ** 2).mean() / (wet ** 2).mean()); s = s * (1 - .75 * k) + wet * 1.25 * k; put(at('slow') + .55, rms(s, -18), .1, .35)
+    n = int(3.9 / pace('slow') * SR); k = np.clip(np.arange(n) / SR * pace('slow') / 3., 0, 1); q = 9 * SR + np.cumsum(1 - .8 * k); s = np.interp(q, np.arange(len(raw)), raw); wet = T['hall'](s, 3.2, 1., 1500)[:n]; wet *= np.sqrt((s ** 2).mean() / (wet ** 2).mean()); s = s * (1 - .75 * k) + wet * 1.25 * k; put(at('slow', .55), rms(s, -18), .1, .35)
     # step 8: what is in the game. Pushed a little, so that a phone can play it too
-    m = decode('game/audio/shaft/huge0.wav'); m = np.tanh(peak(m, 0) * 2.6); m = T['band'](m, 45, 5000); m = peak(m, -1.5); put(at('monster') + .35, m[:int(8.4 * SR)], .05, .9)
+    m = decode('game/audio/shaft/huge0.wav'); m = np.tanh(peak(m, 0) * 2.6); m = T['band'](m, 45, 5000); m = peak(m, -1.5)
+    if SHORT: put(at('monster') + .35, m[int(3.4 * SR):int(8.4 * SR)], .02, .7); put(0, m[int(4.05 * SR):int(6.65 * SR)], .004, .10)
+    else: put(at('monster') + .35, m[:int(8.4 * SR)], .05, .9)
     keys = [decode(f'game/audio/keys/{i}.wav') for i in range(10)]; r = np.random.default_rng(3); last = -9
     for i in range(KEYS):
-        t = .35 + i * TYPED / KEYS + r.uniform(0, .02)
-        if t - last > .055: put(at('code') + t, peak(keys[r.integers(10)], -15 + r.uniform(-3, 2))); last = t
-    sw = decode('game/audio/night/switch_on.wav'); st = decode('game/audio/night/switch_off.wav')
-    for i in range(8): put(at('upload') + .5 * i + .02, peak(T['speed'](T['band'](sw if i % 2 else st, 500), 1.5 if i % 2 else 1.25), -8))        # tick, tock: his light switch
-    for i in range(6): put(at('wait') + .5 * i + .02, peak(T['speed'](T['band'](sw if i % 2 else st, 500), 1.5 if i % 2 else 1.25), -19))
+        t = at('code', .35 + i * TYPED / KEYS + r.uniform(0, .02))
+        if t - last > .055: put(t, peak(keys[r.integers(10)], -15 + r.uniform(-3, 2))); last = t
+    sw = decode('game/audio/night/switch_on.wav'); st = decode('game/audio/night/switch_off.wav'); tick = lambda i, v: peak(T['speed'](T['band'](sw if i % 2 else st, 500), 1.5 if i % 2 else 1.25), v)      # tick, tock: his light switch
+    for i in range(8): put(at('upload', .5 * i + .02), tick(i, -8))
+    for i in range(6): put(at('wait', .5 * i + .02), tick(i, -19))
     c = kit('button_click_01')
-    for t in (at('desktop') + 1.44, at('desktop') + 1.64, at('play') + .87): put(t, peak(c, -9))
+    for t in (at('desktop', 1.44), at('desktop', 1.64), at('play', .87)): put(t, peak(c, -9))
     for n_ in ('find', 'record', 'wait', 'desktop', 'code', 'upload', 'slow', 'play'): put(at(n_) + .02, peak(T['speed'](c, .8), -20))
-    for t, n_, v in ((at('find') + .9, 'achievement', -12), (at('upload') + 4.1, 'pickup_02', -9), (at('amazing') + .02, 'victory', -8), (at('code') + 3.5, 'button_click_01', -12)): put(t, peak(kit(n_), v))
+    for t, n_, v in ((at('find', .9), 'achievement', -12), (at('upload', 4.1), 'pickup_02', -9), (at('amazing') + .02, 'victory', -8), (at('code', 3.5), 'error', -13)): put(t, peak(kit(n_), v))
     # the cat walks along the fence until the sound is played, and is allowed back when it is over
-    f = decode('game/audio/meow/fence.ogg'); L = at('upload'); g = np.interp(np.arange(int((at('slow')) * SR)) / SR, [0, at('record') + .5, at('record') + .9, at('wait') + 2.9, at('wait') + 3.05, L - .1, L + .05, at('slow')], [1, 1, .22, .22, 1, 1, 0, 0]); f = np.resize(f, len(g)); put(0, rms(f, -21) * g)
-    s = decode('game/audio/meow/sill.ogg')[int(.0 * SR):]; put(at('amazing'), rms(s[:int((AT['amazing'][1] + AT['end'][1]) * SR)], -19), .01, .9)
+    f = decode('game/audio/meow/fence.ogg'); L = at('upload'); b0 = at('find') if SHORT else 0.; g = np.interp(np.arange(int((at('slow') - b0) * SR)) / SR + b0, [b0, at('record', .5), at('record', .9), at('wait', 2.9), at('wait', 3.05), L - .1, L + .05, at('slow')], [1, 1, .22, .22, 1, 1, 0, 0]); f = np.resize(f, len(g)); put(b0, rms(f, -21) * g)
+    s = decode('game/audio/meow/sill.ogg'); put(at('amazing'), rms(s[:int((AT['amazing'][1] + AT['end'][1]) * SR)], -19), .01, .5 if SHORT else .9)
     y = y[:int(TOTAL * SR)]; return np.tanh(y / .92) * .92, envelope(raw[:int(12 * SR)]), envelope(np.concatenate([np.zeros(int(.35 * SR)), m[:int(8.4 * SR)]]))
 ENV = {}
 def init(e): ENV.update(e)
 def frame(i):
     t = i / FPS
     for k, (a, d) in AT.items():
-        if t < a + d - 1e-6: return np.asarray(globals()[k](max(0, t - a)).convert('RGB'))
+        if t < a + d - 1e-6: return np.asarray(globals()[k](max(0, t - a) * pace(k)).convert('RGB'))
+def write(out, y, frame, init, env, total):
+    n = round(total * FPS); c = av.open(str(out), 'w', options={'movflags': '+faststart'}); v = c.add_stream('libx264', rate=FPS); v.width, v.height, v.pix_fmt = W, H, 'yuv420p'; v.options = {'crf': '20', 'preset': 'medium'}; a = c.add_stream('aac', rate=SR, layout='mono'); a.bit_rate = 192000
+    with Pool(4, init, (env,)) as pool:
+        for i, x in enumerate(pool.imap(frame, range(n), 8)):
+            for q in v.encode(av.VideoFrame.from_ndarray(x, 'rgb24')): c.mux(q)
+    for q in v.encode(None): c.mux(q)
+    x = y.astype('f4')
+    for i in range(0, len(x), 1024):
+        f = av.AudioFrame.from_ndarray(np.ascontiguousarray(x[None, i:i + 1024]), 'fltp', 'mono'); f.sample_rate = SR; f.pts = i
+        for q in a.encode(f): c.mux(q)
+    for q in a.encode(None): c.mux(q)
+    c.close(); print('%.1f s, peak %.2f, %d kB' % (total, abs(y).max(), out.stat().st_size // 1024))
 def main():
     y, e1, e2 = sound(); env = dict(toilet=e1, huge=e2); init(env); (WORK / 'raw' / 'f').mkdir(exist_ok=True)
     if not list((WORK / 'raw' / 'f').glob('*.jpg')):
@@ -245,20 +268,10 @@ def main():
             if k >= 8.2 * FPS: break
             f.to_image().save(WORK / 'raw' / 'f' / ('%04d.jpg' % k), quality=95); k += 1
     if 'sheet' in ARGS:
-        cells = [(k, q) for k, (a, d) in AT.items() for q in ((.35, .9) if k not in ('monster',) else (.3, .75))]; s = Image.new('RGB', (9 * 216, 3 * 384))
+        cells = [(k, q) for k, (a, d) in AT.items() for q in ((.0, .9) if k in ('hook', 'cold') else (.35, .9) if k not in ('monster',) else (.3, .75))]; s = Image.new('RGB', (9 * 216, 3 * 384))
         for j, (k, q) in enumerate(cells): s.paste(Image.fromarray(frame(round((AT[k][0] + q * AT[k][1]) * FPS))).resize((216, 384)), (j % 9 * 216, j // 9 * 384))
         s.save(WORK / 'sheet.png'); print('sheet', len(cells)); return
-    n = round(TOTAL * FPS); c = av.open(str(OUT), 'w', options={'movflags': '+faststart'}); v = c.add_stream('libx264', rate=FPS); v.width, v.height, v.pix_fmt = W, H, 'yuv420p'; v.options = {'crf': '17', 'preset': 'medium'}; a = c.add_stream('aac', rate=SR, layout='mono'); a.bit_rate = 192000
-    with Pool(4, init, (env,)) as pool:
-        for i, x in enumerate(pool.imap(frame, range(n), 8)):
-            for q in v.encode(av.VideoFrame.from_ndarray(x, 'rgb24')): c.mux(q)
-    for q in v.encode(None): c.mux(q)
-    x = y.astype('f4')
-    for i in range(0, len(x), 1024):
-        f = av.AudioFrame.from_ndarray(np.ascontiguousarray(x[None, i:i + 1024]), 'fltp', 'mono'); f.sample_rate = SR; f.pts = i
-        for q in a.encode(f): c.mux(q)
-    for q in a.encode(None): c.mux(q)
-    c.close(); print('%.1f s, peak %.2f, %d kB' % (TOTAL, abs(y).max(), OUT.stat().st_size // 1024))
+    write(OUT, y, frame, init, env, TOTAL)
 if __name__ == '__main__':
     if 'speed' in ARGS:
         import time

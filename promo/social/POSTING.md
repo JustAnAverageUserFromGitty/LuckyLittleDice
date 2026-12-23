@@ -35,14 +35,50 @@ First comment: *who is still in the call?*
 
 First comment: *3:02. look at who's awake*
 
-**6. `6-monster-noise.mp4`** (51 s). How the breathing in the shaft was made, in nine steps. **Loud growl at 0:36.** The toilet recording and the monster are the real ones. Made by `monster.py`.
-> how to make a scary monster noise 🚽
->
-> ⚠️ loud at the end, sound on
+(Number 6 is the cat song.)
 
-First comment: *step 5 took the longest*
+## The second batch: 7 to 18
 
-Videos 4 and 5 go completely silent on purpose. **Don't add music over them in the app**, or the screams stop working.
+Every one has its own trick, says it in the first picture and works without sound, except 7, 8 and 18, which need it. Pip's lines in them are written for the videos.
+
+| # | File | What it is | Caption | First comment |
+|---|---|---|---|---|
+| 7 | `7-monster-noise-short` (36 s) or `7-monster-noise` (51 s) | How the breathing in the shaft was made. **Loud** | this monster is a toilet 🚽 ⚠️ sound on, it gets loud | *step 5 took the longest* |
+| 8 | `8-guess-the-sound` (31 s) | A quiz with four real sounds. **Loud at 0:21** | how many did you get? 👀 sound on | *nobody gets the heartbeat* |
+| 9 | `9-dont-scroll` (17 s) | Pip tries to stop you swiping | he tried his best | *you came back!* |
+| 10 | `10-pause-for-your-friend` (15 s) | Stop it to get a friend and a fortune | pause it. who did you get? | *1 in 16 of you will get Pip. sorry* |
+| 11 | `11-terms-of-friendship` (20 s) | Nobody reads the terms | did you read number 14? | *wave back faster* |
+| 12 | `12-one-in-7776` (17 s) | The real odds of five sixes | it only took 4,659 rolls 🎲 | *one more?* |
+| 13 | `13-pips-tier-list` (19 s) | Pip ranks his friends, then you | where would you put them? | *Biscuit is S. no discussion* |
+| 14 | `14-loading-tips-loop` (18 s) | Loading tips go wrong. It loops | game tips! 💗 | *there were always four* |
+| 15 | `15-the-reviews` (17 s) | All the reviews are by Pip | the reviews are in ⭐⭐⭐⭐⭐ | *somebody is happy now* |
+| 16 | `16-is-it-cozy` (18 s) | A cozy checklist over the real rooms | 8 out of 8. very cozy | *the ceiling is so soft* |
+| 17 | `17-which-one` (17 s) | Four fears: A, B, C or D | which one couldn't you play? A B C or D | *I'll remember.* |
+| 18 | `18-nobody-is-looking` (16 s) | The end of the staring room, one take | nobody is looking at you | *they were just looking* |
+
+Somebody will ask what is behind the door, or who is missing. Don't tell them.
+
+16, 17 and 18 show the man from the staring room with a little blood on his shirt, and 16 and 17 a ceiling of needles. Mark them as scary wherever the app asks. The rooms in 16 to 18 are only in the F9 list so far, not in the normal game: don't promise when they come.
+
+### What to post first
+
+1. **16** (cozy checklist): shows the most of the real game in the least time.
+2. **7 short** (toilet): the easiest one to send to a friend.
+3. **17** (A, B, C, D): asks for a one-letter comment.
+4. **9** (don't scroll), **18** (nobody is looking), **8** (quiz).
+5. Then 10, 13, 11, 14, 15, 12.
+
+Three a week is plenty: that is four weeks. Put one of videos 1 to 6 in between if you want more.
+
+### Making the next ones better
+
+- Look at each video two days after posting it: **how much of it people watched** on average, then shares, then comments. Views alone mostly say who the app showed it to.
+- People leave in the first two seconds: change the first picture and post it again another week. They leave in the middle: cut the middle.
+- Whatever does best, make a second one of the same kind (another quiz, another checklist, more terms). Don't start a new idea until the good one stops working.
+- Answer a good comment with a video. "D" under number 17 is a reason to show ten seconds of D.
+- Post the file itself in every app. Put the itch.io link in the bio **before** 16 and 7 go up, because those two are the likeliest to send people looking.
+
+Videos 4, 5 and 7 go completely silent on purpose. **Don't add music over them in the app**, or the screams stop working.
 
 **Hashtags**, three to five at a time: `#indiegame #cozygames #horrorgame #psychologicalhorror #pixelart #gamedev #roguelike`
 
@@ -92,5 +128,5 @@ Videos 4 and 5 go completely silent on purpose. **Don't add music over them in t
 
 ## Making them again
 
-`python promo/social/social.py` and `python promo/social/posts.py`, from the project folder.
+`python promo/social/social.py` and `python promo/social/posts.py`, from the project folder. 7 to 18: `monster.py`, `guess.py`, `more.py` and `rooms.py`; each says at its top what it needs.
 Sound: the CC0 Game Jam Audio Kit, the game's own generated scream, a CC0 door creak, the game's table tune, Pip's own laugh, and tones made by the script.
