@@ -25,7 +25,7 @@ The raw files are in `game/audio/voice/raw/`, which Git ignores. `tools/real_tak
 ## Quality
 
 - Quiet takes: clean, 20 to 40 dB over the room.
-- **The shouts and the scream overloaded the microphone.** The tops of the waves are cut off (crest 6 dB, a shout has about 12). This can't be repaired. Used for now with the harshest highs taken off. Record again with the gain at a quarter and the mouth half a metre away.
+- **The shouts and the scream overloaded the microphone.** The tops of the waves are cut off (crest 6 dB, a shout has about 12). This can't be repaired. The user finds them fine as long as they are echoey and distant, so `far()` in `tools/real_takes.py` puts them high up the shaft: six darker and darker answers from the walls, a long tail, no highs. The scream dies away just before the blast. A close shout would need a new take: gain at a quarter, half a metre away.
 - Files are 64 kbps AAC. A better setting, or WAV, would keep more.
 
 ## Still synthetic, worth recording
