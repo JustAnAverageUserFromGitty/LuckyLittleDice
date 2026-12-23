@@ -39,23 +39,13 @@ def hall(x,secs,wet,hi=3500):
     m=len(x)+n; t=np.fft.irfft(np.fft.rfft(x,2*m)*np.fft.rfft(ir,2*m),2*m)[:m]; t[:len(x)]=t[:len(x)]*wet+x*(1-wet*.6); t[len(x):]*=wet
     t[-int(.2*R):]*=np.linspace(1,0,int(.2*R))
     return t
-def bigger(x,k,longer=1.):
-    """A bigger, older man: throat and pitch both lower by k (.8 is four semitones), and the time it takes put back by laying
-    pieces over each other where they fit best. `longer` leaves some of the slowness in."""
-    y=speed(x,k); N=int(.046*R); H=N//2; S=int(.012*R); hop=H*len(y)/(len(x)*longer); w=np.hanning(N+1)[:N]
-    y=np.r_[np.zeros(S),y,np.zeros(N+2*S)]; m=int((len(y)-N-2*S)/hop); out=np.zeros(m*H+N); at=S; out[:N]+=y[at:at+N]*np.r_[np.ones(H),w[H:]]
-    for i in range(1,m):
-        goal=y[at+H:at+H+N]; c=S+int(i*hop); area=y[c-S:c+S+N]
-        if len(goal)<N or len(area)<N+2*S:break
-        q=np.correlate(area,goal,'valid'); e=np.sqrt(np.convolve(area**2,np.ones(N),'valid')+1e-9); at=c-S+int(np.argmax(q/e)); out[i*H:i*H+N]+=y[at:at+N]*w
-    y=out[:int(len(x)*longer)]; return y+band(y,85,260)*.8                       # and a chest under it
 def far(x,hi,direct,secs,late):
     """Shouted from a long way up a concrete shaft (the user: fine as long as it is echoey and distant). The air takes the top off,
     the walls answer one after another, each darker than the last, and a long tail stays behind them. This also hides the overload."""
-    x=band(x,95,hi); n=len(x); out=np.zeros(n+int((secs+.6)*R)); out[:n]+=x*direct
+    x=band(x,190,hi); n=len(x); out=np.zeros(n+int((secs+.6)*R)); out[:n]+=x*direct
     for at,db,h in [(.115,-4.,.95),(.27,-6.,.8),(.46,-8.5,.68),(.79,-11.,.55),(1.22,-14.5,.45),(1.78,-19.,.36)]:
-        i=int(at*R); out[i:i+n]+=band(x,95,hi*h)*10**(db/20)
-    m=int(secs*1.1*R); ir=np.random.default_rng(5).normal(size=m)*np.exp(-6.9*np.arange(m)/(secs*R)); u=np.minimum(1,np.arange(m)/(.09*R)); ir=band(ir*u,100,hi*.62); ir/=np.sqrt((ir**2).sum())
+        i=int(at*R); out[i:i+n]+=band(x,190,hi*h)*10**(db/20)
+    m=int(secs*1.1*R); ir=np.random.default_rng(5).normal(size=m)*np.exp(-6.9*np.arange(m)/(secs*R)); u=np.minimum(1,np.arange(m)/(.09*R)); ir=band(ir*u,160,hi*.62); ir/=np.sqrt((ir**2).sum())
     k=n+m; t=np.fft.irfft(np.fft.rfft(x,2*k)*np.fft.rfft(ir,2*k),2*k)[:k]; i=int(.05*R); e=min(len(out)-i,k); out[i:i+e]+=t[:e]*late
     f=int(.5*R); out[-f:]*=np.cos(np.linspace(0,np.pi/2,f))**2; out[:int(.03*R)]*=np.linspace(0,1,int(.03*R))
     return out
@@ -75,9 +65,9 @@ def save(name,x,rate=32000):
 # ------------------------------------------------ his voice: only the rumble goes, nothing is added
 # (The microphone was overloaded here, so the tops are cut off: 7.5 kHz off the top takes the worst fizz. Record these again, gain low.)
 a=band(take('Pull the line 1'),90,7500); b=band(take('Pull the line + scream'),90,7500)
-save('shaft/pull_line0',peak(far(bigger(cut(a,1.02,4.0,.006,.25),.76,1.04),3000,.95,2.4,.42),-3.),44100)
-save('shaft/pull_line1',peak(far(bigger(cut(b,1.08,2.95,.006,.2),.76,1.05),2900,.90,2.6,.48),-3.),44100)
-save('shaft/pull_scream',peak(far(bigger(cut(b,5.36,8.5,.006,.4),.74,1.05),2100,.22,3.2,1.),-3.),44100)
+save('shaft/pull_line0',peak(far(cut(a,1.02,4.0,.006,.25),3400,.95,2.4,.42),-3.),44100)
+save('shaft/pull_line1',peak(far(cut(b,1.08,2.95,.006,.2),3200,.90,2.6,.48),-3.),44100)
+save('shaft/pull_scream',peak(far(cut(b,5.36,8.5,.006,.4),2300,.22,3.2,1.),-3.),44100)
 # ------------------------------------------------ doors
 d=quiet('Creepy doors',16)
 save('night/door_squeal',peak(cut(d,3.42,5.5,.02,.1),-3.),44100)
