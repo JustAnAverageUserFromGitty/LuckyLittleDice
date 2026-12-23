@@ -120,6 +120,10 @@ const TAPES := {
 const BY_STAGE := {6: ["004", "001", "m01"], 7: ["012", "009", "017"], 8: ["021", "015", "023", "m04"],
 	9: ["029", "031", "027", "m02"], 10: ["032", "m03"]}
 
+## What is written on a tape's label by hand. The numbers work in Messages (texts.gd). Proposed.
+const LABEL := {"006": "on the back of a takeaway menu:  sals  555-0110", "m01": "in pen:  ray (work)  555-0142", "012": "in crayon:  tillys house!!  555-0126",
+	"m04": "on a sticky note:  slides to whitlock  555-0177", "029": "biscuits tag:  if lost call mrs o  555-0163", "027": "very small, in pencil:  mom  555-0198"}
+
 var m
 
 
@@ -164,7 +168,7 @@ func unlock_for_stage(st: int) -> void:
 func lines(id: String) -> Array:
 	var t: Dictionary = TAPES[id]
 	var who: String = "JUNE" if t["who"] == "june" else "THE MAKER"
-	var out := ["[color=#7a6478]TAPE %s   %s   %s[/color]" % [id.to_upper(), who, t["d"]], ""]
+	var out := ["[color=#7a6478]TAPE %s   %s   %s[/color]" % [id.to_upper(), who, t["d"]]+("\n[color=#a0607c]%s[/color]" % LABEL[id] if LABEL.has(id) else ""), ""]
 	for l in t["t"]:
 		out.append(l)
 	return out

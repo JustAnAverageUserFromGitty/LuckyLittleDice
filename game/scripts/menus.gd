@@ -998,7 +998,7 @@ func _build_pause() -> void:
 	tapes_btn = _btn("Tapes", open_tapes, false, 24)
 	pair.add_child(tapes_btn)
 	for b in [ledger_btn, tapes_btn]: b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	archive_btn = _btn("Pip Archive", m.meta.open_chat, false, 24)
+	archive_btn = _btn("Messages", m.meta.open_chat, false, 24)
 	v.add_child(archive_btn)
 	memory_btn=_btn("Next memory",func():
 		pause_panel.hide()
@@ -1054,7 +1054,7 @@ func toggle_pause() -> void:
 	# The Ledger only shows up once something has been lost or found.
 	ledger_btn.visible = not m.hz.ledger.is_empty() or not m.hz.notes.is_empty()
 	tapes_btn.visible = not m.tapes.found().is_empty() or m.hz.meta.has("devlog")
-	archive_btn.visible = m.arc_stage() >= 4 or int(m.hz.answers.get("seat_count", 0)) > 0
+	archive_btn.visible = m.arc_stage() >= 4 or int(m.hz.answers.get("seat_count", 0)) > 0 or m.hz.notes.has(6)
 	memory_btn.visible=m.campaign.live() and not m.flashes.calm and m.campaign.candidate()!="" and (m.phase=="shop" or m.cur[0]<0)
 	pause_panel.visible = not pause_panel.visible
 	_fit_pause()

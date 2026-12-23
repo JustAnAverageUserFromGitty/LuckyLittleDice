@@ -17,6 +17,7 @@ const NOTES := [
 	{"min": 3, "t": "If they stop: Pip asks. If they still stop: Pip begs."},
 	{"min": 3, "t": "J played 4,812 times. Then J didn't."},
 	{"min": 4, "t": "Restoration mechanic = guilt loop. Kind players are the most loyal."},
+	{"min": 2, "t": "Dentist J (cancel). Call Ray back 555-0142 (tomorrow)."},  # works in Messages (texts.gd). Proposed
 ]
 
 var dist := 0.0

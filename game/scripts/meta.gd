@@ -935,13 +935,7 @@ func archive_visible() -> bool:
 
 
 func open_chat() -> void:
-	open_console("June", [
-		["PIP ARCHIVE    build 04.12    /    offline", 0.05],
-		["-----------------------------------------------------", 0.05],
-		["  source      june / seating plan", 0.05],
-		["  seats       05 assigned   01 reserved", 0.05],
-		["  returns     %02d" % int(m.hz.answers.get("seat_count", 0)), 0.05],
-		["", 0.05], ["Type help for commands, or search for 006.", 0.05], ["<input>", 0.05]])
+	open_console("Messages", [["Type help for commands.", 0.05], ["<input>", 0.05]])
 	if archive:
 		archive.select(1)
 
@@ -964,7 +958,7 @@ func open_console(title_text: String, lines: Array) -> void:
 		console_lbl.clip_text = true
 		archive.build(self, console_lbl)
 	if native and console == null:
-		console = _native_window("Pip Archive", Vector2i(640, 320))
+		console = _native_window("Messages", Vector2i(640, 320))
 		console.close_requested.connect(_close_console)
 		console.window_input.connect(_console_key)
 		console.always_on_top = false
@@ -987,7 +981,7 @@ func open_console(title_text: String, lines: Array) -> void:
 	console_close_t = -1.0
 	if native:
 		step_out()
-		console.title = "Pip Archive   /   " + title_text
+		console.title = title_text
 		var scr := DisplayServer.screen_get_usable_rect(DisplayServer.window_get_current_screen())
 		console.position = scr.position + Vector2i(maxi(0, scr.size.x - 688), 60)
 		console.show()
@@ -2253,7 +2247,7 @@ func fake_message() -> void:
 	if DisplayServer.get_name() == "headless":
 		return
 	if toast == null:
-		toast = _native_window("Pip Archive", Vector2i(364, 92))
+		toast = _native_window("Messages", Vector2i(364, 92))
 		toast.borderless = true
 		toast.unfocusable = true
 		var bg := Panel.new()
@@ -2273,7 +2267,7 @@ func fake_message() -> void:
 		icon.position = Vector2(14, 14)
 		icon.size = Vector2(16, 16)
 		bg.add_child(icon)
-		for spec in [["Pip Archive     /     recovered message", Vector2(38, 12), 12, Color("a8a8b0")], ["June     ·     06 May 2019", Vector2(14, 36), 15, Color("f2f2f2")],
+		for spec in [["Messages     ·     now", Vector2(38, 12), 12, Color("a8a8b0")], ["June     ·     06 May 2019", Vector2(14, 36), 15, Color("f2f2f2")],
 				["did you find the chair i drew for you?", Vector2(14, 58), 14, Color("d0d0d6")]]:
 			var l := Label.new()
 			l.text = spec[0]
