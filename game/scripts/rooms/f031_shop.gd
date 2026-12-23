@@ -46,10 +46,10 @@ func _rest():
 func tex(name_:String,size:float,tint:="ffffff",rough:=1.,res:="2k")->StandardMaterial3D:
 	var m:=StandardMaterial3D.new()
 	var at:="res://assets/ph/%s/%s_"%[name_,name_]
-	m.albedo_texture=load(at+"diff_%s.jpg"%res)
+	m.albedo_texture=load(at+("diff_%s.jpg" if ResourceLoader.exists(at+"diff_%s.jpg"%res) else "col_%s.jpg")%res)
 	m.normal_enabled=true
 	m.normal_texture=load(at+"nor_gl_%s.jpg"%res)
-	m.roughness_texture=load(at+"rough_%s.jpg"%res)
+	if ResourceLoader.exists(at+"rough_%s.jpg"%res):m.roughness_texture=load(at+"rough_%s.jpg"%res)
 	m.roughness=rough
 	m.albedo_color=Color(tint)
 	m.uv1_triplanar=true
@@ -384,7 +384,7 @@ func rail_rect()->Rect2:return Rect2(-9.90,RAIL_Z-.20,1.40,.40) if rail_x<.5 els
 
 func _street(cam:Camera3D):
 	var s:Node3D=kit.node(view,Vector3.ZERO)
-	var snow:=tex("snow_field_aerial",.12,"c4d0e0",1.) if ResourceLoader.exists("res://assets/ph/snow_field_aerial/snow_field_aerial_diff_2k.jpg") else Forms.stuff("c4d0e0",.9)
+	var snow:=tex("snow_02",.42,"c4d0e0",1.)
 	kit.box(s,Vector3(16.5,-.16,0),Vector3(18.,.08,60.),tex("asphalt_snow",.22,"aab0b8"))
 	kit.box(s,Vector3(9.0,-.10,0),Vector3(3.1,.16,60.),snow,.03)
 	kit.box(s,Vector3(18.4,-.10,0),Vector3(3.6,.16,60.),snow,.03)

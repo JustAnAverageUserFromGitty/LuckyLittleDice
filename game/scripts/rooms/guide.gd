@@ -16,6 +16,9 @@ var mark:=0.
 var told:=0.
 var shown:=0                        # tests: how often a mark came up
 
+func _notification(what:int):
+	if what==NOTIFICATION_PREDELETE:preload("res://scripts/core/tidy.gd").pieces(self)
+
 func build(r):
 	room=r
 	size=Vector2(640,360)

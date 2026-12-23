@@ -127,7 +127,7 @@ func _ground():
 	var zs:=_rows(-52.,46.,func(v:float):return .55 if v>-19. and v<13. else 2.4)
 	# Worked out on another processor core: the picture need not wait for a field.
 	var made:=[null]
-	var work:=WorkerThreadPool.add_task(func():made[0]=_field_of(xs,zs),false,"the snow")
+	var work:int=preload("res://scripts/core/tidy.gd").job(func():made[0]=_field_of(xs,zs),"the snow")
 	while breathe.is_valid() and not WorkerThreadPool.is_task_completed(work):await Engine.get_main_loop().process_frame
 	WorkerThreadPool.wait_for_task_completion(work)
 	await _breath()

@@ -81,7 +81,7 @@ func warm(others:Array,breathe:=Callable()):
 		if j[0].has_meta("numbers"):j[0].remove_meta("numbers")
 
 static func _feel_all(jobs:Array)->int:
-	return WorkerThreadPool.add_group_task(func(k:int):
+	return preload("res://scripts/core/tidy.gd").group(func(k:int):
 		var from=jobs[k][1]
 		var faces:PackedVector3Array
 		if from is PackedVector3Array:faces=from
@@ -92,7 +92,7 @@ static func _feel_all(jobs:Array)->int:
 			else:
 				faces.resize(ix.size())
 				for i in ix.size():faces[i]=at[ix[i]]
-		jobs[k][2]=_felt(faces),jobs.size(),-1,false,"what his hands can feel")
+		jobs[k][2]=_felt(faces),jobs.size(),"what his hands can feel")
 
 static func _felt(faces:PackedVector3Array)->TriangleMesh:
 	if faces.size()<3:return null

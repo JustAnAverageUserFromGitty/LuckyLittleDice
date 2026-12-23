@@ -49,6 +49,7 @@ func build(r):
 	var plane:=WorldBoundaryShape3D.new()
 	low.shape=plane
 	if r.flat_floor:ground.add_child(low)
+	else:low.free()
 	foot.sync_to_physics=false
 	foot.collision_layer=2
 	foot.collision_mask=0

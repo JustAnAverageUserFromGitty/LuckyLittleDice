@@ -99,7 +99,7 @@ static func learn(who:Array,room):
 		if not bodies.has(path):
 			var rows:=_rows(one,one.find_children("*","Skeleton3D",true,false)[0])
 			var found:=[null]
-			asked.append([path,found,WorkerThreadPool.add_task(func():found[0]=_by_bone(rows),false,"a body's surface")])
+			asked.append([path,found,preload("res://scripts/core/tidy.gd").job(func():found[0]=_by_bone(rows),"a body's surface")])
 		one.free()
 		await room.breathe()
 	for a in asked:

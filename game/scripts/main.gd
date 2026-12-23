@@ -3253,6 +3253,10 @@ func _do_return() -> void:
 		say("You brought back %s! ...I missed that so much." % what, "happy")
 
 
+## Closing: jobs on other processor cores finish first (core/tidy.gd).
+func _exit_tree() -> void: preload("res://scripts/core/tidy.gd").settle()
+
+
 func _notification(what: int) -> void:
 	if clock:
 		if what in [NOTIFICATION_APPLICATION_FOCUS_OUT,NOTIFICATION_APPLICATION_PAUSED]:clock.focused=false

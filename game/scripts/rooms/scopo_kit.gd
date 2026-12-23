@@ -144,7 +144,7 @@ func bake_all(ones:Array,breathe:=Callable())->void:
 			gone.append(q)
 			if breathe.is_valid():await breathe.call()
 	if jobs.is_empty():return
-	var task_:=WorkerThreadPool.add_group_task(func(k:int):jobs[k][5]=join(jobs[k][3],jobs[k][4]),jobs.size(),-1,true,"join a room's pieces")
+	var task_:int=preload("res://scripts/core/tidy.gd").group(func(k:int):jobs[k][5]=join(jobs[k][3],jobs[k][4]),jobs.size(),"join a room's pieces",true)
 	while breathe.is_valid() and not WorkerThreadPool.is_group_task_completed(task_):await Engine.get_main_loop().process_frame
 	WorkerThreadPool.wait_for_group_task_completion(task_)
 	for j in jobs:

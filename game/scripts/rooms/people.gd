@@ -88,6 +88,7 @@ var stepped:=false                            # a foot has just come down, for t
 static func fit_ahead(models:Array)->Array:
 	var tasks:=[]
 	var asked:={}
+	var lib:PackedScene=load(LIB)          # read here, once: a job that reads it again can wait for the picture, and the picture for the job
 	for glb:PackedScene in models:
 		var one:Node=glb.instantiate()
 		var sk:Skeleton3D=one.find_children("*","Skeleton3D",true,false)[0]
@@ -96,9 +97,9 @@ static func fit_ahead(models:Array)->Array:
 		var key:=snappedf(hip,.01)
 		if libraries.has(key) or asked.has(key):continue
 		asked[key]=true
-		tasks.append(WorkerThreadPool.add_task(func():
-			var made:=_fit(hip)
-			_keep.call_deferred(key,made),false,"movements"))
+		tasks.append(preload("res://scripts/core/tidy.gd").job(func():
+			var made:=_fit(hip,lib)
+			_keep.call_deferred(key,made),"movements"))
 	return tasks
 
 static func _keep(key:float,made:AnimationLibrary):
@@ -109,8 +110,8 @@ static func _clips(hip:float)->AnimationLibrary:
 	if not libraries.has(key):libraries[key]=_fit(hip)
 	return libraries[key]
 
-static func _fit(hip:float)->AnimationLibrary:
-	var scene:Node=load(LIB).instantiate()
+static func _fit(hip:float,lib:PackedScene=null)->AnimationLibrary:
+	var scene:Node=(lib if lib else load(LIB)).instantiate()
 	var from:AnimationPlayer=scene.find_children("*","AnimationPlayer",true,false)[0]
 	var sk:Skeleton3D=scene.find_children("*","Skeleton3D",true,false)[0]
 	var base:float=sk.get_bone_global_rest(sk.find_bone("pelvis")).origin.y

@@ -20,6 +20,9 @@ var pause_requested:=false
 var caption:=Label.new()
 var started:=Time.get_ticks_msec()
 
+func _notification(what:int):
+	if what==NOTIFICATION_PREDELETE:preload("res://scripts/core/tidy.gd").pieces(self)
+
 func _input(event:InputEvent):
 	if event is InputEventKey and event.pressed and not event.echo and event.keycode in [KEY_ESCAPE,KEY_P]:
 		pause_requested=true

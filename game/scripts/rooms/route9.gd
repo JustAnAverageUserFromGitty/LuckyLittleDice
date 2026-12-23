@@ -207,9 +207,9 @@ func _desk():
 	for q in [[4.60,1.09],[4.65,1.13]]:_slab(Vector3(q[0],.757,q[1]),Vector3(.04,.016,.045),kit.plain("9a7446",.95),.006,Vector3(.1,q[1]*4.,0))
 	# She draws on another processor core: a third of a second of crayon.
 	var sheet:=[null]
-	var crayon:=WorkerThreadPool.add_task(func():
+	var crayon:int=preload("res://scripts/core/tidy.gd").job(func():
 		sheet[0]=June.drawing(false)
-		sheet[0].generate_mipmaps(),false,"June draws")
+		sheet[0].generate_mipmaps(),"June draws")
 	while ahead and not make_fast and not WorkerThreadPool.is_task_completed(crayon):await get_tree().process_frame
 	WorkerThreadPool.wait_for_task_completion(crayon)
 	var made:Image=sheet[0]

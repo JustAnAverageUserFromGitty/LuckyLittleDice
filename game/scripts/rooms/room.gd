@@ -105,6 +105,9 @@ var last_view := Vector2.ZERO
 var steadied := false
 var last_sole := -1
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE: preload("res://scripts/core/tidy.gd").pieces(self)
+
 # Words on screen
 var caption := Label.new()          # a line the room sets every frame; it wins over say()
 var spoken := Label.new()
@@ -567,6 +570,7 @@ func _take_over() -> void:
 	original_duck = game.sfx.duck
 	game.sfx.stop_whispers()
 
+var _prep: Node                     # the loading screen: only here so that it is freed with a room that never got finished
 func start(m, early := false) -> void:
 	game = m
 	ahead = early
@@ -576,6 +580,7 @@ func start(m, early := false) -> void:
 	ear.randomize()
 	hide()
 	var prep:=preload("res://scripts/core/room_prep.gd").new()
+	_prep=prep
 	if not early:
 		await _take_over()
 		if closed or is_queued_for_deletion():return
