@@ -43,6 +43,8 @@ func _init() -> void:
 	sfx.set_dark(0.8)
 	for k in amb.KINDS + amb.FAR + amb.files:
 		var got: String = amb.play_one(k)
+		while amb._work: await process_frame       # made beside the game
+		assert(got == k, "the one that was asked for: " + k)
 		assert(amb.player.stream != null and amb.player.stream.get_length() > 0.2, "plays: " + got)
 	print("  pool: %d built + %d far voices + %d recordings" % [amb.KINDS.size(), 2, amb.files.size()])
 	print("MUSIC_DARK_OK")

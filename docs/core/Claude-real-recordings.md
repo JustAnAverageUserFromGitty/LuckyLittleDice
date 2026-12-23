@@ -34,7 +34,7 @@ Out of breath after running, one sharp breath in, a chair scraping back, a drawe
 
 ## Tests
 
-After the last edit of what they cover, all passed: `real_takes_test` (64 files, no key twice running, each sound round the room), `shaft_play` (F014), `house_play` (F095), `scopo_play -- shots x nopics`, `trypano_play -- shots x nopics`, `hall_safe_play -- F071`, `stairs_look` (F051), `steps_test`, `killed_test` 1 and 2, `email_play`, `goodbye_play -- window`, `shell_test`.
+After the last edit of what they cover, all passed: `real_takes_test` (64 files, no key twice running, each sound round the room), `shaft_play` (F014), `house_play` (F095), `scopo_play -- shots x nopics`, `trypano_play -- shots x nopics`, `hall_safe_play -- F071`, `stairs_look` (F051), `steps_test`, `killed_test` 1 and 2, `music_dark_test`, `email_play`, `goodbye_play -- window`, `shell_test`.
 
 Found on the way: the far voices of `ambience.gd` froze the game for up to 0.8 s while they were made. They are made in a thread now, and the picture is held for at most 7 ms.
 
