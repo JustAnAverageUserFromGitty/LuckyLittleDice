@@ -1,11 +1,13 @@
 extends SceneTree
-## What the luck charms are worth, and what they do to a whole run.   -s tests/lucky_balance.gd -- worth | runs OLD|NEW [n]
+## What the luck charms are worth, and what they do to a whole run.   -s tests/lucky_balance.gd -- worth | runs OLD|NEW|ALL [n] [seed]
+##   ALL: with the 15 cards of the trial as well (Settings, "More shop items")
 ##   worth  average points a hand against no charm, next to some that were there before
 ##   runs   whole runs with a player who keeps the most common number and buys what helps most of what the shop shows. OLD: without core/lucky.gd
 const R:=preload("res://scripts/rules.gd")
 const Lucky:=preload("res://scripts/core/lucky.gd")
 const Pantry:=preload("res://scripts/core/pantry.gd")
 var luck:=RandomNumberGenerator.new()
+var now_:={"coins":0,"spent":0,"streak":0,"last":""}     # what the trial cards look at
 var hands_:=[]                                # [values, rolls left], played beforehand: every charm is judged on the same ones
 func _init():
 	seed(21 if OS.get_cmdline_user_args().size()<4 else int(OS.get_cmdline_user_args()[3]))
@@ -13,7 +15,7 @@ func _init():
 	for n in 6000:hands_.append(_play([]))
 	var args:=OS.get_cmdline_user_args()
 	if args[0]=="worth":worth()
-	else:runs(args[1]=="NEW",int(args[2]) if args.size()>2 else 200)
+	else:runs(args[1]!="OLD",int(args[2]) if args.size()>2 else 200,args[1]=="ALL")
 	quit()
 
 func _face(charms:Array)->int:
@@ -41,6 +43,7 @@ func _play(charms:Array)->Array:
 
 func _score(charms:Array,h:Array,n:int,round_n:int,grown:={},levels:={},real:=true)->Dictionary:
 	var with:={"last":"","left":4-n%4,"glow":.65,"played":n%4,"grown":grown}
+	with.merge(now_,true)
 	if real:with.luck=luck
 	return R.evaluate(h[0].map(func(x):return {"v":x,"mod":""}),charms,h[1],int(grown.get("momentum",0)),levels,round_n-1,with)
 
@@ -71,7 +74,8 @@ func _best_place(charms:Array,id:String,round_n:int,grown:Dictionary)->Array:
 		if x>most[0]:most=[x,c]
 	return most
 
-func runs(new_:bool,many:int):
+func runs(new_:bool,many:int,all_:=false):
+	var shop:=preload("res://scripts/core/builds.gd").new()
 	var ends:=[]
 	var bought:={}
 	for n in many:
@@ -80,6 +84,7 @@ func runs(new_:bool,many:int):
 		var levels:={}
 		var grown:={}
 		var r:=1
+		now_={"coins":4,"spent":0,"streak":0,"last":""}
 		while r<40:
 			if "hungry" in charms and r>1:
 				var at:=charms.find("hungry")
@@ -93,6 +98,7 @@ func runs(new_:bool,many:int):
 				var q:=_score(charms,_play(charms),4-left,r,grown,levels)
 				score+=q.total
 				coins+=q.gold
+				now_={"coins":coins,"spent":0,"last":q.t,"streak":mini(3,now_.streak+1) if "relay" in charms and q.t in ["three","small","full","large","four","five"] else 0}
 				levels[q.t]=levels.get(q.t,0)+1
 				if "momentum" in charms and q.t in R.BIG:grown.momentum=int(grown.get("momentum",0))+1
 				if "sock" in charms:grown.sock=int(grown.get("sock",0))+q.misses
@@ -101,7 +107,8 @@ func runs(new_:bool,many:int):
 			coins+=3+left
 			var paid:=0
 			for refresh in 5:
-				var offers:=Pantry.deal(R.CHARMS,charms,r,refresh,false)
+				var offers:=Pantry.deal(R.CHARMS+(shop.CARDS if all_ else []),charms,r,refresh,false)
+				if all_:offers=shop.join(offers,charms)
 				if new_:offers=Lucky.deal(offers,charms,r)
 				var now:=_mean(charms,r+1,60,grown.duplicate())
 				var pick:=[now*1.03,[],null]
@@ -121,10 +128,12 @@ func runs(new_:bool,many:int):
 				if pick[2]!=null:
 					charms=pick[1]
 					coins-=pick[2].c
+					now_.spent=mini(12,now_.spent+pick[2].c)
 					bought[pick[2].id]=bought.get(pick[2].id,0)+1
 				var cost:=2+paid if new_ else 2
 				if coins<cost+7:break
 				coins-=cost
+				now_.spent=mini(12,now_.spent+cost)
 				paid+=1
 				if "window" in charms:grown.window=int(grown.get("window",0))+1
 			r+=1
@@ -132,7 +141,7 @@ func runs(new_:bool,many:int):
 	ends.sort()
 	var sum:=0.
 	for e in ends:sum+=e
-	print("RUNS %s  %d runs: round %.2f on average, middle %d, one in ten gets to %d, longest %d"%["NEW" if new_ else "OLD",many,sum/many,ends[many/2],ends[many*9/10],ends[-1]])
+	print("RUNS %s  %d runs: round %.2f on average, middle %d, one in ten gets to %d, longest %d"%["ALL" if all_ else "NEW" if new_ else "OLD",many,sum/many,ends[many/2],ends[many*9/10],ends[-1]])
 	var most:=bought.keys()
 	most.sort_custom(func(a,b):return bought[a]>bought[b])
 	print("  bought: "+", ".join(most.slice(0,16).map(func(id):return "%s %d"%[id,bought[id]])))

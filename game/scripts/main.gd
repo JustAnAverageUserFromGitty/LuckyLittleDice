@@ -2135,16 +2135,18 @@ func _stamp(id:String)->Dictionary:
 
 
 func _gen_shop() -> void:
-	var pool:Array=R.CHARMS+(builds.CARDS if builds.enabled else [])
+	var more:bool=builds.joined and not builds.enabled and demo==null
+	var pool:Array=R.CHARMS+(builds.CARDS if builds.enabled or more else [])
 	if demo:pool=demo.only(R.CHARMS,demo.CHARMS)
 	var offers:=Pantry.deal(pool,charms,round_n,builds.refreshes,builds.enabled,builds.enabled)
+	if more:offers=builds.join(offers,charms)
 	if not builds.enabled and demo==null:offers=Lucky.deal(offers,charms,round_n)
 	var fk:Array=R.FACES.keys()
 	var food:Array=R.ITEMS.keys()
 	if not builds.enabled:
 		fk.append_array(Lucky.STAMPS.keys())
 		food.append_array(Lucky.FOOD.keys())
-	if builds.enabled:
+	if builds.enabled or more:
 		fk.append_array(Pantry.STAMPS.keys())
 		food.append_array(Pantry.FOOD.keys())
 		for id in builds.stock:food.erase(id)
@@ -2186,7 +2188,7 @@ func _build_shop() -> void:
 		# The whole card is one button: name, description, price.
 		var card := _mk_btn("", buy.bind(j))
 		card.tooltip_text=d.d
-		if builds.enabled:
+		if builds.enabled or builds.joined and demo==null:
 			var id:String=shop[j].id
 			var hint:String=Pantry.TIPS.get(id,"")
 			if d.has("partner"):hint="Opening offer: save %d coin. Pairs with %s. "%[Pantry.INTRO_DISCOUNT,d.partner]+hint
@@ -3358,7 +3360,7 @@ func _use_lucky(id: String) -> void:
 			treat["wishing"] = true
 			say("Blow! ...All gone. Every chance is twice as likely next round!", "happy")
 		"grab":
-			var pool: Array = (R.CHARMS+Lucky.CARDS).filter(func(c): return not c["id"] in charms)
+			var pool: Array = (R.CHARMS+Lucky.CARDS+(builds.CARDS if builds.joined else [])).filter(func(c): return not c["id"] in charms)
 			var c: Dictionary = pool.pick_random()
 			_got(c["id"])
 			say("It's a %s! Is that good? I think that's good!" % c["n"], "happy")

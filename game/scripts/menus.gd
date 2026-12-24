@@ -63,6 +63,7 @@ var apps_check: CheckButton
 var outside_check: CheckButton
 var flashes_ok := true  # flashes.gd: split-second pictures. Off for players sensitive to flashing.
 var flashes_check: CheckButton
+var more_check: CheckButton      # Astra's 27 trial items in the ordinary shop (core/builds.gd joined). Not in the demo
 var title_lbl: Label
 var endings_lbl: Label
 var dev_horror: Label
@@ -114,6 +115,7 @@ func load_settings(apply_window := true) -> void:
 			apps_ok = bool(d.get("apps", false))
 			outside_ok = bool(d.get("outside", true))
 			flashes_ok = bool(d.get("flashes", true))
+			m.builds.joined = bool(d.get("more_items", false))
 			camera_filter = clampi(int(d.get("camera_filter",2)),0,2)
 			if d.get("bodycam") is Dictionary:
 				for k in ["shake","distortion","blur","grain"]:
@@ -134,7 +136,7 @@ func save_settings() -> void:
 	var f := FileAccess.open(SETTINGS_PATH, FileAccess.WRITE)
 	if f:
 		f.store_string(JSON.stringify({"fullscreen": fullscreen, "music": m.sfx.music_vol, "sfx": m.sfx.sfx_vol, "text": speed_i,
-			"streamer": streamer, "apps": apps_ok, "outside": outside_ok, "flashes": flashes_ok, "camera_filter": camera_filter, "bodycam": bodycam, "mic": mic_book, "asked_privacy": asked_privacy}))
+			"streamer": streamer, "apps": apps_ok, "outside": outside_ok, "flashes": flashes_ok, "more_items": m.builds.joined, "camera_filter": camera_filter, "bodycam": bodycam, "mic": mic_book, "asked_privacy": asked_privacy}))
 	m.meta.streamer = streamer
 
 
@@ -162,6 +164,7 @@ func _sync_settings_ui() -> void:
 	streamer_check.set_pressed_no_signal(streamer)
 	if flashes_check:
 		flashes_check.set_pressed_no_signal(flashes_ok)
+	if more_check: more_check.set_pressed_no_signal(m.builds.joined)
 	apps_check.set_pressed_no_signal(apps_ok)
 	outside_check.set_pressed_no_signal(outside_ok)
 
@@ -540,7 +543,7 @@ func _build_settings() -> void:
 	var g := GridContainer.new()
 	g.columns = 2
 	g.add_theme_constant_override("h_separation", 12)
-	g.add_theme_constant_override("v_separation", 1)
+	g.add_theme_constant_override("v_separation", 0)
 	v.add_child(g)
 	g.add_child(_row_label("Fullscreen"))
 	fs_check = CheckButton.new()
@@ -570,6 +573,10 @@ func _build_settings() -> void:
 	g.add_child(_row_label("Flashing images"))
 	flashes_check = _check(func(on): flashes_ok = on; save_settings())
 	g.add_child(flashes_check)
+	if not preload("res://scripts/demo.gd").on():
+		g.add_child(_row_label("More shop items (trial)"))
+		more_check = _check(func(on): m.builds.joined = on; save_settings())
+		g.add_child(more_check)
 	g.add_child(_row_label("3D camera"))
 	camera_btn = _btn(CAMERAS[camera_filter],func():
 		camera_filter = (camera_filter+1)%CAMERAS.size()
@@ -585,7 +592,10 @@ func _build_settings() -> void:
 	g.add_child(_row_label("Microphone"))
 	g.add_child(_btn("Set up", open_mic, false, 22))
 	for item in g.get_children():
-		if item is Label or item is Button:
+		if item is CheckButton:          # a row may not be taller than its switch, or Microphone falls off the page
+			for st in ["disabled", "focus", "normal_mirrored", "hover_mirrored", "pressed_mirrored", "hover_pressed_mirrored", "disabled_mirrored"]: item.add_theme_stylebox_override(st, StyleBoxEmpty.new())
+			item.add_theme_font_size_override("font_size",8)
+		elif item is Label or item is Button:
 			item.add_theme_font_size_override("font_size",16)
 	for b in g.find_children("*", "Button", true, false):  # slim, so every row fits on the screen
 		if b is CheckButton:

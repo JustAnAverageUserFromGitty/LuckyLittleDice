@@ -8,6 +8,7 @@ signal finished(id: String, outcome: String, data: Dictionary)
 const Catalogue := preload("res://scripts/events/catalogue.gd")
 const KEEP := ["cur", "held", "score", "hands", "rolls", "round_n", "coins", "target", "phase", "glow", "rr", "sleepy", "last_text", "momentum", "grown", "levels", "charms", "dice"]
 var m
+var treats := {}       # bought for later, and what the shop's charms were in the middle of
 var active := ""
 var now            # the running sequence
 var board := {}
@@ -45,6 +46,7 @@ func play(id: String, options := {}) -> bool:
 	for k in KEEP:
 		var v = m.get(k)
 		board[k] = v.duplicate(true) if v is Array or v is Dictionary else v
+	treats = m.builds.now()
 	words = [m.bubble_lbl.text, m.friend_lbl.text, m.pip_expr]
 	now = Catalogue.script_of(id).new()
 	now.m = m
@@ -63,6 +65,7 @@ func _over(outcome: String, data: Dictionary) -> void:
 	m.cancel_die_motion()
 	for k in board:
 		m.set(k, board[k])
+	m.builds.back(treats)
 	m.refresh()
 	m._rebuild_faces()
 	if outcome != "completed":

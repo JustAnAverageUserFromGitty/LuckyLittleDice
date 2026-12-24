@@ -8,7 +8,7 @@ Current tasks and problems. The suggested owner is a proposal until the user agr
 
 - **Tested prototype · [Harder scares in every fear](core/Claude-harder-hits.md), 23 December** Play the full game with headphones, in the dark. Get caught in the arcade once, and open the door at the end of the archive (F071). Decide: too loud, too often, or not enough.
 - **Tested prototypes · [The whole story, spiders, dolls](core/Claude-story-and-new-fears.md), 23 December** Play both new fears from F9 with headphones, then the story from a new file. Decide: the new lines, June's notes, the ending and its name, the order. Listen to the new sounds, nobody has.
-- **Tested prototype · user** Play the shop: do the luck charms and the copies feel good, is the reroll price right, is it too easy late ([notes](core/Claude-luck-and-copies.md))? Decide whether Astra's trial set joins.
+- **Tested prototype · user** Play the shop: do the luck charms and the copies feel good, is the reroll price right, is it too easy late ([notes](core/Claude-luck-and-copies.md))? Astra's 27 trial items can be switched on in Settings → "More shop items (trial)": on for good, or not?
 - **User** Post the toilet week ([plan](../promo/social/POSTING.md)). Listen to 20 to 25 on a phone first.
 - **Proposed · Astra or Claude** The dice changes of F042, F032, F013 and F031. June's reason for going out is told in two ways ([Continuity](core/Continuity.md)).
 - **Tested prototype · [No lag on the way in, new hair and cars](core/Claude-smooth-ways-in.md), 23 December** Play the demo and the full game. Decide: the hair of all twelve people, the three cars, the rooms that now start without a question. Try it on a second computer with another graphics card.

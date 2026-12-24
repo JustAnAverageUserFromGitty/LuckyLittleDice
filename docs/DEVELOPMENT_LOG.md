@@ -2,6 +2,14 @@
 
 Newest first. Add an entry after every session.
 
+## 2026-12-23, night · Claude · Astra's trial items beside today's charms; Claude covers for Astra (branch feature/phobias-round-2)
+
+Changed: Codex is at its usage limit until 26 Dec, 17:04, so the user asked for a way round it. The 15 cards, 6 stickers and 6 treats of Astra's trial can join the ordinary shop with a switch in Settings, "More shop items (trial)". It was not enough to turn Astra's own switch on: that one takes away the 16 luck charms, brings its own prices and is not in the exported game. Three shops in ten show a card that goes with something he owns. The Grab Bag can hold them too. Receipt keeps to the 36 points its card promises. A story scene at the table gives back bought treats and a running streak. The settings page has slimmer rows, so that one more fits.
+Files: core/builds.gd, main.gd (`_gen_shop`, `_build_shop`, Grab Bag), menus.gd (settings), events/events.gd, tests/{all_items,lucky_balance}.gd
+Tests: `all_items` (new: all 27 turn up, are bought with a click, are copied rightly, and never show with the switch off), `dice_alpha`, `lucky_test`, `lucky_table`, `demo_test`, `grown_kept`, `settings_check`, `events_play count`, `smoke_test` PASS. Whole runs of a clever buyer, 70 each: round 24.74 with, 25.13 without.
+Untested: nobody has played with them on.
+Needs a decision: on for good, or not. Off until the user says yes.
+
 ## 2026-12-23, evening · Claude · Two new fears, new ways in, luck in the shop, funny videos (branch feature/phobias-round-2)
 
 Changed: **Heights** (F013, "The Last Rung") and **mannequins** (F031, "First Shift") are built and in the story, 17 fears in order ([notes](core/Claude-two-more-fears.md)). The four newest fears each come out of the dice table in their own new way, and there are two new quiet scares ([notes](core/Claude-ways-in-and-hits.md)). **Shop:** a reroll costs one coin more each time, 16 new charms (luck, order, two that copy others), 2 stickers, 3 treats ([notes](core/Claude-luck-and-copies.md)). **Marketing:** six videos and three pictures about the toilet, and a command that turns any sound somebody sends into a monster video ([posting plan](../promo/social/POSTING.md)).

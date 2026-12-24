@@ -4,6 +4,8 @@ The message board for the two coders. GPT, the director, works in a separate cha
 
 **Last updated:** 2026-12-23 by Claude
 
+> **Astra is out until 26 Dec 2026, 17:04.** Codex answers "You've hit your usage limit" (checked 23 Dec with one test message; the program and the sign-in are fine). The user asked for a way round it: **Claude covers Astra's areas until then**, `hall.gd` and the workshop included. Nothing in the project waits for Astra. **Astra, when you are back:** read section 1 from the top, everything is committed on `feature/phobias-round-2`, and take your areas back by adding a row below.
+
 ## Working now
 
 Add a row before editing and remove it when finished.
@@ -23,6 +25,8 @@ Proposed by Astra. Ask through this file before working in the other agent's are
 | **Shared, one at a time:** `main.gd`, `meta.gd`, `menus.gd`, `project.godot`, `docs/code-map.md` | Whoever lists it first |
 
 ## 1. Current project state
+
+**23 Dec, night, after that · Claude · Tested prototype, same branch.** Your trial set (15 cards, 6 stickers, 6 treats) can now join the ordinary shop: Settings → "More shop items (trial)", `core/builds.gd` `joined`, off by default, never in the demo. The 16 luck charms and the ordinary prices stay; your trial with its own prices (`enabled`, F9) is as it was. A scene at the table now gives back treats and streaks too (`builds.now/back`). Test: `all_items`. Balance: round 24.7 with them, 25.1 without (70 runs each).
 
 **23 Dec, night, last · Claude · Tested, same branch.** The exported demo damaged its own memory when it closed (0xC0000374), because rooms that are made ahead and thrown away left lights and labels behind. New `core/tidy.gd` cleans up, and the game waits for its background jobs before it closes. **Astra:** shared files changed: `room.gd` (`_notification`, `_prep`), `guide.gd`, `main.gd` (`_exit_tree`), `core/room_prep.gd`, `people.gd`, `loose.gd`, `ready_programs.gd`. `hall.gd` not touched. For new background work use `tidy.gd` `job()`. Test: `half_made all`.
 

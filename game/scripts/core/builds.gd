@@ -24,8 +24,11 @@ func begin_round():
 	stock.clear()
 
 func context(coins:int,ready:Array)->Dictionary:
-	return {"coins":coins,"spent":mini(receipt_limit,spent) if enabled else spent,"streak":streak,"ready":ready,"last":last,"food":food,"trial":enabled,"income_limit":income_limit}
+	return {"coins":coins,"spent":mini(receipt_limit,spent),"streak":streak,"ready":ready,"last":last,"food":food,"trial":enabled,"income_limit":income_limit}
 var enabled:=false
+## Settings, "More shop items": the trial's 15 cards, 6 stickers and 6 treats among all the others, at the ordinary prices. Not the trial itself
+## (`enabled`), which has its own prices and leaves out core/lucky.gd. Off until the user has said yes; never in the demo.
+var joined:=false
 var prices:=[2,3,4,6,8]
 var price_step:=2
 var refreshes:=0
@@ -34,6 +37,22 @@ var free:=false             # the next one does not (Free Sample)
 var spent:=0
 var streak:=0
 var extra:=0
+
+## What is going on right now, for a scene at the table that borrows it (events.gd).
+func now()->Dictionary:return {"food":food.duplicate(),"stock":stock.duplicate(),"last":last,"streak":streak,"extra":extra,"spent":spent}
+
+func back(was:Dictionary):
+	for k in was:set(k,was[k])
+
+## With so many cards, three shops in ten show one that goes with something he has.
+func join(offers:Array,charms:Array,r:=randf())->Array:
+	if r>.3 or offers.is_empty():return offers
+	var with:={}
+	for group in Pantry.LINKS:
+		if charms.any(func(id):return id in group):for id in group:with[id]=true
+	var may:=CARDS.filter(func(c):return with.has(c.id) and not c.id in charms and not offers.any(func(o):return o.id==c.id))
+	if not may.is_empty():offers[0]=may.pick_random()
+	return offers
 
 func reset():
 	food.clear()
