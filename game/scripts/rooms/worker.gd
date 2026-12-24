@@ -508,8 +508,10 @@ func _way_round(arm,side:int,p:Dictionary,f:Dictionary,tight:Dictionary)->Vector
 func pumping()->float:return 0.
 
 ## Each arm goes with the other foot: up in front of him with the elbow bent, back past his ribs.
+## The same when he runs because the player wants to (Shift), in any room.
+func arms_go()->float:return maxf(pumping(),smoothstep(1.75,2.35,going)*tempo.hurry)
 func _pump(arm,side:int):
-	var k:=pumping()
+	var k:=arms_go()
 	if k<=.01:return
 	var w:=sin(tread+(.35 if side>0 else .35+PI))
 	var fwd:=.5+.5*w

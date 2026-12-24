@@ -614,6 +614,7 @@ func _hint():
 
 func act_in(n:String,d:Dictionary,dt:float,kind:="him")->Dictionary:
 	var p:=pose_now()
+	if fright!=null and fright.mine!=null and kind=="him":p=fright.mine.odd(n,p)
 	var g:Node3D=d.glass
 	var me:Vector3=g.other_side(cam.global_position)
 	if kind=="shade":
@@ -884,4 +885,4 @@ func _life()->Array:
 		{"s":["res://audio/foley/creak1.wav","res://audio/foley/creak4.wav","res://audio/foley/creak6.wav"],"at":[Vector3(2,2.6,2),Vector3(-2,2.6,-1)],"every":[13.0, 31.0],"db":-19.0,"pace":0.1}]
 
 ## Never a face: nothing that is wrong is ever in this room, only in the glass.
-func _frights()->Dictionary:return {"kinds":["slam","ear","steps","glimpse","fingers","moved"],"proud":.024,"who":"man_still","spots":[Vector3(.0,0,-2.25),Vector3(4.55,0,-.7),Vector3(4.55,0,2.7)],"may":func():return stage in [WALK,WASHED,HOUSE]}
+func _frights()->Dictionary:return {"kinds":[],"own":preload("res://scripts/rooms/frights/glass.gd").new(self),"man":true,"who":"man_still","may":func():return stage in [WALK,WASHED,HOUSE] and act=="" and held_glass.to<=0.}

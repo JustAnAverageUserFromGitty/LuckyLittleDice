@@ -1153,6 +1153,5 @@ func _life()->Array:
 		{"s":["res://audio/foley/creak2.wav","res://audio/foley/creak5.wav","res://audio/foley/creak7.wav"],"at":[Vector3(-1.5,2.8,-3),Vector3(2.2,2.8,-1),Vector3(0,2.8,-5)],"every":[10.0, 24.0],"db":-15.0,"pace":0.12},
 		{"s":["res://audio/place/lift.wav"],"at":[Vector3(-9,1,3)],"every":[34.0, 70.0],"db":-14.0,"pace":0.06}]
 
-## Nothing here ever hits before its time. But he isn't alone with his steps, and somebody may stand at the end of the room.
-func _frights()->Dictionary:return {"kinds":["steps","glimpse","moved"],"loud":0,"who":"man_still","spots":func():return [Vector3(-3.7,0,.8),Vector3(3.8,0,1.1)] if cam.position.z>.35 else [],
-	"may":func():return phase in ["timer","fetch","wait"] and job.is_empty()}
+## Nothing here ever hits before its time. Until then the room only gets heavier, tighter and shut (frights/tight.gd).
+func _frights()->Dictionary:return {"kinds":[],"own":preload("res://scripts/rooms/frights/tight.gd").new(self),"loud":0,"may":func():return phase in ["timer","fetch","wait"] and job.is_empty()}

@@ -257,37 +257,12 @@ func _room(dt: float) -> void:
 		room_seen[id] = true
 		_keys(false)
 
-var keys: HBoxContainer
+var keys: Control
 
 func _keys(on: bool) -> void:
 	if keys == null:
 		if not on: return
-		keys = HBoxContainer.new()
-		keys.add_theme_constant_override("separation", 5)
-		keys.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		for pair in [["W A S D", "walk"], ["Mouse", "look"], ["E", "use"], ["Esc", "stop"]]:
-			var cap := PanelContainer.new()
-			var look := StyleBoxFlat.new()
-			look.bg_color = Color(.93, .92, .87, .92)
-			look.border_color = Color(.45, .44, .42)
-			look.border_width_bottom = 2
-			look.set_corner_radius_all(3)
-			look.content_margin_left = 6
-			look.content_margin_right = 6
-			cap.add_theme_stylebox_override("panel", look)
-			var l := Label.new()
-			l.text = pair[0]
-			l.add_theme_font_size_override("font_size", 13)
-			l.add_theme_color_override("font_color", Color("1d1c22"))
-			cap.add_child(l)
-			keys.add_child(cap)
-			var w := Label.new()
-			w.text = pair[1]+"   "
-			w.add_theme_font_size_override("font_size", 13)
-			w.add_theme_color_override("font_color", Color("e8e6dd"))
-			w.add_theme_constant_override("outline_size", 4)
-			w.add_theme_color_override("font_outline_color", Color(0, 0, 0, .8))
-			keys.add_child(w)
+		keys = preload("res://scripts/core/key_row.gd").new()
 		add_child(keys)
 	keys.visible = on
-	if on: keys.position = Vector2(320-keys.size.x*.5, 252).round()
+	if on: keys.lay()

@@ -262,7 +262,7 @@ func slam(row:int,down:bool,but:=[]):
 	bearing.startle(lerpf(.55,.16,row/5.))
 	shock.kick=maxf(shock.kick,lerpf(.42,.10,row/5.))
 	shock.age=0.
-	if shock.fov==0.:shock.fov=cam.fov
+	if shock.fov==0.:shock.fov=cam.fov-tempo.wide
 
 func taken()->int:
 	var n:=0

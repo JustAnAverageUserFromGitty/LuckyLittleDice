@@ -8,8 +8,8 @@ const WATCHED:=3.2                  # metres to the point the eyes hold on to
 
 var vel:=Vector2.ZERO               # metres a second, x and z
 var acc:=Vector2.ZERO
-var quick:=11.                      # how soon he is at the pace he wants
-var halt:=17.                       # and how soon he stands
+var quick:=15.                      # how soon he is at the pace he wants
+var halt:=20.                       # and how soon he stands
 var side_pace:=.86
 var back_pace:=.72
 var turning:=0.                     # arrow keys, radians a second

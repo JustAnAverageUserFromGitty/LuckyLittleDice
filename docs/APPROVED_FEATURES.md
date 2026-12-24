@@ -1,5 +1,10 @@
 # Approved features and creative decisions
 
+## Scares belong to their fear, and he moves as in other games · Asked for 2026-12-24
+
+- **Every fear only frightens with things that belong to it.** The user's words: "make sure that all phobias are related with what they player is experiancing". The long fingers stay in claustrophobia, where the user asked for them, and nowhere else. Which new scares took the place of the old ones is Claude's proposal and **not** approved yet.
+- **Looking and walking are modelled on other games**, after research. The user's words: "research how players move in video game and how you can copy that". The keys (Shift, Ctrl, right mouse button), the speeds and the nine seconds of breath are Claude's proposal and **not** approved yet.
+
 ## Heights make sense, and a head that turns like a head · Asked for 2026-12-24
 
 - **No long fingers in the fear of heights.** What frightens there has to come from heights. The user's words: "The fears of heights has nothing to do with the long fingers make them make sense". What took their place (the step, the rail, the rope, the man on his line) is Claude's proposal and is **not** approved yet.

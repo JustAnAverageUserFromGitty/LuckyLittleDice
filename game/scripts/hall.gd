@@ -354,7 +354,7 @@ func _listen(dt: float, moved: float) -> void:
 		if answer_delay<0:
 			_at(SOLES[(last_sole+2)%SOLES.size()],echo_position,-11,.76)
 	if warning < 0:
-		foot_noise += moved*(.54 if steadied else 1.0)
+		foot_noise += moved*(.54 if steadied else 1.0+.9*tempo.hurry)
 		if foot_noise < threshold:
 			return
 		warning = 0
@@ -809,9 +809,12 @@ func _collide(prev: Vector3, to: Vector2) -> Vector2:
 			x = maxf(x,-.31)
 	# the chair, once he has got up from it
 	if chair!=null and chair.position.x<-1. and Vector2(x-chair.position.x,z-chair.position.z).length()<.46:
-		if Vector2(x-chair.position.x,z-chair.position.z).length()<Vector2(prev.x-chair.position.x,prev.z-chair.position.z).length():
-			x = prev.x
-			z = prev.z
+		var d := Vector2(x-chair.position.x,z-chair.position.z)
+		var was := Vector2(prev.x-chair.position.x,prev.z-chair.position.z).length()
+		if d.length()<was:             # round it, not stuck on it
+			d = d.normalized()*minf(.46,was)
+			x = chair.position.x+d.x
+			z = chair.position.z+d.y
 	# the pipe that comes down behind the first gate
 	if Vector2(x+3.41,z+7.64).length()<.30 and Vector2(x+3.41,z+7.64).length()<Vector2(prev.x+3.41,prev.z+7.64).length():
 		if Vector2(prev.x+3.41,z+7.64).length()>=.30:x = prev.x

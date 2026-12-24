@@ -93,6 +93,10 @@ void fragment(){
 	if(art>.5){
 		float lit=dot(textureLod(seen,part.xy+part.zw*.5,7.).rgb,vec3(.4));
 		base=photo(UV*vec2(1.,-1.)+vec2(0.,1.),art)*lit*1.9;
+		if(crack>.5){            // the glass over a photograph: every splinter leans its own way, and the breaks catch the light
+			base*=.70+.55*h1(id+2.);
+			base=mix(base,base*.12+lit*(.10+.9*step(.62,h1(id+6.))),smoothstep(.040,.010,k.x));
+		}
 	}
 	float facing=pow(1.-clamp(dot(normalize(VIEW),normalize(NORMAL)),0.,1.),4.);
 	c=base+c*mix(strength,1.,facing*(1.-strength));

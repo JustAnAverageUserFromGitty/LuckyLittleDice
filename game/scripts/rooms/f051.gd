@@ -573,7 +573,8 @@ func _life()->Array:
 		{"s":["res://audio/place/pipe0.wav","res://audio/place/pipe1.wav","res://audio/place/pipe2.wav"],"at":[Vector3(1.2,1.6,-3),Vector3(-1.2,-4,-12)],"every":[10.0, 26.0],"db":-13.0,"pace":0.06},
 		{"s":["res://audio/place/gust.wav"],"at":[Vector3(0,16,0)],"every":[20.0, 44.0],"db":-12.0,"pace":0.06}]
 
-func _frights()->Dictionary:return {"kinds":["face","slam","ear","steps","rush","far"],"who":"man_still","may":func():return caught<=0. and not man.visible}
+## Somebody in his own clothes, right there when he turns; steps that go on when he stops; and what only stairs without an end can do.
+func _frights()->Dictionary:return {"kinds":["face","steps","rush"],"own":preload("res://scripts/rooms/frights/stairs.gd").new(self),"who":"man_still","look":{"top":"#36424c","bottom":"#23262b","hair":"#231812","seed":4},"may":func():return caught<=0. and not man.visible and not opening and horde_state in [0,3]}
 
 ## The box on the wall of every landing stands out as far as his shoulder.
 func _collide(prev:Vector3,to:Vector2)->Vector2:

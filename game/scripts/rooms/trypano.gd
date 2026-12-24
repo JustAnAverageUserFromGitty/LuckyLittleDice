@@ -1229,7 +1229,7 @@ func _lamp_begins():
 	nurse.p.walk_to(nurse.p.global_position,1.)
 	nurse.prop.visible=false
 	nurse.kind="stand"
-	done_.fov=cam.fov
+	done_.fov=cam.fov-tempo.wide
 	bounce=OmniLight3D.new()
 	bounce.omni_range=1.5
 	bounce.light_energy=0.
@@ -1715,4 +1715,8 @@ func _life()->Array:
 		{"s":["res://audio/place/page0.wav","res://audio/place/page1.wav","res://audio/place/page2.wav"],"at":heads,"every":[5.0, 12.0],"db":-13.0,"pace":0.08,"if":wards},
 		{"s":["res://audio/place/mutter0.wav","res://audio/place/mutter2.wav"],"at":heads,"every":[6.0, 15.0],"db":-17.0,"pace":0.14,"if":func():return stage=="deep"}]
 
-func _frights()->Dictionary:return {"kinds":["face","slam","ear","steps","rush","glimpse","fingers"],"spots":[Vector3(3.7,0,-7.3),Vector3(-4.3,0,-1.),Vector3(4.2,0,-1.6),Vector3(-2.15,0,-11.8),Vector3(.8,0,-16.6),Vector3(-2.15,0,-21.6),Vector3(.85,0,-24.4)],"who":"woman_scrubs","may":func():return stage=="wait" or stage=="hall" and cam.position.z>-17. or stage in ["work","deep"]}
+## Always the needle (frights/needles.gd). And the one who stands at the edge of what he sees is about to use it.
+func _frights()->Dictionary:
+	var own=preload("res://scripts/rooms/frights/needles.gd").new(self)
+	return {"kinds":["glimpse"],"own":own,"dress":own.dress,"look":{"top":"#8fa39f","bottom":"#8fa39f","hair":"#1a1412","seed":5,"pale":.45},"spots":[Vector3(3.7,0,-7.3),Vector3(-4.3,0,-1.),Vector3(4.2,0,-1.6),Vector3(-2.15,0,-11.8),Vector3(.8,0,-16.6),Vector3(-2.15,0,-21.6),Vector3(.85,0,-24.4)],"who":"woman_scrubs",
+		"may":func():return stage=="wait" or stage=="hall" and cam.position.z>-17. or stage in ["work","deep"]}

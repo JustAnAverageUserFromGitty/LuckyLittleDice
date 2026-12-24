@@ -3,7 +3,15 @@ extends "res://tests/scopo_play.gd"
 ## The quiet ones: as many steps as they should be, bare feet that stop where they should, a figure that is gone when he looks.
 ## Each kind the room has comes once; the figure is gone again within half a second and never nearer than an arm; gentle shows nobody.
 const Fright:=preload("res://scripts/rooms/fright.gd")
-func _process(_dt:float)->bool:return false
+func _process(_dt:float)->bool:
+	# What is heard in the room, once each: [when, which, where]
+	if r!=null and is_instance_valid(r) and "view" in r:
+		for q in r.view.get_children():
+			if q is AudioStreamPlayer3D and q.stream!=null and not heard.has(q.get_instance_id()):heard[q.get_instance_id()]=[r.t,q.stream.resource_path.get_file().get_basename(),q.position]
+	return false
+var heard:={}
+func how_often(what:String)->int:return heard.values().filter(func(q):return q[1].begins_with(what)).size()
+func times(what:String)->Array:return heard.values().filter(func(q):return q[1].begins_with(what)).map(func(q):return q[0])
 func run():
 	var id:String=args[0]
 	var gentle:=args.has("gentle")
@@ -17,6 +25,10 @@ func run():
 	m.mic.allowed=false
 	m.fears.taste().set_limit("motion","gentle" if gentle else "standard")
 	if gentle:m.menus.flashes_ok=false
+	if not m.fears.allows(id):                   # with these settings nobody is ever sent there
+		print("PASS fright ",id," is not offered")
+		quit()
+		return
 	check(m.fears.open_room(id,true),"opens")
 	r=m.meta.hall
 	while not r.visible:await process_frame
@@ -31,9 +43,11 @@ func run():
 	if r.has_method("speed_spot"):r.speed_spot({"at":Vector3(0,0,-9),"to":Vector3(0,1.6,-14),"stage":"hall"})
 	var kinds:={}
 	for k in f.how.kinds:kinds[k]=true
+	if f.mine!=null:for k in f.mine.names():kinds[k]=true
 	if gentle:
-		for k in ["face","glimpse","fingers"]:kinds.erase(k)
-		for i in 200:check(not f._pick() in ["face","glimpse","fingers"],"and nobody is ever chosen")
+		var never:Array=["face","glimpse"]+(f.mine.shown() if f.mine!=null else [])
+		for k in never:kinds.erase(k)
+		for i in 200:check(not f._pick() in never,"and nobody is ever chosen")
 	check(gentle==(f.man==null) or not "face" in f.how.kinds,"nobody is even built in the gentle version")
 	if args.has("just"):
 		for k in kinds.keys():if k!=args[args.find("just")+1]:kinds.erase(k)          # one kind only
@@ -46,7 +60,19 @@ func run():
 		r.line_until=-9.
 		var n:int=f.log_.size()
 		var to:float=r.t+9.
-		if k in ["steps","rush","glimpse","far","fingers","moved"]:
+		if f.mine!=null and k in f.mine.names():
+			heard={}
+			f.left=0                             # not before the test has put him where it should happen
+			f.kind=""
+			await call("own_"+k+("_shade" if k=="late" and id=="F002" else ""),f,f.mine,id)
+			var until:float=r.t+16.
+			while f.at>0. and r.t<until:await process_frame
+			check(f.at<0.,k+" is over")
+			await wait(1.2)
+			audible(k)
+			print("OWN ",id," ",k," ",f.log_[-1] if not f.log_.is_empty() else "")
+			continue
+		if k in ["steps","rush","glimpse","far","moved"]:
 			await call("quiet_"+k,f,n,id)
 			continue
 		while f.log_.size()==n and r.t<to:
@@ -171,84 +197,6 @@ func quiet_far(f,n:int,_id:String):
 	await wait(3.4)
 	audible("far")
 
-## Fingers round a corner: found from somewhere in the room, on the corner, gone when he looks at them, and let go when he comes near.
-func quiet_fingers(f,_n:int,id:String):
-	r.set_process_input(false)
-	var shown:=0
-	var y:float=r.cam.position.y
-	var all:=[]
-	for i in 900:
-		var p:Vector2=r.bounds.position+r.bounds.size*Vector2(fposmod(i*.618034,1.),fposmod(i*.754878,1.))
-		if r._collide(Vector3(p.x,y,p.y),p).distance_to(p)>.05 or f._walls().any(func(w:Rect2):return w.grow(.3).has_point(p)):continue
-		r.cam.position=Vector3(p.x,y,p.y)
-		r.yaw=i*2.4
-		r.pitch=0.
-		r.cam.rotation=Vector3(0,r.yaw,0)
-		if id=="TRYPANO" and (p.y>0. or p.y<-25. or absf(p.x)>5.):continue           # the hall, where there is light
-		if f._corner() and not all.any(func(q):return q[2][0].distance_to(f.edge[0])<1.):all.append([r.cam.position,r.yaw,f.edge.duplicate()])
-	print("CORNERS ",id," ",all.size())
-	check(all.size()>1,"there are corners")
-	for q in all.slice(0,3):
-		r.cam.position=q[0]
-		r.yaw=q[1]
-		r.cam.rotation=Vector3(0,r.yaw,0)
-		f.left=1
-		f.next=0.
-		f.kind=""
-		f.at=-9.
-		r.line_until=-9.
-		var until_:float=r.t+9.
-		while f.at<=0. and r.t<until_:
-			r.cam.position=q[0]
-			r.yaw=q[1]
-			await process_frame
-		check(f.at>0. and f.kind=="fingers","they come")
-		if f.at<=0.:continue
-		var c:=Vector3(f.edge[0].x,r.cam.position.y-r.eye+f.how.get("high",1.34),f.edge[0].y)
-		while f.at>0. and r.t-f.at<1.5:await process_frame
-		var h=f.hands[1] if f.hands[1].visible else f.hands[-1]
-		check(h.visible,"a hand")
-		if shown==0:await shot("fingers_%s_side"%id)
-		# From nearer, for the picture, and then he looks.
-		var to:Vector3=(c-r.cam.position)*Vector3(1,0,1)
-		for i in 9:
-			r.yaw=lerp_angle(r.yaw,atan2(-to.x,-to.z),.4)
-			await process_frame
-		var was:float=r.cam.fov
-		r.cam.fov=24.
-		await process_frame
-		await shot("fingers_%s_%d_on"%[id,shown])
-		r.cam.fov=was
-		if args.has("behind"):
-			# How it stands there, seen from where nobody ever sees it.
-			var here:Vector3=r.cam.position
-			var n1:=Vector3(f.edge[1].x,0,f.edge[1].y)
-			var n2:=Vector3(f.edge[2].x,0,f.edge[2].y)
-			for v in [["b",c-n1*1.1+n2*.7+Vector3(0,.15,0)],["c",c+n1*.8+n2*.25]]:
-				r.cam.position=v[1]
-				var d:Vector3=(c-v[1]).normalized()
-				r.yaw=atan2(-d.x,-d.z)
-				r.set_process(false)
-				r.cam.look_at(c-n1*.1)
-				await process_frame
-				await shot("fingers_%s_%d_%s"%[id,shown,v[0]])
-				r.set_process(true)
-			r.cam.position=here
-			f.at+=.5
-		var from_:float=r.t
-		while f.stopped==0. and r.t-from_<3.:
-			r.yaw=atan2(-to.x,-to.z)
-			await process_frame
-		check(f.stopped>0. and f.log_[-1].has("looked"),"they let go when he looks, %s"%[f.log_[-1]])
-		await wait(.36)
-		r.cam.fov=24.
-		await process_frame
-		await shot("fingers_%s_%d_off"%[id,shown])
-		r.cam.fov=was
-		await wait(1.)
-		check(not h.visible and f.at<0.,"and nobody is there")
-		shown+=1
-
 ## He walks away from where he stood. Something he can't see is set down there, upright, on the floor, and stays.
 func quiet_moved(f,n:int,id:String):
 	for i in 600:
@@ -301,3 +249,306 @@ func quiet_moved(f,n:int,id:String):
 		break
 	check(done,"somewhere in the room this can happen")
 	check(f.log_.size()>=n,"noted")
+
+# ---------------------------------------------------------------- what belongs to one fear alone (rooms/frights/)
+
+func put(x:float,z:float,yaw:float,pitch:=0.):
+	r.cam.position=Vector3(x,r.cam.position.y,z)
+	r.yaw=yaw
+	r.trunk=yaw
+	r.pitch=pitch
+	r.last_view=Vector2(pitch,yaw)
+	r.nape=Vector2.ZERO
+	for i in 3:await process_frame
+func begins(f,k:String,seconds:=12.,each:=Callable()):
+	r.set_process_input(false)
+	var to:float=r.t+seconds
+	f.kind=""
+	f.at=-9.
+	f.next=0.
+	f.left=1
+	while f.at<=0. and r.t<to:
+		r.line_until=-9.
+		if each.is_valid():each.call()
+		await process_frame
+	check(f.at>0. and f.kind==k,"%s comes"%k)
+	for i in 2:await process_frame               # only now has it done anything
+func to_him(own)->float:
+	var z:Vector3=own.one.global_basis.z*Vector3(1,0,1)
+	return rad_to_deg(z.angle_to((r.cam.position-own.one.global_position)*Vector3(1,0,1)))
+
+func own_tray(f,own,id:String):
+	await put(-1.,-5.4,PI)
+	await begins(f,"tray")
+	for i in 14:
+		r.yaw+=PI/14.
+		r.pitch=lerpf(0.,-.55,i/13.)
+		await process_frame
+	await wait(.5)
+	await shot("own_tray_%s_0"%id)
+	await wait(own.SPIN-.8)
+	await shot("own_tray_%s_1"%id)
+	check(how_often("clang_glass")==1 and how_often("clink")>2,"steel falls")
+	check(own.one.visible and to_him(own)<3.,"one lies there and points at him: %.1f"%to_him(own))
+
+func own_roll(f,own,id:String):
+	own.spin={}
+	await put(-.6,-3.2,0.,-.30)
+	await begins(f,"roll")
+	await wait(.8)
+	check(how_often("pin")>2,"it can be heard turning")
+	await shot("own_roll_%s_0"%id)
+	await wait(own.SPIN-.6)
+	await shot("own_roll_%s_1"%id)
+	check(to_him(own)<3. and absf(own.one.global_position.y)<.1,"and it stops with its point at him: %.1f"%to_him(own))
+	# He looks away, goes round it and looks again.
+	var p:Vector3=own.one.global_position
+	r.yaw+=PI
+	await wait(.3)
+	await put(p.x+1.1,p.z+.9,r.yaw)
+	await wait(.3)
+	var d:Vector3=p-r.cam.position
+	r.yaw=atan2(-d.x,-d.z)
+	r.pitch=-.6
+	await wait(.2)
+	check(to_him(own)<4.,"still: %.1f"%to_him(own))
+	await shot("own_roll_%s_2"%id)
+
+func own_tip(f,own,id:String):
+	await put(-1.,-4.,0.)
+	await begins(f,"tip",9.,func():r.yaw+=.09)
+	for i in 6:await process_frame
+	await shot("own_tip_%s"%id)
+	var near:=9.
+	while r.t-f.at<.55 and f.at>0.:
+		if own.one.visible:near=minf(near,(own.one.global_transform*Vector3(0,0,r.kit.SYRINGE_TIP*own.K)*1.).distance_to(r.cam.global_position))
+		await process_frame
+	check(near>.12 and near<.2 and not own.one.visible,"never nearer than a hand is wide, and gone: %.3f"%near)
+
+func own_drops(f,_own,_id:String):
+	await put(-1.,-4.,0.)
+	await begins(f,"drops")
+	await wait(4.5)
+	var w:=times("drip")
+	check(w.size()>9 and w[-1]-w[-2]<(w[1]-w[0])*.6,"faster and faster: %d, %.2f then %.2f"%[w.size(),w[1]-w[0],w[-1]-w[-2]])
+	for i in 20:
+		r.yaw+=PI/20.
+		await process_frame
+	await wait(.3)
+	var n:int=times("drip").size()
+	await wait(.8)
+	check(times("drip").size()==n and f.log_[-1].has("looked"),"and none when he looks")
+
+func own_wheels(f,own,id:String):
+	for turns in [false,true]:
+		f.at=-9.
+		await put(-.6,-3.5,0.)
+		await begins(f,"wheels")
+		var from:float=r.yaw
+		while f.at>0. and own.stopped<0.:
+			if turns and r.t-f.at>1.4:r.yaw=from+PI*smoothstep(1.4,1.7,r.t-f.at)
+			await process_frame
+		var far:float=f.log_[-1][-1]
+		check(far<.7 if not turns else far>2. and far<10.,"stops at %.1f m, he %s"%[far,"turned round" if turns else "didn't"])
+		await wait(3.6)
+
+func own_snap(f,_own,_id:String):
+	await begins(f,"snap")
+	await wait(1.6)
+	check(how_often("blind_snap")==1 and how_often("rope_creak")==2,"pulled twice, and then it snaps")
+
+func front(n:String,far:float)->void:
+	var g:Node3D=r.glasses[n].glass
+	var p:Vector3=g.global_position+g.global_basis.z*far
+	await put(p.x,p.z,atan2(g.global_basis.z.x,g.global_basis.z.z))
+func rested():
+	while r.t<16.:await process_frame
+	r.stage=r.HOUSE
+
+func own_taps(f,own,id:String):
+	await rested()
+	await front("crack",2.6)
+	r.yaw+=PI
+	await begins(f,"taps",9.,func():r.yaw+=.02)
+	var g:Node3D=r.glasses[own.glass].glass
+	await wait(1.)
+	check(how_often("glass")>=3,"three knocks at the %s"%own.glass)
+	var d:Vector3=g.global_position-r.cam.position
+	r.yaw=atan2(-d.x,-d.z)
+	r.pitch=0.
+	await wait(.5)
+	var n:=how_often("glass")
+	await shot("own_taps_%s"%id)
+	await wait(1.5)
+	check(how_often("glass")==n and (f.log_[-1].has("looked") or r.glasses[own.glass].has("pressed")),"silent when he looks %s"%[f.log_[-1]])
+
+func own_late(f,own,id:String):
+	await rested()
+	await front("bath",1.05)
+	var x:float=r.cam.position.x
+	var k:=[0.]
+	var g:Node3D=r.glasses.bath.glass
+	await begins(f,"late",9.,func():
+		k[0]+=.0333
+		r.going=.8
+		r.cam.position.x=x+.30*sin(k[0]*2.)
+		var d:Vector3=g.global_position-r.cam.position
+		r.yaw=atan2(-d.x,-d.z))
+	for i in 3:await process_frame
+	r.cam.position.x+=.32 if r.cam.position.x<x else -.32
+	await wait(.5)
+	var him=r.glasses[own.glass].him
+	var off_:float=absf(him.global_position.x-r.cam.position.x)
+	await shot("own_late_%s"%id)
+	check(off_>.12,"the one in there stands where he was: %.2f"%off_)
+	await wait(1.4)
+	check(absf(him.global_position.x-r.cam.position.x)<.06,"and then where he is: %.2f"%absf(him.global_position.x-r.cam.position.x))
+
+func own_behind(f,_own,id:String):
+	await rested()
+	await front("bath",.95)
+	await begins(f,"behind",9.,func():r.going=0.)
+	for i in 5:await process_frame
+	check(f.man.visible,"somebody is in there")
+	await shot("own_behind_%s"%id)
+	var here:=0
+	for q in f.man.find_children("*","GeometryInstance3D",true,false):if q.layers&r.cam.cull_mask:here+=1
+	check(here==0,"and not in the room")
+	await wait(.6)
+	check(not f.man.visible,"gone")
+
+func own_cracks(f,own,id:String):
+	await rested()
+	await front("photos",1.)
+	r.yaw+=PI*.6
+	await begins(f,"cracks")
+	await wait(1.2)
+	check(how_often("crack")==1,"it is heard")
+	r.yaw-=PI*.6
+	await wait(.5)
+	await shot("own_cracks_%s"%id)
+	check(r.glasses.photos.faces[own.burst.i].get_shader_parameter("crack")==1.,"and seen")
+
+func own_falls(f,_own,id:String):
+	var things:int=r.loose.things.size()
+	await put(.2,-3.5,0.,-.5)
+	await begins(f,"falls")
+	await wait(4.6)
+	var all:=heard.values().filter(func(q):return q[1].begins_with("ball"))
+	var way:Vector3=all[-1][2]-all[0][2]
+	# In the gentle version the stairs are a corridor without end: there it only goes away.
+	check(all.size()>=14 and way.z<-6. and (way.y<-2. or r.height==0.),"away and down: %d, %s"%[all.size(),way])
+	await wait(6.4)
+	check(r.loose.things.size()==things+1,"and there it is again")
+	for i in 3:
+		await wait(.45)
+		await shot("own_falls_%s_%d"%[id,i])
+		print("     ball ",r.loose.things[-1].global_position-r.cam.position)
+	await wait(.6)
+	check(r.loose.things[-1].global_position.z<r.cam.position.z,"past him")
+
+func own_doors(f,_own,_id:String):
+	await put(.2,-3.5,0.)
+	await begins(f,"doors")
+	await wait(4.3)
+	var all:=heard.values().filter(func(q):return q[1].begins_with("slam"))
+	check(all.size()==(6 if args.has("gentle") else 7),"one after another: %d"%all.size())
+	check(all[5][0]-all[4][0]<(all[1][0]-all[0][0])*.5,"faster")
+
+func own_cry(f,_own,_id:String):
+	await begins(f,"cry")
+	await wait(13.)
+	check(how_often("far")==5,"five times: %d"%how_often("far"))
+
+func at_wall():
+	while r.phase=="slide" and r.t<8.:await process_frame
+	r.stand.position.x=r.NOTCH[2]
+	r.notch=2
+	r.to("count")
+	await put(-.28,.45,0.)
+
+func own_late_shade(f,own,id:String):
+	await at_wall()
+	await begins(f,"late",9.,func():
+		r.going=.9
+		r.cam.position.x=-.28+.25*sin(r.t*2.))
+	for i in 3:await process_frame
+	r.cam.position.x=.40
+	await wait(.6)
+	check(absf(own.place(r.own_at).x-r.cam.position.x)>.2,"his shadow stays: %.2f"%absf(own.place(r.own_at).x-r.cam.position.x))
+	await shot("own_late_%s"%id)
+	await wait(1.4)
+	check(own.place(r.own_at).distance_to(r.own_at)<.01,"and comes after him")
+
+func own_crosses(f,own,id:String):
+	await at_wall()
+	await begins(f,"crosses")
+	while own.who!=null and absf(own.who.global_position.x)>.7:await process_frame
+	await shot("own_crosses_%s"%id)
+	check(own.who!=null and how_often("wood")>=3,"with steps: %d"%how_often("wood"))
+	while f.at>0.:await process_frame
+	check(not r.crowd[0][0].visible and absf(r.crowd[0][0].global_position.x)>3.,"gone, and back where he waits for the end")
+
+func own_over(f,_own,id:String):
+	await at_wall()
+	await begins(f,"over",9.,func():r.going=0.)
+	for i in 9:await process_frame
+	await shot("own_over_%s"%id)
+	await wait(1.6)
+	check(not r.crowd[1][0].visible and is_equal_approx(r.glow_to,1.),"nobody, and the lamp burns")
+
+func own_sheet(f,own,id:String):
+	r.intro.skip() if r.intro.has_method("skip") else null
+	while not r.intro.ended or r.t<r.controls_at+.5:await process_frame
+	r.seeker.at=Vector2(-7.5,-1.)
+	r.seeker.state="done"
+	await put(0.,-3.,0.)
+	await begins(f,"sheet",20.,func():r.yaw+=.03)
+	var n:Node3D=own.s.n
+	check(n.global_position.length()<30.,"it stands in the hall")
+	for turn in 2:
+		var p:Vector3=n.global_position
+		var d:Vector3=p-r.cam.position
+		r.yaw=atan2(-d.x,-d.z)
+		await wait(.4)
+		await shot("own_sheet_%s_%d"%[id,turn])
+		check(n.global_position.distance_to(p)<.01,"still while he looks")
+		r.yaw+=PI
+		await wait(.4)
+		print("     ",f.log_[-1]," now ",n.global_position.distance_to(r.cam.position))
+	for i in 3:
+		r.yaw+=PI
+		await wait(.5)
+
+func own_starts(f,own,_id:String):
+	await begins(f,"starts")
+	await wait(.5)
+	check(how_often("runs_down")==1 and own.r.arcade.glance>0.,"it plays, and they look")
+
+func inside(z:=-2.):
+	while r.t<2.:await process_frame
+	r.to("fetch")
+	for i in 3:r.light(i,true,false)
+	await put(0.,z,0.)
+
+func own_settles(f,own,id:String):
+	await inside()
+	await begins(f,"settles")
+	await wait(1.6)
+	check(own.dust.emitting or how_often("dust")==1,"dust")
+	await shot("own_settles_%s"%id)
+
+func own_leans(f,_own,id:String):
+	await inside()
+	var was:float=r.gap
+	await begins(f,"leans")
+	await wait(1.4)
+	check(was-r.gap>.05,"nearer: %.2f"%(was-r.gap))
+	await shot("own_leans_%s"%id)
+	await wait(8.2)
+	check(absf(was-r.gap)<.01,"and back")
+
+func own_locked(f,_own,_id:String):
+	await begins(f,"locked")
+	await wait(3.6)
+	check(how_often("close")==1 and how_often("latch")==1,"shut, and locked")

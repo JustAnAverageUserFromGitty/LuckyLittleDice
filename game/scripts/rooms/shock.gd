@@ -119,7 +119,7 @@ func strike(kind:String,gain:=0.,last:=false):
 	if room.loose!=null:room.loose.drop()          # whatever he was carrying
 	kick=1.35 if room.deep else 1.
 	age=0.
-	if fov==0.:fov=room.cam.fov
+	if fov==0.:fov=room.cam.fov-room.tempo.wide
 
 func before():
 	if given!=Transform3D.IDENTITY:

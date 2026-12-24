@@ -326,7 +326,11 @@ func _turn_head(by: float) -> void:
 		if absf(off)>far:trunk = yaw-signf(off)*far       # he bends down with his head already turned: the chest comes after it
 	looked_to = yaw
 
+const Look := preload("res://scripts/core/look.gd")
+var controls := true                       # false: a room with keys of its own
+var tempo := preload("res://scripts/rooms/tempo.gd").new(self)   # running, crouching, and the breath for it
 const NECK_STIFF := 21.0                   # how stiff his nape is, radians a second
+var turning_was := Vector2.ZERO            # how fast his head was going round, radians a second
 ## Moves and turns the player, as weight moves: gait.gd. Returns how far they went.
 func walk(dt: float) -> float:
 	var keys := float(Input.is_key_pressed(KEY_LEFT))-float(Input.is_key_pressed(KEY_RIGHT))
@@ -334,8 +338,8 @@ func walk(dt: float) -> float:
 	_turn_head(bearing.turning*dt)
 	var forward := float(Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP))-float(Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN))
 	var side := float(Input.is_key_pressed(KEY_D))-float(Input.is_key_pressed(KEY_A))
-	steadied = Input.is_key_pressed(KEY_SHIFT) or Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT)
-	var delta: Vector2 = bearing.push(t,dt,Vector2(side,forward),speed*(.5025 if steadied else 1.0),yaw,tread)
+	steadied = tempo.careful()
+	var delta: Vector2 = bearing.push(t,dt,Vector2(side,forward),tempo.speed(dt,forward>0.0,steadied),yaw,tread)
 	var prev := cam.position
 	var from := Vector2(prev.x,prev.z)
 	var to := _collide(prev,(from+delta).clamp(bounds.position,bounds.end))
@@ -351,22 +355,27 @@ func walk(dt: float) -> float:
 	last_view = Vector2(pitch,yaw)
 	sway = (sway-turn*.41).limit_length(.205)*exp(-dt*9.4)
 	var motion:=_walk_motion()
-	cam.position.y = eye+bearing.head(dt,going,tread,yaw,motion,steadied)
-	# A head has weight. It starts a moment after the eyes want it to, and swings a little past where they stopped.
+	cam.position.y = eye+bearing.head(dt,going,tread,yaw,motion,steadied)-tempo.bend(dt)
+	# The picture goes where the mouse goes, in the same moment and exactly as far: whatever lags behind it feels like ice underfoot.
+	# His head still has weight, but only in what comes after: when it stops, it swings on by a quarter of a degree and settles.
+	# The lamp, his hands and his body are what follows late.
 	if t-walked_at>.12:
 		nape = Vector2.ZERO
 		nape_v = Vector2.ZERO
+		turning_was = Vector2.ZERO
 	walked_at = t
-	nape = (nape-turn).limit_length(.30)
+	var turns := turning_was.lerp((turn/maxf(dt,.001)).limit_length(9.0),1.0-exp(-dt*22.0))
+	nape_v += (turning_was-turns)*.030
+	turning_was = turns
 	var left := minf(dt,.1)
 	while left>.0001:
 		var h := minf(left,.008)
 		nape_v += (-nape*(NECK_STIFF*NECK_STIFF)-nape_v*2.0*.62*NECK_STIFF)*h
-		nape += nape_v*h
+		nape = (nape+nape_v*h).limit_length(.009)
 		left -= h
 	var ribs: Vector3 = chest.turn(dt,t,tread,gait,going,bearing.yaw_rate,steadied,motion)
 	cam.position.y += chest.drop*motion
-	cam.rotation = ribs+Vector3(pitch+lean+bearing.nod+nape.x*motion,yaw+bearing.drift.x/bearing.WATCHED+nape.y*motion,bearing.roll+sway.y*.067*motion+clampf(nape_v.y*.012,-.045,.045)*motion)
+	cam.rotation = ribs+Vector3(pitch+lean+bearing.nod+nape.x*motion,yaw+bearing.drift.x/bearing.WATCHED+nape.y*motion,bearing.roll+sway.y*.067*motion)
 	var follow := (.38 if steadied else 1.0)*motion
 	# The lamp is in a hand: it lags his head and swings with the arm, not with the eyes.
 	torch.rotation.x = -.128+follow*(.030*sin(2*tread-.7)*gait+.009*bearing.breath+sway.x)
@@ -483,7 +492,7 @@ func _close_sound(name: String, db: float) -> void:
 
 func _footfall() -> void:
 	var foot := cam.position+cam.basis.x*(.15 if stride%2==0 else -.15)
-	foot.y = cam.position.y-eye+.06
+	foot.y = cam.position.y-eye+tempo.squat+.06
 	_mine = true
 	last_sole = steps.land(self,ground_at(foot),foot,going,barefoot)
 	_mine = false
@@ -680,6 +689,7 @@ func start(m, early := false) -> void:
 	if not early: view.process_mode = Node.PROCESS_MODE_INHERIT
 	_sound_space()
 	old_camera = preload("res://scripts/rooms/old_camera.gd").new(self)
+	tempo.breath()
 	if early: await breathe()
 	if own_body:
 		figure_below = preload("res://scripts/rooms/own_body.gd").new()
@@ -762,6 +772,7 @@ var capture_before_pause:=false
 func pause_room(value:bool):
 	if room_paused==value or closed or exiting>=0:return
 	room_paused=value
+	if key_row != null and is_instance_valid(key_row): key_row.visible = not room_paused
 	if value:
 		if pause_sheet==null:
 			pause_sheet=ColorRect.new()
@@ -784,6 +795,14 @@ func pause_room(value:bool):
 				b.pressed.connect(p[1])
 				box.add_child(b)
 			for b in Graphics.buttons():box.add_child(b)
+			var mice := HBoxContainer.new()
+			box.add_child(mice)
+			for b in Look.buttons(game.menus.save_settings):
+				b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+				mice.add_child(b)
+			var keys := preload("res://scripts/core/key_row.gd").new()
+			pause_sheet.add_child(keys)
+			keys.lay(322)
 		move_child(pause_sheet,-1)
 		pause_sheet.show()
 		Input.mouse_mode=Input.MOUSE_MODE_VISIBLE
@@ -855,7 +874,28 @@ func _process(dt: float) -> void:
 		figure_below.frame(self,dt)
 	_boots_on(dt)
 	if not closed:
+		tempo.frame(dt,_walk_motion())
+		if not Look.told: _tell_keys(dt)
 		_prompt_frame(dt)
+
+## The first time he may walk in a 3D room of the full game: which keys there are. Once, and never again. (The demo does it itself.)
+var key_row: Control
+var keys_for := 0.0
+func _tell_keys(dt: float) -> void:
+	if not controls or preload("res://scripts/demo.gd").on():
+		return
+	if keys_for==0.0 and (t<controls_at+.6 or t-walked_at>.2 or scare>=0 or exiting>=0 or hushed()):
+		return
+	if key_row==null:
+		key_row = preload("res://scripts/core/key_row.gd").new()
+		add_child(key_row)
+		key_row.lay()
+	keys_for += dt
+	key_row.modulate.a = smoothstep(0.0,.5,keys_for)*(1.0-smoothstep(7.2,8.0,keys_for))
+	if keys_for>8.0 or exiting>=0 or scare>=0:
+		key_row.queue_free()
+		Look.told = true
+		game.menus.save_settings()
 
 func _input(e: InputEvent) -> void:
 	if closed or not visible:
@@ -868,8 +908,9 @@ func _input(e: InputEvent) -> void:
 				elif e.keycode==KEY_L:_cancel_room()
 		return
 	if e is InputEventMouseMotion and t>controls_at and exiting < 0 and scare<0:
-		pitch = clampf(pitch-e.screen_relative.y*.0026,-1.1,1.1)
-		_turn_head(-e.screen_relative.x*.0026)
+		var by: Vector2 = Look.by(e)
+		pitch = clampf(pitch-by.y,-1.1,1.1)
+		_turn_head(-by.x)
 		_looked(e.screen_relative)
 	var click: bool = e is InputEventMouseButton and e.button_index==MOUSE_BUTTON_LEFT
 	if not click and not e is InputEventKey:

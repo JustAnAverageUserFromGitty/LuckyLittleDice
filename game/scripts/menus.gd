@@ -121,6 +121,7 @@ func load_settings(apply_window := true) -> void:
 				for k in ["shake","distortion","blur","grain"]:
 					bodycam[k] = clampf(float(d["bodycam"].get(k,bodycam[k])),0.0,1.0)
 				bodycam["beacon"] = clampi(int(d["bodycam"].get("beacon",bodycam["beacon"])),0,2)
+			preload("res://scripts/core/look.gd").take(d.get("look"))
 			if d.get("mic") is Dictionary:
 				mic_book = d["mic"]
 			asked_privacy = bool(d.get("asked_privacy", false))
@@ -136,7 +137,7 @@ func save_settings() -> void:
 	var f := FileAccess.open(SETTINGS_PATH, FileAccess.WRITE)
 	if f:
 		f.store_string(JSON.stringify({"fullscreen": fullscreen, "music": m.sfx.music_vol, "sfx": m.sfx.sfx_vol, "text": speed_i,
-			"streamer": streamer, "apps": apps_ok, "outside": outside_ok, "flashes": flashes_ok, "more_items": m.builds.joined, "camera_filter": camera_filter, "bodycam": bodycam, "mic": mic_book, "asked_privacy": asked_privacy}))
+			"streamer": streamer, "apps": apps_ok, "outside": outside_ok, "flashes": flashes_ok, "more_items": m.builds.joined, "camera_filter": camera_filter, "bodycam": bodycam, "look": preload("res://scripts/core/look.gd").keep(), "mic": mic_book, "asked_privacy": asked_privacy}))
 	m.meta.streamer = streamer
 
 
@@ -577,12 +578,18 @@ func _build_settings() -> void:
 		g.add_child(_row_label("More shop items (trial)"))
 		more_check = _check(func(on): m.builds.joined = on; save_settings())
 		g.add_child(more_check)
-	g.add_child(_row_label("3D camera"))
+	g.add_child(_row_label("3D camera, mouse"))       # one row: the page is full
 	camera_btn = _btn(CAMERAS[camera_filter],func():
 		camera_filter = (camera_filter+1)%CAMERAS.size()
 		camera_btn.text = CAMERAS[camera_filter]
 		save_settings(),false,22)
-	g.add_child(camera_btn)
+	var mice := HBoxContainer.new()
+	mice.add_child(camera_btn)
+	for b in preload("res://scripts/core/look.gd").buttons(save_settings):
+		mice.add_child(b)
+		b.add_theme_font_size_override("font_size", 14)
+	for b in mice.get_children(): b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	g.add_child(mice)
 	g.add_child(_row_label("3D graphics"))
 	var fine := HBoxContainer.new()
 	for b in preload("res://scripts/core/graphics.gd").buttons():

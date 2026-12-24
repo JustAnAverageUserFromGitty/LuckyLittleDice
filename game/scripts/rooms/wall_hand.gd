@@ -50,7 +50,7 @@ func _wall(touch,from:Vector3,right:Vector3,ahead:Vector3)->Dictionary:
 func step(dt:float):
 	var moving:bool=room.going>.35
 	var flat_:=Basis(Vector3.UP,room.yaw)
-	var ok:bool=room.feels_walls() and room.job.is_empty() and room.scare<0. and room.exiting<0. and room.pumping()<=.01
+	var ok:bool=room.feels_walls() and room.job.is_empty() and room.scare<0. and room.exiting<0. and room.arms_go()<=.01
 	if room.t>next and ok and (on or room.t>rest and moving):
 		next=room.t+(.07 if on else .16)
 		var seen:=_look(flat_)

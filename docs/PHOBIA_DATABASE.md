@@ -25,6 +25,8 @@ A fear is complete only when it meets all eight points in [MASTER_PLAN.md](MASTE
 
 **In the story since 23 December 2026, by the user's decision:** F001, F002, SCOPO, MARCO, F031, F065, M008, F032, F095, TRYPANO, F042, F071, F051, F014, F013, F094, then January 9 (ROUTE9). Where a note below says "not in the campaign" or "F9 only", this line is newer. The rooms themselves still wait for the user's approval. [Order, times and tests](core/Claude-story-and-new-fears.md).
 
+**Tested prototype, 24 December 2026:** the scares in between of TRYPANO, F095, F002, F051, F071, MARCO and F032 now come out of the fear itself, asked for by the user. [Which fear has what](core/Claude-moving-like-a-game.md). The new ones are Proposed.
+
 **Tested prototype, 23 December 2026:** M008, the boat: June, her mitten, after the jump, the ending. [Notes](core/Claude-boat-June.md).
 
 **Tested prototype, 23 December 2026:** harder hits, quiet random things and new last moments in MARCO, F071, F051 and F094. [Which fear has what](core/Claude-harder-hits.md).

@@ -483,7 +483,7 @@ func _bodies(dt:float):
 	if scare<0.:own_at=cam.position
 	var will:={}
 	if not job.is_empty() and job.raise>.05:will={"aim":job.aim,"hand":job.side,"raise":job.raise,"grip":job.grip}
-	mine.step(dt,own_at,yaw,cam.rotation.x if scare<0. else 0.,will)
+	mine.step(dt,own_at if fright==null else fright.mine.place(own_at),yaw,cam.rotation.x if scare<0. else 0.,will)
 	if not it_box.visible:return
 	var into:=Vector3.ONE/it_box.scale
 	var plan:={"tilt":.16*sin(t*.31)+.12*stage,"watch":cam.position*into}
@@ -672,7 +672,9 @@ func _gather(u:float,dt:float):
 		if q[0].there:
 			q[0].watch=own_at          # all of them look at his
 			q[0].turning=true
-		if q[0].stepped:_at(steps.pick("res://audio/boots/wood"),q[0].global_position,-21.,.9)
+		if q[0].stepped or q[0].footfalls!=q[0].get_meta("heard",0):
+			q[0].set_meta("heard",q[0].footfalls)
+			_at(steps.pick("res://audio/boots/wood"),q[0].global_position,-21.,.9)
 		q[0].step(dt)
 	if u>1.2 and not done_.has("more"):
 		done_.more=t
@@ -780,4 +782,4 @@ func _life()->Array:
 		{"s":["res://audio/place/dog0.wav","res://audio/place/dog1.wav"],"at":[Vector3(14,0.6,-16)],"every":[28.0, 70.0],"db":-17.0,"pace":0.06},
 		{"s":["res://audio/foley/creak1.wav","res://audio/foley/creak4.wav"],"at":[Vector3(1.8,2.5,-2),Vector3(-2.1,2.5,1.2)],"every":[11.0, 27.0],"db":-20.0,"pace":0.06}]
 
-func _frights()->Dictionary:return {"kinds":["face","face","slam","ear","steps","moved"],"who":"man_still","may":func():return phase in ["with","count","fits","alone"]}
+func _frights()->Dictionary:return {"kinds":[],"own":preload("res://scripts/rooms/frights/shade.gd").new(self),"may":func():return phase in ["with","count","fits","alone"]}

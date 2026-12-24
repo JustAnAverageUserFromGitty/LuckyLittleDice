@@ -50,6 +50,7 @@ func _init() -> void:
 	bearing.side_pace = 1.          # the chase keeps the speeds it was tuned for
 	bearing.back_pace = 1.
 	bearing.quick = 13.
+	tempo.rush = 1.                 # its own run, with its own rules
 	crossing_in = false  # the dice game turns out to be on his laptop
 
 func _title() -> Array:
@@ -320,7 +321,7 @@ func _frame(dt: float) -> void:
 		intro.after(dt)
 	if t<controls_at or exiting>=0 or not intro.ended:
 		return
-	running = Input.is_key_pressed(KEY_SPACE)
+	running = Input.is_key_pressed(KEY_SPACE) or Input.is_key_pressed(KEY_SHIFT)
 	speed = RUN if running else WALK
 	var moved := walk(dt)
 	if game.mic.live:listening.step(game.mic,_me(),_noise)
@@ -603,5 +604,5 @@ func _life()->Array:
 		{"s":["res://audio/place/door0.wav","res://audio/place/door1.wav","res://audio/place/door2.wav"],"at":[Vector3(-12,1.4,-20),Vector3(12,1.4,-3)],"every":[24.0, 55.0],"db":-11.0,"pace":0.06},
 		{"s":["res://audio/place/pipe0.wav","res://audio/place/pipe1.wav","res://audio/place/pipe2.wav"],"at":[Vector3(8,3,-9),Vector3(-8,3,-15)],"every":[14.0, 33.0],"db":-12.0,"pace":0.06}]
 
-## Only something falling: he has to be able to trust what he hears of the mannequin.
-func _frights()->Dictionary:return {"kinds":["slam","glimpse","moved"],"who":"man_still","spots":[Vector3(-7.9,0,-4),Vector3(7.9,0,-4),Vector3(-7.9,0,-11),Vector3(7.9,0,-11),Vector3(-4.3,0,-17.7),Vector3(4.3,0,-17.7),Vector3(0,0,-17.9)],"may":func():return running and taken<0. and echo_until<t}
+## Only what stands still while he looks (frights/figures.gd). He has to be able to trust what he hears of the mannequin.
+func _frights()->Dictionary:return {"kinds":[],"own":preload("res://scripts/rooms/frights/figures.gd").new(self),"spots":[Vector3(-7.9,0,-4),Vector3(7.9,0,-4),Vector3(-7.9,0,-11),Vector3(7.9,0,-11),Vector3(-4.3,0,-17.7),Vector3(4.3,0,-17.7),Vector3(0,0,-17.9),Vector3(-3.35,0,-7.3),Vector3(3.35,0,-7.3),Vector3(-5.8,0,-7.5),Vector3(5.8,0,-7.5),Vector3(0,0,-10.7),Vector3(-2.,0,-13.3),Vector3(2.,0,-13.3)],"may":func():return intro.ended and taken<0. and echo_until<t and seeker.state!="chase"}

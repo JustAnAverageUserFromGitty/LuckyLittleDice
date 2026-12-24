@@ -4,7 +4,7 @@ Current tasks and problems. The suggested owner is a proposal until the user agr
 
 ## Waiting for the user
 
-- **Your decision** Long fingers round a corner also turn up now and then in the needles (TRYPANO) and the mirrors (F095). They have as little to do with those fears. Take them out there too?
+- **Tested prototype · [Moving like a game, scares that belong](core/Claude-moving-like-a-game.md), 24 December** Restart the game, then any 3D fear from F9: run (Shift), crouch (Ctrl), careful steps (right mouse button), set the mouse speed in the pause box. Then play the needles, the mirrors and the shadows with headphones. Decide: is the run fast enough, is nine seconds of breath right, do the new scares fit.
 - **Tested prototype · Heights and depths, 24 December** Restart the game, then F9 → F013 with headphones, to the end; and once more without reaching for the yellow ring. Then F014: look down at the rail and shake the mouse. Decide: do the four new moments belong to heights, are 50 degrees to the side enough, is anything too much.
 - **Tested · What you found on 24 December** Restart the game, then: the greenhouse (F042) to its end, a few rounds of wiping, and F9 → "Pip: the last three faces" (press it three times). Decide: the order of the three faces, their six lines, how June and Dad look on the boat (M008).
 - **Proposed** Five fears to build next: F007 (laundry, only heard), F046 (under the fridge), F063 (the freezer aisle goes silent), F039 (closed arcade), F028 (under the raft). New fears need your yes.

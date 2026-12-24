@@ -1357,4 +1357,4 @@ func _frame(dt:float):
 	level("wind",1.+1.6*smoothstep(0.,-1.,roof),dt)
 	shock.frame(dt)
 
-func _frights()->Dictionary:return {"kinds":["steps"],"loud":0,"may":func():return phase in ["chore","carry"]}
+func _frights()->Dictionary:return {"kinds":["steps"],"feet":"attic/step","loud":0,"may":func():return phase in ["chore","carry"]}
