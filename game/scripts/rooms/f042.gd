@@ -248,7 +248,7 @@ func goal()->Dictionary:
 			var best:=""
 			for id in ties:
 				if ties[id].fall<0. and not id in held and (best=="" or absf(TIES[id][0].z-cam.position.z)<absf(TIES[best][0].z-cam.position.z)):best=id
-			return {"at":TIES[best][0],"say":"If it shakes, she comes to see.","wait":14.} if best!="" else {}
+			return {"at":TIES[best][0],"say":"If it shakes, she comes to see.","wait":7.} if best!="" else {}
 		"comes":return {"at":Vector3(-.10,.45,-7.0),"now":true,"name":"Under the bench"} if t-since>.9 and not mild else {}
 		"run":
 			for id in ties:if ties[id].fall<0.:return {"at":TIES[id][0],"now":true,"name":"The threads"} if cam.position.z>-3.6 else {"at":LATCH,"now":true,"name":"The door"}
@@ -256,7 +256,7 @@ func goal()->Dictionary:
 	return {}
 
 func task()->Dictionary:
-	if not pull.is_empty() and pull.u>0. and not pull.over:return {"words":"Hold" if pull.k<=.0 or pull.down else "Let go","key":"E","bar":pull.k,"down":pull.down}
+	if not pull.is_empty() and pull.u>0. and not pull.over:return {"words":"Let go" if _shaking() and pull.k>.12 else "Hold","key":"E","bar":pull.k,"down":pull.down}
 	if phase=="under" and t-since>3.:return {"words":"Don't move"} if t-since<WET else {}
 	return {}
 
@@ -282,6 +282,7 @@ func _offers():
 		"ties":
 			var id:=_tie_here()
 			if id!="":offer("Pull it off")
+			elif _near(LATCH,1.1,.8):offer("Try the door")
 		"comes":
 			if not mild and me.z<-6.15 and absf(me.x)<.62:offer("Get under")
 		"run":
@@ -328,8 +329,10 @@ func _press(key:int):
 		"Pull it down":_pull_down()
 		"Put it back":_put_back()
 		"Open":
-			if phase=="chore":_try_door()
-			else:_latch()
+			if phase!="chore":_latch()
+			elif has_can:_put_back(BY_DOOR,Vector3(.01,.76,-.94),_try_door)      # he needs that hand
+			else:_try_door()
+		"Try the door":_try_door()
 		"Pull it off","Tear it off":_hold_tie(_tie_here())
 		"Get under":_get_under()
 
@@ -338,6 +341,7 @@ func _press(key:int):
 const GRIP:=Vector3(0,.092,-.168)             # the bar at the back of it, in its own space
 const SPOUT:=Vector3(0,.170,.272)
 const STANDS:=Transform3D(Basis(Vector3(-.9394,0,-.3429),Vector3.UP,Vector3(.3429,0,-.9394)),CAN_AT)      # the handle to him
+const BY_DOOR:=Transform3D(Basis(Vector3(.9394,0,.3429),Vector3.UP,Vector3(-.3429,0,.9394)),Vector3(-.12,0,-.43))      # the same, facing the door. Left of it are her boots
 
 func _begins(what:String,long_:float,more:={}):
 	pouring={"at":t,"what":what,"from":cam.position,"yaw":yaw,"pitch":pitch,"long":long_}
@@ -349,10 +353,10 @@ func _take():
 		has_can=true
 		web("tin",CAN_AT,-20.,1.3))
 
-func _put_back():
+func _put_back(where:=STANDS,stand:=Vector3(.05,.76,-6.40),then:=Callable()):
 	done_.put=true
-	_begins("put",2.1)
-	_later(1.0,func():web("tin",CAN_AT,-19.,1.1))
+	_begins("put",2.1,{"place":where,"stand":stand,"then":then})
+	_later(1.0,func():web("tin",where.origin,-19.,1.1))
 	_later(1.12,func():has_can=false)
 
 func _fill():
@@ -407,7 +411,7 @@ func _carry(dt:float):
 		"put":
 			up=1.-smoothstep(1.30,1.95,u)
 			shut=1.-smoothstep(1.06,1.26,u)
-			want=want.interpolate_with(STANDS,smoothstep(.10,1.0,u))
+			want=want.interpolate_with(pouring.place,smoothstep(.10,1.0,u))
 	# in his hand it follows with a little weight; what stands on the floor stands
 	if what=="take" and u<1.02 or what=="put" and u>1.0:can_at=want
 	else:can_at=can_at.interpolate_with(want,1.-exp(-dt*24.))
@@ -425,7 +429,7 @@ func _pours(dt:float):
 	var aim:Vector3
 	if what=="fill":aim=House_.BARREL+Vector3(-.05,.78,.03)
 	elif what=="pour":aim=pouring.pot.at+Vector3(0,.22,0)
-	else:aim=STANDS*GRIP
+	else:aim=pouring.get("place",STANDS)*GRIP
 	if not pouring.has("stand"):
 		match what:
 			"fill":pouring.stand=Vector3(House_.BARREL.x-.55,1.27,House_.BARREL.z+.25)
@@ -447,7 +451,10 @@ func _pours(dt:float):
 	pitch=lerpf(pitch,-.12,smoothstep(pouring.long-.75,pouring.long,u))
 	cam.rotation=Vector3(pitch,yaw,-.02*k)
 	last_view=Vector2(pitch,yaw)
-	if u>pouring.long:pouring={}
+	if u>pouring.long:
+		var then:Callable=pouring.get("then",Callable())
+		pouring={}
+		if then.is_valid():then.call()
 
 ## Where his arm comes from when he stands at `to` with his eyes on `aim`: the hand goes on from it instead of bending back on itself.
 func _from_him(side:int,to:Vector3,aim:Vector3)->Dictionary:
@@ -594,7 +601,8 @@ func _try_door():
 		"off":func():
 			latch_k=0.
 			door_a=0.
-			to("ties")})
+			if phase=="chore":to("ties")
+			say("It's tied shut.",2.2)})
 
 func _latch_grip()->Dictionary:return {"hold":["wrap",.0065],"x":Vector3.DOWN}
 
@@ -605,7 +613,7 @@ func _hold_tie(id:String):
 	var hurry:=phase=="run"
 	var from:Vector3=(LATCH-q[0]).normalized()
 	var on:Vector3=q[0]+from*.05
-	pull={"id":id,"k":0.,"u":-1.,"down":true,"long":.42 if hurry else .95,"on":on,"over":false,"told":false}
+	pull={"id":id,"k":0.,"u":-1.,"down":true,"mine":false,"idle":0.,"back":false,"long":.42 if hurry else .95,"on":on,"over":false,"told":false}
 	var way:Vector3=(q[1]-q[0]).normalized()
 	var h:=_from_him(q[2],q[1],on)
 	reach_for(q[2],on,q[1],{"hold":30.,"rise":-.08,"follow":func(_u):
@@ -617,21 +625,30 @@ func _hold_tie(id:String):
 			web("tear%d"%(freed%3),on,-24.,1.3)
 			if id in held and not hurry:loops.tremble.k=1.})
 
+func _shaking()->bool:return pull.id in held and phase!="run"
+
 func _pulls(dt:float):
 	if pull.is_empty():return
 	if job.is_empty():
 		pull={}
 		return
-	pull.down=Input.is_key_pressed(KEY_E)
+	pull.down=Input.is_key_pressed(KEY_E) or Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
 	pull.u=t-job.at-job.go-.32
 	if pull.u<=0. or pull.over:return
 	var s:Dictionary=ties[pull.id]
-	var shakes:bool=pull.id in held and phase!="run"
+	var shakes:bool=_shaking()
 	if shakes and not pull.told:
 		pull.told=true
 		if once("shakes"):say("If it shakes...",2.)
-	if pull.down:pull.k=minf(1.,pull.k+dt/(pull.long*(1.7 if shakes else 1.)))
-	else:
+	# Whoever holds the key decides himself when to let go. Whoever only tapped it waits a moment, and then he pulls all the same;
+	# from one that shakes he takes his hand away again. No way of pressing may leave the lines where they are.
+	if pull.down:pull.mine=true
+	else:pull.idle+=dt
+	if not pull.mine and shakes and pull.k>.42 and not pull.back:
+		pull.back=true
+		say("Not this one.",1.8)
+	if pull.down or not pull.mine and not pull.back and pull.idle>(.10 if phase=="run" else .55):pull.k=minf(1.,pull.k+dt/(pull.long*(1.7 if shakes else 1.)))
+	elif pull.mine or pull.back:
 		pull.k=maxf(0.,pull.k-dt*3.)
 		if pull.k<=0.:_done_pulling(false)
 	if pull.k>=1.:
@@ -794,12 +811,15 @@ func _visits(u:float,dt:float):
 	if once("shiver",4.4):place.lamps[1].v+=Vector2(.35,-.25)
 	# it finds the can
 	var can:Vector3=place.can.global_position
-	if once("can",7.6):legs.step(1,can+Vector3(.03,.20,.05),.85,.30)
+	var here:=can.z<-6.               # if he left it at the door, the leg finds only the floor, and the can goes over down there, by itself
+	var there:=can if here else CAN_AT+Vector3(.16,-.17,.05)
+	if once("can",7.6):legs.step(1,there+Vector3(.03,.20,.05),.85,.30)
 	if once("can_",8.5):
-		web("tin",can,-11.)
+		if here:web("tin",can,-11.)
+		else:web("rasp0",there,-15.)
 		legs.feel(1,1.1)
 	if once("over",9.7):
-		legs.step(1,can+Vector3(-.10,.03,.24),.35,.05)
+		if here:legs.step(1,can+Vector3(-.10,.03,.24),.35,.05)
 		web("tin_over",can,-8.)
 		var from:Transform3D=place.can.global_transform
 		var lies:=Transform3D(Basis(Vector3.UP,-1.9)*Basis(Vector3.BACK,1.45),can+Vector3(.02,.085,.02))

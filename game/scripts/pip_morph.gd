@@ -27,7 +27,7 @@ const PARTS := [
 	["other cheek", Vector2(0.73, 0.62), 0.13, false],
 	["mouth", Vector2(0.5, 0.76), 0.16, false],
 ]
-## ONE part per phase of the story (stage 5 to 10), no more. Whatever sets her off in that phase
+## ONE part per phase of the story (stage 5 to 10), no more. (Stage 10 has no next one: what is left comes there, each after the last has healed.) Whatever sets her off in that phase
 ## (getting mad, being stared at, being left alone...), it's one, and then it waits for the next.
 const FIRST_STAGE := 5
 ## What Pip says after each one.
@@ -41,6 +41,16 @@ const AFTER := [
 ]
 
 var m  # main
+## When the sixth piece has healed there is nothing left to take off but all of it. Three more times, at the last stage, it pulls its whole
+## face off like a mask, and what was under it is Pip from then on (pip_head.gdshader). The user, 24 December: put them in the game.
+const SHEDS := 3
+const SHED_ASK := ["It healed too well. It sits too tight. ...I'm taking it off.",
+	"I can't stop smiling. I mean I can't. Help me get it off.",
+	"There's somebody in here with me. Look. Let me just..."]
+const SHED_AFTER := ["There. This one was under it the whole time. It never stops smiling. Isn't that nice?",
+	"...Oh. It's empty in here. ...No. It isn't.",
+	"That was all of me. The rest is how somebody remembers it."]
+var seam: Node2D                # where the face is coming loose
 var busy := false
 var force := false  # tests: play even with skip_menu
 var any_stage := false
@@ -253,6 +263,21 @@ func wounds() -> int:
 	return int(m.hz.answers.get("wounds", 0))
 
 
+## How many of the last three faces it has got to: 1 The Kept Smile, 2 The Hollow, 3 The Portrait. 0: none yet.
+func shed() -> int:
+	return clampi(int(m.hz.answers.get("shed", 0)), 0, SHEDS)
+
+
+## A still picture of it, for the scenes that only have a picture (made by tools/last_faces.gd). 0: healed, before the first of them.
+static func last_face(which: int, expr: String) -> Texture2D:
+	return load("res://assets/pip/last/%s_%s.png" % [["healed", "smile", "hollow", "portrait"][which], expr])
+
+
+## Is there anything left to take off?
+func left() -> bool:
+	return wounds() < PARTS.size() or sewn() >= PARTS.size() and shed() < SHEDS
+
+
 func blood() -> float:
 	return float(m.hz.answers.get("blood", 0.0))
 
@@ -285,6 +310,9 @@ func on_new_run() -> void:
 	dice_sub.clear()
 	flood_touched.clear()
 	wrap_at = m.hz.answers.get("wrap_at", []).map(func(v): return int(v))
+	# A wound nobody is going to close any more (a save from before the last one healed, or a scene that was cut short): it is wrapped now.
+	if wounds() > sewn() and not wrapped() and m.hz.answers.get("wrap_due", []).is_empty():
+		m.hz.answers["wrap_due"] = [0, 0]
 	m.hz.answers["wrap_due"] = m.hz.answers.get("wrap_due", []).map(func(v): return int(v))
 	var st: int = m.arc_stage() if m.arc else 0
 	var was := int(m.hz.answers.get("morph_stage", 0))
@@ -310,17 +338,6 @@ func ticked_off(line: String) -> void:
 
 func sewn() -> int:
 	return int(m.hz.answers.get("sewn", 0))
-
-
-func _sew_when_quiet() -> void:
-	if sewn() >= wounds():
-		return
-	if busy or not _shown() or m.scene():
-		get_tree().create_timer(6.0).timeout.connect(_sew_when_quiet)
-		return
-	busy = true
-	await _sew(wounds() - 1, m.pip_rect.global_position, m.pip_rect.size)
-	busy = false
 
 
 func _shown() -> bool:
@@ -542,7 +559,7 @@ const ASK := ["My face? You want to see my face?", "My face? You keep looking at
 ## Is a part due (the story says so)? / Will Pip do one if you poke it?
 func due() -> bool:
 	if any_stage:
-		return wounds() < PARTS.size() and not wrapped() and m.hz.answers.get("wrap_due", []).is_empty()
+		return left() and not wrapped() and m.hz.answers.get("wrap_due", []).is_empty()
 	if m.clock.enabled and (m.phase!="play" or m.flashes.calm or not m.hz.answers.get("group_photo",false) or not m.hz.meta.has("admitted") or m.clock.data(m.hz.answers,m.legacy_story()).gap>0):
 		return false
 	if wrapped() or not m.hz.answers.get("wrap_due", []).is_empty():
@@ -552,7 +569,7 @@ func due() -> bool:
 	var st: int = m.arc_stage() if m.arc else 0
 	if m.clock.enabled:
 		return m.clock.ready(m) and not m.busy and m.clock.face_due(m.hz.answers,st)
-	return st >= FIRST_STAGE and st <= 10 and int(m.hz.answers.get("rip_stage", 0)) < st and wounds() < PARTS.size()
+	return st >= FIRST_STAGE and st <= 10 and (int(m.hz.answers.get("rip_stage", 0)) < st or st == 10) and left()
 
 
 func can_offer() -> bool:
@@ -561,18 +578,41 @@ func can_offer() -> bool:
 
 
 ## Pip does the next part. line: what it screams (empty = its own scream). ask: "How do I look?"
-## first. The order, every time: it asks; it sews the last one shut (it's "fixing" it); then the
+## first. The order, every time: it asks; then the
 ## skin of the next part splits all the way round, a paw takes hold, and pulls it off, slowly,
 ## where you can see it. The piece falls. Then the scream, the blood, the line.
+## F9: whatever comes next in what happens to its face, now: a piece comes off, it is wrapped, it is unwrapped, and at last the whole face.
+func next_step(to_last := false) -> void:
+	if busy or not m.pip_home():
+		return
+	if to_last:
+		m.hz.answers.merge({"wounds": PARTS.size(), "sewn": PARTS.size(), "wrapped": false, "wrap_due": [], "shed": shed() % SHEDS}, true)
+		m._rebuild_faces()
+	if wrapped():
+		await _unwrap()
+	elif sewn() < wounds():
+		m.hz.answers["wrap_due"] = []
+		busy = true
+		await _wrap_up()
+		busy = false
+	else:
+		any_stage = true
+		tear_next()
+		any_stage = false
+
+
 func tear_next(line := "", ask := false, ask_line := "") -> void:
 	var i := wounds()
 	if busy or not due():
 		return  # one per phase. she's done this phase.
 	busy = true
 	last_t = Time.get_ticks_msec()
+	if i >= PARTS.size():
+		await _shed()
+		return
 	if sewn() < i:
-		# The last one was never fixed. She fixes it first, and wraps up; this waits.
-		await _sew(i - 1, m.pip_rect.global_position, m.pip_rect.size)
+		# The last one is still open. It has to heal first, under the bandage; this waits. (There is no sewing any more: the user, 24 December.)
+		await _wrap_up()
 		busy = false
 		return
 	var previous_pitch: float = m.sfx.pitch_mul
@@ -878,11 +918,11 @@ func tear_next(line := "", ask := false, ask_line := "") -> void:
 	if i == PARTS.size() - 1:
 		await get_tree().create_timer(3.5).timeout
 		await _everyone_gets_all()
-	else:
-		# Now it has to heal. She bandages her whole head, round and round, and stays like that
-		# for the rest of the round. Under there, the new piece goes in. Next round: the reveal.
-		# When this round is over, she wraps it. (Not now: she plays the rest of it like this.)
-		m.hz.answers["wrap_due"] = [m.runs, m.round_n]
+	# (The last one too. It used to stay open for good, and with it his whole face: the user, 24 December.)
+	# Now it has to heal. She bandages her whole head, round and round, and stays like that
+	# for the rest of the round. Under there, the new piece goes in. Next round: the reveal.
+	# When this round is over, she wraps it. (Not now: she plays the rest of it like this.)
+	m.hz.answers["wrap_due"] = [m.runs, m.round_n]
 	m.sfx.pitch_mul = previous_pitch
 	m._save()
 	busy = false
@@ -918,84 +958,186 @@ func _everyone_gets_all() -> void:
 	m.say("There. Now there's a whole me on everyone. ...So which one of us is Pip?", "happy")
 
 
-## The start of a new phase: Pip "fixes" the hole she made. Not by closing it: she has a NEW
-## piece, and it goes in like a toy part clicking into place (a real eye, a real mouth, someone's
-## skin). Then a needle all the way round the edge. Each phase, one more piece of her isn't her.
-func _sew(j: int, base: Vector2, sz: Vector2) -> void:
-	var part: Array = PARTS[j]
-	var c: Vector2 = base + part[1] * sz
-	var r: float = part[2] * sz.x * 1.3 * 1.05
-	m.say(["I got a new one. Hold still.", "I found a better piece. Watch, it fits.", "New part. It goes right... here."][j % 3], "happy")
-	await get_tree().create_timer(1.6).timeout
-	await _beat(1.0)
-	# The piece: shown first, below her face, then pushed in. Click.
-	var face_img: Image = m.pip_tex["happy"].get_image() if m.pip_tex.has("happy") else m.pip_rect.texture.get_image()
-	face_img = face_img.duplicate()
-	face_img.convert(Image.FORMAT_RGBA8)
-	var sewn_img := face_img.duplicate()
-	paint_part(sewn_img, j, 1)
-	var tw_: int = sewn_img.get_width()
-	var k_px: float = sz.x / tw_
-	var cc: Vector2 = part[1] * Vector2(tw_, sewn_img.get_height())
-	var rp: float = part[2] * tw_ * 1.3
-	var box := Rect2i(int(cc.x - rp), int(cc.y - rp), int(rp * 2) + 1, int(rp * 2) + 1).intersection(Rect2i(0, 0, tw_, sewn_img.get_height()))
-	var piece := Image.create_empty(box.size.x, box.size.y, false, Image.FORMAT_RGBA8)
-	for y in box.size.y:
-		for x in box.size.x:
-			if Vector2(box.position.x + x, box.position.y + y).distance_to(cc) < rp * 0.84:
-				piece.set_pixel(x, y, sewn_img.get_pixel(box.position.x + x, box.position.y + y))
-	var pc := TextureRect.new()
-	pc.texture = ImageTexture.create_from_image(piece)
-	pc.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	pc.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	pc.stretch_mode = TextureRect.STRETCH_SCALE
-	pc.size = Vector2(box.size) * k_px
-	var at: Vector2 = base + Vector2(box.position) * k_px
-	pc.position = at + Vector2(0, 26)
-	layer.add_child(pc)
-	var tw := pc.create_tween()
-	tw.tween_property(pc, "position", at + Vector2(0, -2), 0.6).set_trans(Tween.TRANS_SINE)
-	tw.tween_property(pc, "position", at, 0.08)
-	if tw.is_running() and is_instance_valid(pc):
-		await tw.finished  # (never wait on one that already ended: it hangs forever)
-	elif not tw.is_running():
-		# Tween already finished - don't hang waiting on it
-		pass
-	m.sfx.play("blip", -6.0)  # click.
-	m.sfx.play("squish", -10.0)
-	m.hz.answers["sewn"] = j + 1
-	m.spiral.signal_change("friend")
+## The whole face. It feels along the edge for where it begins, takes hold at the temple, and it comes away: the eyes stay where they are and
+## look out through the holes until it is off. What is underneath was there all the time.
+func _shed() -> void:
+	var k := shed()
+	var was_pitch: float = m.sfx.pitch_mul
+	m.sfx.pitch_mul = 0.32
+	_watch()
+	m.say(SHED_ASK[k], "happy" if k < 2 else "worried")
+	await get_tree().create_timer(2.8).timeout
+	var pr: TextureRect = m.pip_rect
+	var base := pr.global_position
+	var sz := pr.size
+	var mid := base + sz * 0.5
+	var rim := sz.x * 0.45
+	var a0 := PI + 0.62                   # the temple on the outside: so it comes away towards the table, where it can be seen
+	var paw := TextureRect.new()
+	var hand_level := _hand_phase()
+	_fit_paw(paw, -1.0, false, hand_level)
+	layer.add_child(paw)
+	paw.position = base + Vector2(sz.x * 0.10, sz.y + 40)
+	_limb(paw)
+	paw.set_meta("pose", "scratch")
+	var rest := paw.position
+	var feel := paw.create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	var along := func(a: float) -> Vector2: return mid + Vector2(cos(a), sin(a)) * rim - paw.pivot_offset
+	feel.tween_property(paw, "position", along.call(PI - 1.05), 0.55)
+	var from := PI - 1.05
+	for to in [PI - 0.62, PI - 0.78, PI - 0.22, PI + 0.18, PI + 0.05, a0]:
+		feel.tween_method(func(a): paw.position = along.call(a), from, to, 0.10 + absf(to - from) * 0.75)
+		feel.parallel().tween_method(func(v): paw.set_meta("flex", v), 0.10, 0.40, 0.10 + absf(to - from) * 0.75)
+		feel.tween_callback(m.sfx.scratch.bind(false, true))
+		feel.tween_interval(randf_range(0.10, 0.26))
+		from = to
+	await feel.finished
+	paw.set_meta("flex", 0.0)
+	await _beat(0.8)
+	_change_pose(paw, -1.0, true, hand_level)
+	var dir := Vector2(cos(a0), sin(a0))
+	var pinch := mid + dir * rim
+	var hinge := mid - dir * rim
+	paw.position = pinch - paw.pivot_offset
+	m.sfx.play("flesh", -14.0)
+	# The edge lets go all the way round, in jerks.
+	seam = Node2D.new()
+	layer.add_child(seam)
+	layer.move_child(seam, paw.get_index())
+	var gone := [0.0]
+	var rough := []
+	for q in 44: rough.append(randf_range(-0.8, 0.8))
+	seam.draw.connect(func():
+		for side in [-1.0, 1.0]:
+			var line := PackedVector2Array()
+			for q in 22:
+				var u: float = q / 21.0 * gone[0]
+				var a: float = a0 + side * u * PI
+				line.append(mid + Vector2(cos(a), sin(a)) * (rim + rough[q + (22 if side > 0.0 else 0)]))
+				if q > 0:
+					var open: float = 1.0 - float(q) / 22.0
+					seam.draw_line(line[q - 1], line[q], Color("1a0206"), 0.7 + 1.6 * open * gone[0], true)
+					if k < 2: seam.draw_line(line[q - 1], line[q], Color("7a1020", 0.7), 0.4 + 0.5 * open, true))
+	for step in [0.14, 0.22, 0.41, 0.47, 0.66, 0.74, 0.93]:
+		gone[0] = step
+		seam.queue_redraw()
+		m.sfx.play("paper_tick", -5.0 + step * 4.0)
+		paw.create_tween().tween_property(paw, "position", pinch - paw.pivot_offset + dir * (0.6 + step * 2.2), 0.12).set_trans(Tween.TRANS_SINE)
+		if k < 2: drops.append([mid + Vector2(randf_range(-rim, rim) * 0.8, rim * 0.8), Vector2(randf_range(-6, 6), 0.0), randf_range(0.5, 1.0)])
+		await get_tree().create_timer(0.42 if step in [0.22, 0.47, 0.74] else 0.13).timeout
+	await _beat(1.1)
+	# What comes off: the face as it is, with holes where the eyes looked through. Its back is what it looked like from inside.
+	var front: Image = pr.texture.get_image().duplicate()
+	front.convert(Image.FORMAT_RGBA8)
+	var n := front.get_width()
+	var back: Image = front.duplicate()
+	for y in n:
+		for x in n:
+			var c := front.get_pixel(x, y)
+			if c.a < 0.5: continue
+			var hole := false
+			for e in [Vector2(0.33, 0.45), Vector2(0.67, 0.45)]:
+				hole = hole or ((Vector2(x + 0.5, y + 0.5) / n - e) / Vector2(0.095, 0.070)).length() < 1.0 + 0.10 * sin(x * 1.7 + y)
+			if hole:
+				front.set_pixel(x, y, Color(0, 0, 0, 0))
+				back.set_pixel(x, y, Color(0, 0, 0, 0))
+				continue
+			var wet := Color("e7c2c0").lerp(Color("9a2230"), 0.22 + 0.5 * randf() * randf()) if k < 2 else Color("2c1c28").lerp(Color("55384a"), randf() * 0.5)
+			back.set_pixel(x, y, wet.darkened(0.25 * Vector2(x - n * 0.5, y - n * 0.5).length() / (n * 0.5)))
+	var out := ImageTexture.create_from_image(front)
+	var inside := ImageTexture.create_from_image(back)
+	m.hz.answers["shed"] = k + 1
+	m.hz.answers["rip_stage"] = m.arc_stage() if m.arc else 10
+	m.spiral.signal_change("face")
 	m._rebuild_faces()
-	pc.queue_free()
-	# Then round the edge. In, out. Pulled tight.
-	var needle := Line2D.new()
-	needle.width = 1.0
-	needle.default_color = Color("d8d8e0")
-	needle.points = PackedVector2Array([Vector2.ZERO, Vector2(6, -4)])
-	var thread := Line2D.new()
-	thread.width = 1.0
-	thread.default_color = Color("140a10")
-	layer.add_child(thread)
-	layer.add_child(needle)
-	var pts := PackedVector2Array()
-	for k in 13:
-		var an := TAU * k / 12.0 - PI * 0.5
-		var p := c + Vector2(cos(an), sin(an)) * r * (1.12 if k % 2 == 0 else 0.86)
-		needle.position = p
-		pts.append(p)
-		thread.points = pts
-		m.sfx.play("blip", -22.0)  # the little prick of it
-		if k % 2 == 1:
-			m.sfx.play("flesh", -24.0)
-			drops.append([p, Vector2.ZERO, 0.6])
-		await get_tree().create_timer(0.17).timeout
-	needle.queue_free()
-	thread.queue_free()
-	await get_tree().create_timer(0.5).timeout
-	m.say(["There. It fits. See? Fixed.", "Click. ...It's a better one. It's better.", "Now that part is new. Now that part isn't me."][j % 3], "happy")
-	await get_tree().create_timer(2.0).timeout
-	await _beat(1.0)
-	await _wrap_up()
+	seam.queue_free()
+	var rig := Node2D.new()
+	rig.position = hinge
+	rig.rotation = a0
+	layer.add_child(rig)
+	var leaf := TextureRect.new()
+	leaf.texture = out
+	leaf.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	leaf.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	leaf.size = sz
+	leaf.rotation = -a0
+	leaf.position = (base - hinge).rotated(-a0)
+	rig.add_child(leaf)
+	layer.move_child(fx, -1)
+	layer.move_child(paw, -1)
+	var peel := AudioStreamPlayer.new()
+	peel.stream = m.sfx.streams["paper_peel"]
+	peel.volume_db = -3.0
+	peel.pitch_scale = 0.72
+	peel.bus = "Fx"
+	add_child(peel)
+	peel.play()
+	var fold := 1.0
+	var tt := 0.0
+	while fold > -0.72:
+		var dt := get_process_delta_time()
+		tt += dt
+		# It holds twice: at the cheek, and at the mouth
+		var speed := 0.74 - 0.68 * exp(-pow((tt - 0.75) / 0.20, 2.0)) - 0.70 * exp(-pow((tt - 1.75) / 0.26, 2.0))
+		fold = maxf(-0.72, fold - dt * speed)
+		rig.scale = Vector2(fold if absf(fold) > 0.04 else 0.04 * signf(fold + 0.0001), 1.0 + (1.0 - absf(fold)) * 0.05)
+		leaf.texture = out if fold > 0.0 else inside
+		paw.position = rig.transform * (pinch - hinge).rotated(-a0) - paw.pivot_offset
+		if k < 2 and randf() < dt * 9.0:
+			drops.append([hinge.lerp(pinch, clampf(fold, 0.0, 1.0)) + Vector2(randf_range(-8, 8), randf_range(-14, 14)), Vector2(randf_range(-10, 10), 0), randf_range(0.5, 1.2)])
+		if not peel.playing and fold > -0.3: peel.play()
+		await get_tree().process_frame
+	peel.queue_free()
+	m.sfx.play("paper_snap", 0.0)
+	m.sfx.play("flesh", 0.0)
+	rig.queue_free()
+	var flap := TextureRect.new()
+	flap.texture = out
+	flap.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	flap.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	flap.size = sz * Vector2(0.80, 0.94)
+	flap.pivot_offset = flap.size * Vector2(0.20, 0.12)
+	flap.position = paw.position + paw.pivot_offset - flap.pivot_offset
+	flap.rotation = -0.55
+	layer.add_child(flap)
+	layer.move_child(paw, -1)
+	shake = 0.3
+	if k < 2:
+		m.hz.answers["blood"] = minf(1.0, blood() + 0.08)
+		m.hz.answers["flood"] = minf(1.0, flood() + 0.05)
+		for q in 26: drops.append([mid + Vector2(randf_range(-rim, rim), randf_range(-rim, rim)) * 0.8, Vector2(randf_range(-50, 50), randf_range(-70, 10)), randf_range(0.8, 2.0)])
+	# It swings from his hand.
+	var hang := flap.create_tween().set_trans(Tween.TRANS_SINE)
+	for r in [0.28, -0.20, 0.12, -0.05]: hang.tween_property(flap, "rotation", r, 0.26)
+	if k == 1:
+		await _beat(2.2)                                   # nothing. Not a sound. Then something in there moves its eyes
+	else:
+		var rec := Scream.recorded(1.0)
+		voice.stream = rec if rec else Scream.make(1.0)
+		voice.volume_db = 0.0
+		voice.play()
+		_scream_text("", 1.0)
+		if k == 0:                                         # it screams, and it smiles. This one can't do anything else
+			m.pip_expr = "happy"
+			pr.texture = m.pip_tex["happy"]
+		await get_tree().create_timer(voice.stream.get_length() + 0.3).timeout
+	# And he lets it drop. It lies there, face up.
+	if is_instance_valid(flap):
+		hang.kill()
+		chunks.append([flap, Vector2(16, -40), 0.35, 0.0])
+	_change_pose(paw, -1.0, false, hand_level)
+	paw.create_tween().tween_property(paw, "position", rest, 0.7).set_trans(Tween.TRANS_SINE)
+	await get_tree().create_timer(1.3).timeout
+	if is_instance_valid(paw): paw.queue_free()
+	_release_row()
+	if k == 2:
+		await _beat(1.2)
+		await laugh()
+	m.say(SHED_AFTER[k], ["happy", "blank", "sad"][k])
+	m.hz.answers["face_rest"] = int(m.hz.answers.get("m013", {}).get("clears", 0))
+	m.sfx.pitch_mul = was_pitch
+	m._save()
+	busy = false
 
 
 func _wrap_round() -> void:
@@ -1038,6 +1180,7 @@ func _unwrap() -> void:
 	var wrapped_tex: Texture2D = pr.texture
 	m.hz.answers["wrapped"] = false
 	m.hz.answers["sewn"] = wounds()
+	m.hz.answers["face_rest"] = int(m.hz.answers.get("m013", {}).get("clears", 0))
 	m.spiral.signal_change("heal")
 	m._save()  # (it went in while she was wrapped. here it is.)
 	m._rebuild_faces()  # pr now shows the healed face; the bandage is drawn over it, and peeled

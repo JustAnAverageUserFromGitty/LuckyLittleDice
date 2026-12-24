@@ -3027,7 +3027,10 @@ func _rebuild_faces() -> void:
 				pip_photo_cache[pk] = RealArt.photo(f)
 			pip_tex[k] = pip_photo_cache[pk]
 	sfx.blip_pitch = (0.944 if uncanny.has("blip") else 1.0) * lerpf(1.0, 0.76, meta.loss())
-	if morph and arc != null and arc.false_normal <= 0.0 and morph.wounds() > 0:
+	if morph and arc != null and arc.false_normal <= 0.0 and not morph.wrapped() and morph.sewn() >= morph.PARTS.size() and morph.wounds() >= morph.PARTS.size():
+		for k in pip_tex:  # healed for good, or one of the last three: nothing of the old face is left to work on
+			pip_tex[k] = morph.last_face(morph.shed(), k)
+	elif morph and arc != null and arc.false_normal <= 0.0 and morph.wounds() > 0:
 		for k in pip_tex:  # every tear, she's one step more of a photograph
 			pip_tex[k] = RealArt.toward_photo(pip_tex[k], k, morph.wounds(), "%d_%s" % [plv, photo])
 		for k in pip_tex:  # what Pip has done to itself, on every expression

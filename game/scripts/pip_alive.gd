@@ -1,13 +1,12 @@
 extends Node
 ## main.alive: the face and body of every Pip, the drawn one too. Eyes, lids, brows, mouth and jaw move by themselves and not together:
 ## the eyes get there first, then the brows, then the mouth. The game's own pictures stay underneath (pip_tex); this only moves them.
-## One set of numbers, several faces: the drawn Pip (pip_drawn.gdshader), the painted portraits (pip_alive.gdshader), three proposals for
-## the last form (pip_head.gdshader, F9 only) and the one from tape 032 (events/pip_face.gdshader). Any other picture only breathes (pip_still).
+## One set of numbers, several faces: the drawn Pip (pip_drawn.gdshader), the painted portraits (pip_alive.gdshader), the three last
+## faces (pip_head.gdshader, once he has pulled the others off: pip_morph._shed) and the one from tape 032 (events/pip_face.gdshader). Any other picture only breathes (pip_still).
 ## The body is moved inside those shaders (pip_pose.gdshaderinc), never on the node, so main, anim and pip_touch keep theirs.
 ## The same muscles move whichever Pip is on screen: the one at the table, on the start screen and in the opening questions (rect()).
 ## "wrong" is Pip with one of uncanny_art.gd's faces.
-## The final form and what comes after it are a prototype: FINAL is false, so only F9 shows them.
-const FINAL := false
+## What comes after the last of them (the things that stop agreeing with each other) starts with it.
 const DRAWN := true                # false: the drawn Pip is a still picture again
 const PARTS := 6                  # how many pieces of Pip there are (pip_morph.gd)
 const RealArt := preload("res://scripts/real_art.gd")
@@ -69,6 +68,7 @@ var inked := ShaderMaterial.new()
 var plain := ShaderMaterial.new()
 var heads := []                    # the three proposals
 var base: Texture2D
+var base_of: Texture2D             # the story's own picture it was made for
 var worn := ""                    # the preview it is dressed for
 var has := [true, true, true]
 var gaze := [Vector2.ZERO, Vector2.ZERO]
@@ -156,6 +156,14 @@ func _title_feel(tx: Texture2D) -> String:
 
 func on() -> bool: return form != ""
 
+## Which of the three last faces: 0 The Kept Smile, 1 The Hollow, 2 The Portrait. -1: none of them (or, in F9, the one from tape 032).
+func design() -> int:
+	if away(): return int(at_rect.texture.get_meta("shed", 0))-1
+	if not preview.is_empty(): return int(preview.get("design", -1))
+	return m.morph.shed()-1
+
+func dressed() -> String: return str(preview)+str(design())
+
 func stage() -> int:
 	if away(): return 1
 	if preview.has("final"): return 10
@@ -166,6 +174,7 @@ func stage() -> int:
 ## Which face could be moved right now. Nothing while Pip is being torn, sewn, wrapped, hit or stared through.
 func could_be() -> String:
 	if away():
+		if at_rect.texture.has_meta("shed"): return "final"
 		if _title_feel(at_rect.texture) != "": return "drawn"
 		return "eyes" if at_rect.texture.has_meta("sewn_eyes") else "plain"
 	if m.morph.busy or m.staring or m.smack.active or m.pip_rect.flip_v or m.events.live.on: return ""
@@ -177,7 +186,7 @@ func could_be() -> String:
 	if not m.pip_changed():
 		if m.pip_level > 0: return "wrong"
 		return ("drawn" if DRAWN else "") if is_drawn(m.pip_tex["normal"]) else "plain"
-	if FINAL and m.morph.sewn() >= PARTS: return "final"
+	if m.morph.shed() > 0: return "final"
 	return "portrait"
 
 ## The Pip everybody knows, pixel for pixel. Anything else keeps its own picture.
@@ -207,10 +216,10 @@ func _process(dt: float) -> void:
 		gaze = [Vector2.ZERO, Vector2.ZERO]
 		want = Vector2.ZERO
 		want_at = t
-	if now != "" and (form != now or str(preview) != worn):
+	if now != "" and (form != now or dressed() != worn):
 		if form != now: live = 1. if "drawn" in [form, now] and form != "" or now in ["drawn", "plain", "wrong", "eyes"] else 0.
 		form = now
-		worn = str(preview)
+		worn = dressed()
 		_dress()
 	live = move_toward(live, 1. if now != "" else 0., dt*(5. if form in ["portrait", "final"] else 99.))      # drawn faces are never see-through
 	if live <= 0.:
@@ -219,9 +228,9 @@ func _process(dt: float) -> void:
 			if at_rect.material in mats(): at_rect.material = null
 		return
 	t += dt
-	if form == "portrait" and preview.is_empty() and now != "" and m.pip_tex["blank"] != base: _dress()
+	if form == "portrait" and preview.is_empty() and now != "" and m.pip_tex["blank"] != base_of: _dress()
 	if form == "wrong" and m.pip_level != worn_level or form == "eyes" and at_rect.texture != base: _dress()
-	after = preview.get("after", FINAL and form == "final")
+	after = preview.get("after", form == "final" and not away() and m.morph.shed() >= m.morph.SHEDS)
 	mouse_v = mouse_v.lerp((mouse-mouse_was)/maxf(dt, .001), 1.-exp(-dt*9.))
 	mouse_was = mouse
 	if not away(): _quiet(dt)
@@ -238,7 +247,7 @@ func _process(dt: float) -> void:
 
 func _dress() -> void:
 	at_rect.material = {"portrait": painted, "wrong": painted, "eyes": painted, "drawn": inked, "plain": plain}.get(form, flesh)
-	if form == "final" and preview.has("design"): m.pip_rect.material = head(preview.design)
+	if form == "final" and design() >= 0: at_rect.material = head(design())
 	if form in ["wrong", "eyes"]:
 		_dress_wrong()
 		return
@@ -246,7 +255,8 @@ func _dress() -> void:
 	for k in USUAL: painted.set_shader_parameter(k, USUAL[k])
 	var n: int = preview.wounds if preview.has("wounds") else m.morph.wounds()
 	var s: int = preview.sewn if preview.has("sewn") else m.morph.sewn()
-	base = portrait(n, s) if not preview.is_empty() else m.pip_tex["blank"]
+	base_of = m.pip_tex["blank"]
+	base = portrait(n, s) if not preview.is_empty() or s >= PARTS else base_of      # (healed, the story's picture already has its eyes)
 	painted.set_shader_parameter("base", base)
 	painted.set_shader_parameter("res", [48., 52., 56., 60., 64., 68.][clampi(n, 1, 6)-1] if base.get_width() == 136 else float(base.get_width()))
 	var whole := s >= PARTS
@@ -291,7 +301,7 @@ func _dress_wrong() -> void:
 func size_() -> void:
 	for q in mats(): q.set_shader_parameter("size", at_rect.size.x)
 
-## One of the three proposals, made when somebody first asks for it.
+## One of the three last faces, made when it is first needed.
 func head(n: int) -> ShaderMaterial:
 	if heads.is_empty():
 		for k in 3:
@@ -359,11 +369,11 @@ func _feel(dt: float) -> void:
 	if form == "final":
 		go.cat = maxf(go.cat, .9*(1.-clampf(absf(go.stretch)+float(f.get("jaw", 0.))*2., 0., 1.)))
 		if feeling() in ["normal", "blank", "watch"]: go.smile = .22
-		if preview.get("design") == 0:                      # The Kept Smile: the eyes feel everything, the mouth only this
+		if design() == 0:                      # The Kept Smile: the eyes feel everything, the mouth only this
 			go.smile = maxf(go.smile, .75) if go.smile > -.5 else go.smile*.7
 			go.cat = 0.
 			go.stretch = maxf(go.stretch, .15)
-		elif preview.get("design") == 2: go.smile *= .8
+		elif design() == 2: go.smile *= .8
 	# Breath, and a brow that jumps with a word.
 	go.lift_l += .05*sin(t*1.3)
 	go.lift_r += .05*sin(t*1.3+.4)
@@ -484,7 +494,7 @@ func _speech(dt: float) -> void:
 	p.jaw = jaw
 	p["round"] = lerpf(p.get("round", 0.), rnd, 1.-exp(-dt*16.))
 	if still > 0.: return
-	turn = turn.lerp(Vector2(touch_side/5., 0.)+gaze[0]*(.30 if form == "drawn" else .22 if preview.has("design") else .10), 1.-exp(-dt*3.6))       # the head follows the eyes, late
+	turn = turn.lerp(Vector2(touch_side/5., 0.)+gaze[0]*(.30 if form == "drawn" else .22 if form == "final" and design() >= 0 else .10), 1.-exp(-dt*3.6))       # the head follows the eyes, late
 
 # ---------- body ----------
 
@@ -781,12 +791,12 @@ func _show() -> void:
 			all.stretch = clampf(all.stretch, -.45, 1.2)
 			all.slip_r = Vector2(all.slip_r.x, -all.slip_r.y)*2.
 			all.tear = all.tear*1.2
-			if preview.has("design"):
+			if design() >= 0:
 				all["time"] = t
 				all["breath"] = air
 				all.brow *= .7
 				all.smile = clampf(all.smile, -1.2, 1.9)
-				if preview.design == 2:                      # paint doesn't move. It is painted again
+				if design() == 2:                      # paint doesn't move. It is painted again
 					painted_at -= get_process_delta_time()
 					if painted_at > 0. and not last_all.is_empty():
 						for k in ["smile", "smile_side", "stretch", "jaw", "cat", "brow", "brow_side", "lift", "squint", "tear", "turn"]: all[k] = last_all[k]

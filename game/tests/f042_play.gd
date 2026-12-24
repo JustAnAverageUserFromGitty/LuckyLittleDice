@@ -2,6 +2,8 @@ extends "res://tests/hall_fears_play.gd"
 ## The greenhouse, with the real keys and prompts.
 ##   -s tests/f042_play.gd -- play [gentle] [shots] [speed] [caught] [slow]      the whole of it (needs a renderer)
 ## play1, play2, play3: only the chores, only from the threads on the door, only the run. Together they are the whole of it.
+## tap: E is only tapped, never held. click: with the mouse instead of E, held. keepcan: he goes to the door with the can still in his hand.
+##   The three belong to people who play it differently from the one who built it: with each of them the lines have to come off.
 ##   -s tests/f042_play.gd -- look [place can legs under door]                    only pictures
 var ROOM_:="F032" if get_script().resource_path.contains("f032") else "F042"
 func run():
@@ -84,8 +86,48 @@ func tie(id:String):
 	await go(q[1].x,q[1].z)
 	await look(q[0])
 	await until(func():return r._tie_here()==id and r.offered!="",8.,"the thread "+id)
+	if args.has("tap"):
+		key(KEY_E)
+		return
+	if args.has("click"):
+		mouse(true)
+		return
 	hold(KEY_E,true)
 	key(KEY_E)
+
+func mouse(down:bool):
+	var e:=InputEventMouseButton.new()
+	e.button_index=MOUSE_BUTTON_LEFT
+	e.pressed=down
+	Input.parse_input_event(e)
+
+## The can is in his hand or stands on something. Never in the air.
+var floats:=0
+func _can():
+	if not alive() or r.falls.get("what","")=="caught":return
+	var at:Vector3=r.place.can.global_position
+	if at.y<.12:return
+	var mine:bool=r.felt.has(1) and (r.felt[1].palm as Transform3D).origin.distance_to(r.place.can.global_transform*r.GRIP)<.16
+	if not mine:floats+=1
+
+## Every line once, in the order a stranger would take them. Then he has to be further than before.
+func anyhow():
+	# twice round at most: two of them shake at any time, and he lets go of those
+	for id in ["post","basket","bar","cane","post","basket","bar","cane"]:
+		if r.phase!="ties" or r.ties[id].fall>=0.:continue
+		await tie(id)
+		await wait(.5)
+		if args.has("shots"):await shot("any_"+id)
+		await until(func():return r.job.is_empty() or r.phase!="ties",9,"his hand is back")
+		if args.has("click"):mouse(false)
+		await rest()
+		if r.freed>=2 or r.wrongs>=2:break
+	print("ANYHOW freed ",r.freed," wrongs ",r.wrongs," phase ",r.phase)
+	await wait(2.)
+	check(r.freed>=2 or r.wrongs>=2,"the lines come off, whichever way he takes them")
+	if r.phase=="ties" and r.freed+r.wrongs<2:
+		print("FAIL locked: four lines pulled, and nothing has happened")
+		quit(1)
 
 ## As if he had done all that comes before.
 func skip(to_run:=false):
@@ -199,11 +241,13 @@ func chores():
 	await look(Vector3(.85,1.75,-5.5),.5)
 	await press("Shut it")
 	await rest()
-	await go(0.,-6.2)
-	await look(r.CAN_AT+Vector3(0,.2,0),.5)
-	await press("Put it back")
-	await rest()
-	check(not r.has_can,"put away")
+	process_frame.connect(_can)
+	if not args.has("keepcan"):
+		await go(0.,-6.2)
+		await look(r.CAN_AT+Vector3(0,.2,0),.5)
+		await press("Put it back")
+		await rest()
+		check(not r.has_can,"put away")
 	await until(func():return r.done_.has("tied"),10,"it has been at the door")
 	await look(Vector3(0,1.2,0),.6)
 	await shot("to_the_door")
@@ -211,11 +255,23 @@ func chores():
 	await look(r.LATCH,.5)
 	await shot("at_the_door")
 	await press("Open")
+	if args.has("keepcan"):
+		for k in 4:
+			await wait([.55,.45,.35,.6][k])
+			await shot("down_%d"%k)
+		check(not r.has_can and r.place.can.global_position.y<.02,"it stands on the floor")
 	await wait(1.7)
 	await shot("held")
 	await until(func():return r.phase=="ties",12,"it will not")
 	await rest()
 func threads():
+	if args.has("tap") or args.has("click"):await anyhow()
+	else:await one_by_one()
+	await until(func():return r.phase=="comes",12,"it comes")
+	check(floats==0,"the can hangs in the air for %d pictures"%floats)
+	await hides()
+
+func one_by_one():
 	# one that shakes: he feels it and lets go
 	var bad:String=r.held[0]
 	await tie(bad)
@@ -238,8 +294,8 @@ func threads():
 		await shot("fell_%d"%n)
 		hold(KEY_E,false)
 		if r.phase=="ties":await rest()
-	await until(func():return r.phase=="comes",12,"it comes")
-	var from:float=r.t
+
+func hides():
 	if r.mild:
 		await look(Vector3(0,2.,-3.))
 		await until(func():return r.phase=="run",20,"it goes over")
@@ -285,7 +341,8 @@ func last():
 		if r.ties[id].fall>=0.:continue
 		await tie(id)
 		await until(func():return r.ties[id].fall>=0. or r.phase!="run",8,"torn off")
-		hold(KEY_E,false)
+		if args.has("click"):mouse(false)
+		else:hold(KEY_E,false)
 		await rest()
 		await shot("torn")
 	await go(.05,-1.0)

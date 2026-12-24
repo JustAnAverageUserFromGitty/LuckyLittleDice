@@ -133,7 +133,7 @@ func use(i: int) -> void:
 	m.refresh()
 	# Later in the game, Pip notices who you keep leaning on.
 	if L.phase_of(m.srun()) >= 2 and randf() < 0.35:
-		m.meta._later(3.2, func(): m.say(LEAN.pick_random() % [nm, nm], "worried"))
+		m.meta._later(3.2, func(): m.say(LEAN.pick_random().replace("%s", nm), "worried"))
 
 
 func refresh() -> void:

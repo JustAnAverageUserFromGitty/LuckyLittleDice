@@ -1,7 +1,8 @@
 extends Node2D
 ## The tissue Pip wipes with, and what it leaves behind (round_wipe.gd). Every bit of the tissue's back edge picks up the blood it goes over and
 ## drags it along the way the hand really went, thinner and thinner. The next pass takes most of that off again and smears the rest.
-## The film lives in a picture of its own that is never cleared, only wiped. Nothing here needs a renderer to run.
+## The film lives in a picture of its own that is emptied once and then only wiped. Emptied means drawn empty: until the card has done that
+## it holds whatever was in that memory before (the user had an hour of old pictures all over the screen, 24 December). Nothing here needs a renderer to run.
 const SIZE := Vector2i(1280, 720)
 const HALF := 35.                  # half as wide as the tissue
 const TISSUE := preload("res://scripts/tissue.gdshader")
@@ -18,11 +19,13 @@ var stains := PackedVector3Array()
 var swept := []
 var at := Vector2.INF
 var way := Vector2.RIGHT
-var fresh := true
+var fresh := true                  # nothing has been drawn yet, so it is not empty yet
+var thin := 1.                     # how much it leaves behind. Less with every clean side of the paper
 var took := 0.                     # everything it picked up, for the tests
 var crumple := 0.
 var crumple_to := 0.
 var pull := Vector2.ZERO
+var also := []                     # somebody else wipes here too: [from, to, how wide]
 
 func _ready() -> void:
 	view.size = SIZE
@@ -33,14 +36,16 @@ func _ready() -> void:
 	view.render_target_clear_mode = SubViewport.CLEAR_MODE_ONCE
 	view.render_target_update_mode = SubViewport.UPDATE_ONCE
 	add_child(view)
+	RenderingServer.frame_post_draw.connect(_emptied)
+	film.hide()
 	var off := ShaderMaterial.new()
 	off.shader = Shader.new()
 	off.shader.code = "shader_type canvas_item;render_mode blend_mul;uniform float keep=1.;void fragment(){COLOR=vec4(keep);}"
 	sweep.material = off
 	sweep.draw.connect(func():
-		if swept.is_empty(): return
-		sweep.draw_line(swept[0], swept[1], Color.WHITE, swept[2]*1.7)
-		sweep.draw_circle(swept[1], swept[2], Color.WHITE))
+		for q in swept:
+			sweep.draw_line(q[0], q[1], Color.WHITE, q[2]*1.7)
+			sweep.draw_circle(q[1], q[2], Color.WHITE))
 	brush.draw.connect(func():
 		for q in lines: brush.draw_line(q[0], q[1], q[2], q[3]))
 	view.add_child(sweep)
@@ -62,6 +67,12 @@ func _ready() -> void:
 	over.draw.connect(func(): over.draw_rect(Rect2(-60, -60, 120, 120), Color.WHITE))
 	for i in 8: stains.append(Vector3.ZERO)
 	for i in 60: hairs.append([clampf(-1.+2.*(i+randf_range(-.5, .5))/59., -1., 1.), pow(randf(), 1.5), 0., Vector2.INF])
+
+func _emptied() -> void:
+	if not is_inside_tree() or view.render_target_clear_mode != SubViewport.CLEAR_MODE_ONCE: return
+	fresh = false
+	film.show()
+	RenderingServer.frame_post_draw.disconnect(_emptied)
 
 func seen(k: float) -> void: film.material.set_shader_parameter("seen", k)
 
@@ -96,7 +107,7 @@ func wipe(to: Vector2, pressure: float, dt: float, dirt: Callable, bare: bool) -
 		if down:
 			var got: float = maxf(dirt.call(to+way*wide*edge*.7+side*a*wide), dirt.call(to+side*a*wide))
 			var room: float = 1.-h[2]
-			h[2] += room*got*minf(1., .10+far*.045)
+			h[2] += room*got*minf(1., .05+far*.022)
 			took += room*got*far*.004
 			heap = minf(1., heap+got*far*.00012)
 			if h[2] > .05 and stains[i%8].z < .95:
@@ -108,24 +119,28 @@ func wipe(to: Vector2, pressure: float, dt: float, dirt: Callable, bare: bool) -
 				# Heavy where the stroke begins, broken up where it runs dry
 				var skip := .5+.5*sin(p.x*.05*(1.+a)+p.y*.07+i*2.3)
 				var rim := 1.+.8*smoothstep(.84, 1., absf(a))                # pushed out to both sides
-				var much: float = h[2]*(.10+.90*h[1])*(.45+.55*pressure)*lerpf(skip, 1., h[2])*rim
-				if i%6 == 1 and h[2] > .04: lines.push_front([h[3], p, Color(1, 1, 1, minf(.20, h[2]*.22)), 15. if not bare else 10.])   # the thin film under all of it
+				var much: float = thin*h[2]*(.10+.90*h[1])*(.45+.55*pressure)*lerpf(skip, 1., h[2])*rim
+				if i%6 == 1 and h[2] > .04: lines.push_front([h[3], p, Color(1, 1, 1, thin*minf(.12, h[2]*.14)), 15. if not bare else 10.])   # the thin film under all of it
 				if much > .015: lines.append([h[3], p, Color(1, 1, 1, minf(.85, much)), lerpf(.9, 3.4, h[1]*h[2])*(1.5 if bare else 1.)])
-			h[2] *= exp(-far/(250. if bare else 165.))
+			h[2] *= exp(-far/(190. if bare else 105.))
 		h[3] = p if down else Vector2.INF
 	if down:
-		swept = [at, to, wide*.92]
-		sweep.material.set_shader_parameter("keep", exp(-pressure*(dt*2.2+far*(.006 if bare else .017))))
+		swept.append([at, to, wide*.92])
+		if also.size() > 0: swept.append(also)
+		sweep.material.set_shader_parameter("keep", exp(-pressure*(dt*2.2+far*(.009 if bare else .026))))
+	also = []
 	heap *= exp(-far/420.)
 	at = to
 	sweep.queue_redraw()
 	brush.queue_redraw()
 	view.render_target_clear_mode = SubViewport.CLEAR_MODE_ONCE if fresh else SubViewport.CLEAR_MODE_NEVER
-	fresh = false
 	view.render_target_update_mode = SubViewport.UPDATE_ONCE
 
-## It is bunched up in another way every time it is put down again.
-func fold_again() -> void: crumple_to += randf_range(.5, 1.1)
+## It is bunched up in another way every time it is put down again, with a cleaner side out.
+func fold_again() -> void:
+	crumple_to += randf_range(.5, 1.1)
+	for h in hairs: h[2] *= .30
+	for i in stains.size(): stains[i].z *= .62
 
 ## tips: where the five fingertips are, thumb first. They dig in, and the paper comes up round them.
 func place(where: Vector2, turn: float, pressure: float, dt: float, tips := PackedVector2Array(), toward := Vector2.UP) -> void:

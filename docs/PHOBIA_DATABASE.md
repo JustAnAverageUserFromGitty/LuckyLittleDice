@@ -29,7 +29,7 @@ A fear is complete only when it meets all eight points in [MASTER_PLAN.md](MASTE
 
 **Tested prototype, 23 December 2026:** harder hits, quiet random things and new last moments in MARCO, F071, F051 and F094. [Which fear has what](core/Claude-harder-hits.md).
 
-**Tested prototypes · F042 and F032**, 23 December 2026, from Astra's script. Tests: `f042_play.gd`, `f032_play.gd`, `f032_judge.gd`, `room_pause.gd`. The dice change of either is not built.
+**Tested prototypes · F042 and F032**, 23 December 2026, from Astra's script. The user played F042 on 24 December: "everything worked ok", but it could not be finished and a can floated. Both fixed the same day. Tests: `f042_play.gd`, `f032_play.gd`, `f032_judge.gd`, `room_pause.gd`. The dice change of either is not built.
 
 **Tested prototypes · F013 and F031**, 23 December 2026. Tests: `f013_play.gd`, `f031_play.gd`, `room_pause.gd`. [What happens, research, numbers](core/Claude-two-more-fears.md). The dice change of either is not built.
 

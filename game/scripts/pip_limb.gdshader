@@ -6,6 +6,7 @@ uniform vec2 toward=vec2(0.,-1.);            // the way the fingers point
 uniform float big=.5;                        // how long the hand is
 uniform vec2 shift;                          // how far the shadow falls
 uniform float soft=.01;
+uniform float cold=0.;                        // 1: nobody's. No blood in it
 uniform vec4 ink:source_color=vec4(.37,.19,.33,1.);
 varying vec4 tint;
 void vertex(){tint=COLOR;}
@@ -40,6 +41,7 @@ void fragment(){
 			seen=c.a*smoothstep(-w,w,k);
 			c.rgb*=mix(.74,1.,smoothstep(0.,.10,k));      // it turns away there, like the rest of the edge
 		}
+		c.rgb=mix(c.rgb,(.20+.80*dot(c.rgb,vec3(.34,.45,.21)))*vec3(.93,.98,1.02),cold);
 		COLOR=vec4(c.rgb,seen)*tint;
 	}
 }

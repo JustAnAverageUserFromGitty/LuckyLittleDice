@@ -214,14 +214,26 @@ def faces(b, v, look, rnd):
     d[:, 1] -= old*(bump(.040, -.085, .018, .022)*.0050+bump(.030, -.022, .016, .010)*.0018); d[:, 2] -= old*bump(.045, -.055, .014, .018)*.0045
     return v+d*look.get('size', 1.)
 
-def blank(b, v, H, k):
-    """No face (the user's choice, 2026-12-21): skin runs smooth over where eyes, nose and mouth would be. Ears, jaw and skull stay."""
+def blank(b, v, H, k, form=0., soft=.043, deep=.0065):
+    """No face (the user's choice, 2026-12-21): skin runs smooth over where eyes, nose and mouth would be. Ears, jaw and skull stay.
+    form: how much of the bones shows through it, as if a cloth lay over a real face: brow, sockets, nose, cheeks, lips, chin (2026-12-24: without it everybody was an egg)."""
     g = b['v']; e = b['eyes'][0]; ax = np.abs(g[:, 0]); y = g[:, 1]-e[1]; z = g[:, 2]; c = H+V([0, .035, .012])*k; d = v-c; r = np.linalg.norm(d, axis=1); u = d/np.maximum(r, 1e-6)[:, None]
     head = (y > -.135) & (r < .19*k); feature = head & (z > .02) & (((ax < .062) & (np.abs(y+.004) < .034)) | ((ax < .030) & (y > -.066) & (y < .03)) | ((ax < .040) & (y > -.100) & (y < -.050)))
     m = smooth(.030, .060, z)*smooth(-.118, -.092, y)*smooth(.066, .046, y)*smooth(.079, .066, ax); ids = np.where(m > 0)[0]; ok = np.where(head & ~feature & (ax < .072) & (r > .06*k))[0]; n = normals(v, b['f']); R, N = r.copy(), n.copy()
     for i in range(0, len(ids), 400):
         q = ids[i:i+400]; w = np.exp(-(2-2*u[q]@u[ok].T)/(2*.20**2))+1e-12; w /= w.sum(1, keepdims=True); R[q] = w@r[ok]; N[q] = unit(w@n[ok])
-    keep = np.clip(r-R, -.012, .020)*.10; new = c+u*(R+keep)[:, None]; return v*(1-m[:, None])+new*m[:, None], unit(n*(1-m[:, None])+N*m[:, None])
+    keep = np.clip(r-R, -.012, .020)*.10; R = R+keep
+    if form > 0.:
+        src = np.where(head & (z > -.02) & (ax < .080) & (r > .06*k))[0]
+        def field(q):                                 # how far out the face is in this direction, seen through a cloth: what lies outside counts, the inside of a nostril does not
+            o = np.empty(len(q))
+            for i in range(0, len(q), 400): w = np.exp(-(2-2*q[i:i+400]@u[src].T)/(2*soft**2)+(r[src]-.1*k)/(.016*k))+1e-14; o[i:i+400] = (w@r[src])/w.sum(1)
+            return o
+        sunk = lambda q: deep*k*np.exp(-((np.abs(q[:, 0])-.27)/.13)**2-((q[:, 1]-eye_at)/.085)**2)*(q[:, 2] > 0); eye_at = (((v[np.argmin(((g-V([.033, e[1], .12]))**2).sum(1))]-c)/np.linalg.norm(v[np.argmin(((g-V([.033, e[1], .12]))**2).sum(1))]-c))[1]); plain = field; field = lambda q: plain(q)-sunk(q)       # the eyes lie deep, lids or no lids
+        q = u[ids]; F = field(q); t1 = unit(np.cross(q, V([0, 1., 0]))); t2 = np.cross(q, t1); step = []
+        for t in (t1, t2): a, b_ = unit(q+t*.03), unit(q-t*.03); step.append(a*field(a)[:, None]-b_*field(b_)[:, None])
+        n_ = unit(np.cross(step[0], step[1])); n_ = np.where((n_*q).sum(1, keepdims=True) < 0, -n_, n_); R[ids] = R[ids]*(1-form)+F*form; N[ids] = unit(N[ids]*(1-form)+n_*form)
+    new = c+u*R[:, None]; return v*(1-m[:, None])+new*m[:, None], unit(n*(1-m[:, None])+N*m[:, None])
 
 def hang(p, mid, taper, bins=40, rows=70, start=None):
     """Cloth falls straight from what holds it up: no point lies further in than the one above it, less a taper."""
@@ -338,9 +350,25 @@ def worn(name):
             if len(q) == 1: rows.append(v[int(q[0])])
             else: a = [float(x) for x in q[3:]]; rows.append(sum(v[int(q[i])]*a[i] for i in range(3))+V(a[3:])*V([size.get(c, 1.) for c in 'xyz']))
     _, t, f = obj(HAIRS+name+'.obj'); assert len(rows) > 500, (name, len(rows)); return V(rows), t, [p for _, p in f]
-def wig(P, style):
+def calm2(d, at, r):
+    """What moves one point moves its neighbours: the braid keeps its shape where something pushes it."""
+    o = np.empty_like(d)
+    for i in range(0, len(d), 512): w = np.exp(-((at[i:i+512, None]-at[None])**2).sum(2)/r**2); o[i:i+512] = w@d/w.sum(1, keepdims=True)
+    return o
+def wig(P, style, over=None):
     """A modelled hairstyle (MakeHuman's own, CC0) put on this head: first its size, then every lock as far from the skin as it was made."""
-    h, uv, f = worn(style['mesh']); _, eye, bv, bf = BASE; k = P['k_head']; H = P['J']['Head']; S = P['skin']; ours = P['v'][np.linalg.norm(P['v']-H-V([0, .09*k, 0]), axis=1) < .24*k]; e = sum(P['eyes'])/2; m = (eye[0]+eye[1])/2
+    h, uv, f = worn(style['mesh']); _, eye, bv, bf = BASE
+    if 'low' in style or 'high' in style:             # only some of its pieces: those that reach below a height, or those that don't
+        up = list(range(len(h)))
+        def top_of(a):
+            while up[a] != a: up[a] = up[up[a]]; a = up[a]
+            return a
+        for q in f:
+            for a, _t in q[1:]: up[top_of(a)] = top_of(q[0][0])
+        least_y = {}
+        for i in range(len(h)): a = top_of(i); least_y[a] = min(least_y.get(a, 1e9), h[i][1])
+        f = [q for q in f if (least_y[top_of(q[0][0])] < style['low'] if 'low' in style else least_y[top_of(q[0][0])] > style['high'])]
+    k = P['k_head']; H = P['J']['Head']; S = P['skin']; ours = P['v'][np.linalg.norm(P['v']-H-V([0, .09*k, 0]), axis=1) < .24*k]; e = sum(P['eyes'])/2; m = (eye[0]+eye[1])/2
     def marks(q, e, u):                            # top, half the width above the ears, forehead and back of the head
         a = q[np.abs(q[:, 1]-e[1]-.055*u) < .012*u]; return q[:, 1].max()-e[1], np.abs(a[:, 0]).max(), a[:, 2].max(), a[:, 2].min()
     A = marks(bv, m, 10.); B = marks(ours, e, k); big = V([B[1]/A[1], B[0]/A[0], (B[2]-B[3])/(A[2]-A[3])]); mv = lambda q: np.stack([q[:, 0]*big[0], e[1]+(q[:, 1]-m[1])*big[1], B[3]+(q[:, 2]-A[3])*big[2]], 1)
@@ -356,10 +384,61 @@ def wig(P, style):
     d = calm(p-p1, .022)
     for r in (.030, .026, .022, .018, .014, .010, .007): q = p1+d; d = d+calm(S.push(q.copy(), least)-q, r)*1.25
     p = S.push(p1+d, least)
+    if over:                                       # laid round the neck and down the front, on whatever she wears
+        used_ = sorted({i for q in f for i, _ in q}); hi, lo = p[used_, 1].max(), p[used_, 1].min(); t_ = np.clip((hi-p[:, 1])/(hi-lo), 0, 1); turn = style['turn'][0]+(style['turn'][1]-style['turn'][0])*smooth(0., .55, t_); mid = p[used_].mean(0); x, z = p[:, 0], p[:, 2]-H[2]; c_, s_ = np.cos(turn), np.sin(turn); p[:, 0] = x*c_-z*s_; p[:, 2] = H[2]+x*s_+z*c_
+        lift = np.zeros_like(p)
+        for _ in range(26):
+            q = p+lift
+            for sk in over: q = sk.push(q, .003)
+            d_ = calm2(q-(p+lift), p, .020*k); lift = lift+d_*1.2
+        p = p+lift
     n0 = normals(p, [tuple(i for i, _ in q) for q in f]); out = p-(H+V([0, .075*k, -.01*k])); out[:, 1] *= np.where(p[:, 1] < H[1]+.05*k, .15, 1.); n0 = np.where((n0*out).sum(1, keepdims=True) < 0, -n0, n0); n0 = unit(n0+unit(out)*.55)   # softly round, so that no single card shines by itself
     pts = sorted({x for q in f for x in q}); at = {a: i for i, a in enumerate(pts)}; I = {x: i for i, x in enumerate(BONES)}; W = np.zeros((len(pts), len(BONES))); vi = V([a for a, _ in pts], int); ti = V([b for _, b in pts], int)
-    y = p[vi, 1]; low = smooth(H[1]+.01*k, H[1]-.13*k, y); W[:, I['Head']] = 1-.65*low; W[:, I['neck_01']] = .35*low; W[:, I['spine_03']] = .30*low; out = np.linalg.norm(out, axis=1); lay = smooth(np.percentile(out, 5), np.percentile(out, 80), out)[vi]
-    print('  hair', style['mesh'], 'points', len(pts), 'size', big.round(4)); return dict(v=p[vi], f=[tuple(at[x] for x in q) for q in f], p0=np.stack([uv[ti, 0], 1-uv[ti, 1], lay], 1), W=W, n=n0[vi])
+    y = p[vi, 1]; low = smooth(H[1]+.01*k, H[1]-.13*k, y); W[:, I['Head']] = 1-.65*low; W[:, I['neck_01']] = .35*low; W[:, I['spine_03']] = .30*low
+    if over: low = smooth(H[1]+.02*k, H[1]-.09*k, y); W[:, I['Head']] = (1-low)**2; W[:, I['neck_01']] = 2*low*(1-low); W[:, I['spine_03']] = low**2       # it lies on her chest and stays there when she turns her head
+    out = np.linalg.norm(out, axis=1); lay = smooth(np.percentile(out, 5), np.percentile(out, 80), out)[vi]
+    
+    used = {}
+    for q in f:
+        for i in range(len(q)): a, b_ = q[i][0], q[(i+1) % len(q)][0]; used[(min(a, b_), max(a, b_))] = used.get((min(a, b_), max(a, b_)), 0)+1
+    border = np.array(sorted({i for x, c_ in used.items() if c_ == 1 for i in x}), int); far = np.ones(len(p))
+    if len(border):
+        for i in range(0, len(p), 512): far[i:i+512] = np.clip(np.sqrt(((p[i:i+512, None]-p[border][None])**2).sum(2)).min(1)/(.016*k), 0, 1)
+    if style['mesh'].startswith('short'): far[:] = 1.          # cropped hair ends in its own picture already
+    far = np.maximum(far, np.maximum(smooth(H[2]+.045*k, H[2]+.005*k, p[:, 2]), np.maximum(smooth(chin+.01*k, chin-.02*k, p[:, 1]), smooth(e[1]+.072*k, e[1]+.092*k, p[:, 1]))))      # only what frames the face
+    P0 = np.stack([uv[ti, 0], 1-uv[ti, 1], lay, far[vi]], 1); PV, PN, PF = p[vi], n0[vi], [tuple(at[x] for x in q) for q in f]
+    if style.get('fine'):                             # no corners against the sky: every face in four, rounded by its normals
+        mid = {}; add = [[], [], [], []]; F2 = []
+        def between(q):
+            key = tuple(sorted(q))
+            if key not in mid:
+                o = PV[list(q)].mean(0); m_ = np.mean([(o-PV[i])@PN[i]*PN[i] for i in q], 0); n1 = unit(PN[list(q)].mean(0)); mid[key] = len(PV)+len(add[0])
+                for l, x in zip(add, (o-m_*.9, n1, P0[list(q)].mean(0), W[list(q)].mean(0))): l.append(x)
+            return mid[key]
+        for q in PF:
+            c_ = between(q)
+            for i in range(len(q)): F2.append((q[i], between((q[i], q[(i+1) % len(q)])), c_, between((q[i-1], q[i]))))
+        PV, PN, P0, W = (np.concatenate([a, V(b_)]) for a, b_ in zip((PV, PN, P0, W), add)); PF = F2
+    # Nobody's hair is all in place: single hairs from the edge at the front and the temples, and from the crown.
+    rnd = random.Random(style.get('seed', 7)); near = [i for i in range(len(PV)) if P0[i][3] < .30 and PV[i][2] > H[2]+.02*k and PV[i][1] > e[1]-.02*k]; crown = [i for i in range(len(PV)) if PV[i][1] > e[1]+.075*k and P0[i][2] > .5]; nv, nn, np0, nw = [], [], [], []
+    for q in range(style.get('wisps', 0)):              # wet strands that have come out and stick to the temples and the forehead
+        s_ = 1 if q % 2 else -1; at_ = [i for i in range(len(PV)) if P0[i][3] < .4 and PV[i][2] > H[2]+.035*k and PV[i][0]*s_ > .012*k and PV[i][1] > e[1]+.012*k]
+        if not at_: continue
+        i = rnd.choice(at_); o = PV[i].copy(); n_ = PN[i]; long = k*rnd.uniform(.045, .100); d = unit(V([s_*rnd.uniform(.1, .7), -1., .1])); bend = rnd.uniform(-.10, .22)*s_; w = k*rnd.uniform(.0011, .0026); base = len(PV)+len(nv)
+        for j in range(11):
+            t = j/10; a_, n1, _, _ = S.t.find_nearest(Vector(o)); n1 = V(n1); x = unit(np.cross(d, n1))*w*(1-t)**.7*(1+.35*math.sin(j*1.9+q))
+            for m_ in (-1, 1): nv.append(o+x*m_+n1*.0003*k); nn.append(unit(n1+unit(x+1e-9)*m_*.5)); np0.append([.5, .5, .8, 2.]); nw.append(W[i])
+            if j < 10: PF.append((base+2*j, base+2*j+1, base+2*j+3, base+2*j+2))
+            d = unit(d-n1*(d@n1)*.9+V([bend*.35, -.10, 0])); o = S.push((o+d*long/10)[None], .0014*k)[0]
+    for q in range(style.get('loose', 12 if style['mesh'].startswith('short') else 48)):
+        i = rnd.choice(near if near and q % 3 else crown or near); a = PV[i]; n_ = PN[i]; long = k*(rnd.uniform(.018, .060) if q % 3 else rnd.uniform(.012, .030)); down = V([0, -1., 0]); side = unit(V([rnd.gauss(0, 1), 0, rnd.gauss(0, .5)])); d = unit(down*(.8 if q % 3 else .15)+n_*rnd.uniform(.0, .22)+side*.35); o = a.copy(); bend = side*rnd.uniform(-.5, .5); base = len(PV)+len(nv); w = .00026*k
+        for j in range(7):
+            t = j/6; x = unit(np.cross(d, n_))*w*(1-.75*t)
+            for m_ in (-1, 1): nv.append(o+x*m_); nn.append(n_); np0.append([.5, .5, 1., 2.]); nw.append(W[i])
+            if j < 6: PF.append((base+2*j, base+2*j+1, base+2*j+3, base+2*j+2))
+            d = unit(d+down*.10+bend*.34); o = S.push((o+d*long/6)[None], .0016*k)[0]
+    if nv: PV, PN, P0, W = (np.concatenate([a, V(b_)]) for a, b_ in zip((PV, PN, P0, W), (nv, nn, np0, nw)))
+    print('  hair', style['mesh'], 'points', len(PV), 'border', len(border), 'size', big.round(4)); return dict(v=PV, f=PF, p0=P0, W=W, n=PN)
 
 class Glb:
     def __init__(s): s.bin = bytearray(); s.views = []; s.acc = []
@@ -424,7 +503,7 @@ def arm_t(p):
     a, e, h = JM['upperarm_l'], JM['lowerarm_l'], JM['hand_l']; q = np.abs(p*V([1, 0, 0]))+p*V([0, 1, 1]); u = ((q-a)@unit(e-a))/np.linalg.norm(e-a); w = ((q-e)@unit(h-e))/np.linalg.norm(h-e); return np.where(u < 1, u, 1+np.maximum(w, 0))
 def person(name, sex, spec, look, wear, style, seed):
     rnd = random.Random(seed); b = MALE if sex == 'm' else FEMALE; JB = b['J']; s0 = b['v'][:, 1].max()/MALE['v'][:, 1].max(); on_arm = b['W'][:, [i for i, n in enumerate(BONES) if n.split('_')[0] in ('upperarm', 'lowerarm', 'hand', 'index', 'middle', 'ring', 'pinky', 'thumb')]].sum(1)
-    v, J, eyes, k = shape(b, spec); look = dict(look, size=k); v = faces(b, v, look, rnd); v, smooth_n = blank(b, v, J['Head'], k); skin = Skin(v, b['f']); skin.n = smooth_n; tall = v[:, 1].max()/b['v'][:, 1].max()
+    v, J, eyes, k = shape(b, spec); look = dict(look, size=k); v = faces(b, v, look, rnd); v, smooth_n = blank(b, v, J['Head'], k, look.get('form', .85), look.get('soft', .043), look.get('deep', .0065)); skin = Skin(v, b['f']); skin.n = smooth_n; tall = v[:, 1].max()/b['v'][:, 1].max()
     if 'belly' in spec: y = b['v'][:, 1]/s0; g = np.exp(-((y-1.06)/.13)**2)*smooth(-.06, .10, b['v'][:, 2])*(1-smooth(.2, .8, on_arm)); v = v+V([0, 0, 1.])*(g*spec['belly'])[:, None]+V([1., 0, 0])*(np.sign(v[:, 0])*g*spec['belly']*.4*smooth(0, .1, np.abs(v[:, 0])))[:, None]; skin = Skin(v, b['f']); skin.n = np.where((b['v'][:, 1] > 1.45*s0)[:, None], smooth_n, skin.n)
     P = dict(b=b, v=v, J=J, skin=skin, eyes=eyes, k=tall, k_head=k); P['place'] = np.concatenate([b['v'], on_arm[:, None]], 1)
     A = lambda p: arm_t(p/s0)
@@ -487,6 +566,7 @@ def person(name, sex, spec, look, wear, style, seed):
     if env['split']: bare([p for p in keep if all(left[i] for i in p)], 'skin_l'); keep = [p for p in keep if not all(left[i] for i in p)]
     bare(keep, 'skin')
     if style: h = wig(P, style) if 'mesh' in style else hair(P, style, rnd); h['name'] = 'hair'; parts.append(h)
+    if style and 'also' in style: h = wig(P, style['also'], [Skin(c['v'], c['f']) for c in parts if c['name'] == 'top']); h['name'] = 'braid'; parts.append(h)
     ey = eyes[0]; extra.update(tall=float(v[:, 1].max()), hip=float(J['pelvis'][1]), eye=[float(x) for x in b['eyes'][0]/s0], sex=sex, head=float(k)); write(name, parts, J, eyes, extra)
 
 def nets(d, lo, h):
@@ -574,11 +654,11 @@ def dress(e):
     c = e['top'](.45, .98, 1.38, .006, loose=.004, taper=.25); y = 1.0*e['s0']*e['tall']; t = e['tube'](e['P'], y, .47*e['tall'], .008, flare=1.9, gather=.011, seed=e['seed']); t['name'] = 'skirt'; e['parts'].append(t); e['under'](1.0*e['s0'], .47); e['shoes'](.05)
 def coat(e):
     e['bottom'](.045, .010, .04); c = e['top'](1.80, .90, 1.425, .006, loose=.006, collar=1., taper=.10); o = e['top'](1.86, .97, 1.405, .017, vee=.16, loose=.020, taper=.02, name_='coat', collar=.8); t = e['tube'](e['P'], .99*e['tall'], .50*e['tall'], .030, front=.13, flare=.55, gather=.006, seed=e['seed']); t['name'] = 'coat_tail'; e['parts'].append(t); e['shoes']()
-def jumper(e): e['bottom'](.20, .008, .10, slim=.0385); e['top'](1.90, .825, 1.445, .011, loose=.017, taper=.0, collar=1.25, cuff=.42, grow=e['tall']); boots(e); mitten(e)
+def jumper(e): e['bottom'](.20, .008, .10, slim=.0385); e['top'](1.90, .825, 1.445, .010, loose=.011, taper=.055, collar=1.25, cuff=.42, grow=e['tall']); boots(e); mitten(e)
 def wool_man(e): e['bottom'](.045, .010, .05); e['top'](1.93, .84, 1.44, .009, loose=.012, taper=.04, collar=1.5, cuff=.4, grow=e['tall']); e['shoes']()
 def gown(e): c = e['top'](.85, .98, 1.40, .012, loose=.022, taper=.0); t = e['tube'](e['P'], 1.0*e['tall'], .44*e['tall'], .030, flare=.6, gather=.009, seed=e['seed']); t['name'] = 'skirt'; e['parts'].append(t); e['under'](1.0, .44)
 def kid(h): s = h/1.69; return dict(Head=(.93, .93), neck=(.62, .60), torso=(s*.98, s*1.02), leg=(s*.93, s*.93), arm=(s*.95, s*.90), hand=(s*1.02, s*1.02), foot=(s*1.05, s*1.08))
-child = dict(jaw=-1.6, chin=-1.6, nose=-.7, nose_long=-.55, bridge=-.6, cheek=1.6, brow=-1.6, brows=.6, brow_thick=.6)
+child = dict(soft=.060, deep=.0048, jaw=-1.6, chin=-1.6, nose=-.7, nose_long=-.55, bridge=-.6, cheek=1.6, brow=-1.6, brows=.6, brow_thick=.6)
 def big(h, g=1.): return dict(Head=(1.03, 1.03), neck=(h, g), torso=(h, h*g), leg=(h, h*(.5+.5*g)), arm=(h, h*(.4+.6*g)), hand=(h, h), foot=(h, h))
 WHO = {
     'man_tee': ('m', big(1.05), dict(jaw=.5), jeans_tee, dict(mesh='short02'), 11), 'man_shirt': ('m', big(1.03, 1.05) | dict(belly=.045), dict(old=.9, nose=.8, cheek=.6, nose_long=.8), shirt, dict(mesh='short04'), 23),
@@ -587,7 +667,7 @@ WHO = {
     'woman_blouse': ('f', big(1.01), dict(lash=1.1, brow_thick=.65), blouse, dict(mesh='long01', short=.42), 71), 'woman_dress': ('f', big(1.0), dict(cheek=.6, lash=1.1, brow_thick=.7), dress, dict(mesh='bob01'), 83),
     'woman_scrubs': ('f', big(1.02), dict(jaw=-.4, lash=.9, brow_thick=.6), scrubs, dict(mesh='ponytail01', short=.8), 97), 'woman_old': ('f', big(.96, 1.08) | dict(belly=.03), dict(old=1.3, nose=.5, lash=.5, brow_thick=.6, brows=.7), blouse, dict(mesh='bob02'), 101),
     'boy': ('m', kid(1.27), child, shorts, dict(mesh='short02'), 113), 'girl': ('m', kid(1.20), child | dict(lash=1.1, lips=.4), dress, dict(mesh='ponytail01', short=.7), 127),
-    'june': ('m', kid(1.17), child | dict(cheek=1.9), jumper, dict(mesh='braid01', short=.8), 131), 'dad': ('m', big(1.05, 1.02), dict(jaw=.3, old=.4), wool_man, dict(mesh='short04'), 137), }
+    'june': ('m', kid(1.17) | dict(torso=(1.17/1.69*.98, 1.17/1.69*.93), arm=(1.17/1.69*.95, 1.17/1.69*.80), leg=(1.17/1.69*.93, 1.17/1.69*.88)), child | dict(cheek=1.9), jumper, dict(mesh='ponytail01', high=5.5, fine=1, loose=56, wisps=15, seed=3, also=dict(mesh='braid01', low=3.6, short=.74, loose=0, turn=(.30, 2.25))), 131), 'dad': ('m', big(1.05, 1.02), dict(jaw=.3, old=.4), wool_man, dict(mesh='short04'), 137), }
 for n, (sex, spec, look, wear, style, seed) in WHO.items():
     if not ONLY or n in ONLY: person(n, sex, spec, look, wear, style, seed)
 if not ONLY or 'mitten' in ONLY: lost_mitten()

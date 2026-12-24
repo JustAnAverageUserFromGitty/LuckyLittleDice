@@ -2,7 +2,7 @@ extends SceneTree
 ## June (or anybody) on a plain floor under two lamps, to be looked at closely. Pictures in .wipe-check/core/june/.
 ## Usage: godot --path game -s tests/june_look.gd -- WHO view ...   views: front back side three mitten palm hand head boots walk run
 const DIR:="res://../.wipe-check/core/june/"
-const HOW:={"june":{"top":"#c2922a","knit":{"wet":.8},"mitten_how":{"wet":.35},"bottom":"#7d8fb0","bottom_weave":1,"bottom_how":{"pattern":3,"second":Color("#d8dce4"),"grid":.042},"hair":"#2a1a12","skin":"#d3a283"},"dad":{"top":"#39424c","knit":{"low":.84},"bottom":"#2b2f36","hair":"#2b211b","skin":"#b98a6c"}}
+const HOW:={"june":{"hair_wet":.7,"bone":1.5,"top":"#c2922a","knit":{"wet":.8},"mitten_how":{"wet":.35},"bottom":"#7d8fb0","bottom_weave":1,"bottom_how":{"pattern":3,"second":Color("#d8dce4"),"grid":.042},"hair":"#58371f","skin":"#d3a283"},"dad":{"top":"#39424c","knit":{"low":.84},"bottom":"#2b2f36","hair":"#2b211b","skin":"#b98a6c"}}
 var one
 var cam:=Camera3D.new()
 func _init():

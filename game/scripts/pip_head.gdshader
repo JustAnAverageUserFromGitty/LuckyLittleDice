@@ -99,8 +99,8 @@ vec2 map(vec3 q){
 		if(back<r.x)r=vec2(back,5.);
 		return vec2(r.x*.62,r.y);
 	}
-	vec3 size=design==2?vec3(.90,1.,.90):vec3(.985,.975,.92);
-	d=ell(q-vec3(0.,0.,0.),size);
+	vec3 bulk=design==2?vec3(.90,1.,.90):vec3(.985,.975,.92);
+	d=ell(q-vec3(0.,0.,0.),bulk);
 	float up=max(smile+s*smile_side,0.);
 	// What a ball would never have: temples, cheekbones, a chin, the hollow between.
 	d=smax(d,-(length(m-vec3(1.13,.30,.52))-.40),.34);

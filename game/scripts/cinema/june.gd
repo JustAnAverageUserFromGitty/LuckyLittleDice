@@ -4,7 +4,7 @@ extends "res://scripts/rooms/people.gd"
 ## does, line by line. u counts from the wake; d is the dialogue's own time once she is back on deck (boat_take.gd).
 ## Places are in her own space: x to her left, y up, z in front of her. Whatever she holds goes along with her chest.
 const Seq:=preload("res://scripts/cinema/sequence.gd")
-const LOOK:={"top":"#c8962c","knit":{"wet":.85},"mitten":"#c8476e","mitten_how":{"wet":.4},"bottom":"#7d8fb0","bottom_weave":1,"bottom_how":{"pattern":3,"second":Color("#cdd2da"),"grid":.042},"hair":"#3b2417","skin":"#d3a283","boots":"#8f2a22","arms":.75,"toes":-.15}
+const LOOK:={"top":"#c8962c","knit":{"wet":.85},"mitten":"#c8476e","mitten_how":{"wet":.4},"bottom":"#7d8fb0","bottom_weave":1,"bottom_how":{"pattern":3,"second":Color("#cdd2da"),"grid":.042},"hair":"#58371f","hair_wet":.7,"bone":1.5,"skin":"#c39073","boots":"#8f2a22","arms":.75,"toes":-.15}
 const YAW:=-.985                              # towards his pillow
 const NEAR:=Vector3(.86,0,.17)
 const WAIT:=Vector3(1.0,0,.09)
@@ -35,7 +35,7 @@ const CARRY:=[[Vector3(.098,.700,.170),Vector3(-.60,-.10,.78),Vector3(.78,.05,.6
 const HOLD:=Vector3(0,.712,.232)
 
 func begin():
-	make("june",LOOK if not look_dry else LOOK.merged({"knit":{"wet":.12},"hair":"#4a3020"},true))
+	make("june",LOOK if not look_dry else LOOK.merged({"knit":{"wet":.12},"hair":"#4f3220","hair_wet":0.},true))
 	if look_dry:wear(false)
 	odds.seed=6031
 	rate=1.12

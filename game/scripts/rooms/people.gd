@@ -18,7 +18,7 @@ const HAIR:=preload("res://scripts/rooms/people_hair.gdshader")
 const KNIT:=preload("res://scripts/rooms/knit.gdshader")
 ## Which hairstyle each of them was made with (tools/build_people.py): the picture of its strands.
 const STYLE:={"man_tee":"short02","man_shirt":"short04","man_still":"short04","man_jog":"short01","man_coat":"short02","man_gown":"short04",
-	"woman_blouse":"long01","woman_dress":"bob01","woman_scrubs":"ponytail01","woman_old":"bob02","boy":"short02","girl":"ponytail01","june":"braid01","dad":"short04"}
+	"woman_blouse":"long01","woman_dress":"bob01","woman_scrubs":"ponytail01","woman_old":"bob02","boy":"short02","girl":"ponytail01","june":"ponytail01","dad":"short04"}
 const FREE:=["Fixing_Kneeling","PickUp_Table","Roll","Death01"]
 static var libraries:={}                      # hip height -> AnimationLibrary
 static var paces:={}                          # clip -> metres a second, for a hip at 1 m
@@ -174,15 +174,16 @@ func _dress(scene:Node,who:String):
 				var s:=ShaderMaterial.new()
 				s.shader=SKIN
 				var woman:bool=EXTRA[who][0]=="f"
-				var how:={"tone":Color(look.get("skin","#c99a7c")),"hair":hair,"pale":look.get("pale",0.),"scalp":look.get("scalp",.3 if who in ["man_shirt","man_gown"] else 1.),"eye":Vector3(.033,1.574,.122),"brow_line":.062 if woman else .064}
+				var how:={"tone":Color(look.get("skin","#c99a7c")),"hair":hair,"pale":look.get("pale",0.),"bone":look.get("bone",1.),"scalp":look.get("scalp",.3 if who in ["man_shirt","man_gown"] else 1.),"eye":Vector3(.033,1.574,.122),"brow_line":.062 if woman else .064}
 				for k in how:s.set_shader_parameter(k,how[k])
 				mat=s
-			"hair":
+			"hair","braid":
 				var s:=ShaderMaterial.new()
 				s.shader=HAIR
 				s.set_shader_parameter("tone",hair)
 				s.set_shader_parameter("grey",look.get("grey",EXTRA[who][2]*.7))
-				s.set_shader_parameter("strands",load("res://assets/people/hair/%s.png"%STYLE[who]))
+				s.set_shader_parameter("wet",look.get("hair_wet",0.))
+				s.set_shader_parameter("strands",load("res://assets/people/hair/%s.png"%(STYLE[who] if kind!="braid" else "braid01")))
 				mat=s
 			"mitten":
 				var k:=ShaderMaterial.new()

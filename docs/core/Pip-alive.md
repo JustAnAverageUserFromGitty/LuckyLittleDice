@@ -2,6 +2,9 @@
 
 Status 2026-12-20: every stage of Pip, from the drawn one to the healed one, is **Tested** and moves in normal play. The three last designs and everything that comes after them are **Prototypes for review**, F9 only. Nobody has played any of it yet.
 
+
+> **Since 24 December 2026 the three last faces are in the story.** When the sixth wound has healed (`sewn` 6), Pip pulls the whole face off, three times, each time after at least four won rounds: `answers.shed` 1 The Kept Smile, 2 The Hollow, 3 The Portrait (`pip_morph._shed`, `shed()`, `left()`). `pip_alive.design()` says which one is worn. The small things that stop agreeing (`after`) begin with the third. Still pictures for scenes that only have a picture: `assets/pip/last/`, made by `tools/last_faces.gd`. In F9: "Pip: the last three faces". Tests: `heal_last.gd -- shed 1..3`, `steps`. There is no phase called "Metallic"; the shiny one is The Hollow. The face from tape 032 stays in that tape only.
+
 ## How it works
 
 `scripts/pip_alive.gd` (`main.alive`) keeps one set of numbers for eyes, lids, brows, mouth, jaw, head and body, and gives them to whichever face Pip has:
@@ -50,6 +53,6 @@ Films: `films/pip-face.mp4`, `pip-three-designs.mp4`, `pip-beyond.mp4`. Pictures
 
 ## For the user to decide
 
-1. Which design, A, B or C, or a mix. None is in the story: `FINAL := false`.
+1. Which design, A, B or C, or a mix. **Answered 24 December: all three are in the game.** Order (Proposed): A, B, C.
 2. Whether it replaces the healed Pip or comes later.
 3. Whether the drawn Pip is still the Pip you like, now that it moves.

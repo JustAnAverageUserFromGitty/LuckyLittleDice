@@ -6,6 +6,7 @@ uniform vec3 hair : source_color = vec3(.12, .08, .05);
 uniform vec3 eye = vec3(.033, 1.574, .122);
 uniform float pale = 0.0;
 uniform float scalp = 1.0;
+uniform float bone = 1.0;                     // how deep the shadows of the face are: more where a bad tape would lose them
 uniform float brow_line = .058;
 // maw.gd: a mouth where there was none. maw 0..1 how far it is open, blood 0..1 what is on the chin
 uniform float blood = 0.0;
@@ -37,6 +38,14 @@ void fragment() {
 	vec3 c = tone * mix(.90, 1.09, blotch);
 	vec3 red = c * vec3(1.07, .74, .70);
 	
+	// What bone does to skin: shadow and thin skin in the sockets, blood in the cheeks, under the nose and where a mouth would be.
+	float socket = exp(-pow((ax - .033) / .021, 2.0) - pow((q.y + .001) / .014, 2.0)) * front;
+	float flush = exp(-pow((ax - .044) / .020, 2.0) - pow((q.y + .040) / .020, 2.0)) * front;
+	float mouth = exp(-pow(ax / .020, 4.0) - pow((q.y + .073) / .0065, 2.0)) * front;
+	float below = exp(-pow(ax / .015, 2.0) - pow((q.y + .054) / .006, 2.0)) * front + .6 * exp(-pow(ax / .017, 2.0) - pow((q.y + .086) / .005, 2.0)) * front;
+	c *= 1.0 - clamp((.36 * socket + .18 * below) * bone, 0.0, .8);
+	c = mix(c, red, clamp(.55 * flush + .30 * socket + .42 * mouth, 0.0, 1.0) * (1.0 - .7 * pale));
+
 	float ear = smoothstep(.074, .084, ax) * step(1.45, p.y);
 	c = mix(c, red, (ear * .5 + .16 * n3(p * 9.0) * front) * (1.0 - .6 * pale));
 	// hands: knuckles and tips are redder
@@ -44,7 +53,7 @@ void fragment() {
 	c = mix(c, red, hand * (.18 + .30 * n3(p * 70.0)));
 	float back = smoothstep(.078, .022, p.z), line = q.y - mix(brow_line - .20 * max(0.0, ax - .040), -.055, back);
 	float cap = smoothstep(-.004, .010, line + .004 * n3(p * 300.0)) * step(1.45, p.y) * (1.0 - ear);
-	c = mix(c, mix(c, hair * 1.1, .97), cap * scalp);
+	c = mix(c, mix(c, hair * .55, .97), cap * scalp);
 	float near = smoothstep(3.2, .5, -VERTEX.z);
 	float pore = (1.0 - .5 * front) * (n3(p * 1100.0) * .00010 + n3(p * 420.0) * .00016) * near + n3(p * 90.0) * .00018 * (1.0 - .75 * front);
 	float wet = 0.0;
@@ -53,7 +62,7 @@ void fragment() {
 		float torn = n3(p * 420.0) * .5 + n3(p * 150.0) * .5 - .5;
 		if (maw > 0.0) {
 			// what is left of a mouth behind the face
-			if (abs(m.x) < .046 && m.y > -.046 && m.y < .03 && min(from_lips.z + .008, p.z - .136) < -m.x * m.x * 12.5 + min(0.0, m.y + .01) * (.3 + 22.0 * abs(m.x))) discard;
+			if (abs(m.x) < .036 && m.y > -.030 && m.y < .018 && min(from_lips.z + .008, p.z - .136) < -m.x * m.x * 12.5 + min(0.0, m.y + .01) * (.3 + 22.0 * abs(m.x))) discard;
 			float gap = length(m / vec2(slit_wide(maw), slit_high(maw)));
 			if (gap < 1.0) discard;
 			float edge = length(vec2(max(0.0, abs(m.x) - slit_wide(maw) * .8), m.y)) + torn * .006;
@@ -77,6 +86,6 @@ void fragment() {
 	}
 	NORMAL = raised(VERTEX, NORMAL, pore * (1.0 - wet));
 	c = mix(c, vec3(dot(c, vec3(.33))) * vec3(.98, 1.0, .97), pale * .45);
-	ALBEDO = c; ROUGHNESS = mix(.48 + .08 * blotch, .22, wet); SPECULAR = mix(.42, .55, wet);
+	ALBEDO = c; ROUGHNESS = mix(mix(.48 + .08 * blotch, .22, wet), .9, cap * scalp); SPECULAR = mix(mix(.42, .55, wet), .08, cap * scalp);
 	SSS_STRENGTH = .18; RIM = .05; RIM_TINT = .6;
 }

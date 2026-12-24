@@ -150,7 +150,7 @@ func checks():
 	# 5. The final form is only a preview.
 	real(6,6,18)
 	await secs(1.)
-	check(not V.FINAL and V.form=="portrait","the final form waits for approval")
+	check(m.morph.shed()==0 and V.form=="portrait","the last faces wait until he has pulled the others off")
 	V.preview={"final":true,"after":true}
 	await secs(1.)
 	check(V.form=="final" and m.pip_rect.material==V.flesh,"preview")

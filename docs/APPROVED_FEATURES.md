@@ -1,5 +1,14 @@
 # Approved features and creative decisions
 
+## Pip's last faces, no sewing, rare smashing · Decided 2026-12-24
+
+- **The last forms of Pip are in the game**, and he rips his way into every phase. The user's words: "make sure that pip goes through the phases and rips to the each phase", "what are these extra phase? hollow? [...] ADD THEM IN THE GAME".
+- **Pip does not sew himself up any more.** The user's words: "sows isn;t used remove it".
+- **Smashing the monitor is rare.** The user's words: "the monitor smashing is too frequent".
+- Asked for: Pip heals after every wound, the last one too. June and Dad on the boat look like people.
+
+The result still needs the user's approval: the order of the three faces, the lines, the look of June and Dad.
+
 ## Fifty fears first · Decided 2026-12-23
 
 - The next goal is **50 finished fears**. The 100 come after that. The user's words: "lets go for 50 first then lets think about that 100". Which 50 is not decided. No date is agreed: the user asked about 3 January, and Claude answered that all 50 will not be ready by then.

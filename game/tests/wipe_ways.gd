@@ -25,12 +25,33 @@ func _init():
 			m.morph.wipe.free()
 			m.morph.finish_wipe()
 		print("ODDS ",n)
-		assert(n.smash>50)
+		assert(n.get("smash",0)>5 and n.get("smash",0)<30)                # rare: one cleaning in eighteen or so
 		print("PASS odds")
 		quit()
 		return
+	if "late" in a:                                                    # as the user had it: the last stage, every piece of him off, just lost
+		m.hz.answers.merge({"wounds":6,"sewn":5,"blood":.9,"flood":.8,"rip_stage":10},true)
+		m.hz.answers.merge({"story":80.,"group_photo":true,"fake_end":true},true)
+		m.hz.meta.append_array(["admitted","fakeend","devlog"])
+		m.clock.data(m.hz.answers,20).merge({"story":80,"credit":80.},true)
+		assert(m.arc_stage()==10)
+		m._rebuild_faces()
+		for k in 40: await process_frame
+	if "junk" in a: await junk()
+	await process_frame                                                # the moment the button is pressed: before the nodes of this frame run
 	assert(m.morph.begin_wipe())
 	var w=m.morph.wipe
+	if "junk" in a:
+		for k in 6: await process_frame
+		await RenderingServer.frame_post_draw
+		var film:Image=w.smudge.view.get_texture().get_image()
+		var full:=0
+		for y in range(0,720,12):
+			for x in range(0,1280,12): full+=int(film.get_pixel(x,y).a>.02)
+		print("FILM before the first stroke: ",full," of 6420 spots are not empty")
+		print("PASS junk" if full==0 else "FAIL somebody else's memory is in the picture")
+		quit(int(full>0))
+		return
 	w.route=a[0]
 	if a[0]=="other":w.lines=["Many hands, light work.","Someone taught me that.","...","Both of mine are over here."]
 	var began:float=m.t_time
@@ -57,3 +78,22 @@ func _init():
 		assert(drawn>20 and off<1.)
 	print("PASS ",a[0]," ",snappedf(m.t_time-began,.1)," s")
 	quit()
+
+## What an hour of playing leaves behind on the graphics card: used pictures of the same size, given back.
+func junk():
+	var all:=[]
+	for k in 24:
+		var v:=SubViewport.new()
+		v.size=Vector2i(1280,720)
+		v.transparent_bg=true
+		v.disable_3d=true
+		v.render_target_update_mode=SubViewport.UPDATE_ALWAYS
+		var c:=ColorRect.new()
+		c.size=Vector2(1280,720)
+		c.color=Color(1,1,1,.8)
+		v.add_child(c)
+		root.add_child(v)
+		all.append(v)
+	for k in 5: await process_frame
+	for v in all: v.free()
+	for k in 5: await process_frame

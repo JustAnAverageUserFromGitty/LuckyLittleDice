@@ -7,6 +7,7 @@ const DISCOVERIES:={"fakeend":15,"devlog":28}
 const LOSS := 1.5
 const HAND := .12
 const CLEAR := .32
+const REST := 4                  # rounds won between a healed face and the next piece, at the last stage
 const GAP := 12.
 const CALM_CLEARS := 12
 var enabled := false
@@ -56,7 +57,12 @@ func face_due(a:Dictionary,st:int)->bool:
 	# Older builds wrote rip_stage at the start of the scene. A cancelled first
 	# change can therefore have a stage marker without any changed features.
 	var count:=int(a.get("wounds",0))
-	return st>=5 and count<preload("res://scripts/pip_morph.gd").PARTS.size() and (count==0 or int(a.get("rip_stage",0))<st)
+	# No stage comes after the tenth. What is left of his face comes there, but only once he has been whole for a while.
+	var again:=st>=10 and int(a.get("m013",{}).get("clears",0))-int(a.get("face_rest",-REST))>=REST
+	const Morph:=preload("res://scripts/pip_morph.gd")
+	var whole:=count>=Morph.PARTS.size()
+	if whole:return again and int(a.get("sewn",0))>=count and int(a.get("shed",0))<Morph.SHEDS      # then the whole face, three times
+	return st>=5 and (count==0 or int(a.get("rip_stage",0))<st or again)
 
 ## The story score still offers missing events. Only the visible stage is capped.
 ## Old saves recorded credits in either meta or answers.

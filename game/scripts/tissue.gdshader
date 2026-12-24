@@ -35,19 +35,12 @@ void fragment(){
 	float edge=36.+7.*(n2(vec2(cos(a),sin(a))*2.2+crumple)-.5)+3.5*(n2(vec2(cos(a),sin(a))*7.+crumple*2.)-.5)+.8*(n2(p*.9)-.5);
 	float in_=edge-side;
 	float cover=smoothstep(-.7,.9,in_);
-	// How far inside the paper in front of the fingers: a lip over their ends, and a tuft squeezed up between each two
+	// How far inside the paper in front of the fingers: one fold, pushed up in front of all four, that lies over their very ends.
+	// (It used to be a cap on every finger and a tuft between each two. That looked like white claws.)
 	float lap=-99.;
 	for(int i=1;i<5;i++){
-		vec2 end=tips[i]+toward*1.5;
-		lap=max(lap,3.0+1.3*(n2(q*.32+float(i)*5.+crumple)-.5)*2.-length(p-end-toward*1.2));
-		if(i<4){
-			vec2 m=(tips[i]+tips[i+1])*.5;
-			float up=5.+5.*n2(vec2(float(i)*4.,crumple));
-			float k=clamp(dot(m+toward*5.-p,toward)/(5.+up),0.,1.);     // it narrows to a fold where they press together
-			lap=max(lap,mix(4.4,1.3,k)+1.1*(n2(q*.27+float(i)*9.-crumple)-.5)*2.-off(p,m+toward*5.,m-toward*up));
-		}
+		if(i<4)lap=max(lap,3.3+2.2*(n2(q*.17+crumple)-.5)+.9*(n2(q*.55-crumple)-.5)-off(p,tips[i]+toward*3.1,tips[i+1]+toward*3.1));
 	}
-	lap=max(lap,3.6+1.3*(n2(q*.30+2.+crumple)-.5)*2.-off(p,tips[0]+toward*5.,tips[0]+toward*1.));
 	float near=99.;
 	for(int i=0;i<5;i++)near=min(near,length(p-tips[i]));
 	float h=height(q);

@@ -2,6 +2,9 @@
 
 **Status:** tested prototype on branch `feature/phobias-round-2`. Asked for by the user on 23 December: "fix boat human actions how june looks and the mitten she has a mitten and after the father goes in the ocean what happens and make the entire thing more realistic". No person has played it yet.
 
+
+> **24 December 2026, after the user saw her ("this human ain;t it").** New heads for everybody: `blank(…, form)` in `tools/build_people.py` lets the bones of a real face show through the skin (brow, sockets, nose, cheeks, lips, chin), with no eyes and no mouth. A child is softer (`soft`, `deep`). June: pulled-back hair (`ponytail01`) with the braid of `braid01` laid over her shoulder on top of the jumper, wet strands at the temples (`wisps`), wet hair that shines along the strands (`hair_wet`), deeper face shadows because the tape loses them (`bone`), slimmer build, a jumper that hangs. Hair of all long styles frays at the edge that frames the face. The catcher's mouth cuts a smaller hole now, because the face around it has a shape. Checked: `m032_checks`, `m032_clip`, `ending_sheet`, `maw_look`, and pictures of all fourteen people.
+
 ## What is different
 
 | Before | Now |

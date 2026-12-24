@@ -2,7 +2,6 @@ extends RefCounted
 ## M042 review candidate. No slot I/O. Apply once per show with the three
 ## dictionaries already read by the title. Only completed changes carry over.
 const Art=preload("res://scripts/art.gd")
-const Real=preload("res://scripts/real_art.gd")
 const Morph=preload("res://scripts/pip_morph.gd")
 
 static func face(data:Dictionary)->Texture2D:
@@ -11,6 +10,11 @@ static func face(data:Dictionary)->Texture2D:
 	if a.get("ended","")=="erased":count=0
 	var happy:=Art.pip("happy")
 	if not count:return happy
+	var shed:=clampi(int(a.get("shed",0)),0,Morph.SHEDS)
+	if shed>0 and count>=Morph.PARTS.size():
+		var last:=ImageTexture.create_from_image(Morph.last_face(shed,"happy").get_image())
+		last.set_meta("shed",shed)                 # pip_alive.gd moves this one
+		return last
 	# Only the file's own completed final change can reveal the photographic face.
 	if count<Morph.PARTS.size() or int(a.get("rip_stage",0))<10:
 		var pixel:=happy.get_image()
@@ -21,12 +25,7 @@ static func face(data:Dictionary)->Texture2D:
 		var tx:=ImageTexture.create_from_image(pixel)
 		tx.set_meta("sewn_eyes",true)              # pip_alive.gd moves these two
 		return tx
-	var result:=Real.toward_photo(happy,"happy",count,"title")
-	if result==happy:
-		var im:=happy.get_image()
-		Morph.stage_face(im,float(count)/Morph.PARTS.size())
-		return ImageTexture.create_from_image(im)
-	return result
+	return Morph.last_face(0,"happy")
 
 static func label_for(slot:int,d:Dictionary)->String:
 	var prefix:="File %d    " % slot

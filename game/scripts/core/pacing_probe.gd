@@ -144,13 +144,14 @@ static func describe(m)->String:
 	if p.busy:face.append("transformation running")
 	if p.wrapped():face.append("bandages")
 	if not a.get("wrap_due",[]).is_empty():face.append("wrapping pending")
-	if p.wounds()>=p.PARTS.size():face.append("all parts changed")
+	if not p.left():face.append("all parts changed" if p.shed()>=p.SHEDS else "the last piece has to heal")
 	if not p.any_stage:
 		if f.calm:face.append("calm run")
 		if not a.get("group_photo",false):face.append("missing group photo")
 		if not m.hz.meta.has("admitted"):face.append("missing admission")
 		if stage<p.FIRST_STAGE:face.append("need arc 5")
-		if int(a.get("rip_stage",0))>=stage and (not clock.enabled or p.wounds()>0):
+		if stage>=10 and p.wounds()>0 and not clock.face_due(a,stage):face.append("resting before the next piece")
+		if stage<10 and int(a.get("rip_stage",0))>=stage and (not clock.enabled or p.wounds()>0):
 			face.append("stage used")
 			if stage==5 and not (a.get("fake_end",false) or m.hz.meta.has("fakeend")):face.append("need false credits")
 			if stage==7 and not m.hz.meta.has("devlog"):face.append("need Maker log")
