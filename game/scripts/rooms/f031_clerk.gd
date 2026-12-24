@@ -13,6 +13,7 @@ var head:=Vector3.ZERO
 var head_speed:=2.6
 var arms:={}                                  # side -> {from, to, at, secs, grip, now}      side 1 its left hand, -1 its right one
 var key_:Node3D
+const KEY_RESTS:=.53
 var slack:=0.                                 # 1: run down
 var lean_to:=0.
 var height:=0.
@@ -71,12 +72,13 @@ func make():
 	var b:=BoneAttachment3D.new()
 	who.bones.add_child(b)
 	b.bone_name="spine_02"
-	key_=Node3D.new()
+	key_=Node3D.new()                          # it stands a little askew, as a right hand left it
 	b.add_child(key_)
-	key_.transform=who.bones.get_bone_global_rest(who._id.spine_02).affine_inverse()*Transform3D(Basis(),back)
+	key_.transform=who.bones.get_bone_global_rest(who._id.spine_02).affine_inverse()*Transform3D(Basis(Vector3.BACK,KEY_RESTS),back)
 	var brass:=Forms.stuff("a88b45",.3,.85)
-	Forms.put(key_,Forms.pipe([Vector3(0,0,.01),Vector3(0,0,-.045)],.006,8),brass)
-	for s in [-1,1]:Forms.put(key_,Forms.pipe([Vector3(0,0,-.045),Vector3(s*.012,.012,-.050),Vector3(s*.034,.016,-.052),Vector3(s*.044,0,-.052),Vector3(s*.034,-.016,-.052),Vector3(s*.012,-.012,-.050),Vector3(0,0,-.045)],.0045,7),brass)
+	Forms.put(key_,Forms.pipe([Vector3(0,0,.01),Vector3(0,0,-.040)],.006,8),brass)
+	Forms.put(key_,Forms.block(Vector3(.004,.050,.026),.001),brass).position=Vector3(0,0,-.054)
+	for s in [-1,1]:Forms.put(key_,Forms.pipe([Vector3(0,0,-.038),Vector3(0,s*.012,-.040),Vector3(0,s*.027,-.045),Vector3(0,s*.032,-.056),Vector3(0,s*.025,-.068),Vector3(0,s*.011,-.069),Vector3(0,0,-.060),Vector3(0,0,-.038)],.0045,8),brass)        # flat, on edge: it is held between thumb and fingers
 
 static func _still(p):
 	p.calm=0.

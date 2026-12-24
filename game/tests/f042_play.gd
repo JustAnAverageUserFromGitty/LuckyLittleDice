@@ -16,6 +16,7 @@ func run():
 	if args.has("gentle"):m.menus.flashes_ok=false
 	check(m.fears.open_room(ROOM_,true),"it opens")
 	r=m.meta.hall
+	if OS.get_cmdline_user_args().has("gauge"):root.add_child(load("res://tests/hand_gauge.gd").new().on(func():return r))
 	if args.has("gentle"):r.mild=true
 	r.done.connect(func(x):result=x)
 	var from:=Time.get_ticks_msec()

@@ -89,6 +89,9 @@ graphics.json
 !/game/audio/voice/raw/README.txt
 /game/audio/scream/raw/*
 !/game/audio/scream/raw/README.txt
+# Free to use in the game, but not to hand on by themselves
+/tools/sources/not_in_git/*
+!/tools/sources/not_in_git/README.txt
 /game/tests/*.png
 /game/tests/*.png.import
 /game/tests/*.wav

@@ -739,7 +739,7 @@ func _wake(u:float):
 	lid.visible=u<8.5
 	holds.clear()
 	var push:=smoothstep(11.0,11.9,u)*(1.-smoothstep(12.9,13.5,u))
-	if push>0.:holds[1]={"aim":Vector3(-4.36,.458,-2.72),"raise":push,"grip":1.,"tips":Vector3(.9,-.2,-.2),"top":Vector3(0,1,0),"back":.05,"over":.018,"fingers":.16,"thumb":.2}
+	if push>0.:holds[1]={"aim":Vector3(-4.36,.458,-2.72),"raise":push,"grip":1.,"hold":["press",.05],"x":Vector3.UP}
 	for q in [["cloth",6.1,-14.],["rustle",11.3,-13.],["cloth",12.6,-11.]]:
 		if u>q[1] and once("w%s"%q[1]):_at(load("res://audio/foley/%s%d.wav"%[q[0],randi()%5]),cam.position-Vector3(0,.4,0),q[2])
 	for q in [13.0,13.9]:
@@ -1192,9 +1192,9 @@ func _follow(dt:float):
 		var go:=cam.position-d.normalized()*1.7
 		var to_:=Vector3(clampf(go.x,21.3,26.2),0,maxf(go.z,-44.3))
 		if _clear_for(p.global_position,to_):p.walk_to(to_,.85)
-		elif not p.there:p.walk_to(p.global_position+p.global_basis.z*.05,.5)
+		elif not p.there:p.walk_to(p.global_position+p.global_basis.z*.03,.5)          # nearer than the 5 cm that count as there, or nobody ever stops
 	else:
-		if p.velocity>.05 and not p.there:p.walk_to(p.global_position+p.global_basis.z*.05,.5)
+		if p.velocity>.05 and not p.there:p.walk_to(p.global_position+p.global_basis.z*.03,.5)
 		p.turning=true
 
 func _s_exam(_dt:float):
@@ -1341,8 +1341,8 @@ func _wrestle(u:float,tip:Vector3,z:Vector3):
 	var creep:=.030*smoothstep(GRAB+1.4,SLIP,u)
 	var left_:=tip-z*(.245+creep+.05*off)-x*.07*off+Vector3(0,.035*off,0)
 	var right_:=tip-z*(.372+creep*.6+.055*smoothstep(SLIP,SLIP+.16,u)+.08*last)
-	holds[-1]={"aim":left_,"raise":up_*(1.-.35*smoothstep(SLIP+.1,SLIP+.8,u)),"grip":tight*(1.-off),"tips":x*.55+Vector3(0,.72,0),"top":-x*.95+Vector3(0,.30,0),"back":.062,"over":.030,"fingers":lerpf(.95,.30,off),"thumb":lerpf(.85,.2,off)}
-	holds[1]={"aim":right_+Vector3(0,.040,0)+x*.012,"raise":up_,"grip":tight*(1.-last),"tips":-x*.55+Vector3(0,.72,0),"top":x*.95+Vector3(0,.30,0),"back":.062,"over":.040,"fingers":lerpf(.80,.45,last),"thumb":.75}
+	holds[-1]={"aim":left_,"raise":up_*(1.-.35*smoothstep(SLIP+.1,SLIP+.8,u)),"grip":tight*(1.-off),"hold":["wrap",.006],"x":-z}
+	holds[1]={"aim":right_,"raise":up_,"grip":tight*(1.-last),"hold":["wrap",.030],"x":-z}
 	if u>GRAB-.05 and once("grab"):
 		_at(load("res://audio/foley/cloth2.wav"),left_,2.,.8)
 		_at(load("res://audio/night/thud2.wav"),right_,-6.,1.5)
@@ -1493,27 +1493,26 @@ func _focus(dt:float):
 	a.dof_blur_near_distance=.33
 	a.dof_blur_near_transition=.20
 
-# fingers, back of the hand, over the palm, along the fingers, across, how far they close, thumb
-var torch_grip:=[Vector3(0,-.60,-.80),Vector3(.95,.30,-.10),.026,.085,-.02,.95,.80]
+# Where he holds the lamp, how it is turned (up, to the left), how far it lies slantwise in his fist, and where the back of his hand looks:
+# up and to the right, so that his thumb lies along the top, by the switch.
+var lamp_held:=[Vector3(.17,-.18,-.40),Vector2(.20,.40),.95,Vector3(.75,.65,0),.3]
 func _carry(dt:float):
 	shade.light_energy=.17*smoothstep(0.,1.,lamp_up)       # what comes back from the walls, on his own hand
 	lamp_up=move_toward(lamp_up,1. if lit else 0.,dt*1.7)
 	hand_lamp.visible=lamp_up>.01
 	bulb.emission_energy_multiplier=2.*(dip if stage in ["dark","needles","door"] else 0.)
 	if lamp_up<=0.:
-		if holds.has(1) and holds[1].has("cam") and stage!="wake":holds.erase(1)
+		if holds.has(1) and holds[1].has("lamp"):holds.erase(1)
 		return
 	var k:=smoothstep(0.,1.,lamp_up)
 	var narrow:=1. if _narrow(cam.position) else 0.
 	done_.in_=lerpf(done_.get("in_",0.),narrow,1.-exp(-dt*3.))
-	var at:=Vector3(lerpf(.20,.14,done_.in_),-.200+.006*sin(tread)*gait,-.34)+Vector3(0,-.26*(1.-k),.06*(1.-k))
+	var at:Vector3=lamp_held[0]+Vector3(-.05*done_.in_,.006*sin(tread)*gait,0)+Vector3(0,-.26*(1.-k),.06*(1.-k))
 	hand_lamp.position=at
-	hand_lamp.rotation=Vector3(.16+torch.rotation.x*.4,.16+torch.rotation.y*.4,0)
+	hand_lamp.rotation=Vector3(lamp_held[1].x+torch.rotation.x*.4,lamp_held[1].y+torch.rotation.y*.4,0)
 	if job.is_empty() or job.side!=1:
-		var tips:=(torch_grip[0] as Vector3).normalized()
-		var top:=(torch_grip[1] as Vector3).slide(tips).normalized()
-		var side_:=top.cross(-tips)
-		holds[1]={"cam":Transform3D(Basis(top.cross(-tips),top,-tips),at+top*torch_grip[2]-tips*torch_grip[3]+side_*torch_grip[4]),"raise":k,"fingers":torch_grip[5],"thumb":torch_grip[6],"grip":1.}
+		# It lies slantwise through his fist, the thumb towards the light, so that it can point ahead and his wrist need not.
+		holds[1]={"lamp":true,"aim":hand_lamp.global_position,"raise":k,"grip":1.,"hold":["wrap",.0168],"x":hand_lamp.global_basis.z,"slant":lamp_held[2],"y":cam.global_basis*(lamp_held[3] as Vector3),"ease":lamp_held[4]}
 
 # ---------------------------------------------------------------- the people
 
@@ -1584,9 +1583,15 @@ func _press(key:int):
 	var here:=stage=="work" and _near(WARD_DOOR,1.25)
 	if offered=="Open the door" and (stage=="exam" or here):
 		var from_:=WARD_DOOR if here else EXIT
-		var lever:=from_+Vector3(.305,-.03,.118 if not here else .048)
-		reach_for(1,lever,Vector3(24.05,eye-.04,from_.z+.75),{"hold":1.5,"look":lever,"rise":.0,"go":.5,"shape":{"fingers":.95,"thumb":.5,"back":.052,"over":.036,"tips":Vector3(-.12,-.88,-.36),"top":Vector3(.06,-.30,.92)},
-			"follow":func(u:float):return lever+Vector3(0,-.022*absf(sin(u*7.5)),0),
+		var handle:Node3D=kit.levers[0]
+		for q in kit.levers:if (q as Node3D).global_position.distance_to(from_)<handle.global_position.distance_to(from_):handle=q
+		var grasp:=Vector3(-.066,0,.1165)
+		var lever:=handle.global_transform*grasp
+		reach_for(1,lever,Vector3(24.05,eye-.04,from_.z+.75),{"hold":1.5,"look":lever,"rise":.0,"go":.5,"shape":{"hold":["wrap",.010],"x":Vector3.RIGHT,"either":true},
+			"follow":func(u:float):
+				# It gives a little, and no more.
+				handle.rotation.z=.17*absf(sin(u*7.5))*(1.-smoothstep(1.2,1.45,u))
+				return handle.global_transform*grasp,
 			"on":func():
 				_at(load("res://audio/night/cant_open.wav"),from_,-7.)
 				say("Locked."),"off":func():
@@ -1604,7 +1609,7 @@ func _press(key:int):
 			var knob:Vector3=d.leaf.to_global(Vector3(side*.075,1.0,wide-.075))
 			var stand:Vector3=d.leaf.to_global(Vector3(side*.60,0,wide-.34))
 			stand.y=eye-.05
-			reach_for(-1 if lit else 1,knob,stand,{"hold":.75,"with":d.leaf,"look":knob,"rise":-.03,"go":.55,"shape":_cup(-1 if lit else 1,_outward(d.leaf,side)),"turn":_knob,"on":func():_later(.15,_move_door.bind(d,true))})
+			reach_for(-1 if lit else 1,knob,stand,{"hold":.50,"with":d.leaf,"look":knob,"rise":-.03,"go":.55,"shape":_cup(-1 if lit else 1,_outward(d.leaf,side),knob,stand),"turn":_knob,"follow":func(_u):return d.leaf.to_global(Vector3(side*.075,1.0,wide-.075)),"on":func():_later(.15,_move_door.bind(d,true))})
 			return
 
 func _collide(prev:Vector3,to_:Vector2)->Vector2:

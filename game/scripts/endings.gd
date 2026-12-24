@@ -738,7 +738,7 @@ func _june() -> void:
 	if DEV_NAME != "":
 		cr += ["a game by", DEV_NAME, ""]
 	cr += ["", "Pip", "June's friend who never leaves", "", "Bo, Tilly, Mags, Biscuit, Nib", "the people who held her up", "",
-		"Font: DotGothic16 (SIL Open Font License)", "Whispers: geoneo0 (freesound.org, CC0)", "Hair: MakeHuman community (CC0)", "", "",
+		"Font: DotGothic16 (SIL Open Font License)", "Whispers: geoneo0 (freesound.org, CC0)", "Hair: MakeHuman community (CC0)", "TV static: DRAGON-STUDIO (Pixabay)", "", "",
 		"For everyone who stopped playing", "when it was time to.", "", "", "Thank you for playing.", "", "Really."]
 	await roll_credits(cr, 26.0, ink)
 	await finish("june")

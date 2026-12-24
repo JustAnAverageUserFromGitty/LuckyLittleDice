@@ -7,7 +7,7 @@ class Paper extends Node3D:
 	var upper:=.30
 	var bend:={}
 	var at:=Transform3D()
-	func _turn(bone:String,b:float,_out:float):bend[bone]=-b
+	func _turn(bone:String,b:float,_out:float,_round:=0.):bend[bone]=-b
 	func reach(t:Transform3D,_s:Vector3,_p:Vector3):at=t
 var bad:=0
 func ok(yes:bool,what:String):

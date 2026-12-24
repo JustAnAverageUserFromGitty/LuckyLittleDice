@@ -734,8 +734,8 @@ func _hold_mitten():
 	mitten.visible=u<2.8
 
 func _go_out():
-	reach_for(1,Vector3(.30,1.06,4.05),Vector3(.06,1.58,3.28),{"hold":.75,"face":PI,"rise":-.06,
-		"follow":func(_u):return (door_.leaf as Node3D).global_transform*Vector3(.03 if door_.way<0. else -.03,1.06,.86),
+	reach_for(1,Vector3(.30,1.30,4.05),Vector3(.06,1.58,3.28),{"hold":.75,"face":PI,"rise":-.06,
+		"follow":func(_u):return (door_.leaf as Node3D).global_transform*Vector3(.03 if door_.way<0. else -.03,1.30,.80),
 		"shape":{"fingers":.16,"thumb":.12,"tips":Vector3(0,.95,.35),"top":Vector3(0,.2,-1.)},
 		"on":func():
 			door_.to=1.
@@ -944,7 +944,9 @@ func _lays(u:float,dt:float):
 	if raise>0.:
 		var f:=(SPOT-KNEEL)*Vector3(1,0,1)
 		f=f.normalized()
-		holds[1]={"pinch":Vector3.UP.lerp(-f+Vector3.UP*.8,.65+.2*c).normalized(),"wrist":(Vector3.UP*.8-f*.5+cam.global_basis.x*.35),"aim":x.origin+Vector3(0,.02*open,0)-f*.03*open,"raise":raise,"grip":1.-open}
+		# The thumb on his side of the cuff, the fingers behind it. His hand comes from the side, and over it as it goes down.
+		var out_:=(cam.global_basis.x*Vector3(1,0,1)).normalized()
+		holds[1]={"hold":["pads",.014],"x":f,"y":(out_+Vector3.UP*.1).lerp(Vector3.UP+out_*.2,c),"aim":x.origin,"raise":raise,"grip":1.-open}
 	else:holds.erase(1)
 	if once("lay",u>5.45):_at(steps.pick("res://audio/steps/snow/"),SPOT,-17.,1.35)
 	var look:Vector3=x.origin

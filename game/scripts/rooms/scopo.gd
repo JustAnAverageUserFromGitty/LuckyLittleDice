@@ -261,7 +261,7 @@ func _wake(u:float):
 	holds.clear()
 	# He pushes himself up off the edge of the bed.
 	var push:=smoothstep(14.2,15.2,u)*(1.-smoothstep(18.1,18.8,u))
-	if push>0.:holds[1]={"aim":Vector3(-20.42,.505,3.80),"raise":push,"grip":1.,"tips":Vector3(-.3,-.2,.9),"top":Vector3(0,1,0),"back":.05,"over":.018,"fingers":.16,"thumb":.2}
+	if push>0.:holds[1]={"aim":Vector3(-20.42,.505,3.80),"raise":push,"grip":1.,"hold":["press",0.],"x":Vector3.UP,"y":-cam.global_basis.x}
 	if u>15.4 and once("june"):say("June?")
 	if u>=19.6:
 		controls_at=t
@@ -626,7 +626,8 @@ func _pose_door(d:Dictionary):
 func _door(d:Dictionary,dt:float):
 	if absf(d.open-d.to)<.0005 and absf(d.v)<.001:return
 	var push:float=d.get("force",1.)
-	d.v=move_toward(d.v,signf(d.to-d.open)*2.1*push,dt*8.*push)
+	# Opened by a hand it takes a moment to get going. Kicked in, or falling shut, it does not.
+	d.v=move_toward(d.v,signf(d.to-d.open)*2.1*push,dt*(8. if push>1. or d.to<d.open else 4.5)*push)
 	var before:float=d.open
 	d.open+=d.v*dt
 	if not Doors.may(d,before,d.open,TURN,cam.position):          # he is in the way: it stops at him
@@ -830,8 +831,11 @@ func _hidden(dt:float):
 			# Both hands over the bar.
 			for s_ in [-1,1]:
 				var bar:Vector3=l.to_global(Vector3(-.062,.95,.48-.17*s_))
-				holds[s_]={"aim":bar,"raise":k_,"grip":1.,"fingers":.80,"thumb":.55,"tips":(siege.outward()+Vector3(0,-.25,0)).normalized(),"top":Vector3.UP,"over":.020,"back":.045}
-		else:holds[-1]={"aim":on,"raise":smoothstep(1.5,2.1,u),"grip":0.,"tips":Vector3.UP,"top":(cam.position-on).slide(Vector3.UP).normalized(),"back":.05,"over":.014,"fingers":.06,"thumb":.1}
+				holds[s_]={"aim":bar,"raise":k_,"grip":1.,"hold":["wrap",.0125],"x":l.global_basis.z.normalized(),"either":true}
+		else:
+			# With the hand that is on that side of him.
+			var by_:=1 if (on-h.eye).dot((-l.global_basis.x*side).cross(Vector3.UP))>=0. else -1
+			holds[by_]={"aim":on,"raise":smoothstep(1.5,2.1,u),"grip":0.,"tips":Vector3.UP,"top":(cam.position-on).slide(Vector3.UP).normalized(),"back":.05,"over":.014,"fingers":.06,"thumb":.1}
 	if hid.has("out") and t-hid.out>.95:
 		cam.position=Vector3(h.at.x,eye,h.at.z)
 		holds.clear()
@@ -1206,7 +1210,7 @@ func _key(d:Dictionary):
 	var knob:Vector3=d.leaf.to_global(Vector3(side*.075,1.0,wide-.075))
 	var stand:Vector3=d.leaf.to_global(Vector3(side*.50,0,wide-.32))
 	stand.y=eye-.08
-	reach_for(1,knob,stand,{"hold":long_,"look":knob,"rise":-.04,"go":.45,"shape":_cup(1,_outward(d.leaf,side)),"turn":_tries,"on":func():
+	reach_for(1,knob,stand,{"hold":long_,"look":knob,"rise":-.04,"go":.45,"shape":_cup(1,_outward(d.leaf,side),knob,stand),"turn":_tries,"on":func():
 		sound("keys",d.at,-3.)
 		if hunt.has("hid"):
 			# And now, at the far end of the street, he turns round.
@@ -1308,7 +1312,8 @@ func _use_knob(d:Dictionary,open:bool):
 	var stand:Vector3=d.leaf.to_global(Vector3(side*.58,0,wide-.32))
 	if not open:stand=Vector3(cam.position.x,0,cam.position.z)
 	stand.y=eye-.05
-	reach_for(1,knob,stand,{"hold":.75,"with":d.leaf,"look":knob,"rise":-.04,"go":.55,"shape":_cup(1,_outward(d.leaf,side)),"turn":_knob,"on":func():_later(.15,_move_door.bind(d,open))})
+	# He goes with it for the first of the way, and lets it swing.
+	reach_for(1,knob,stand,{"hold":.50,"with":d.leaf,"look":knob,"rise":-.04,"go":.55,"shape":_cup(1,_outward(d.leaf,side),knob,stand),"turn":_knob,"follow":func(_u):return d.leaf.to_global(Vector3(side*.075,1.0,wide-.075)),"on":func():_later(.15,_move_door.bind(d,open))})
 
 func _collide(prev:Vector3,to_:Vector2)->Vector2:
 	var p:=Vector2(prev.x,prev.z)

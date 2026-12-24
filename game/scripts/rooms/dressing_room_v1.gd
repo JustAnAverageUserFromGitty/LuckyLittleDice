@@ -382,7 +382,7 @@ func _hand(dt:float):
 				palm=p.how
 				place=p.aim+palm.z*(.088 if p.has("pinch") else .05)+palm.y*(.020 if p.has("pinch") else .022)
 			else:
-				var dir:Vector3=(p.aim-cam.global_transform*Vector3(.18*side,-.17,.05)).normalized()
+				var dir:Vector3=(p.aim-cam.global_transform*ArmMotion.shoulder(cam.global_basis,side)).normalized()
 				var up:=Vector3.UP.slide(dir).normalized()
 				palm=Basis(up.cross(-dir),up,-dir)
 				place=p.aim-dir*(.150 if p.has("tip") else .092)+up*.026

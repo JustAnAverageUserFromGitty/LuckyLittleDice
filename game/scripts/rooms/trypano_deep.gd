@@ -456,7 +456,7 @@ func _nurse_leaves():
 			r._later(.35,func():r._move_door(door,false))
 		return
 	if nurse_leg!=3 or door.open>.7:p.walk_to(to_,pace)
-	elif not p.there:p.walk_to(p.global_position+p.global_basis.z*.05,.5)
+	elif not p.there:p.walk_to(p.global_position+p.global_basis.z*.03,.5)
 
 # ---------------------------------------------------------------- what can be done
 
@@ -487,7 +487,7 @@ func press()->bool:
 			return true
 		"Open the drawer":
 			var h:Vector3=drawer.home+Vector3(.255,.05,0)
-			r.reach_for(1,h,Vector3(h.x+.62,r.eye-.16,h.z+.05),{"hold":1.0,"look":h+Vector3(-.05,-.06,0),"rise":-.45,"go":.6,"shape":{"fingers":.95,"thumb":.5,"back":.052,"over":.036,"tips":Vector3(-.34,-.90,.12),"top":Vector3(.92,-.30,.10)},      # down over the bar and up behind it
+			r.reach_for(1,h,Vector3(h.x+.62,r.eye-.16,h.z+.05),{"hold":1.0,"look":h+Vector3(-.05,-.06,0),"rise":-.45,"go":.6,"shape":{"hold":["wrap",.007],"x":Vector3.BACK,"either":true},
 				"follow":func(_u:float):return drawer.node.position+Vector3(.238,.05,0),
 				"on":func():
 					drawer.open=true

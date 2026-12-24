@@ -1,6 +1,6 @@
 """The register of every sound, picture and model in the game: docs/collaboration/asset-review.csv, one line each, with where it comes from.
 The user's rule (23 Dec 2026): every sound effect and every picture is CC0 or the user's own. "Own" is what the user recorded or made and
-what this project's tools make from nothing or from CC0. Run from the project root: python -I tools/asset_register.py [check]
+what this project's tools make from nothing or from CC0. One exception, asked for by the user: the TV static of audio/camera/. Run from the project root: python -I tools/asset_register.py [check]
 A file no rule below knows is printed and the tool fails, so nothing without a source gets into the game unnoticed. `check` writes nothing."""
 import os, re, sys, csv, io
 EXT = ('.png', '.jpg', '.jpeg', '.webp', '.svg', '.ico', '.wav', '.ogg', '.mp3', '.glb', '.gltf', '.bin', '.exr', '.hdr')
@@ -53,6 +53,7 @@ RULES = [
     (r'audio/place/(house_air|pipe)', 'OWN', "the user's own recordings, tools/real_takes.py"),
     (r'audio/gantry/', 'CC0', 'Freesound recordings cut by tools/gantry_sounds.py, tools/sources/cc0_freesound/SOURCES.md, '+FS),
     (r'audio/shop/', 'CC0', 'Freesound recordings cut by tools/shop_sounds.py, tools/sources/cc0_freesound/SOURCES.md, '+FS),
+    (r'audio/camera/', 'TERMS', "TV Static by DRAGON-STUDIO, Pixabay 323620, Pixabay Content License, asked for by the user (23 Dec 2026), mixed with a hiss and a motor of our own, tools/camera_static.py"),
     (r'audio/scopo/park', 'CC0', 'Greenwich park, ilmari_freesound, Freesound 703427, tools/found_sounds.py'),
     (r'audio/scopo/(scream|screech)[23]', 'CC0', "monster scream 1, nincamindza07, Freesound 844763, under the user's own scream, tools/found_sounds.py"),
     (r'audio/(pip_rattle|pip_unwind)', 'OWN', "the user's own recording 47"),
@@ -64,7 +65,7 @@ RULES = [
 ]
 # What the tools start from. It is in the public project folder, not in the game.
 SOURCES = [(r'^tools/foley_src/', 'CC0', 'Kenney Impact Sounds and Freesound, docs/audio-sources.md'), (r'^tools/night_sources/', 'CC0', 'Poly Haven, docs/night-assets.md'),
-    (r'^tools/sources/(\w+)/', 'CC0', 'SOURCES.md beside them'), (r'^docs/core/farewell/', 'OWN', 'tools/farewell_piano.py'), (r'^game/bin/vosk/', 'TERMS', 'Speech model, neither sound nor picture. Apache 2.0, game/bin/vosk/LICENSE.txt')]
+    (r'^tools/sources/not_in_git/', 'TERMS', 'README.txt beside them, never in Git'), (r'^tools/sources/(\w+)/', 'CC0', 'SOURCES.md beside them'), (r'^docs/core/farewell/', 'OWN', 'tools/farewell_piano.py'), (r'^game/bin/vosk/', 'TERMS', 'Speech model, neither sound nor picture. Apache 2.0, game/bin/vosk/LICENSE.txt')]
 rows, lost = [], []
 for r, _, fs in (x for top in ('game', 'tools/foley_src', 'tools/night_sources', 'tools/sources', 'docs/core/farewell') for x in os.walk(top)):
     r = r.replace('\\', '/')

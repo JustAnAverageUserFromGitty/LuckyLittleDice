@@ -367,10 +367,12 @@ func _process(dt: float):
 	if held and exiting<0:
 		if owned_mic: game.mic.effects.stop()
 		for player in soundscape.get_children(): player.stream_paused = true
+		if old_camera != null: old_camera.still(true)
 		_hush_flares(true)
 		hint.text = "Paused    •    P  Resume     R  Reduced motion  %s     Esc  Leave"%("on" if reduced else "off")
 		return
 	for player in soundscape.get_children(): player.stream_paused = false
+	if old_camera != null: old_camera.still(false)
 	_hush_flares(false)
 	if owned_mic and game.mic.effects.out==null and game.mic.effects.on:
 		game.mic.effects.start(AudioServer.get_input_mix_rate())

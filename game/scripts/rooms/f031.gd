@@ -218,6 +218,7 @@ func _side(side:int)->Transform3D:return Transform3D(Basis(Vector3.UP,-PI*.5*sid
 const LID_AT:=Vector3(-.42,0,.21)
 const ITEM_AT:=[Vector3(.34,0,.22),Vector3(.36,0,.06)]
 const AT:=Vector3(0,0,.21)
+const TURNED:=[-.35,-.8]
 const DONE:=Vector3(-.79,0,.14)
 
 ## n: which parcel. step, u: what is being done to it, seconds. Everything before that step has been done.
@@ -234,7 +235,7 @@ func _pose_box(s:Dictionary,n_:int,step:="",u:=0.,stiff:=false):
 	s.lid[n_].transform=f*Transform3D(Basis(Vector3.UP,ways.get("turn",0.))*Basis(Vector3.BACK,ways.get("tip",0.)),l)
 	if n_<2:
 		var i:Vector3=ways.item if ways.has("item") else (b+Vector3(0,.022,0) if full>=0 or got>0 else ITEM_AT[n_])
-		s.item[n_].transform=f*Transform3D(Basis(Vector3.UP,[.3,-.8][n_]+ways.get("turn",0.)),i)
+		s.item[n_].transform=f*Transform3D(Basis(Vector3.UP,TURNED[n_]+ways.get("turn",0.)),i)
 		s.item[n_].visible=not (full>=1)
 	var tape:float=ways.get("tape",1. if full>=2 else 0.)
 	s.tape[n_].visible=tape>.01
@@ -251,14 +252,18 @@ func _ways(n_:int,step:String,u:float,stiff:=false)->Dictionary:
 			var k:=_k(.35,1.20,u,stiff)
 			var h:=.25*(_k(0.,.42,u,stiff)-_k(1.18,1.66,u,stiff))+.022*k
 			var p:=a.lerp(AT,k)+Vector3(0,h-a.y*k,0)
-			return {"item":p,"r":[p+Vector3(.0,.125 if n_==0 else .09,.02),Vector3(-.25,-.62,-.75),Vector3(-.1,.76,-.64),.62]}
+			return {"item":p,"r":[p+Vector3(.0,.125 if n_==0 else .09,.02),Vector3(-.25,-.62,-.75),Vector3(-.1,.76,-.64),.62],
+				# the horse by its body, the cup by its rim, from above, so that both fit into the box with his hand
+				"R":{"hold":["pads",.027],"aim":p+Basis(Vector3.UP,TURNED[0])*Vector3(-.016,.086,0),"x":Basis(Vector3.UP,TURNED[0])*Vector3.FORWARD,"y":Vector3(.30,.84,.45)} if n_==0 else
+					{"hold":["pads",.079],"aim":p+Vector3(0,.064,0),"x":Vector3(.5,0,-.86),"y":Vector3(.34,.85,.40)}}
 		"close":
 			var a:=LID_AT+Vector3(0,(2-n_)*.036,0)
 			var b:=AT+Vector3(0,BOX.y-.028,0)
 			var k:=_k(.35,1.25,u,stiff)
 			var p:=a.lerp(b,k)
 			p.y=lerpf(a.y,b.y,k)+.16*(_k(0.,.40,u,stiff)-_k(1.25,1.72,u,stiff))
-			return {"lid":p,"tip":.10*sin(PI*k),"r":[p+Vector3(.165,.018,.03),Vector3(-.12,-.30,-1.),Vector3(.86,.50,-.1),.5],"l":[p+Vector3(-.165,.018,.03),Vector3(.12,-.30,-1.),Vector3(-.86,.50,-.1),.5]}
+			return {"lid":p,"tip":.10*sin(PI*k),"r":[p+Vector3(.165,.018,.03),Vector3(-.12,-.30,-1.),Vector3(.86,.50,-.1),.5],"l":[p+Vector3(-.165,.018,.03),Vector3(.12,-.30,-1.),Vector3(-.86,.50,-.1),.5]}.merged(
+				_between(p,.0325,.030,.10*sin(PI*k),_k(.10,.42,u,stiff)*(1.-_k(1.10,1.60,u,stiff))))
 		"tape":
 			var top:=AT.y+BOX.y+.008
 			var a:=Vector3(.40,.075,-.04)
@@ -268,29 +273,48 @@ func _ways(n_:int,step:String,u:float,stiff:=false)->Dictionary:
 			var p:=a.lerp(b+Vector3(0,.03,0),_k(.05,.58,u,stiff)).lerp(c,x)
 			p.x+=.24*_k(1.62,2.15,u,stiff)
 			p.y+=.02*sin(PI*_k(1.50,1.72,u,true))
-			return {"tape":x,"r":[p+Vector3(0,.004,0),Vector3(-.62,-.34,-.70),Vector3(-.10,.90,-.40),.42],"l":[AT+Vector3(-.158,.08,.03),Vector3(.1,-.2,-1.),Vector3(-.92,.40,0),.34]}
+			return {"tape":x,"r":[p+Vector3(0,.004,0),Vector3(-.62,-.34,-.70),Vector3(-.10,.90,-.40),.42],"l":[AT+Vector3(-.158,.08,.03),Vector3(.1,-.2,-1.),Vector3(-.92,.40,0),.34],
+				# the end of the strip between his fingers, and from the edge of the box on it is smoothed down with their tips
+				"R":{"hold":["pads",.002],"aim":p+Vector3(0,.012,0),"x":Vector3(-.15,1.,0),"y":Vector3(.72,.18,.66),"k":_k(.46,.72,u,stiff),"then":{"hold":["press",0.],"aim":Vector3(p.x,top-.0015+.03*_k(1.55,1.9,u,stiff),p.z),"x":Vector3.UP,"y":Vector3(-.65,0,.75)}},
+				"L":_between(AT,.1545,.050,0.).L}
 		"aside":
 			var b:=DONE+Vector3(0,.186*n_,0)
 			var k:=_k(.35,1.45,u,stiff)
 			var p:=AT.lerp(b,k)
 			p.y=b.y*k+(.13+.06*n_)*(_k(0.,.45,u,stiff)-_k(1.40,1.95,u,stiff))
-			return {"box":p,"lid":p+Vector3(0,BOX.y-.028,0),"r":[p+Vector3(.162,.085,.03),Vector3(-.1,-.22,-1.),Vector3(.92,.38,0),.5],"l":[p+Vector3(-.162,.085,.03),Vector3(.1,-.22,-1.),Vector3(-.92,.38,0),.5]}
+			return {"box":p,"lid":p+Vector3(0,BOX.y-.028,0),"r":[p+Vector3(.162,.085,.03),Vector3(-.1,-.22,-1.),Vector3(.92,.38,0),.5],"l":[p+Vector3(-.162,.085,.03),Vector3(.1,-.22,-1.),Vector3(-.92,.38,0),.5]}.merged(_between(p,.1545,.050,0.))
 		"next":
 			# from under the bench, round its edge, and onto it
 			var a:=Vector3(0,-.62,.46)
 			var b:=Vector3(0,.10,.44)
 			var p:=a.lerp(b,_k(.10,1.05,u,stiff)).lerp(AT,_k(1.0,1.72,u,stiff))
 			p.z+=.10*sin(PI*_k(.1,1.05,u,true))
-			return {"box":p,"r":[p+Vector3(.158,.085,.03),Vector3(-.1,-.15,-1.),Vector3(.95,.30,0),.5],"l":[p+Vector3(-.158,.085,.03),Vector3(.1,-.15,-1.),Vector3(-.95,.30,0),.5]}
+			return {"box":p,"r":[p+Vector3(.158,.085,.03),Vector3(-.1,-.15,-1.),Vector3(.95,.30,0),.5],"l":[p+Vector3(-.158,.085,.03),Vector3(.1,-.15,-1.),Vector3(-.95,.30,0),.5]}.merged(_between(p,BOX.y+.003,.048,0.))        # open, and empty: his thumbs hook over the rim
 		"give":
 			var p:=AT+Vector3(0,0,-.42*_k(.15,1.7,u,stiff))
-			return {"box":p,"lid":p+Vector3(0,BOX.y-.028,0),"r":[p+Vector3(.09,.085,.118),Vector3(-.1,.15,-1.),Vector3(.10,.55,.84),.25],"l":[p+Vector3(-.09,.085,.118),Vector3(.1,.15,-1.),Vector3(-.10,.55,.84),.25]}
+			return {"box":p,"lid":p+Vector3(0,BOX.y-.028,0),"r":[p+Vector3(.09,.085,.118),Vector3(-.1,.15,-1.),Vector3(.10,.55,.84),.25],"l":[p+Vector3(-.09,.085,.118),Vector3(.1,.15,-1.),Vector3(-.10,.55,.84),.25]}.merged(_between(p,.1545,.050,0.))
 		"shake":
 			var up_:=_k(0.,.75,u,stiff)*(1.-_k(2.7,3.4,u,stiff))
 			var j:=sin((u-1.)*21.)*smoothstep(.95,1.1,u)*(1.-smoothstep(1.55,1.65,u))+sin((u-1.9)*21.)*smoothstep(1.9,2.0,u)*(1.-smoothstep(2.4,2.5,u))
 			var p:=AT+Vector3(.02+.022*j,.23,.0)*up_
-			return {"box":p,"lid":p+Vector3(0,BOX.y-.028,0),"turn":-.25*up_,"r":[p+Vector3(.160,.085,.03),Vector3(-.1,.1,-1.),Vector3(.95,.30,0),.5],"l":[p+Vector3(-.160,.085,.03),Vector3(.1,.1,-1.),Vector3(-.95,.30,0),.5]}
+			return {"box":p,"lid":p+Vector3(0,BOX.y-.028,0),"turn":-.25*up_,"r":[p+Vector3(.160,.085,.03),Vector3(-.1,.1,-1.),Vector3(.95,.30,0),.5],"l":[p+Vector3(-.160,.085,.03),Vector3(.1,.1,-1.),Vector3(-.95,.30,0),.5]}.merged(_between(p,.1545,.050,0.,0.,-.25*up_))
 	return {}
+
+## Something wide between his two hands: fingertips against its sides, thumbs on top, `tall` high and held `h` below its top.
+## tip: how it tilts. tuck: in the air his last fingers go under it. (r and l are the clerk's hands, R and L are his.)
+func _between(p:Vector3,tall:float,h:float,tip:float,tuck:=0.,turn_:=0.)->Dictionary:
+	var out:={}
+	var b:=Basis(Vector3.UP,turn_)*Basis(Vector3.BACK,tip)
+	for s in [-1,1]:out["R" if s>0 else "L"]={"hold":["edge",h],"aim":p+b*Vector3(.1578*s,tall-h,.0),"x":b*Vector3(s,0,0),"y":b*Vector3.UP,"tuck":tuck}
+	return out
+
+## The same in the room.
+func _wr(f:Transform3D,q:Dictionary)->Dictionary:
+	var g:=q.duplicate()
+	g.aim=f*(q.aim as Vector3)
+	for k in ["x","y"]:g[k]=f.basis*(q[k] as Vector3)
+	if q.has("then"):g.then=_wr(f,q.then)
+	return g
 
 func _w(f:Transform3D,q:Array)->Array:return [f*(q[0] as Vector3),f.basis*(q[1] as Vector3),f.basis*(q[2] as Vector3),q[3]]
 
@@ -309,27 +333,31 @@ func _does(step:String):
 	# By now it need not wait for him.
 	if n_==1 and step in ["tape","aside"]:plan.append({"step":step,"n":1,"at":t+(.45 if step=="tape" else .10)})
 	if n_==2 and step=="next":plan.append({"step":"next","n":2,"at":t+.15})
-	var first:=_w(f,_ways(n_,step,0.).r)
+	var first:=_wr(f,_ways(n_,step,0.).R)
 	var over_:={"with":s.item[n_] if step=="in" else (s.lid[n_] if step in ["close","tape"] else s.box[n_]),"arm":1.25,"hold":hold_,"face":-PI*.5,"rise":-.30,
-		"shape":{"tips":first[1],"top":first[2],"fingers":.55,"thumb":.5},
+		"shape":first,
+		"sway":func(u):
+			# along the bench with what he carries: -z is his left
+			match step:
+				"close":return Vector3(0,0,-.30*(1.-smoothstep(.40,1.25,u)))
+				"aside":return Vector3(0,0,-.46*smoothstep(.40,1.45,u))
+			return Vector3.ZERO,
 		"on":func():
 			acting.at=t
 			_teach(step,n_),
 		"follow":func(u):
-			var q:=_w(f,_ways(n_,step,u).r)
-			job.shape.tips=q[1]
-			job.shape.top=q[2]
-			return q[0],
+			job.shape=_wr(f,_ways(n_,step,u).R)
+			return job.shape.aim,
 		"watch":func(u):return _his_eyes(step,n_,u),
 		"off":func():_did(step,n_)}
 	if step=="tape":over_.erase("with")               # there his hand moves, and the lid does not
-	reach_for(1,first[0],MINE+Vector3(.02 if step!="next" else -.10,1.50 if step!="next" else 1.40,0),over_)
+	reach_for(1,first.aim,MINE+Vector3(.02 if step!="next" else -.10,1.50 if step!="next" else 1.40,0),over_)
 
 func _his_eyes(step:String,n_:int,u:float)->Vector3:
 	var f:Transform3D=sets[1].frame
 	if not glance.is_empty() and t-glance.at<1.25:return glance.to
 	var q:=_ways(n_,step,clampf(u,0.,9.))
-	var p:Vector3=q.r[0] if step!="next" else (q.box as Vector3)+Vector3(0,.08,0)
+	var p:Vector3=q.R.aim if step!="next" else (q.box as Vector3)+Vector3(0,.08,0)
 	if step=="close":p=q.lid
 	return f*(p*Vector3(.8,1.,1.)+Vector3(0,-.02,-.02))
 
@@ -339,9 +367,9 @@ func _left():
 		if holds.has(-1) and holds[-1].get("both",false):holds.erase(-1)
 		return
 	var ways:=_ways(acting.n,acting.step,clampf(t-acting.at,0.,9.))
-	if not ways.has("l"):return
-	var q:=_w(sets[1].frame,ways.l)
-	holds[-1]={"aim":q[0],"raise":job.raise,"grip":job.grip,"tips":q[1],"top":q[2],"fingers":.55,"thumb":.5,"id":acting.asked,"both":true}
+	if not ways.has("L"):return
+	holds[-1]=_wr(sets[1].frame,ways.L).merged({"raise":job.raise,"grip":job.grip,"id":acting.asked,"both":true})
+	if job.has("with"):holds[-1]["with"]=job.with
 
 func _did(step:String,n_:int):
 	var s:Dictionary=sets[1]
@@ -569,7 +597,7 @@ func _push_rail():
 	var from_far:=cam.position.z<Shop.RAIL_Z
 	var side_:=1. if from_far else -1.
 	reach_for(1 if from_far else -1,Vector3(x-.05,1.30,Shop.RAIL_Z-.10*side_),Vector3(x,1.56,Shop.RAIL_Z-.62*side_),{"hold":.38 if fast else 1.25,"go":.18 if fast else .7,"face":yaw,"rise":-.05,
-		"shape":{"tips":Vector3(-.2,.3,1.*side_),"top":Vector3(0,.5,-1.*side_),"fingers":.22,"thumb":.2},
+		"shape":{"hold":["press",0.],"x":Vector3.LEFT,"y":Vector3.UP},
 		"on":func():
 			some("hanger",4,Vector3(-9.2,1.6,Shop.RAIL_Z),-9. if fast else -13.)
 			_move(.40 if fast else 1.0,func(k):place.rail_x=k)
@@ -580,16 +608,14 @@ func _push_rail():
 
 const TURNS:=[.10,1.02,1.94]
 func _wind():
-	var p:=_key_at()
+	var key_:Transform3D=clerk.key_.global_transform
+	var out_:=-key_.basis.z.normalized()
+	var p:=key_*Vector3(0,0,-.055)
 	to("wound")
-	reach_for(1,p,Vector3(p.x+.55,1.50,p.z+.02),{"hold":2.95,"with":clerk.key_,"arm":1.2,"face":PI*.5,"rise":-.1,
-		"shape":{"tips":Vector3(-.92,-.05,-.30),"top":Vector3(-.1,1.,.1),"fingers":.7,"thumb":.6},
+	reach_for(1,p,Vector3(p.x+.60,1.52,p.z+.04),{"hold":2.95,"with":clerk.key_,"arm":1.2,"face":PI*.5,"rise":-.1,
+		"shape":{"hold":["side",.009],"x":Vector3(0,-.5,-.87),"y":out_,"axis":-out_,"ease":.8},
 		"on":func():winding=t,
-		"turn":func(u):return _key_turn(u)*.9 if u>=0. else 0.,
-		"clutch":func(u):
-			var open:=0.
-			for a in TURNS:open=maxf(open,smoothstep(a+.62,a+.68,u)*(1.-smoothstep(a+.84,a+.90,u)))
-			return 1.-.7*open,
+		"turn":_key_turn,
 		"watch":func(_u):return p+Vector3(0,.10,0),
 		"off":_wakes})
 
@@ -601,13 +627,12 @@ func _key_turn(u:float)->float:
 func _winds():
 	if winding<0.:return
 	var u:=t-winding
-	var all:=0.
+	var all:=_key_turn(u)                      # it has a ratchet: wound to and fro, without letting go
 	for i in 3:
-		all+=1.15*smoothstep(0.,.60,u-TURNS[i])
 		if u>TURNS[i] and once("turn%d"%i):snd("wind%d"%i,_key_at(),-9.)
 	# It goes round by itself afterwards, backwards and slowly, as long as there is something in the spring.
 	if u>3.2 and clerk.slack<.5:all-=(u-3.2)*.35
-	clerk.key_.rotation.z=all
+	clerk.key_.rotation.z=all+Clerk.KEY_RESTS
 
 func _wakes():
 	_move(1.5,func(k):clerk.slack=1.-k)
@@ -646,7 +671,7 @@ func _tap():
 	var p:Vector3=place.desk.position+Vector3(-.10,.435,-.10)
 	done_.tap=true
 	reach_for(1,p,MINE+Vector3(.02,1.56,.12),{"hold":1.0,"face":-PI*.5,"rise":-.25,"arm":1.2,
-		"shape":{"tips":Vector3(.75,-.62,.10),"top":Vector3(.55,.80,0.),"fingers":.45,"thumb":.4},
+		"shape":{"poke":true,"tips":Vector3(.88,.05,.46),"top":Vector3(-.05,1.,0.)},
 		"follow":func(u):return p+Vector3(-.02,.05,0)*(absf(cos(clampf((u-.10)/.70,0.,1.)*TAU)) if u<.80 else 1.),
 		"on":func():
 			for w in [.22,.57]:_later(w,func():_at(load("res://audio/foley/tap.wav"),p,-9.,ear.randf_range(1.25,1.32)))
@@ -714,8 +739,10 @@ func _light():
 	var n_:=switched
 	var p:=Shop.SWITCH
 	if n_==3 and not mild:_beside_him()
-	reach_for(1,p+Vector3(-.012,.035,0),Vector3(6.62,1.60,2.42),{"hold":.55 if n_<3 else .9,"face":atan2(-(p.x-6.62),-(p.z-2.42)),"rise":-.1,"arm":1.1,"go":.45,
-		"shape":{"tips":Vector3(.92,.30,.25),"top":Vector3(-.35,.90,.0),"fingers":.4,"thumb":.4},
+	var up_:=1. if n_%2 else -1.                      # which way it goes this time
+	reach_for(1,p+Vector3(-.016,-.012*up_,0),Vector3(6.62,1.60,2.42),{"hold":.55 if n_<3 else .9,"face":atan2(-(p.x-6.62),-(p.z-2.42)),"rise":-.1,"arm":1.1,"go":.45,
+		"shape":{"poke":true,"tips":Vector3(.95,.10,.22),"top":Vector3(-.1,1.,.0)},
+		"follow":func(u):return p+Vector3(-.016,(-.012+.022*smoothstep(0.,.09,u))*up_,0),
 		"on":func():_flip(n_),
 		"watch":func(u):return p if u<.35 or n_!=2 else Shop.BENCH+Vector3(.7,.35,0)})
 

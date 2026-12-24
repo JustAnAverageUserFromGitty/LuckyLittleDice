@@ -270,6 +270,7 @@ func run():
 	if gentle:m.menus.flashes_ok=false
 	check(m.fears.open_room("F014",true),"opens")
 	r=m.meta.hall
+	if OS.get_cmdline_user_args().has("gauge"):root.add_child(load("res://tests/hand_gauge.gd").new().on(func():return r))
 	if OS.get_cmdline_user_args().has("knobs"):
 		var q=load("res://tests/knob_sheet.gd").new()
 		q.room=func():return r
@@ -290,6 +291,26 @@ func run():
 		await look(Vector3(0,1.5,-8),1.1)
 		await wait(8.)
 		print("PASS view ",args," drop pulled out by ",snappedf(r.drawn,.01)," answers ",r.answered)
+		quit()
+		return
+	if args.has("write"):
+		# Only the hand with the pencil: takes it, writes a line, lays it back.   write gauge frames
+		await arrive(2.)
+		r._enter(3,61)
+		r.to_stage(r.WRITE1)
+		await go(Vector3(.52,0,-3.80))
+		await look(r.PAGE,.5)
+		var lay:Transform3D=r.pencil.global_transform
+		r.do_write()
+		var far:=0.
+		var last:Vector3=r.pencil.global_position
+		while not r.job.is_empty():
+			await process_frame
+			far=maxf(far,r.pencil.global_position.distance_to(last))
+			last=r.pencil.global_position
+		check(r.written>=r.page.length and r.pencil.global_transform.is_equal_approx(lay),"written, and the pencil lies where it lay")
+		check(far<.06,"it never jumps (%.3f m in one picture)"%far)
+		print("PASS write, fastest ",snappedf(far*1000.,.1)," mm in one picture")
 		quit()
 		return
 	if args.has("breath"):

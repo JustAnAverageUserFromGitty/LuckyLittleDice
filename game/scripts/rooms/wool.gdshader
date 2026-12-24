@@ -10,6 +10,10 @@ float knit(vec2 uv) {
 	float v = fract(q.y + side * 0.55);
 	return (1.0 - pow(abs(v * 2.0 - 1.0), 2.0)) * (1.0 - pow(abs(side * 2.0 - 1.0), 3.0) * 0.6);
 }
+uniform float thin = 0.0; // metres taken off all round, less at the cuff
+uniform float from_top = 0.0; // 1 on the father's arm: its picture runs from the elbow down, so the cuff is at y = 1
+float from_cuff(vec2 uv) { return mix(uv.y, 1.0 - uv.y, from_top); }
+void vertex() { VERTEX -= NORMAL * thin * mix(0.0, 1.0, smoothstep(0.055, 0.105, from_cuff(UV))); }
 void fragment() {
 	NORMAL *= turned;
 	float near = 1.0 - smoothstep(0.25, 0.8, fwidth(UV.y) * 230.0);
@@ -17,7 +21,7 @@ void fragment() {
 	float e = 0.0012;
 	vec2 slope = vec2(knit(UV + vec2(e * 3.0, 0.0)) - knit(UV - vec2(e * 3.0, 0.0)), knit(UV + vec2(0.0, e)) - knit(UV - vec2(0.0, e)));
 	NORMAL = normalize(NORMAL + (TANGENT * -slope.x + BINORMAL * slope.y) * 0.28 * near);
-	float cuff = 1.0 - smoothstep(0.043, 0.047, UV.y);
+	float cuff = 1.0 - smoothstep(0.050, 0.054, from_cuff(UV));
 	float rib = 0.5 + 0.5 * cos(UV.x * 175.93);
 	float worn = h2(floor(vec2(UV.x * 64.0, UV.y * 230.0)));
 	vec3 c = tone * mix(0.55, 1.15, k) * mix(0.90, 1.08, worn);

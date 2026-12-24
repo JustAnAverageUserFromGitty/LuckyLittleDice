@@ -4,6 +4,8 @@ Current tasks and problems. The suggested owner is a proposal until the user agr
 
 ## Waiting for the user
 
+- **Tested prototype · [New hands](core/Claude-hand-notes.md) and the TV static, 23 December** Play the shop (F031) and the sign (F013) from F9 with headphones. Decide: do the hands look sure of themselves, which thing still looks wrong, is the static too loud or too soft
+- **Proposed · Claude** Re-cut videos 26, 27 and 29 with the new hands. Cuff without skin showing through.
 - **Tested prototype · [The boat with June](core/Claude-boat-June.md), 23 December** Play it from F9 with headphones, to the end. Decide: how June looks, the four new lines after the jump, and whether somebody may stand beside her when he looks up a last time.
 
 - **Tested prototype · [Harder scares in every fear](core/Claude-harder-hits.md), 23 December** Play the full game with headphones, in the dark. Get caught in the arcade once, and open the door at the end of the archive (F071). Decide: too loud, too often, or not enough.

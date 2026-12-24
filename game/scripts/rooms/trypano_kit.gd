@@ -10,6 +10,7 @@ var grey:Material
 var white:Material
 var black:Material
 var floors:=[]                       # where there is something to stand on (tests/escape_test.gd)
+var levers:=[]                       # the handles of the doors that stay shut. Each turns about its own z
 var panels:=[]                       # {lamp, plate, mat, at, on}
 
 func _init(into:Node,seed_:=11):
@@ -131,7 +132,9 @@ func shut_door(n:Node3D,at:Vector3,turn:float,words:="",wide:=.92,dark:=true):
 	box(q,Vector3(wide*.24,1.50,.066),Vector3(.15,.62,.006),plain("0b0e10" if dark else "b9c9c4",.08,.3))
 	for s in [-1,1]:box(q,Vector3(wide*.24+s*.083,1.50,.069),Vector3(.016,.65,.012),trim)
 	for s in [-1,1]:box(q,Vector3(wide*.24,1.50+s*.318,.069),Vector3(.18,.016,.012),trim)
-	rod(q,[Vector3(wide*.40,1.0,.066),Vector3(wide*.40,1.0,.115),Vector3(wide*.28,1.0,.118)],.010,chrome)
+	var h:=node(q,Vector3(wide*.40,1.0,0),0.)
+	rod(h,[Vector3(0,0,.066),Vector3(0,0,.115),Vector3(-.12,0,.118)],.010,chrome)
+	levers.append(h)
 	box(q,Vector3(wide*.40,1.0,.068),Vector3(.045,.17,.006),chrome,.002)
 	if words!="":
 		box(q,Vector3(-wide*.5-.24,1.55,.075),Vector3(.22,.12,.008),plain("35524c",.5))

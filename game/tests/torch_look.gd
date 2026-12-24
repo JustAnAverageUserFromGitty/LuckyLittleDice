@@ -1,5 +1,5 @@
 extends "res://tests/trypano_play.gd"
-## The hand round the pocket torch, large, in several poses: torch_look -- shots x
+## The hand round the pocket torch, large, in several poses: torch_look -- shots "p=Vector3(.19,-.225,-.40),Vector2(.20,.34),.95"
 func run():
 	m=load("res://main.tscn").instantiate()
 	m.skip_menu=true
@@ -16,12 +16,12 @@ func run():
 	r.speed_spot({"at":Vector3(3.4,0,-26.4),"to":Vector3(8,1.5,-26.4),"stage":"needles"})
 	r.controls_at=0.
 	await wait(6.)
-	var was:Array=r.torch_grip.duplicate()
+	var was:Array=r.lamp_held.duplicate()
 	var all:=[was]
 	for a in args:
 		if a.begins_with("p="):all.append(pose_(a.trim_prefix("p=")))
 	for q in all:
-		r.torch_grip=q
+		r.lamp_held=q
 		await wait(1.6)
 		await RenderingServer.frame_post_draw
 		var i:Image=root.get_texture().get_image()

@@ -223,7 +223,7 @@ func _press(key:int):
 				"on":func():_later(.14,func():
 					house_sound("switch_on",CORD,-12.)
 					switch("bath",lights.bath.to<.5)),
-				"shape":{"tips":Vector3(.75,.35,.45),"top":Vector3(.1,.8,-.6),"back":.085,"over":.016,"fingers":.62,"thumb":.5}})
+				"shape":{"hold":["pads",.011],"round":Vector3.UP}})
 		"Wash your face","Wash it again":begin("wash")
 		"Lean closer":begin("lean")
 		"Pick up the mirror":
@@ -350,17 +350,18 @@ func _wash(u:float,dt:float):
 	caught=.885 if (u>2.75 and u<4.0) or (u>6.2 and u<6.75) else 0.
 	var rub:=sin(u*8.5)
 	for side in [-1,1]:
-		var bowl:Vector3=Vector3(STREAM.x+.034*side,.886,STREAM.z+.028)
-		var tips:=Vector3(-.20*side,-.34,-1.)          # his wrists come in over the rim
+		# Side by side, little finger against little finger, hollow: neither goes through the other.
+		var bowl:Vector3=Vector3(STREAM.x+.047*side,.886,STREAM.z+.028)
+		var tips:=Vector3(-.03*side,-.34,-1.)          # his wrists come in over the rim
 		var top:=Vector3(.42*side,-1.,-.05)
 		if cup>0. or face_>0.:
 			var palm:=Basis(top.slide(tips.normalized()).normalized().cross(-tips.normalized()),top.slide(tips.normalized()).normalized(),-tips.normalized())
 			var world:=Transform3D(palm,bowl+palm.z*.045+palm.y*.020)
 			var mine:Transform3D=cam.global_transform.affine_inverse()*world
-			var on_face:=Transform3D(_to_face(side),Vector3(.058*side,-.082+.022*rub,-.128))
+			var on_face:=Transform3D(_to_face(side,.22,.0),Vector3(.066*side,-.082+.022*rub,-.132))
 			var k:=clampf(face_/maxf(.001,face_+cup),0.,1.)
 			var at_:=Transform3D(Basis(mine.basis.get_rotation_quaternion().slerp(on_face.basis.get_rotation_quaternion(),smoothstep(0.,1.,k))),mine.origin.lerp(on_face.origin,smoothstep(0.,1.,k))+Vector3(0,.03*sin(PI*k),0))
-			holds[side]={"cam":at_,"raise":clampf(cup+face_,0.,1.),"fingers":lerpf(.34,.20,k),"thumb":lerpf(.30,.16,k),"grip":.35}
+			holds[side]={"cam":at_,"raise":clampf(cup+face_,0.,1.),"fingers":lerpf(.24,.20,k),"thumb":lerpf(.30,.16,k),"grip":.35}
 	for beat in [[2.9,"a"],[4.55,"b"],[5.1,"c"],[6.3,"d"],[7.0,"e"],[7.5,"f"]]:
 		if once(beat[1],beat[0]):foley("wash",cam.position+Vector3(0,-.25,-.2),-4.)
 	# His eyes are shut while the water is on his face.
@@ -388,9 +389,9 @@ func _wash(u:float,dt:float):
 		else:to_stage(WASHED)
 
 ## A palm towards his own face, fingers up.
-func _to_face(side:int,open_:=.5)->Basis:
+func _to_face(side:int,open_:=.5,lean:=.16)->Basis:
 	var top:=Vector3(open_*side,0.,-sqrt(1.-open_*open_))
-	var tips:=Vector3(-.16*side,1.,-.10).slide(top).normalized()
+	var tips:=Vector3(-lean*side,1.,-.10).slide(top).normalized()
 	return Basis(top.cross(-tips),top,-tips)
 
 ## Closer, both hands on the basin. He looks. It is only him.
@@ -506,13 +507,9 @@ func _carry(dt:float):
 	piece("HandMirror").transform=at_
 	glasses.hand.glass.transform=at_*Transform3D(Basis.IDENTITY,Vector3(0,0,-.0035))
 	if h.to>0. or h.u>0.:
-		# The hand belongs to the mirror: it takes the handle the same way however it lies.
-		var f:=Vector3(0,0,-1)
-		var tips:=(f*.90+Vector3(-.40,-.10,0)).normalized()
-		var top:=(f*.40+Vector3(.90,.14,0)).slide(tips).normalized()
-		var palm:=Basis(top.cross(-tips),top,-tips)
-		var grip:=at_*Transform3D(palm,Vector3(0,-.145,-.004)+palm.z*.050+palm.y*.026)
-		holds[1]={"cam":cam.global_transform.affine_inverse()*grip,"raise":smoothstep(0.,1.,reaching) if h.to>0. else smoothstep(0.,.35,h.u+.0),"fingers":.74*smoothstep(.75,1.,reaching)+.12,"thumb":.6*smoothstep(.75,1.,reaching)+.1,"grip":smoothstep(.6,1.,reaching)}
+		# The hand belongs to the mirror: his fist is round the handle, the thumb towards the glass, the same way however it lies.
+		holds[1]={"hold":["wrap",.0098],"aim":at_*Vector3(0,-.140,-.004),"x":-at_.basis.y,"y":at_.basis*Vector3(.6,0,.8),"with":piece("HandMirror"),"slant":.35,"id":h.grab,
+			"raise":smoothstep(0.,1.,reaching) if h.to>0. else smoothstep(0.,.35,h.u+.0),"grip":smoothstep(.75,1.,reaching) if h.to>0. else 1.}
 	elif holds.has(1) and act=="" and job.is_empty():holds.erase(1)
 	if h.to>0. and h.u>=1.:h["looked"]=h.get("looked",0.)+dt
 

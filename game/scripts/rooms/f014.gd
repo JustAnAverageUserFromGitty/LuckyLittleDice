@@ -638,7 +638,7 @@ func do_crank():
 		paid=floor_at
 		_measured()
 	reach_for(1,follow.call(0.),Vector3(1.12,1.44,-2.86),{"follow":follow,"hold":turns*.62+.15,"look":WINCH+Vector3(0,1.0,-.3),"on":on,"off":off,"face":-PI*.80,"rise":-.55,
-		"shape":{"tips":Vector3(.75,-.15,.45),"top":Vector3(-.1,.9,.2),"back":.06,"over":.035,"fingers":.66,"thumb":.5}})
+		"shape":{"hold":["wrap",.018],"x":Vector3.BACK,"either":true}})
 
 func do_up():
 	var button:=WINCH+Vector3(-.26,.740,-.372)
@@ -652,7 +652,7 @@ func do_up():
 func _tip()->Vector3:return page.global_transform*Vector3(page.tip.x,page.tip.y,.0005)
 
 func _rest_pencil():
-	pencil.transform=Transform3D(Basis(Vector3.RIGHT,.42)*Basis(Vector3.UP,.05)*Basis(Vector3.BACK,PI/2-.03),PAGE+Vector3(.145,-.040,.110))
+	pencil.transform=Transform3D(Basis(Vector3.RIGHT,.42)*Basis(Vector3.UP,.05)*Basis(Vector3.BACK,.03-PI/2),PAGE+Vector3(-.025,-.040,.110))          # its point to the left, as he will need it
 
 func do_write():
 	var from:=written
@@ -662,6 +662,12 @@ func do_write():
 	var row:float=ROWS[{WRITE1:3,WRITE2:4}.get(stage,4)]
 	var start:=page.global_transform*Vector3(-.083,row+.013,.010)
 	var beat:=[0]
+	# He takes it between thumb and fingers from above, and turns it in his hand as it comes up. The edge of his hand lies on the paper.
+	var on_page:=page.global_basis.orthonormalized()
+	var lean_:=on_page*Vector3(.084,-.519,.85)
+	const HELD:=.036                              # from its point to his fingers
+	var shape:={"hold":["pads",.0074],"x":on_page*Vector3(-.62,.78,0),"k":0.,
+		"then":{"hold":["pen",.0074],"aim":pen_from.origin,"x":lean_,"y":on_page*Vector3(.811,-.463,-.356)}}
 	var follow:=func(u:float)->Vector3:
 		var k:=clampf((u-.8)/(secs-1.1),0.,1.)
 		page.write(lerpf(from,to,k))
@@ -669,25 +675,27 @@ func do_write():
 			beat[0]=int(u/.62)
 			ring("pencil",PAGE,-17.,ear.randf_range(.9,1.1))
 		var at:=start if k<=0. else _tip()
-		var held:=smoothstep(0.,.75,u)
-		var pose:=Transform3D(Basis(Quaternion(Vector3.UP,Vector3(.22,.86,.42).normalized())),at)
-		pencil.global_transform=pen_from.interpolate_with(pose,held) if held<1. else pose
-		return pen_from.origin.lerp(at,held)
+		var held:=smoothstep(0.,.75,u)*(1.-smoothstep(secs,secs+.75,u))
+		var pose:=Transform3D(Basis(Quaternion(pen_from.basis.y.normalized(),lean_.normalized()))*pen_from.basis,at)
+		var now_:=pen_from.interpolate_with(pose,held) if held<1. else pose
+		now_.origin+=on_page.z*.030*sin(PI*held)
+		pencil.global_transform=now_
+		var hand_at:=now_*Vector3(0,HELD,0)
+		shape.k=smoothstep(.0,.62,held)               # the hand turns first, and the pencil with it
+		shape.then.aim=hand_at
+		shape.then.x=now_.basis.y.normalized().lerp(lean_,held).normalized()
+		return hand_at+on_page.z*.003*(1.-held)
 	var off:=func():
 		written=page.length
 		page.write(page.length)
-		var here:=pencil.global_transform
 		_rest_pencil()
-		var home:=pencil.global_transform
-		pencil.global_transform=here
-		_move(.35,func(k:float):pencil.global_transform=here.interpolate_with(home,smoothstep(0.,1.,k)))
 		match stage:
 			WRITE1:say("Sixty-one. Same as the report.")
 			WRITE2:
 				told.busy=true
 				_later(.7,_taken)
-	reach_for(1,pen_from.origin,AT_LOG,{"follow":follow,"hold":secs,"look":PAGE+Vector3(0,0,-.01),"off":off,"face":0.,"rise":-.35,
-		"shape":{"pinch":Vector3(.22,.86,.42),"wrist":Vector3(.62,.05,.78),"along":.034}})
+	reach_for(1,pen_from.origin,AT_LOG,{"follow":follow,"hold":secs+.8,"look":PAGE+Vector3(0,0,-.01),"off":off,"face":0.,"rise":-.35,
+		"shape":shape})
 
 ## While his back is turned, somebody at the other end picks the weight up and puts it down again.
 func _taken():
@@ -842,10 +850,8 @@ func _near_rope()->bool:
 func _rope_spot(y:float,inward:=0.)->Vector3:return Vector3(LINE.x-.02-inward,y,LINE.z)
 
 func _grip_rope(side:int,aim:Vector3,raise:float,close:float):
-	holds[side]={"aim":aim,"raise":raise,"grip":close,"tips":Vector3(.90,-.12,-.42*side),"top":Vector3(.42,.16,.90*side),"back":.050,"over":.027,
-		"fingers":lerpf(.22,.74,close),"thumb":lerpf(.16,.60,close),
-		# The little finger shuts first and hardest, the first finger last.
-		"curls":Vector4(lerpf(.20,.66,smoothstep(.34,1.,close)),lerpf(.22,.73,smoothstep(.22,.88,close)),lerpf(.24,.78,smoothstep(.10,.76,close)),lerpf(.26,.82,smoothstep(0.,.64,close)))}
+	# A fist round it, the thumb on top, the wrist straight behind it: that is how anybody pulls.
+	holds[side]={"aim":aim,"raise":raise,"grip":close,"hold":["wrap",.0135],"x":Vector3.DOWN}
 
 const WIND:=.17
 func _heave():
@@ -1280,14 +1286,14 @@ func _frame(dt:float):
 		stand=Vector3(clampf(cam.position.x,bounds.position.x,bounds.end.x),eye,clampf(cam.position.z,bounds.position.y,bounds.end.y))
 	if at_winch>0.:
 		var knob:Vector3=piece("Brake").transform*Vector3(0,.355,0)
-		holds[1]={"aim":knob,"raise":smoothstep(0.,1.,at_winch),"with":piece("Brake"),"grip":smoothstep(.7,1.,at_winch),"tips":Vector3(.42,-.12,.9),"top":Vector3(-.9,.22,.40),"back":.050,"over":.030,"fingers":.66,"thumb":.52}
+		holds[1]={"aim":knob,"raise":smoothstep(0.,1.,at_winch),"with":piece("Brake"),"grip":smoothstep(.7,1.,at_winch),"hold":["wrap",.0175],"x":-piece("Brake").transform.basis.y}
 	if job.is_empty() and over_rail>.15 and stand.x>.75:
 		# A hand on the rail, because anyone would. It holds one place until he has gone too far from it, and then takes the next.
 		var want:=clampf(stand.z-.36,-4.4,2.6)
 		var far_:=absf(want-rail_at)>.30
 		rail_grip=move_toward(rail_grip,0. if far_ else 1.,dt*4.)
 		if far_ and (rail_grip<=0. or over_rail<.2):rail_at=want
-		holds[-1]={"aim":deck.transform*Vector3(1.8,1.105,rail_at),"id":rail_at,"with":deck,"raise":smoothstep(.15,.7,over_rail)*lerpf(.86,1.,smoothstep(0.,1.,rail_grip)),"grip":smoothstep(.5,.8,over_rail)*rail_grip,"tips":Vector3(.85,-.28,-.15),"top":Vector3(.2,1.,0),"back":.052,"over":.028,"fingers":.62,"thumb":.46}
+		holds[-1]={"aim":deck.transform*Vector3(1.8,1.105,rail_at),"id":rail_at,"with":deck,"raise":smoothstep(.15,.7,over_rail)*lerpf(.86,1.,smoothstep(0.,1.,rail_grip)),"grip":smoothstep(.5,.8,over_rail)*rail_grip,"hold":["wrap",.021],"x":Vector3.FORWARD,"either":true}
 	else:rail_grip=0.
 	var f:=t-flinch_at
 	if f<2. and rope_work.is_empty() and job.is_empty():

@@ -414,10 +414,7 @@ func _carry(dt:float):
 	place.can.global_transform=can_at
 	if not job.is_empty() and job.side==1:return
 	var at:=can_at*GRIP
-	var arm_:=(at-cam.global_transform*Vector3(.18,-.17,.05)).normalized()
-	var tips:=(arm_*.62+can_at.basis.z*.55+Vector3(0,-.05,0)).normalized()
-	var top:=(-can_at.basis.x+Vector3(0,.20,0)).slide(tips).normalized()
-	holds[1]={"cam":cam.global_transform.affine_inverse()*Transform3D(Basis(top.cross(-tips),top,-tips),at+top*.024-tips*.078),"raise":up,"fingers":lerpf(.40,1.08,shut),"thumb":lerpf(.25,.85,shut),"grip":shut}
+	holds[1]={"aim":at,"raise":up,"grip":shut,"hold":["wrap",.0068],"x":can_at.basis*Vector3(0,-.98,-.17)}
 	stream_.global_transform=Transform3D(can_at.basis,can_at*SPOUT)
 	stream_.emitting=what=="pour" and u>.80 and u<pouring.long-.80
 
@@ -474,7 +471,7 @@ func _close(v:Dictionary):
 			v.leaf.rotation.z=v.rest+v.a
 			v.bar.rotation.z=-v.leaf.rotation.z
 			return handle.call(),
-		"shape":_round(-1,Vector3(.30,eye,v.z+.10),handle.call()),
+		"shape":{"hold":["wrap",.011],"x":Vector3.BACK,"either":true},
 		"on":func():
 			foley("creak",Vector3(.4,2.6,v.z),-15.,1.25)
 			_later(.62,func():web("pane",Vector3(.4,2.6,v.z),-10.,.95)),
@@ -511,7 +508,7 @@ func _pull_down():
 			s.in_hand=s.fall<0.
 			s.held_at=u
 			return on+Vector3(0,-.22,.0)*k-(on-stand)*Vector3(1,0,1)*.30*k,
-		"shape":_round(side,stand,on,.85),"watch":func(_w):return on-Vector3(0,.10,0),
+		"shape":{"hold":["wrap",.004],"x":s.b-s.a,"either":true},"watch":func(_w):return on-Vector3(0,.10,0),
 		"on":func():web("tear%d"%(threads_down%3),on,-15.),
 		"off":func():
 			s.in_hand=false
@@ -533,11 +530,6 @@ func _span():
 	silk.strands.erase(thread)
 	thread=silk.strand("path",ACROSS[0],ACROSS[1],.05,1.6+1.1*threads_down,.55 if threads_down==0 else 1.)
 	if threads_down==0:thread.dew=.0
-
-## A fist round something that lies across.
-func _round(side:int,to:Vector3,aim:Vector3,fingers:=1.)->Dictionary:
-	var h:=_from_him(side,to,aim)
-	return {"tips":h.tips,"top":h.top,"back":.060,"over":.024,"fingers":fingers,"thumb":.8*fingers}
 
 ## The first one he does not see. Everybody knows what one does then.
 func _in_his_face():
@@ -604,7 +596,7 @@ func _try_door():
 			door_a=0.
 			to("ties")})
 
-func _latch_grip()->Dictionary:return {"tips":Vector3(.28,-.30,.91),"top":Vector3(-.92,.22,.30),"back":.066,"over":.026,"curls":Vector4(.80,.84,.88,.90),"thumb":.62}
+func _latch_grip()->Dictionary:return {"hold":["wrap",.0065],"x":Vector3.DOWN}
 
 func _hold_tie(id:String):
 	if id=="":return

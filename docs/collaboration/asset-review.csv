@@ -586,6 +586,11 @@ game/audio/breath/out6.wav,51244,OWN,"calculated by the project's own sound tool
 game/audio/breath/out7.wav,57644,OWN,"calculated by the project's own sound tools or cut from the user's own recordings, docs/audio-sources.md, docs/core/Claude-real-recordings.md"
 game/audio/breath/out8.wav,66604,OWN,"calculated by the project's own sound tools or cut from the user's own recordings, docs/audio-sources.md, docs/core/Claude-real-recordings.md"
 game/audio/breath/out9.wav,55084,OWN,"calculated by the project's own sound tools or cut from the user's own recordings, docs/audio-sources.md, docs/core/Claude-real-recordings.md"
+game/audio/camera/hiss.wav,409644,TERMS,"TV Static by DRAGON-STUDIO, Pixabay 323620, Pixabay Content License, asked for by the user (23 Dec 2026), mixed with a hiss and a motor of our own, tools/camera_static.py"
+game/audio/camera/slip0.wav,10924,TERMS,"TV Static by DRAGON-STUDIO, Pixabay 323620, Pixabay Content License, asked for by the user (23 Dec 2026), mixed with a hiss and a motor of our own, tools/camera_static.py"
+game/audio/camera/slip1.wav,19244,TERMS,"TV Static by DRAGON-STUDIO, Pixabay 323620, Pixabay Content License, asked for by the user (23 Dec 2026), mixed with a hiss and a motor of our own, tools/camera_static.py"
+game/audio/camera/slip2.wav,29484,TERMS,"TV Static by DRAGON-STUDIO, Pixabay 323620, Pixabay Content License, asked for by the user (23 Dec 2026), mixed with a hiss and a motor of our own, tools/camera_static.py"
+game/audio/camera/slip3.wav,46124,TERMS,"TV Static by DRAGON-STUDIO, Pixabay 323620, Pixabay Content License, asked for by the user (23 Dec 2026), mixed with a hiss and a motor of our own, tools/camera_static.py"
 game/audio/cross_in.wav,153644,OWN,"tools/wipe_sound.py, tools/yeet_sound.py, tools/real_combos.py"
 game/audio/cross_out.wav,108844,OWN,"tools/wipe_sound.py, tools/yeet_sound.py, tools/real_combos.py"
 game/audio/dive/beast_1.wav,2557840,OWN,"tools/make_dive_audio.py, from nothing"
@@ -1491,3 +1496,4 @@ tools/sources/cc0_scares/monsters-snarls-3_0.ogg,203942,CC0,SOURCES.md beside th
 tools/sources/cc0_scares/screams_0.ogg,143566,CC0,SOURCES.md beside them
 tools/sources/cc0_scares/thwack-03.wav,13980,CC0,SOURCES.md beside them
 tools/sources/cc0_scares/wolf_monster_6.mp3,12955,CC0,SOURCES.md beside them
+tools/sources/not_in_git/dragon-studio-tv-static-323620.mp3,259134,TERMS,"README.txt beside them, never in Git"

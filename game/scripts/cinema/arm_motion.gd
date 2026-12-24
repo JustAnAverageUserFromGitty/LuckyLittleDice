@@ -6,6 +6,7 @@ extends RefCounted
 ## something shifts its grip now and then. shape() asks for exact curls instead (a rope, a pen, a needle).
 const REST := Vector3(.31, -.74, -.12)      # hanging at his side, out of view
 const FINGERS := ["index", "middle", "ring", "little"]
+const Touch := preload("res://scripts/rooms/touch.gd")
 var arm
 var side := 1.
 var at := Vector3.ZERO
@@ -26,6 +27,7 @@ var pole_want := 0.                          # how far the elbow swings to keep 
 var pole_turn := 0.
 var _grasp := 0.
 var _shut := [0., 0., 0., 0., 0.]
+var _face := Vector2.ZERO                    # the thumb: how far out it stands, and how far round it faces the fingers
 var _spin := Vector3.ZERO                    # how fast the wrist is turning
 var _joint := []                             # every joint, where it really is
 var _shape := Vector4.ZERO
@@ -34,7 +36,66 @@ var _shape_spread := 0.
 var _shape_w := 0.
 var _closing := -9.                          # when he began to close his hand
 var _regrip := 2.                            # when he next shifts his grip
+## His shoulders hang on his body, not on his eyes. NECK goes with his head, SHOULDER with his trunk, which bends forward a
+## little when he looks down. lying 1: he is on his back, or crawls, and his trunk goes where his head goes.
+const NECK := Vector3(0., -.11, .08)
+const SHOULDER := Vector3(.19, -.11, -.01)
+var lying := 0.
 var _bend := [[0., 0., 0.], [0., 0., 0.], [0., 0., 0.], [0., 0., 0.], [0., 0., 0.]]
+
+## His trunk, seen from his eyes: x to his right, y up along his back. head: how the camera stands in the world.
+static func trunk(head: Basis, lying_ := 0.) -> Basis:
+	var up := head.orthonormalized().inverse()*Vector3.UP
+	var tall := Vector2(up.y, up.z)
+	# How far his head is bowed. On his side there is no telling, and the trunk goes with the head.
+	var bow := atan2(up.z, up.y)*smoothstep(.15, .5, tall.length())
+	var bent := clampf(bow*.28, -.12, .34)
+	return Basis(Vector3.RIGHT, lerpf(bow-bent, 0., lying_))
+
+static func shoulder(head: Basis, side_: float, lying_ := 0.) -> Vector3:
+	return NECK+trunk(head, lying_)*(SHOULDER*Vector3(side_, 1., 1.))
+
+## An arm that reaches lets its elbow hang: down, a little out, and behind when the hand is low.
+static func hang(head: Basis, side_: float, lying_ := 0.) -> Vector3:
+	return trunk(head, lying_)*Vector3(side_*.42, -1., .16)
+
+## How far a wrist is from where it is comfortable, in radians: x laid back (+) or folded (-), y towards the little finger (+)
+## or the thumb (-). palm and forearm in the same space, forearm from the wrist to the elbow.
+const EASY := [-.26, .60, -.17, .38]
+static func strain(palm: Basis, forearm: Vector3, side_: float) -> Vector2:
+	var f := palm.inverse()*forearm.normalized()
+	var z := maxf(f.z, -.2)
+	var back := atan2(f.y, maxf(z, .02) if absf(f.y) < absf(f.x) else z)
+	var out := atan2(f.x*side_, maxf(z, .02) if absf(f.x) < absf(f.y) else z)
+	return Vector2(maxf(0., back-EASY[1])+minf(0., back-EASY[0]), maxf(0., out-EASY[3])+minf(0., out-EASY[2]))
+
+## How far his forearm is rolled over, in radians: 0 with the thumb up, as one shakes hands. Nobody gets much past a quarter turn.
+static func roll(palm: Basis, wrist: Vector3, elbow_: Vector3, from: Vector3, side_: float) -> float:
+	var f := (elbow_-wrist).normalized()
+	var bends := (from-elbow_).slide(f)
+	if bends.length() < .02: return 0.
+	return (-palm.x*side_).slide(f).angle_to(bends)
+
+## The same grip as an arm finds it: the hand turns about the thing (`about`) by no more than `most` until the wrist is
+## comfortable. free: the one axis it may go round, of a rail or a wall, or zero for any.
+static func ease_(palm: Transform3D, about: Vector3, from: Vector3, pole: Vector3, side_: float, lengths: Vector2, most := .6, free := Vector3.ZERO) -> Transform3D:
+	var start := palm.basis.get_rotation_quaternion()
+	var arm_ := {"fore": lengths.x, "upper": lengths.y}
+	for i in 5:
+		var wrist := palm*Vector3(0, 0, .059)
+		var s := strain(palm.basis, Touch.bow(arm_, wrist, from, pole)-wrist, side_)
+		if s.length() < .02: break
+		# Turned about its own x it folds, about its own y it goes sideways.
+		var by := (palm.basis.x*s.x*-1.+palm.basis.y*s.y*side_)*.8
+		if free != Vector3.ZERO: by = free.normalized()*by.dot(free.normalized())
+		if by.length() < .005: break
+		var q := (Quaternion(by.normalized(), by.length())*palm.basis.get_rotation_quaternion()).normalized()
+		var all := start.angle_to(q)
+		if all > most: q = start.slerp(q, most/all)
+		var turn_ := Basis(q)*palm.basis.inverse()
+		palm = Transform3D(Basis(q), about+turn_*(palm.origin-about))
+		if all > most: break
+	return palm
 
 func close_on(bends: Array, w: float):
 	grasp = bends
@@ -106,6 +167,8 @@ func step(t: float, dt: float):
 		_shut[i] = lerpf(_shut[i], _grasp if due else minf(_grasp, _shut[i]), 1.-exp(-dt*[18., 20., 17.5, 15.5, 11.][i]))
 		if grasp.is_empty(): continue
 		for k in 3: _bend[i][k] = grasp[i][k] if _shut[i] < .03 else lerpf(_bend[i][k], grasp[i][k], 1.-exp(-dt*16.))
+	var facing := Vector2(grasp[4][3], grasp[4][4]) if not grasp.is_empty() and grasp[4].size() > 4 else Vector2.ZERO
+	_face = _face.lerp(facing*_shut[4]*(1.-_shape_w), 1.-exp(-dt*13.))
 	arm.visible = _weight > .0005 or at.y > -.6
 	if not arm.visible: return
 	var place := at.lerp(_want, _firm)
@@ -136,15 +199,21 @@ func step(t: float, dt: float):
 		var joint := lerpf([.55, .75, .95][part]*(curl[4]+.018*sin(t*1.1+side)+.010*sin(t*2.6+side*3.)), _bend[4][part]*(1.-.05*loosened[4]), _shut[4])
 		joint = lerpf(joint, [.55, .75, .95][part]*_shape_thumb, _shape_w)
 		_follow(4, part, joint, dt, fresh)
-		arm._turn("thumb"+str(part), -_joint[4][part], 0)
-	var shoulder := Vector3(.18*side, -.17, .05)
+		arm._turn("thumb"+str(part), -_joint[4][part], _face.x if part == 0 else 0., _face.y if part == 0 else 0.)
+	var head: Basis = arm.get_parent().global_basis if arm.is_inside_tree() else Basis.IDENTITY
+	var from := shoulder(head, side, lying)
 	# Further than his arm is long: the shoulder goes after it, as it does when a body leans.
-	var far := place+how.z*.059-shoulder
-	shoulder += far.normalized()*clampf(far.length()-(arm.fore+arm.upper-.02), 0., .34)
-	var pole := Vector3(side, -.6-.25*clampf(place.y+.3, -.3, .3), .05)
+	var far := place+how.z*.059-from
+	from += far.normalized()*clampf(far.length()-(arm.fore+arm.upper-.02), 0., .40)
+	var pole := hang(head, side, lying)
+	# On its way a hand lies in line with its forearm. Only at the thing itself does it take the shape the thing wants.
+	if _firm < .98:
+		var free_ := ease_(Transform3D(how, place), place+how*Vector3(0, -.05, -.05), from, pole, side, Vector2(arm.fore, arm.upper), 1.5*(1.-_firm))
+		how = free_.basis
+		place = free_.origin
 	# The elbow is never quite still, even when the hand is.
-	pole = pole.rotated((shoulder-place).normalized(), pole_turn+.030*sin(t*1.55+side)+.018*sin(t*.71+side*2.))
-	arm.reach(Transform3D(how, place), shoulder, pole)
+	pole = pole.rotated((from-place-how.z*.059).normalized(), pole_turn+.030*sin(t*1.55+side)+.018*sin(t*.71+side*2.))
+	arm.reach(Transform3D(how, place), from, pole)
 
 ## The middle joint leads, the knuckle and the tip come after it, and the little finger is behind the first one.
 func _follow(i: int, part: int, to: float, dt: float, at_once: bool):

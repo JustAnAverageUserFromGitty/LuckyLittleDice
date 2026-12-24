@@ -67,6 +67,12 @@ Music on the same day: "Since 2 A.M." by TAD and "Covert Action" by congusbongus
 
 The cat is an instrument of our own. How it is tuned was measured from one Pixabay meow. No piece of that recording is in the game.
 
+## The one exception: the old camera, 2026-12-23
+
+`audio/camera/hiss` and `slip0-3` are heard in every 3D room, because the player looks through a cheap old camera. `tools/camera_static.py` mixes them from three things: **TV Static** by DRAGON-STUDIO (Pixabay no. 323620), a tape hiss and a small motor. The last two are computed.
+
+The static is under the [Pixabay Content License](https://pixabay.com/service/license-summary/), **not CC0**. The user sent it and asked for it. It may be used in a game, also one that is sold, and nobody has to be named. It may not be handed on by itself, so the MP3 is not in Git (`tools/sources/not_in_git/`).
+
 ## The greenhouse, the attic and January 9, 2026-12-23
 
 Nothing downloaded. `tools/greenhouse_sound.py` makes `audio/web` and `tools/attic_sound.py` makes `audio/attic` and `shock/china`: computed, partly from the user's own knocks and creaks. Nobody has listened to them yet.

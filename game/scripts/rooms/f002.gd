@@ -595,7 +595,7 @@ func _nearer():
 	log_lines.append([snappedf(t,.1),"stage",stage])
 
 func _pull():
-	reach_for(1,CORD_AT,Vector3(CORD_AT.x-.10,eye,CORD_AT.z+.50),{"hold":.5,"with":cord,"look":CORD_AT+Vector3(-.12,-.05,-.4),"face":0.,"rise":-.02,"shape":{"fingers":1.0,"thumb":.7,"back":.05,"over":-.01,"tips":Vector3(-.75,.35,-.55),"top":Vector3(.45,.10,-.9)},
+	reach_for(1,CORD_AT,Vector3(CORD_AT.x-.10,eye,CORD_AT.z+.50),{"hold":.5,"with":cord,"look":CORD_AT+Vector3(-.12,-.05,-.4),"face":0.,"rise":-.02,"shape":{"hold":["wrap",.0115],"x":Vector3.DOWN},
 		"follow":func(u):
 			var low:=.085*sin(PI*clampf(u/.42,0.,1.))
 			cord.position.y=2.8-low

@@ -93,6 +93,7 @@ var steps := preload("res://scripts/rooms/steps.gd").new()
 var gait := 0.0
 var bearing := preload("res://scripts/rooms/gait.gd").new()   # his weight: starting, stopping, sway, breath
 var sway := Vector2.ZERO
+var old_camera = null                # what this camera sounds like: old_camera.gd
 var seen := preload("res://scripts/rooms/seen.gd").new()     # shutter, cloth, ears, fear: what it is like to carry this camera
 var nape := Vector2.ZERO           # how far his head is behind his eyes, and how fast it is catching up
 var nape_v := Vector2.ZERO
@@ -637,6 +638,7 @@ func start(m, early := false) -> void:
 		return
 	if not early: view.process_mode = Node.PROCESS_MODE_INHERIT
 	_sound_space()
+	old_camera = preload("res://scripts/rooms/old_camera.gd").new(self)
 	if early: await breathe()
 	if own_body:
 		figure_below = preload("res://scripts/rooms/own_body.gd").new()
@@ -802,6 +804,7 @@ func _process(dt: float) -> void:
 		if fright != null:
 			fright.frame(dt)
 		seen.frame(self,dt)
+		old_camera.frame(dt)
 		_living()
 	if loose != null and not closed:
 		loose.frame()

@@ -610,7 +610,11 @@ func _look_in():
 		for i in 5:_later(.07*i*i*.5+.03,func():_at(steps.pick("res://audio/steps/carpet/"),p+Vector3(0,.3,0),1.-i,.7))
 		if not soft:bearing.startle(.45))
 	# Fingers over the lid, the thumb under its edge.
-	reach_for(1,Vector3(.15,1.510,-LONG-.01),Vector3(-.03,eye-.02,-LONG+.60),{"hold":2.3,"with":lid_,"look":BOX+Vector3(-.03,0,.0),"face":.0,"rise":-.2,"shape":{"fingers":.28,"thumb":.75,"back":.030,"over":.030,"tips":Vector3(-.40,-.12,-.90),"top":Vector3(.10,.98,-.15)},
+	# His hand goes up and back with the lid.
+	var lip:=Vector3(.07,.002,.114)
+	reach_for(1,lid_.position+lip,Vector3(-.03,eye-.02,-LONG+.50),{"hold":2.3,"with":lid_,"look":BOX+Vector3(-.03,0,.0),"face":.0,"rise":-.2,"shape":{"hold":["pads",.048],"x":Vector3.UP,"y":Vector3(.25,.1,1.),"axis":Vector3.RIGHT,"ease":.8},
+		"follow":func(_u):return lid_.transform*lip,
+		"turn":func(_u):return lid_.rotation.x,
 		"watch":func(u):return BOX+Vector3(-.03,.02*smoothstep(0.,.8,u),0),
 		"on":func():
 			_foley("drawer_open",BOX,-20.)
@@ -787,7 +791,8 @@ func _paws(k:float):
 		var a:=fposmod(crept/.42+(.5 if s>0 else 0.),1.)
 		var ahead:=.60-.42*a if a<.66 else lerpf(.323,.60,smoothstep(.66,1.,a))
 		var up:=.05*sin(PI*clampf((a-.66)/.34,0.,1.))
-		holds[s]={"aim":Vector3(cam.position.x+s*.17,.004,cam.position.z+ahead),"raise":smoothstep(.45,.95,k),"clear":up,"grip":.0,"fingers":.07,"thumb":.15,"spread":.35,"back":.012,"over":.018,"tips":Vector3(-s*.12,-.02,.99),"top":Vector3(0,1.,.02)}
+		# he crawls towards larger z, so his right is where x is smaller
+		holds[s]={"aim":Vector3(cam.position.x-s*.17,.004,cam.position.z+ahead),"raise":smoothstep(.45,.95,k),"clear":up,"grip":.0,"fingers":.07,"thumb":.15,"spread":.35,"back":.012,"over":.018,"tips":Vector3(s*.12,-.02,.99),"top":Vector3(0,1.,.02)}
 
 func _again(_u:float,_dt:float):
 	if once("torch",2.0):

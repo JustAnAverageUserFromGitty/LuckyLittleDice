@@ -264,17 +264,12 @@ func _hand_on_rung(side:int)->Dictionary:
 	var b:=_hold_at(from+2.,side)
 	var grip:=1.-smoothstep(.04,.14,f)*(1.-smoothstep(.56,.64,f))
 	var p:Vector3=a.at.lerp(b.at,lift)+Vector3(.085,.02,0)*away
-	return {"aim":p,"raise":1.,"grip":grip,"tips":a.tips.lerp(b.tips,lift),"top":a.top.lerp(b.top,lift)}.merged(_fist(grip))
+	return {"aim":p,"raise":1.,"grip":grip,"hold":["wrap",lerpf(a.r,b.r,lift)],"x":a.x.lerp(b.x,lift)}
 
-## Shut round something as thick as a broomstick: the little finger first and hardest, the first finger last.
-func _fist(close:float)->Dictionary:
-	return {"back":.050,"over":.027,"fingers":lerpf(.22,.74,close),"thumb":lerpf(.16,.60,close),
-		"curls":Vector4(lerpf(.20,.66,smoothstep(.34,1.,close)),lerpf(.22,.73,smoothstep(.22,.88,close)),lerpf(.24,.78,smoothstep(.10,.76,close)),lerpf(.26,.82,smoothstep(0.,.64,close)))}
-
-## Rungs up to the deck, and above it the two rails one goes through.
+## Rungs up to the deck, and above it the two rails one goes through. x: along the bar, to where his little finger is.
 func _hold_at(m:float,side:int)->Dictionary:
-	if m<=0.:return {"at":Vector3(Gantry.LADDER_X,-.30+.30*m,Z-side*.105),"tips":Vector3(-.50,.86,0),"top":Vector3(.86,.50,0)}
-	return {"at":Vector3(Gantry.LADDER_X,-.30+.30*minf(m,4.),Z-side*.215),"tips":Vector3(-.97,.10,side*.20),"top":Vector3(-.15,.10,-side*.98)}
+	if m<=0.:return {"at":Vector3(Gantry.LADDER_X,-.30+.30*m,Z-side*.105),"x":Vector3(0,0,-side),"r":.0135}
+	return {"at":Vector3(Gantry.LADDER_X,-.30+.30*minf(m,4.),Z-side*.215),"x":Vector3(0,-1,0),"r":.019}
 
 func _climbing(dt:float):
 	var up:=float(Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP))-float(Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN))
@@ -312,7 +307,7 @@ func _climbing(dt:float):
 		cam.rotation=Vector3(pitch,yaw,.02*sin(PI*2.*k))
 		for side in [-1,1]:
 			var h:Dictionary=_hold_at(4.,side)
-			holds[side]={"aim":h.at,"raise":1.-smoothstep(.42,.80,u+.06*side),"grip":1.-smoothstep(.36,.50,u+.06*side),"tips":h.tips,"top":h.top}.merged(_fist(1.-smoothstep(.36,.50,u+.06*side)))
+			holds[side]={"aim":h.at,"raise":1.-smoothstep(.42,.80,u+.06*side),"grip":1.-smoothstep(.36,.50,u+.06*side),"hold":["wrap",h.r],"x":h.x}
 		if u>.45 and once("foot_a"):_footfall()
 		if u>.85 and once("foot_b"):_footfall()
 		if u>=1.:
@@ -325,7 +320,9 @@ func _climbing(dt:float):
 
 func _belt()->Vector3:return cam.position+Basis(Vector3.UP,yaw)*Vector3(.05,-.66,-.13)
 func _hook()->Node3D:return place.hook.node
-func _on_wire(i:int,x:float)->Transform3D:return Transform3D(Basis(Vector3.UP,.10*sin(t*2.3)),place.wire_at(i,x))
+## It hangs across the wire, as a ring on a line does: the side that opens is towards him, and that is where his thumb goes.
+const ACROSS:=-.9
+func _on_wire(i:int,x:float)->Transform3D:return Transform3D(Basis(Vector3.UP,ACROSS+.10*sin(t*2.3)),place.wire_at(i,x))
 
 ## The hook goes from where it is to the next wire (or to his belt, -1), in his right hand. It opens, it is empty for a moment, and it shuts.
 func _hooks(to_:int,x:float,stand:Vector3,secs:=2.5):
@@ -334,15 +331,22 @@ func _hooks(to_:int,x:float,stand:Vector3,secs:=2.5):
 	# In front of him, where his hand meets it on the way from his belt or back to it.
 	var before:=stand+Vector3(-.27,-.52,-.20)
 	hooking={"at":t+99.,"from":from,"to":to_,"x":x,"long":secs,"was":was,"before":before,"asked":t}
-	if was<0:hooking.from=Transform3D(Basis(Vector3.UP,ALONG+PI*.5),before+Vector3(0,.055,0))
+	if was<0:hooking.from=Transform3D(Basis(Vector3.UP,-.1),before+Vector3(0,.055,0))
 	var target:=func()->Vector3:return _hook().global_transform*Vector3(0,-.055,0) if t>=hooking.get("at",INF) else hooking.from*Vector3(0,-.055,0)
 	var eyes_on:=before+Vector3(-.05,.16,-.05)
 	reach_for(1,target.call(),stand,{"with":_hook(),"hold":secs,"face":yaw,"rise":-.10,
-		"shape":{"tips":Vector3(-.62,.30,-.72) if to_>=0 else Vector3(-.5,.1,-.85),"top":Vector3(.42,.88,.0),"fingers":.8,"thumb":.7},
+		"shape":{"hold":["pads",.056],"x":Vector3(-1,0,0)},
 		"on":func():hooking.at=t,
-		"follow":func(_u):return target.call(),
+		"follow":func(_u):return _hook_in_hand(_hook(),place.hook.gate),
 		"watch":func(u):return target.call()+Vector3(0,.04,0) if to_>=0 or u<1. else eyes_on})
 	if was<0:_hook().show()
+
+## Thumb on the side that opens, fingers behind the other: his thumb presses it in. Where the middle of that is.
+func _hook_in_hand(h:Node3D,gate:Node3D)->Vector3:
+	var open:float=clampf(-gate.rotation.z/.62,0.,1.)
+	job.shape.hold=["pads",.056-.016*open]
+	job.shape.x=-h.global_basis.x.normalized()
+	return h.global_transform*Vector3(-.008*open,-.055,0)
 
 func _hook_goes(dt:float):
 	var h:Node3D=_hook()
@@ -352,7 +356,7 @@ func _hook_goes(dt:float):
 		if hooking.was<0 and u<=0.:
 			var up_:=smoothstep(.30,.85,t-hooking.asked)
 			a=Transform3D(a.basis,_belt().lerp(a.origin,up_))
-		var b:Transform3D=_on_wire(hooking.to,hooking.x) if hooking.to>=0 else Transform3D(Basis(Vector3.UP,ALONG+PI*.5),hooking.before+Vector3(0,.055,0))
+		var b:Transform3D=_on_wire(hooking.to,hooking.x) if hooking.to>=0 else Transform3D(Basis(Vector3.UP,-.1),hooking.before+Vector3(0,.055,0))
 		var k:=smoothstep(.20,.74,u)
 		var p:=a.origin.lerp(b.origin,k)
 		# off the wire, out towards him, over, and on from below
@@ -376,7 +380,7 @@ func _hook_goes(dt:float):
 			hooking={}
 		return
 	if on<0:
-		h.global_transform=Transform3D(Basis(Vector3.UP,yaw+PI*.5)*Basis(Vector3.BACK,.2*sin(t*2.)*gait),_belt())
+		h.global_transform=Transform3D(Basis(Vector3.UP,yaw-ALONG-.1)*Basis(Vector3.BACK,.2*sin(t*2.)*gait),_belt())
 		h.visible=phase!="climb"
 		level("mine",0.,dt)
 		return
@@ -392,7 +396,7 @@ func _hook_goes(dt:float):
 		place.wires[on].x=hook_x
 		place.wires[on].load=lerpf(place.wires[on].load,.012 if not phase in ["fall","hang","latched"] else .30,1.-exp(-dt*14.))
 	h.global_transform=_on_wire(on,hook_x)
-	h.rotation.z=clampf((hook_x-before)*4.,-.4,.4)
+	h.global_basis=Basis(Vector3.BACK,clampf((hook_x-before)*4.,-.4,.4))*h.global_basis
 
 func _clip_on(i:int):
 	var x:=clampf(cam.position.x-.28,Gantry.WIRES[i][1]+.1,Gantry.WIRES[i][0]-.1)
@@ -410,9 +414,9 @@ func _take_spare():
 	var s:Node3D=place.spare.node
 	place.spare.taken=t+99.
 	reach_for(1,s.position+Vector3(0,-.055,0),Vector3(s.position.x+.10,1.57,Z),{"with":s,"hold":1.7,"face":yaw,"rise":-.1,
-		"shape":{"tips":Vector3(-.35,.35,-.86),"top":Vector3(.30,.90,.2),"fingers":.8,"thumb":.7},
+		"shape":{"hold":["pads",.056],"x":-s.global_basis.x.normalized()},
 		"on":func():place.spare.taken=t,
-		"follow":func(_u):return s.global_transform*Vector3(0,-.055,0),
+		"follow":func(_u):return _hook_in_hand(s,place.spare.gate),
 		"off":func():
 			belt_spare=true
 			s.hide()
@@ -437,7 +441,7 @@ func _spare_moves(dt:float):
 	spare_v=lerpf(spare_v,.10*sin(t*.63)+.07*sin(t*1.7+1.),1.-exp(-dt*3.))
 	var x:=clampf(s.position.x+spare_v*dt,90.05,90.75)
 	s.position=place.wire_at(0,x)
-	s.rotation=Vector3(.16*sin(t*3.1)+.06*sin(t*7.3),.2*sin(t*1.3),.22*sin(t*4.4))
+	s.basis=Basis(Vector3.BACK,.22*sin(t*4.4))*Basis(Vector3.UP,ACROSS+.2*sin(t*1.3))*Basis(Vector3.BACK,.10*sin(t*3.1))
 	if t>tick_at and phase!="climb":
 		tick_at=t+ear.randf_range(1.3,3.1)
 		_tick(s.position,-19.)
@@ -448,6 +452,7 @@ func _tick(p:Vector3,db:float):snd("click%d"%[1,3][ear.randi()%2],p,db,ear.randf
 
 const TURNS_OUT:=[.15,.80,1.45]
 const TURNS_IN:=[5.05,5.70,6.35]
+const IN_HAND:=Vector3(.85,-.53,0)               # across the glass, from his thumb to his fingers
 func _screwed(u:float)->float:
 	# In his fingers it goes a sixth of the way round, he lets go a little, and takes it again. On a round thing nobody sees that it goes back.
 	for a in TURNS_OUT:
@@ -464,9 +469,13 @@ func _change(i:int):
 	var hip:=Vector3(x-.26,.80,-10.02)
 	l.started=t+99.
 	reach_for(1,l.node.to_global(Vector3(0,0,-.13)),Vector3(x+.04,1.30,-9.71),{"with":bulb_,"hold":7.5,"arm":.95,"rise":-.16,"face":PI+.15,
-		"shape":{"tips":Vector3(.10,-.16,1.),"top":Vector3(0,1.,.2),"fingers":.65,"thumb":.6},
+		"shape":{"hold":["pads",.088],"x":l.node.global_basis*IN_HAND,"y":-l.node.global_basis.z,"ease":1.},
 		"on":func():l.started=t,
-		"follow":func(_u):return bulb_.global_transform*Vector3(0,0,-.115),
+		"follow":func(_u):
+			# It turns with his wrist.
+			job.shape.x=bulb_.global_basis*IN_HAND
+			job.shape.y=-bulb_.global_basis.z
+			return bulb_.global_transform*Vector3(0,0,-.115),
 		"watch":func(u):return l.node.to_global(Vector3(0,-.05,-.02)) if u<2.9 or u>3.9 else Vector3(x-.1,-19.,-7.2),
 		"clutch":func(u):
 			var open:=0.
@@ -528,10 +537,11 @@ func _hold_on():
 	var facing:=absf(angle_difference(yaw,ALONG))<.85
 	var rail:=x>82.05 or x<80.5
 	var narrow:=_narrow(x)
-	_grip_along(-1,facing and rail and (narrow>.05 or going>.12) and pitch>-.95,Vector3(x-.26,1.07,Gantry.RAIL),Vector3(-.90,-.05,.42),Vector3(0,1.,.12),.42)
-	_grip_along(1,facing and narrow>.3 and on>=0 and hooking.is_empty(),Vector3(x-.30,0,Gantry.WIRE_Z),Vector3(-.86,.10,-.50),Vector3(.1,.92,.30),.36)
+	_grip_along(-1,facing and rail and (narrow>.05 or going>.12) and pitch>-.95,Vector3(x-.16,1.07,Gantry.RAIL),.021,.42)
+	_grip_along(1,facing and narrow>.3 and on>=0 and hooking.is_empty(),Vector3(x-.20,0,Gantry.WIRE_Z),.0048,.36)
 
-func _grip_along(side:int,want:bool,p:Vector3,tips:Vector3,top:Vector3,far:float):
+## Beside his hip and a little before it, thumb ahead: that is how one goes along a rail.
+func _grip_along(side:int,want:bool,p:Vector3,r:float,far:float):
 	if not job.is_empty() and job.side==side:return
 	var h:Dictionary=held.get(side,{"w":0.,"x":p.x,"from":p.x,"moved":-9.,"id":t})
 	h.w=move_toward(h.w,1. if want else 0.,get_process_delta_time()*2.6)
@@ -549,7 +559,7 @@ func _grip_along(side:int,want:bool,p:Vector3,tips:Vector3,top:Vector3,far:float
 	if side>0:at_.y=place.wire_at(on,at_.x).y
 	at_+=Vector3(0,.045,.0)*sin(PI*u)
 	held[side]=h
-	holds[side]={"aim":at_,"raise":smoothstep(0.,1.,h.w),"grip":(1.-smoothstep(0.,.14,u)*(1.-smoothstep(.80,1.,u)))*smoothstep(.75,1.,h.w),"tips":tips,"top":top,"fingers":.7,"thumb":.6,"id":h.id}
+	holds[side]={"aim":at_,"raise":smoothstep(0.,1.,h.w),"grip":(1.-smoothstep(0.,.14,u)*(1.-smoothstep(.80,1.,u)))*smoothstep(.75,1.,h.w),"hold":["wrap",r],"x":Vector3.RIGHT,"id":h.id}
 
 # ---------------------------------------------------------------- where he may go
 
@@ -711,7 +721,7 @@ func _hiding(dt:float):
 	cam.rotation=Vector3(pitch+lean,yaw,.0)
 	# One hand round a tube of the lattice, the other flat on the back of the sign, so that it doesn't ring.
 	var on_:=smoothstep(1.5,2.2,u)
-	holds[-1]={"aim":Vector3(83.40,1.22,-10.78),"raise":on_,"grip":smoothstep(2.05,2.3,u),"tips":Vector3(.55,.15,.80),"top":Vector3(-.70,.10,.60),"fingers":.7,"thumb":.6,"id":since}
+	holds[-1]={"aim":Vector3(83.40,1.22,-10.78),"raise":on_,"grip":smoothstep(2.05,2.3,u),"hold":["wrap",.026],"x":Vector3(0,-1,0),"id":since}
 	var back:=smoothstep(0.,.35,t-fell.get("touched",INF))
 	holds[1]={"aim":Vector3(82.915,1.30,-10.612).lerp(Vector3(82.99,1.02,-10.95),back),"raise":on_,"grip":0.,"tips":Vector3(.12,1.,.02),"top":Vector3(0,.02,-1.),"fingers":.12,"thumb":.12,"spread":.35,"id":since+1.} if back<.5 else \
 		{"aim":Vector3(82.99,1.02,-10.95),"raise":on_*(1.-smoothstep(.35,.9,t-fell.touched)),"grip":.3,"tips":Vector3(-.2,.9,.4),"top":Vector3(.3,.4,-.86),"curls":Vector4(.5,.6,.66,.7),"thumb":.5,"id":since+2.}
@@ -844,7 +854,7 @@ func _falling(dt:float):
 	var seen_:=u<.86
 	if seen_:
 		# Never further than his arm is long: it takes the rest of him along.
-		var sh:=cam.global_transform*Vector3(.18,-.17,.05)
+		var sh:=shoulder(1)
 		hand_=sh+(hand_-sh).limit_length(.72)
 		var up:=smoothstep(0.,.13,u)
 		var arm_:Transform3D=arms[1].arm.global_transform
@@ -864,7 +874,7 @@ func _falling(dt:float):
 		claw.step(dt,.8)
 		claw.reach(palm,Vector3(x+.15,-1.0,-9.25).lerp(cam.position+Vector3(.35,-1.9,.45),smoothstep(.4,.7,u)),Vector3(.6,-.4,.8))
 		holds[1]={"aim":hand_,"raise":1.,"grip":.75,"tips":Vector3(.05,-.25-.7*smoothstep(.4,.7,u),1.),"top":Vector3(0,1.,.2),"curls":Vector4(.42,.46,.5,.55),"thumb":.3,"id":since}
-		holds[-1]={"aim":Vector3(x+.34,1.07,Gantry.RAIL),"raise":smoothstep(.02,.20,u)*(1.-smoothstep(.60,.70,u)),"grip":smoothstep(.12,.24,u)*(1.-smoothstep(.52,.62,u)),"tips":Vector3(.25,.0,.96),"top":Vector3(0,1.,.1),"fingers":.7,"thumb":.6,"id":since+1.}
+		holds[-1]={"aim":Vector3(x+.34,1.07,Gantry.RAIL),"raise":smoothstep(.02,.20,u)*(1.-smoothstep(.60,.70,u)),"grip":smoothstep(.12,.24,u)*(1.-smoothstep(.52,.62,u)),"hold":["wrap",.021],"x":Vector3.RIGHT,"id":since+1.}
 	else:
 		claw.hide()
 		holds.erase(1)
@@ -930,7 +940,7 @@ func _hanging(dt:float):
 		if s>0 and lt>=0.:w*=1.-smoothstep(0.,.25,lt)
 		if s<0 and tail>=0.:w*=1.-smoothstep(0.,.2,t-tail)
 		if s>0 and lt>=0.:continue
-		holds[s]={"aim":on_line,"raise":w,"grip":smoothstep(.75,1.,w),"tips":Vector3(-.42*s,-.12,-.90),"top":Vector3(.90*s,.16,-.42),"id":since+s}.merged(_fist(smoothstep(.70,1.,w)))
+		holds[s]={"aim":on_line,"raise":w,"grip":smoothstep(.75,1.,w),"hold":["wrap",.0056],"x":(_line_at(-.2)-_line_at(.2)).normalized(),"id":since+s}
 	if u>4.2 and once("he_is_there") and crew!=null:
 		crew.crouch(Vector3(78.55,0,-10.02))
 	if lt<0.:
@@ -984,7 +994,7 @@ func _latching(u:float,dt:float):
 		var at_:=RING+Vector3(0,-.035,0)
 		s.global_transform=Transform3D(Basis(Vector3.UP,PI*.5),from.lerp(at_,smoothstep(.25,.95,u)))
 		place.spare.gate.rotation.z=-.62*smoothstep(.5,.7,u)*(1.-smoothstep(1.12,1.16,u))
-		holds[1]={"aim":s.global_transform*Vector3(0,-.06,0),"raise":smoothstep(0.,.35,u)*(1.-smoothstep(1.9,2.3,u)),"grip":smoothstep(.1,.3,u)*(1.-smoothstep(1.8,1.95,u)),"tips":Vector3(-.45,.86,-.2),"top":Vector3(.35,.25,.9),"curls":Vector4(.72,.76,.80,.84),"thumb":.6,"id":since+9.}
+		holds[1]={"aim":s.global_transform*Vector3(0,-.055,0),"raise":smoothstep(0.,.35,u)*(1.-smoothstep(1.9,2.3,u)),"grip":smoothstep(.1,.3,u)*(1.-smoothstep(1.8,1.95,u)),"hold":["pads",.056],"x":-s.global_basis.x,"id":since+9.}
 		if u>1.13 and once("mine_shut"):
 			_click(RING,-3.)
 			tail=t+.18
@@ -1062,7 +1072,7 @@ func _ending(dt:float):
 	scare=0. if u>2.6 else scare
 	veil.color.a=1.-smoothstep(.2,1.5,u) if u<10.6 else veil.color.a
 	# Both hands on the last rail. That is as far as it goes.
-	for s in [-1,1]:holds[s]={"aim":Vector3(77.32,1.07,Z-s*.17),"raise":1.,"grip":1.,"tips":Vector3(-.96,-.12,0),"top":Vector3(0,1.,.0),"fingers":.7,"thumb":.6,"id":since+s}
+	for s in [-1,1]:holds[s]={"aim":Vector3(77.32,1.07,Z-s*.17),"raise":1.,"grip":1.,"hold":["wrap",.021],"x":Vector3(0,0,-s),"id":since+s}
 	var to_:Vector3=place.below.global_transform*Gantry.WINDOW-cam.position
 	var k:=smoothstep(1.2,4.2,u)
 	yaw=lerp_angle(yaw,atan2(-to_.x,-to_.z),k*(1.-exp(-dt*3.)))

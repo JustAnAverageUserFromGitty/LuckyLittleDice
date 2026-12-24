@@ -13,6 +13,7 @@ const STRAIGHT:=[-.27,-.15,-.22]            # a finger laid flat: the model's ow
 const PALM:=[Vector3(-.026,0,-.022),Vector3(.026,0,-.022),Vector3(0,0,.004),Vector3(-.022,0,.034),Vector3(.022,0,.034),
 	Vector3(0,0,-.052),Vector3(0,0,-.038),Vector3(0,0,-.024),Vector3(0,0,-.010),Vector3(0,0,.018),Vector3(-.012,0,-.012),Vector3(.012,0,-.012)]     # closer together than a pole is thick
 const UNDER:=.023                             # from the middle of the palm to its skin
+const Limb:=preload("res://scripts/cinema/arm_motion.gd")
 var room:Node
 var nodes:=[]
 var near:=[]                                  # [shape, from the world, node, instance]
@@ -201,7 +202,7 @@ func chain(arm,palm:Transform3D,finger:int,bend:Array,out:=0.)->Array:
 	var pads:=[]
 	for k in 3:
 		at=at*l[0][finger][k]
-		at.basis=at.basis*Basis(Quaternion(Vector3.BACK,out if k==0 else 0.)*Quaternion(Vector3.RIGHT,-bend[k]))
+		at.basis=at.basis*Basis(Quaternion(Vector3.UP,bend[4] if k==0 and bend.size()>4 else 0.)*Quaternion(Vector3.BACK,(bend[3] if bend.size()>3 else out) if k==0 else 0.)*Quaternion(Vector3.RIGHT,-bend[k]))
 		pts.append(at.origin)
 		pads.append(-at.basis.z.normalized())
 	pts.append(at.origin+at.basis.y.normalized()*TIP)
@@ -364,13 +365,16 @@ func _sleeve(wrist:Vector3,e:Vector3,shoulder:Vector3)->int:
 	return n+int(hit(e,e.lerp(shoulder,.6)))
 
 ## The turn of the elbow about the line from wrist to shoulder that keeps the sleeve out of things.
-func elbow(arm,wrist:Vector3,shoulder:Vector3,pole:Vector3,now:float)->float:
+## Lifting it off his ribs costs him something, a bent wrist costs him more.
+func elbow(arm,wrist:Vector3,shoulder:Vector3,pole:Vector3,now:float,palm:=Basis.IDENTITY,side:=0)->float:
 	var line:=(shoulder-wrist).normalized()
-	if _sleeve(wrist,bow(arm,wrist,shoulder,pole),shoulder)==0:return 0.
+	if side==0 and _sleeve(wrist,bow(arm,wrist,shoulder,pole),shoulder)==0:return 0.
 	var best:=0.
 	var cost:=1e9
 	for a in [0.,.3,-.3,.6,-.6,.9,-.9,1.25,-1.25,1.6,-1.6]:
-		var c:=_sleeve(wrist,bow(arm,wrist,shoulder,pole.rotated(line,a)),shoulder)+absf(a)*.35+absf(a-now)*.2
+		var e:=bow(arm,wrist,shoulder,pole.rotated(line,a))
+		var c:=_sleeve(wrist,e,shoulder)+absf(a)*.35+absf(a-now)*.2
+		if side!=0:c+=Limb.strain(palm,e-wrist,side).length()*1.5
 		if c<cost:
 			cost=c
 			best=a

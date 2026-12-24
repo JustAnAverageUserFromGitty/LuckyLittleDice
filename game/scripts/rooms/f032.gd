@@ -309,14 +309,14 @@ func _chain():
 	reach_for(1,CHAIN_AT,Vector3(-.40,eye,-2.52),{"hold":.75,"rise":-.10,"follow":func(u):
 			place.bulb.pull=.045*smoothstep(.10,.24,u)*(1.-smoothstep(.30,.42,u))
 			return CHAIN_AT-Vector3(0,place.bulb.pull,0),
-		"shape":{"pinch":Vector3.DOWN,"wrist":Vector3(-.3,-.9,.55)},
+		"shape":{"hold":["wrap",.009],"x":Vector3.DOWN},
 		"off":func():place.bulb.v+=Vector2(.35,.25)})
 	_later(job.go+.32+.22,func():
 		attic("chain",CHAIN_AT,-9.)
 		place.bulb.to=1.
 		to("chore"))
 
-const SIDES:={-1:Vector3(.05,.165,.285),1:Vector3(.05,.165,-.228)}       # where his hands go, in the box's own space
+const SIDES:={-1:Vector3(.05,.259,.282),1:Vector3(.05,.262,-.215)}       # where his fingertips lie, in the box's own space
 func _box(i:int)->Node3D:return place.real["box%d"%i]
 func _carried()->Transform3D:
 	var flat_:=Basis(Vector3.UP,yaw)
@@ -380,10 +380,8 @@ func _boxes(dt:float):
 	for side in [-1,1]:
 		var at:Vector3=box_at*SIDES[side]
 		var away:Vector3=(box_at.basis.z*(1. if side<0 else -1.)).normalized()
-		# palms on its two sides, fingers down and forward under it, thumbs up along the edge
-		var tips:=(-box_at.basis.x*.80-box_at.basis.y*.60-away*.08).normalized()
-		var top:=away.slide(tips).normalized()
-		holds[side]={"cam":cam.global_transform.affine_inverse()*Transform3D(Basis(top.cross(-tips),top,-tips),at+top*(.030+.05*(1.-shut))-tips*.060),"raise":up,"fingers":lerpf(.10,.24,shut),"thumb":.12,"spread":.35,"grip":shut}
+		# between his two hands: the fingers flat on its sides, the thumbs over the edge on the lid
+		holds[side]={"aim":at,"raise":up,"grip":shut,"hold":["edge",.055],"x":away,"y":box_at.basis.y,"with":_box(i)}
 	if up<=.01:
 		holds.clear()
 		remove_meta("box")
@@ -436,10 +434,10 @@ func _hers(k:float)->Transform3D:
 	var to_me:=(cam.position-at).slide(up).normalized()
 	return Transform3D(Basis(up.cross(to_me),up,to_me)*Basis(Vector3.UP,.35)*Attic.K,at)
 
+## His thumb on her front, his fingers at her back.
 func _pinch_her(k:float,shut:float):
 	var up:=her.global_basis.y.normalized()
-	var me:=(cam.global_transform*Vector3(.30,-.42,.05)-her.global_position).normalized()
-	holds[1]={"pinch":-up,"wrist":me,"aim":her.global_position+up*.030,"raise":k,"grip":shut}
+	holds[1]={"hold":["pads",.022],"x":her.global_basis.orthonormalized()*Vector3(.148,0,-.99),"aim":her.global_position+up*.030,"raise":k,"grip":shut}
 
 func _takes_her(u:float):
 	var up:=smoothstep(.2,.8,u)
@@ -711,9 +709,7 @@ func _holding(dt:float):
 	else:
 		# over the top of it: fingers behind the edge, the thumb in front
 		var out:=Vector3(top_.x-from_him.x,0,top_.z-from_him.z).normalized()
-		var tips:=(out*.74+Vector3(0,-.67,0)).normalized()
-		var back_:=(out*.67+Vector3(0,.74,0)).slide(tips).normalized()
-		holds[side]={"cam":cam.global_transform.affine_inverse()*Transform3D(Basis(back_.cross(-tips),back_,-tips),top_+out*.030+back_*(.050+.03*(1.-shut))-tips*.088),"raise":up,"fingers":lerpf(.16,.40,shut),"thumb":lerpf(.10,.42,shut),"spread":.15,"grip":shut}
+		holds[side]={"aim":top_+Vector3(0,-.012,0),"raise":up,"grip":shut,"hold":["wrap",.014],"x":out.cross(Vector3.UP)*side}
 	if grip.down>=0. and up<=.01:
 		holds.erase(side)
 		grip={}
@@ -764,7 +760,7 @@ func _open_curtain():
 				place.draw_(place.curtain,k)
 			return hem.call(),
 		"watch":func(u):return Vector3(.22,1.64,-6.3).lerp(Vector3(0,1.70,-6.4),smoothstep(.2,1.1,u)),
-		"shape":{"pinch":Vector3.UP,"wrist":Vector3(.45,-.55,.72)},
+		"shape":{"hold":["side",.005],"x":Vector3.BACK,"either":true},
 		"on":func():
 			attic("rings_big",Attic.ROUND+Vector3(0,.4,.2),-9.,1.25)
 			place.curtain.erase("run")})
@@ -1034,10 +1030,11 @@ func _pushes(u:float):
 	var shake_:=.004*sin(u*43.)*on
 	cam.position.z+=.05*on
 	for s in [-1,1]:
-		var at:=Vector3(act.stand.x+.20*s,.80+shake_,-1.145)
-		var tips:=Vector3(-.10*s,.80,.60).normalized()
+		# he faces back into the room here, so his right is where x is smaller
+		var at:=Vector3(act.stand.x-.20*s,.80+shake_,-1.145)
+		var tips:=Vector3(.10*s,.80,.60).normalized()
 		var top:=Vector3(0,.55,-.83).slide(tips).normalized()
-		holds[s]={"cam":cam.global_transform.affine_inverse()*Transform3D(Basis(top.cross(-tips),top,-tips),at+top*.028-tips*.04),"raise":up,"fingers":.10,"thumb":.10,"spread":.5,"grip":on}
+		holds[s]={"cam":cam.global_transform.affine_inverse()*Transform3D(Basis(top.cross(-tips),top,-tips),at+top*.028-tips*.04),"raise":up,"fingers":.10,"thumb":.10,"spread":.3,"grip":on}
 
 func _on_path(k:float)->Array:
 	var total:=0.
@@ -1157,10 +1154,12 @@ func _climbs(u:float,dt:float):
 	var k0:=smoothstep(0.,.9,u)
 	var k1:=smoothstep(.75,2.5,u)
 	var k2:=smoothstep(4.7 if not mild else 3.0,7.0 if not mild else 5.2,u)
+	var lid0:=6.0 if not mild else 3.4
 	var at:=a.lerp(edge,k0)
 	at.y=eye
 	at=at.lerp(Vector3(DOOR_.x,.17,-.86),k1)+Vector3(0,.022*sin(k1*TAU*3.),.02*sin(k1*TAU*1.5))
 	at=at.lerp(Vector3(DOOR_.x+.02,-1.02,-.56),k2)+Vector3(0,.018*sin(k2*TAU*3.),0)
+	at.z+=.13*smoothstep(lid0+3.6,lid0+4.6,u)            # he leans back, to have room for his hand
 	cam.position=at
 	yaw=lerp_angle(act.yaw,0.0001,k0)
 	pitch=lerpf(lerpf(act.pitch,-.45,k0),.02,smoothstep(1.4,2.6,u))
@@ -1170,13 +1169,15 @@ func _climbs(u:float,dt:float):
 	for i in 3:if u>1.1+.5*i and once("rung%d"%i):_at(steps.pick("res://audio/night/wood_tap") if ResourceLoader.exists("res://audio/night/wood_tap0.wav") else load("res://audio/night/wood_tap.wav"),at-Vector3(0,1.5,0),-13.,.8+.06*i)
 	# his hands on the rails, one after the other
 	for s in [-1,1]:
-		var on:=smoothstep(1.5,2.0,u)*(1.-smoothstep(8.6,9.0,u))
-		var y:=.03-.42*k2-(.16*smoothstep(0.,1.,fposmod(k2*2.+.25*(1+s),1.)) if k2>0. and k2<1. else 0.)
+		var on:=smoothstep(1.5,2.0,u)
+		# hand under hand: one lets go, moves down and takes hold again, and only then the other. The right one goes first
+		var go:=k2*4.-(0. if s>0 else 1.)
+		var moves:=smoothstep(.12,.88,go)+smoothstep(2.12,2.88,go)
+		var off:=sin(PI*fposmod(moves,1.))
+		var y:=(.03 if s>0 else -.05)-.41*moves
 		var rail_z:=lerpf(-1.17,-.42,clampf(-y/2.45,0.,1.))
-		var p:=Vector3(DOOR_.x+s*.205,y,rail_z+.02)
-		var tips:=Vector3(-.30*s,.35,-.88).normalized()
-		var top:=Vector3(.90*s,.30,.30).slide(tips).normalized()
-		if on>0.:holds[s]={"cam":cam.global_transform.affine_inverse()*Transform3D(Basis(top.cross(-tips),top,-tips),p+top*.030-tips*.066),"raise":on,"fingers":.72,"thumb":.55,"grip":1.}
+		if s>0 and done_.has("hand_"):continue
+		if on>0.:holds[s]={"aim":Vector3(DOOR_.x+s*(.207+.03*off),y,rail_z+.045*off),"raise":on,"grip":smoothstep(1.85,2.1,u)*(1.-off),"hold":["wrap",.032],"x":Vector3(0,-2.45,.75),"y":Vector3(.8*s,.1,.6),"ease":.35}
 		else:holds.erase(s)
 	if not mild and u>1.3 and once("there"):
 		# he has turned his back on her. She is in front of him
@@ -1207,7 +1208,7 @@ func _climbs(u:float,dt:float):
 			for f in fingers_:f.hide()
 			_at(load("res://audio/night/wood_tap.wav"),place.hatch.position,-8.,.6)
 			place.below.light_energy=.8
-	if u>lid_+4.2 and once("hand_"):holds.clear()
+	if u>lid_+4.2 and once("hand_"):holds.erase(1)     # the left one stays on the rail
 	if u>lid_+4.4:_what_he_holds(u-lid_-4.4)
 	veil.color.a=smoothstep(lid_+7.0,lid_+8.0,u)
 	if u>lid_+8.3 and not ended:
@@ -1231,7 +1232,7 @@ func _what_he_holds(u:float):
 	var k:=smoothstep(0.,.8,u)
 	var tips:=Vector3(-.42,.10,-.90).normalized()
 	var top:=Vector3(.10,-.90,-.42).slide(tips).normalized()
-	var how:=Transform3D(Basis(top.cross(-tips),top,-tips),Vector3(.045,-.075,-.33))
+	var how:=Transform3D(Basis(top.cross(-tips),top,-tips),Vector3(.050,-.085,-.27))
 	holds[1]={"cam":how,"raise":k,"fingers":lerpf(.75,.16,smoothstep(.7,1.5,u)),"thumb":lerpf(.6,.1,smoothstep(.7,1.4,u)),"grip":.0}
 	pitch=lerpf(pitch,-.16,k)
 	cam.rotation.x=pitch

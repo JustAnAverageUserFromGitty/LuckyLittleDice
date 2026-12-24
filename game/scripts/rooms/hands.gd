@@ -28,6 +28,9 @@ func make(which: int) -> Node3D:
 		var paint := ShaderMaterial.new()
 		paint.shader = SKIN if str(part.name).begins_with("Hand") else WOOL
 		paint.set_shader_parameter("turned",-1. if side>0 else 1.)
+		if paint.shader==WOOL:
+			paint.set_shader_parameter("thin",.0105)
+			paint.set_shader_parameter("from_top",1.)
 		part.material_override = paint
 		part.extra_cull_margin = .6
 	fold(.2,.2)
@@ -47,9 +50,10 @@ func articulate(curls: Vector4, thumb: float, spread := 0.0) -> void:
 	for part in 3:
 		_turn("thumb"+str(part),-[.55,.75,.95][part]*thumb,0)
 
-func _turn(bone: String, bend: float, out: float) -> void:
+## round: about its own length. Only the thumb does that, to face the fingers.
+func _turn(bone: String, bend: float, out: float, round_ := 0.) -> void:
 	var i := bones.find_bone(bone)
-	bones.set_bone_pose_rotation(i,bones.get_bone_rest(i).basis.get_rotation_quaternion()*Quaternion(Vector3.BACK,out)*Quaternion(Vector3.RIGHT,bend))
+	bones.set_bone_pose_rotation(i,bones.get_bone_rest(i).basis.get_rotation_quaternion()*Quaternion(Vector3.UP,round_)*Quaternion(Vector3.BACK,out)*Quaternion(Vector3.RIGHT,bend))
 
 ## Everything here is in the parent's space. The elbow bends towards `pole`.
 func reach(at: Transform3D, shoulder: Vector3, pole: Vector3) -> void:

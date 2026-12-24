@@ -102,9 +102,11 @@ func run():
 	await process_frame
 	m.tut=-1
 	if args.has("gentle"):m.menus.flashes_ok=false
+	if args.has("clean"):m.menus.camera_filter=0          # without the old camera, to hear what it adds
 	var before:=var_to_str([m.cur,m.held,m.score,m.target,m.hands,m.rolls,m.round_n,m.runs,m.coins,m.dice])
 	m.fears.open_room(args[0],true)
 	r=m.meta.hall
+	if OS.get_cmdline_user_args().has("gauge"):root.add_child(load("res://tests/hand_gauge.gd").new().on(func():return r))
 	if OS.get_cmdline_user_args().has("knobs"):
 		var q=load("res://tests/knob_sheet.gd").new()
 		q.room=func():return r

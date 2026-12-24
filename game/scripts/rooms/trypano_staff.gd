@@ -382,7 +382,7 @@ func _walk(dt:float):
 			speed=0.
 		return
 	if held:
-		if not p.there:p.walk_to(p.global_position+p.global_basis.z*.05,.5)
+		if not p.there:p.walk_to(p.global_position+p.global_basis.z*.03,.5)
 		return
 	if p.there:
 		wait-=dt

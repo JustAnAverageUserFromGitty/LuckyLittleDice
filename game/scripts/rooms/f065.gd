@@ -426,7 +426,7 @@ func _shape(u:float,_dt:float):
 func _lift():
 	var x:=clampf(cam.position.x,-3.15,-2.75)
 	to("lifting")
-	reach_for(1,Vector3(x,.60,1.47),Vector3(x+.16,eye-.50,1.22),{"hold":1.15,"look":Vector3(x-.05,.58,1.78),"rise":-.5,"face":PI-.35,"shape":{"fingers":.95,"thumb":.75,"back":.075,"over":.01,"tips":Vector3(-.15,-.45,.85),"top":Vector3(0,.85,.45)},
+	reach_for(1,Vector3(x,.60,1.47),Vector3(x+.16,eye-.50,1.22),{"hold":1.15,"look":Vector3(x-.05,.58,1.78),"rise":-.5,"face":PI-.35,"shape":{"hold":["pads",.012],"x":Vector3(0,.1,1.),"y":Vector3(-.4,.9,-.15),"ease":.4},
 		"follow":func(_u):return Vector3(x,.60+.12*sin(PI*clampf(peel/.42,0.,1.)),1.47+.27*smoothstep(0.,.42,peel)),
 		"on":func():
 			_at(load("res://audio/shock/sheet.wav"),BED,-10.)
