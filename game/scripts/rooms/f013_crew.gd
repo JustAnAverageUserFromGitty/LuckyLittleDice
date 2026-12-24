@@ -11,6 +11,7 @@ var at:=Vector3.ZERO
 var t:=0.
 var wire:=Vector3.ZERO
 var bent:=0.
+var seen:=0.                                  # as bright as they are without a lamp
 var vest:StandardMaterial3D
 
 func _init(view:Node):
@@ -101,16 +102,30 @@ func crouch(p:Vector3):
 	who.play("Crouch_Idle",0.)
 	bent=1.
 
+## Below, on the line that is hooked to him: both hands on it at p, one over the other, and his weight under them.
+func hangs(p:Vector3):
+	who.show()
+	who.position=p+Vector3(0,-1.98,.06)
+	who.rotation.y=.4
+	who.scale=Vector3(1.,1.15,1.)
+	who.hands.clear()
+	who.play("Jump",0.)
+	for s in [-1,1]:who.hands[s]={"at":Transform3D(Basis(Vector3(0,1,0),Vector3(-s,0,0),Vector3(0,0,1)),p+Vector3(-s*.012,.10 if s<0 else -.06,0)),"w":1.,"grip":1.}
+	who.watch=p+Vector3(0,4.,0)
+	beacon.position=p+Vector3(.75,-.35,.55)
+	seen=1.
+	bent=1.
+
 ## The strips send light back to where it came from: a truck's (flash), and that of the lamp on his forehead (lamp) as long as he looks this way.
 func lit(flash:float,cam:Camera3D,lamp:float):
 	var d:Vector3=who.position+Vector3(0,1,0)-cam.global_position
 	var far:=d.length()
 	var on_him:=smoothstep(.80,.97,d.normalized().dot(-cam.global_basis.z))*lamp/(1.+far*.10)
-	strips.emission_energy_multiplier=(.02 if not on_ground else .10)+2.6*flash*clampf(far/3.,.25,1.)+1.5*on_him
+	strips.emission_energy_multiplier=(.02 if not on_ground else .10)+2.6*flash*clampf(far/3.,.25,1.)+1.5*on_him+.9*seen
 
 func step(dt:float):
 	t+=dt
 	if not who.visible:return
 	who.step(dt)
 	beacon.light_energy=1.6*pow(maxf(0.,sin(t*2.6)),3.) if on_ground else beacon.light_energy
-	if not on_ground:beacon.light_energy=1.6*pow(maxf(0.,sin(t*2.6)),3.)
+	if not on_ground:beacon.light_energy=1.6*pow(maxf(0.,sin(t*2.6)),3.) if seen<=0. else 1.3

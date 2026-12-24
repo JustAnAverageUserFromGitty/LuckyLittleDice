@@ -1,5 +1,10 @@
 # Approved features and creative decisions
 
+## Heights make sense, and a head that turns like a head · Asked for 2026-12-24
+
+- **No long fingers in the fear of heights.** What frightens there has to come from heights. The user's words: "The fears of heights has nothing to do with the long fingers make them make sense". What took their place (the step, the rail, the rope, the man on his line) is Claude's proposal and is **not** approved yet.
+- **Nobody's head turns 180 degrees.** Looking down, up and down stays free, to the side there is a limit. The user's words, from the playtesters: "when you look down you can move up and down thats ok but side to side that means the player can move their head 180 degrees that is no IRL".
+
 ## Pip's last faces, no sewing, rare smashing · Decided 2026-12-24
 
 - **The last forms of Pip are in the game**, and he rips his way into every phase. The user's words: "make sure that pip goes through the phases and rips to the each phase", "what are these extra phase? hollow? [...] ADD THEM IN THE GAME".

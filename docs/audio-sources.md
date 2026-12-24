@@ -85,6 +85,10 @@ Twenty-seven CC0 1.0 recordings from Freesound. Each page was opened and its lic
 
 Thirteen CC0 1.0 recordings from OpenGameArt, by Darsycho, pauliuw, CaveboyTup, WuxiaScrub, AntumDeluge, Zane Little Music, qubodup, NenadSimic and Independent.nu. Each page was opened and its licence read that day. [Every file, its page and where it is heard](../tools/sources/cc0_scares/SOURCES.md). Cut by `tools/scare_sound.py`, mixed with sounds the project already had.
 
+## Metal that gives way, 2026-12-24
+
+[100 CC0 metal and wood SFX](https://opengameart.org/content/100-cc0-metal-and-wood-sfx) by rubberduck, CC0 1.0. Eight of them are in `tools/sources/cc0_metal`. `tools/heights_sounds.py` makes the railing that tears out (`shock/gives`), the step that hangs, comes off and lands (`gantry/plate_*`), a nut and the loose rope.
+
 ## The user's own recordings
 
 Recorded and given by the user, 2026-12-22. All rights are theirs. List: [real recordings](core/Claude-real-recordings.md). Combinations of them: `tools/real_combos.py`.

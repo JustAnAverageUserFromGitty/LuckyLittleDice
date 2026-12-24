@@ -870,7 +870,7 @@ func _catch_him():
 
 func _is_caught():
 	var u:float=t-falls.at
-	veil.color.a=smoothstep(.16,.24,u)*(1.-smoothstep(2.6,3.8,u))
+	veil.modulate.a=smoothstep(.16,.24,u)*(1.-smoothstep(2.6,3.8,u))
 	if u>.3 and not falls.has("moved"):
 		falls.moved=true
 		legs.show(false)
@@ -1204,7 +1204,7 @@ func _outside(dt:float):
 	if u>5.15 and not tugged:
 		tugged=true
 		breathe()
-	veil.color.a=smoothstep(6.6,7.5,u)
+	veil.modulate.a=smoothstep(6.6,7.5,u)
 	if u>7.7 and not ended:
 		ended=true
 		_finish("completed")

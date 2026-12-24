@@ -4,6 +4,8 @@ Current tasks and problems. The suggested owner is a proposal until the user agr
 
 ## Waiting for the user
 
+- **Your decision** Long fingers round a corner also turn up now and then in the needles (TRYPANO) and the mirrors (F095). They have as little to do with those fears. Take them out there too?
+- **Tested prototype · Heights and depths, 24 December** Restart the game, then F9 → F013 with headphones, to the end; and once more without reaching for the yellow ring. Then F014: look down at the rail and shake the mouse. Decide: do the four new moments belong to heights, are 50 degrees to the side enough, is anything too much.
 - **Tested · What you found on 24 December** Restart the game, then: the greenhouse (F042) to its end, a few rounds of wiping, and F9 → "Pip: the last three faces" (press it three times). Decide: the order of the three faces, their six lines, how June and Dad look on the boat (M008).
 - **Proposed** Five fears to build next: F007 (laundry, only heard), F046 (under the fridge), F063 (the freezer aisle goes silent), F039 (closed arcade), F028 (under the raft). New fears need your yes.
 - **Tested prototype · [New hands](core/Claude-hand-notes.md) and the TV static, 23 December** Play the shop (F031) and the sign (F013) from F9 with headphones. Decide: do the hands look sure of themselves, which thing still looks wrong, is the static too loud or too soft

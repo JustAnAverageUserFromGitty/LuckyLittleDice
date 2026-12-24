@@ -44,6 +44,11 @@ func heard():
 	task=-1
 	return twin.answer
 
+## Before anything is taken away that the other thread may still be looking at.
+func finish():
+	if task>=0:WorkerThreadPool.wait_for_task_completion(task)
+	task=-1
+
 func _notification(n:int):
 	if n==NOTIFICATION_PREDELETE and task>=0:WorkerThreadPool.wait_for_task_completion(task)
 

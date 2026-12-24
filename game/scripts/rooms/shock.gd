@@ -28,7 +28,7 @@ var ears_at:=-1               # where that sits on the room's bus
 var deaf:=0.
 
 ## Read together with the room (core/room_files.json), never at the moment itself: a slow disk would hold the picture just then.
-const READ:=["shade","shade_b","shade_c","grab","grab_b","grab_c","wall","wall_b","wall_c","after0","after1","after2","heart_after","soft","under","rumble"]
+const READ:=["shade","shade_b","shade_c","grab","grab_b","grab_c","wall","wall_b","wall_c","gives","gives_b","after0","after1","after2","heart_after","soft","under","rumble"]
 static var held:=[]
 
 func _init(r):

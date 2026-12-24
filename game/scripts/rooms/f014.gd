@@ -1330,6 +1330,8 @@ func _balance(dt:float):
 		sway_speed+=((push*.35-sway_out)*26.-sway_speed*5.2)*h
 		sway_out+=sway_speed*h
 	var out:=smoothstep(0.,1.,over_rail)
+	# His hips are against the rail: his chest points out over it, whatever his head does.
+	if out>.2:trunk+=clampf(angle_difference(trunk,-PI*.5 if stand.x>.75 else 0.),-dt*out,dt*out)
 	var drift:=.010*out*(0. if still_mode else 1.)
 	# Out over the rail, hips against it: past the edge there is nothing but the drop.
 	cam.position+=(Vector3(2.02-stand.x,0,0) if stand.x>.75 else Vector3(0,0,-4.82-stand.z))*out+Vector3(0,(-.20+.10*sin(out*PI))*out,0)

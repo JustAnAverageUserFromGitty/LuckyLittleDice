@@ -68,6 +68,15 @@ func pictures():
 	quit(0)
 
 var seen_:={}
+## When the picture was black, and that it came back.
+var blacks:=[]
+func _process(_dt:float)->bool:
+	if is_instance_valid(r) and "veil" in r and r.visible:
+		var on_:bool=r.veil.visible and r.veil.modulate.a*r.veil.color.a>.97
+		if on_ and (blacks.is_empty() or blacks[-1][1]>=0.):blacks.append([snappedf(r.t,.1),-1.,r.phase if "phase" in r else ""])
+		elif not on_ and not blacks.is_empty() and blacks[-1][1]<0.:blacks[-1][1]=snappedf(r.t,.1)
+	return false
+
 func at(id:String):
 	if not seen_.has(id):
 		seen_[id]=true
@@ -324,6 +333,7 @@ func hides():
 				if r.phase!="under":break
 			await until(func():return r.phase=="run",12,"the rain")
 func report():
+	print("BLACK [from, to, where] ",blacks)
 	for k in ticks:
 		var a:Array=ticks[k]
 		a.sort()

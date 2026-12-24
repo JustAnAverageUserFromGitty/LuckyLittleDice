@@ -870,7 +870,7 @@ func _get_in():
 func _picked_up():
 	caught+=1
 	shock.strike("grab",-3.)
-	veil.color.a=1.
+	veil.modulate.a=1.
 	to("bed")
 	speed=1.3
 	falls={}
@@ -878,7 +878,7 @@ func _picked_up():
 	yaw=PI*.5
 	pitch=.1
 	_at(steps.pick("res://audio/foley/bed"),Vector3(1.,.5,-5.),-9.,.8)
-	_move(1.6,func(k):veil.color.a=1.-smoothstep(.45,1.,k))
+	_move(1.6,func(k):veil.modulate.a=1.-smoothstep(.45,1.,k))
 	since=t-1.6
 	_hand_comes()
 
@@ -1210,7 +1210,7 @@ func _climbs(u:float,dt:float):
 			place.below.light_energy=.8
 	if u>lid_+4.2 and once("hand_"):holds.erase(1)     # the left one stays on the rail
 	if u>lid_+4.4:_what_he_holds(u-lid_-4.4)
-	veil.color.a=smoothstep(lid_+7.0,lid_+8.0,u)
+	veil.modulate.a=smoothstep(lid_+7.0,lid_+8.0,u)
 	if u>lid_+8.3 and not ended:
 		ended=true
 		_finish("completed")

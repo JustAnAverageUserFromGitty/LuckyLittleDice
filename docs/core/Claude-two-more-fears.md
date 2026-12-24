@@ -6,13 +6,24 @@
 
 A night job on the sign over Route 9. He climbs, hooks on, changes three lamps, and somebody else is standing on the wire.
 
+**What frightens here, since 24 December 2026.** The user: "fears of heights has nothing to do with the long fingers, make them make sense". The long hand is gone from this room. Nothing up here takes hold of him: what he trusts lets go. One sentence carries it, and he says it himself, early: "It only holds one!"
+
+| Where | Before | Now |
+|---|---|---|
+| Behind the sign | four long fingers feel round the edge | the step he came over loses a nut (one hears how long it falls), then its bolts. It hangs by one corner in a truck's headlights, he is thrown over the hole on one hand, it drops, and lands behind the truck. The other one crouches half a metre away. Then he has to step back over the hole |
+| The third lamp | a hand pulls him over the rail | a second hook clicks shut on his wire, the rail under his hand gives a finger's breadth, silence, and the rail tears out with his weight on it |
+| On the rope, too late | a hand covers his eyes | whoever held the rope lets go. He falls towards the road and a truck, and it is dark before he is there. Nothing is ever hit |
+| The very end | pulled backwards by nobody | the click at his own belt, and somebody hangs from him: a helmet, two strips of a vest, both hands on his line |
+
+While he changes a lamp his other hand holds the rail. The gentle version has none of the four and stays as it was; reduced effects shorten the fall and take the sway out.
+
 | Rule from the research | What it became |
 |---|---|
 | Fear of heights is worst where nothing near the eyes stands still | open rungs, a deck of wire mesh, the lights of cars below through it |
 | People freeze, stiffen and stop looking | the walk gets shorter on the deck, he looks at his hands while he works |
 | One hook means one moment without a hook at every post | the moment of unhooking is the game |
 
-Files: `rooms/f013.gd`, `f013_gantry.gd`, `f013_crew.gd`, `f013_rope.gdshader`, `f013_wire.gdshader`. Sounds: `tools/gantry_sounds.py`. Test: `f013_play`.
+Files: `rooms/f013.gd`, `f013_gantry.gd`, `f013_crew.gd`, `f013_rope.gdshader`, `f013_wire.gdshader`. Sounds: `tools/gantry_sounds.py`, `tools/heights_sounds.py`. Test: `f013_play` (`play1` to the hiding place and out, `play2` from the last wire on, `late` he never reaches for the ring, `gentle`).
 
 ## F031 · First Shift (Automatonophobia)
 

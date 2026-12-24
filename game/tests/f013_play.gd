@@ -1,7 +1,7 @@
 extends "res://tests/f042_play.gd"
 ## The sign over Route 9, with the real keys and prompts.
 ##   -s tests/f013_play.gd -- play [gentle] [shots] [speed] [late]     the whole of it. late: he never reaches for the ring
-## play1: the ladder and the first two lamps. play2: from the last wire on. Together they are the whole of it.
+## play1: the ladder and the first two lamps. play2: from the last wire on (stays: he is still on the middle one). Together they are the whole of it.
 ##   -s tests/f013_play.gd -- look [place road]                        only pictures
 func _init():
 	ROOM_="F013"
@@ -72,7 +72,7 @@ func play():
 		r.on=1
 		r.cam.position=Vector3(83.,1.62,-10.)
 		r.crew.off()
-		r.to("out")
+		r.to("comes" if args.has("stays") else "out")
 	else:
 		hold(KEY_W,true)
 		await wait(4.)
@@ -127,9 +127,12 @@ func play():
 			await wait(2.6)
 			await at("hides")
 			await until(func():return r.fell.has("slot"),30,"it stops outside")
-			for s in [3.0,4.2,5.3,7.6,9.0]:
-				await until(func():return r.t-r.fell.slot>s,12,"the hand")
-				await at("hand%d"%int(s*10))
+			for s in [2.8,3.6,3.7,3.8,4.0,4.5,5.2,5.45,5.6,5.8,6.1,6.6,7.6,8.6,9.5]:
+				await until(func():return r.t-r.fell.slot>s,12,"the step")
+				await at("step%d"%int(s*100))
+			check(r.place.plate.position.y<-18.,"the step is on the road")
+			await until(func():return r.fell.has("out") and r.t-r.fell.out>.75,30,"over the hole")
+			await at("over_hole")
 			await until(func():return r.phase=="out",30,"out again")
 			await look(Vector3(81.5,1.2,-10.3))
 			await press("Clip on")
@@ -139,17 +142,27 @@ func play():
 			print("PASS the first half ",r.log_lines)
 			quit(0)
 			return
-	await hook_over(1)
-	await look(Vector3(79.,1.1,-10.2))
-	hold(KEY_W,true)
-	await wait(1.6)
-	await at("gap2")
-	await until(func():return r.cam.position.x<79.3,20,"over the second gap")
-	hold(KEY_W,false)
-	await lamp(2)
+	if args.has("stays"):
+		# He never unhooks. The other one comes along the same wire.
+		await look(Vector3(88.,1.1,-10.2))
+		await until(func():return r.other_x<84.5,60,"the other one comes")
+		await at("stays")
+	else:
+		await hook_over(1)
+		await look(Vector3(79.,1.1,-10.2))
+		hold(KEY_W,true)
+		await wait(1.6)
+		await at("gap2")
+		await until(func():return r.cam.position.x<79.3,20,"over the second gap")
+		hold(KEY_W,false)
+		await lamp(2)
 	if not r.mild:
-		await until(func():return r.phase=="fall",12,"it has him")
-		for s in [.10,.17,.25,.37,.5,.65,.8,1.2,1.7,2.2]:
+		if not args.has("stays"):
+			await until(func():return r.done_.has("second"),12,"a second hook")
+			await until(func():return r.place.rail.rotation.length()>.005,4,"the rail gives a little first")
+		await at("rail_talks")
+		await until(func():return r.phase=="fall",12,"the rail goes")
+		for s in [.06,.14,.22,.32,.44,.58,.74,.9,1.1,1.3,1.6,2.0,2.3]:
 			await until(func():return r.phase!="fall" or r.t-r.since>s,4,"he falls")
 			await at("fall%d"%int(s*100))
 		await until(func():return r.phase=="hang",6,"he hangs")
@@ -162,8 +175,8 @@ func play():
 		await wait(.3)
 		await at("below")
 		if args.has("late"):
-			for s in [12.0,13.0,13.25,13.5]:
-				await until(func():return r.t-r.since>s,20,"it takes him")
+			for s in [12.5,13.3,13.6,14.0,14.4,14.8]:
+				await until(func():return r.t-r.since>s,20,"the rope goes")
 				await at("late%d"%int(s*100))
 		else:
 			await look(r.RING)
@@ -175,6 +188,10 @@ func play():
 	for s in [1.8,5.2,6.6,8.0,9.0]:
 		await until(func():return r.t-r.since>s,20,"the end")
 		await at("end%d"%int(s*10))
+	if not r.mild:
+		for s in [11.2,11.76,11.84,11.94,12.06,12.18,12.5]:
+			await until(func():return r.t-r.since>s,20,"it only holds one")
+			await at("pulled%d"%int(s*100))
 	report()
 	await until(func():return result!=null,40,"the way back")
 	print("PASS F013 ",result," ",r.log_lines if is_instance_valid(r) else "")

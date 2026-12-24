@@ -44,7 +44,10 @@ var truck_lights:=[]
 var truck_glow:=[]
 var truck_at:=INF                             # z
 var truck_way:=-1.
-var plate:Node3D
+var plate:Node3D                              # what he steps on to get behind the sign: it comes off
+var rail:Node3D                               # the last length of the handrail, on its post at the end: it tears out
+const TORN:=[79.0,77.32]
+const PLATE:=Vector3(82.37,-.02,-10.66)
 var breathe:=Callable()
 var flash:=0.                                 # how much a truck's headlights lie on the sign, 0..1
 
@@ -144,10 +147,15 @@ func _rails():
 		kit.box(n,Vector3(x,.50,RAIL),Vector3(.045,1.14,.045),steel,.004)
 		kit.box(n,Vector3(x,-.06,RAIL),Vector3(.10,.10,.06),dark)
 	# The top rail is there over the first gap. Over the second one it isn't.
-	for q in [[91.5,81.98],[80.68,77.32]]:
+	for q in [[91.5,81.98],[80.68,TORN[0]]]:
 		kit.rod(n,[Vector3(q[0],1.07,RAIL),Vector3(q[1],1.07,RAIL)],.021,steel,10)
-	for q in PARTS:
+	for q in [PARTS[0],PARTS[1],[PARTS[2][0],TORN[0]]]:
 		kit.rod(n,[Vector3(q[0],.56,RAIL),Vector3(q[1],.56,RAIL)],.016,steel,8)
+	rail=kit.node(view,Vector3(TORN[1],0,RAIL))
+	var long_:float=TORN[0]-TORN[1]
+	for y in [1.07,.56]:kit.rod(rail,[Vector3(long_,y,0),Vector3(0,y,0)],.021 if y>1. else .016,steel,10)
+	kit.box(rail,Vector3(long_-.02,.815,0),Vector3(.030,.51,.030),steel,.004)
+	for q in PARTS:
 		kit.box(n,Vector3((q[0]+q[1])*.5,.055,RAIL-.03),Vector3(q[0]-q[1],.10,.005),steel)
 	# the end: nothing after it
 	for y in [1.07,.56]:kit.rod(n,[Vector3(77.32,y,RAIL),Vector3(77.32,y,Z-HALF-.05)],.021 if y>1. else .016,steel,10)
@@ -185,9 +193,10 @@ func _truss():
 	kit.turned(n,[Vector2(.0,-HIGH+.14),Vector2(.52,-HIGH+.14),Vector2(.52,-HIGH+.08),Vector2(.52,-HIGH-.2)],dark,Vector3(92.35,0,-11.25),Vector3.ZERO,24)
 	for y in [-.16,2.22]:kit.box(n,Vector3(92.35,y,-11.25),Vector3(.66,.05,1.16),dark)
 	# a plate to stand on, behind the opening
-	plate=kit.node(view,Vector3.ZERO)
+	plate=kit.node(view,PLATE+Vector3(.34,0,0))      # it hangs from this end at last
 	kit.box(n,Vector3(82.95,-.02,-11.17),Vector3(1.75,.010,.78),dark)
-	kit.box(n,Vector3(82.37,-.02,-10.66),Vector3(.68,.010,.26),dark)
+	kit.box(plate,Vector3(-.34,0,0),Vector3(.68,.010,.26),kit.plain("b9bfc1",.6,.1))
+	for a in [-.05,-.63]:kit.turned(plate,[Vector2(0,.004),Vector2(.011,.004),Vector2(.011,.012),Vector2(0,.012)],paint,Vector3(a,0,-.09),Vector3.ZERO,6)
 
 func _sign():
 	var green:Material=kit.mat("paint","0c3f2c","0a2a1e",{"dirt":1.,"rough":.55})
@@ -240,7 +249,8 @@ func _ladder():
 func rung(i:int)->float:return -.30-i*RUNG     # 0 is the highest
 
 func _snow_on_it():
-	for q in [[91.5,81.98],[80.68,77.32]]:_ridge(Vector3(q[0],1.088,RAIL),Vector3(q[1],1.088,RAIL),.030)
+	for q in [[91.5,81.98],[80.68,TORN[0]]]:_ridge(Vector3(q[0],1.088,RAIL),Vector3(q[1],1.088,RAIL),.030)
+	_ridge(Vector3(TORN[0]-TORN[1],1.088,0),Vector3(0,1.088,0),.030,rail)
 	for q in PARTS:
 		_ridge(Vector3(q[0],-.002,Z-HALF+.03),Vector3(q[1],-.002,Z-HALF+.03),.075)
 		_ridge(Vector3(q[0],-.002,Z+HALF-.02),Vector3(q[1],-.002,Z+HALF-.02),.05)
@@ -258,13 +268,13 @@ func _snow_on_it():
 	r.seed=5
 	for i in 90:
 		var x:=r.randf_range(77.4,91.4)
-		if x<81.98 and x>80.68:continue
+		if x<81.98 and x>80.68 or x<TORN[0]:continue
 		var h:=r.randf_range(.02,.10)*(1. if r.randf()<.8 else 1.9)
 		where.append(Transform3D(Basis.from_scale(Vector3(1.,h,1.)),Vector3(x,1.052-h*.5,RAIL)))
 	kit.many(view,drop,ice,where,[],false)
 
 ## Snow that has settled along something thin.
-func _ridge(a:Vector3,b:Vector3,wide:float):
+func _ridge(a:Vector3,b:Vector3,wide:float,on:Node=null):
 	var st:=SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var long_:=a.distance_to(b)
@@ -287,7 +297,7 @@ func _ridge(a:Vector3,b:Vector3,wide:float):
 	var m:=MeshInstance3D.new()
 	m.mesh=st.commit()
 	m.material_override=snow
-	view.add_child(m)
+	(on if on!=null else view).add_child(m)
 
 # ---------------------------------------------------------------- the wire, and what hangs on it
 
@@ -470,6 +480,29 @@ func _truck():
 	truck_glow.append(up)
 	truck.hide()
 	for l in truck_lights:l.visible=false
+
+## The step behind the sign, u seconds after its bolts went on one side. It hangs by the other end and swings; off seconds after that it is gone.
+## The road has it 1.96 s later.
+func plate_goes(u:float,off:float):
+	if u<0.:return
+	var a:=-.80*(1.-exp(-u*3.2)*cos(u*8.))-.10*smoothstep(.9,1.7,u)      # by one bolt, aslant
+	plate.rotation=Vector3(-.55*(1.-exp(-u*2.6)*cos(u*6.))+.05*sin(u*5.)*exp(-u*.5),.16*(1.-exp(-u*3.)),-a)
+	plate.position=PLATE+Vector3(.34,0,0)
+	if off<=0.:return
+	var d:=minf(off,1.96)
+	plate.position+=Vector3(-.12*d,-4.9*d*d,.22*d)
+	plate.rotation+=Vector3(d*2.6,d*.9,d*3.7) if off<1.96 else Vector3(.1,1.2,1.42)
+	if off>=1.96:plate.rotation=Vector3(.06,1.2,.04)
+
+## The last length of the handrail. k: how far it is out, 0..1; after that it only swings from its post.
+func rail_goes(u:float):
+	if u<0.:
+		rail.rotation=Vector3(0,-.010*clampf(1.+u,0.,1.),0)
+		return
+	var k:=smoothstep(0.,.55,u)
+	rail.rotation=Vector3(.35*k,-1.75*k-.16*sin((u-.5)*3.1)*exp(-(u-.5)*.7)*smoothstep(.4,.6,u),-.62*smoothstep(.10,.75,u)-.05*sin(u*4.3)*exp(-u*.5))
+## Where his hand has hold of it, x metres along the deck.
+func rail_at(x:float)->Vector3:return rail.global_transform*Vector3(x-TORN[1],1.07,0)
 
 ## A truck comes. way -1: towards the lit side of the sign, under his feet and away. +1: from behind.
 func drive(way:=-1.,from:=130.):

@@ -287,12 +287,51 @@ func leave(result) -> void:
 	_cross_sound("out")
 
 var chest := preload("res://scripts/rooms/chest.gd").new()   # where the camera is strapped
+## His neck. Upright he turns as a whole, as far as he likes. With his head hanging down, or right back, only the head turns, and a chin
+## goes no further than about over the shoulder. For more he has to look up again, or take a step. Nobody's face goes round to his back.
+const NECK := .87                          # to either side, 50 degrees
+var trunk := 0.0                           # where his chest points
+var looked_to := INF                       # yaw, as the neck left it: whatever else turns him, turns all of him
+var pushed := 0.0                          # how far he wanted to turn in this picture
+var pushed_in := -1
+func _neck() -> float:
+	return NECK
+## 0 upright, 1 with his head as far down (or back) as it goes.
+func head_down() -> float:
+	return smoothstep(.62,1.0,absf(pitch+lean))
+## Where his chest and his feet point.
+func chest_at() -> float:
+	if looked_to==INF or head_down()<=0.0:return yaw
+	var by := yaw-looked_to
+	# A room that only holds him back (he sits, he lies, he is behind something) takes away what he had just turned. That moves no chest.
+	return trunk if by*pushed<0.0 and absf(by)<=absf(pushed)+.0001 else trunk+by
+func _turn_head(by: float) -> void:
+	trunk = chest_at()
+	if Engine.get_process_frames()!=pushed_in or yaw!=looked_to:pushed = 0.0
+	pushed_in = Engine.get_process_frames()
+	var from := yaw
+	var k := head_down()
+	if k<=0.0 or _neck()>=PI:
+		yaw += by
+		trunk = yaw
+	else:
+		var far := lerpf(PI,_neck(),k)
+		var off := yaw-trunk
+		by *= lerpf(1.0,.6,k)
+		if off*by>0.0:by *= 1.0-smoothstep(far*.6,far,absf(off))      # the last bit goes hard
+		var most := maxf(far,absf(off))
+		off = clampf(off+by,-most,most)
+		yaw = trunk+off
+		pushed += yaw-from
+		if absf(off)>far:trunk = yaw-signf(off)*far       # he bends down with his head already turned: the chest comes after it
+	looked_to = yaw
+
 const NECK_STIFF := 21.0                   # how stiff his nape is, radians a second
 ## Moves and turns the player, as weight moves: gait.gd. Returns how far they went.
 func walk(dt: float) -> float:
 	var keys := float(Input.is_key_pressed(KEY_LEFT))-float(Input.is_key_pressed(KEY_RIGHT))
 	bearing.turning = lerpf(bearing.turning,keys*2.32,1-exp(-dt*(11.0 if keys!=0.0 else 16.0)))
-	yaw += bearing.turning*dt
+	_turn_head(bearing.turning*dt)
 	var forward := float(Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP))-float(Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN))
 	var side := float(Input.is_key_pressed(KEY_D))-float(Input.is_key_pressed(KEY_A))
 	steadied = Input.is_key_pressed(KEY_SHIFT) or Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT)
@@ -304,6 +343,7 @@ func walk(dt: float) -> float:
 	bearing.went(delta,to-from,dt)
 	cam.position = Vector3(to.x,prev.y,to.y)
 	travel += moved
+	trunk = move_toward(trunk,yaw,moved*1.6)          # his feet take him round
 	going = lerpf(going,moved/maxf(dt,.001),1-exp(-dt*9))
 	gait = lerpf(gait,clampf(moved/maxf(dt,.001)*.44,0,1),1-exp(-dt*8))
 	_tread(dt,bearing.step_length(going))
@@ -571,6 +611,7 @@ func _take_over() -> void:
 	original_duck = game.sfx.duck
 	game.sfx.stop_whispers()
 
+var sounds_held: Array[AudioStream] = []     # read beforehand by core/room_prep.gd, so that nothing is fetched from the disk when it is heard
 var _prep: Node                     # the loading screen: only here so that it is freed with a room that never got finished
 func start(m, early := false) -> void:
 	game = m
@@ -827,8 +868,8 @@ func _input(e: InputEvent) -> void:
 				elif e.keycode==KEY_L:_cancel_room()
 		return
 	if e is InputEventMouseMotion and t>controls_at and exiting < 0 and scare<0:
-		yaw -= e.screen_relative.x*.0026
 		pitch = clampf(pitch-e.screen_relative.y*.0026,-1.1,1.1)
+		_turn_head(-e.screen_relative.x*.0026)
 		_looked(e.screen_relative)
 	var click: bool = e is InputEventMouseButton and e.button_index==MOUSE_BUTTON_LEFT
 	if not click and not e is InputEventKey:

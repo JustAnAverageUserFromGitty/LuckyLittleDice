@@ -1249,7 +1249,7 @@ func _going_under(dt:float):
 		shock.strike("shelves",-3.)
 		bearing.startle(1.)
 		_fingers_left()
-	if u>9.3:veil.color.a=smoothstep(9.3,10.1,u)
+	if u>9.3:veil.modulate.a=smoothstep(9.3,10.1,u)
 	if u>10.4:_wake_up()
 
 ## What was under it when it came down. Four fingers of plastic, and there is still something in the spring.
@@ -1302,7 +1302,7 @@ func _out(secs:float):
 
 func _wake_up():
 	to("end")
-	veil.color.a=1.
+	veil.modulate.a=1.
 	shock.hush(0.)
 	job={}
 	holds.clear()
@@ -1420,13 +1420,13 @@ func _morning(u:float,dt:float):
 			him.watch=null
 			him.walk_to(Vector3(8.6,0,-14.),1.35)
 		if v>10.2:
-			veil.color.a=smoothstep(10.2,11.4,v)
+			veil.modulate.a=smoothstep(10.2,11.4,v)
 			if v>12. and once("fin"):_finish("completed")
 	him.step(dt)
 
 func _ending(dt:float):
 	var u:=t-since
-	if u<3.:veil.color.a=1.-smoothstep(.8,2.4,u)
+	if u<3.:veil.modulate.a=1.-smoothstep(.8,2.4,u)
 	yaw=clampf(wrapf(yaw+PI*.5,-PI,PI),-.30,.30)-PI*.5
 	pitch=clampf(pitch,-.20,.16)
 	cam.position=Vector3(FREE.x+.02,eye+Shop.DECK,FREE.z)
@@ -1473,7 +1473,7 @@ func _frame(dt:float):
 		"under":_going_under(dt)
 		"end":_ending(dt)
 		"black":
-			veil.color.a=minf(1.,veil.color.a+dt/maxf(fixed.get("dark",.3),.05))
+			veil.modulate.a=minf(1.,veil.modulate.a+dt/maxf(fixed.get("dark",.3),.05))
 			if t-since>2.2:
 				if mild:
 					if once("fin"):_finish("completed")

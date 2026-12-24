@@ -49,6 +49,7 @@ He measures a shaft with a weight on a rope, and each time it is deeper. 61 m, t
 - Looking away ends it quickly. Echoes follow him for a moment.
 - Reduced motion: no widening, stretch or drift. R steadies the view in the normal version.
 
+- **He has a neck (24 December 2026, from the playtesters).** Looking down, he can look up and down as before, but only 50 degrees to either side of his chest, and the last bit goes hard. Before, the picture spun like a wheel. At the rail his chest points out over it. To turn round he looks up, or takes a step. Test: `neck_test -- F014`.
 - Letting the weight down always takes his head down with it, for 2.5 seconds (3.2 in reduced motion, and slower).
 - Looking down has its own sound. It starts at once and keeps growing and rising while he looks.
 

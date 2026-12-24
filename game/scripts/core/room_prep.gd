@@ -12,7 +12,12 @@ const MODELS := {
 	"f065.gd":"house house",
 	"route9.gd":"house house",
 }
+## Sounds a room asks for by name when they are heard. Read beforehand and held by the room (room.sounds_held): or a slow disk holds the
+## picture at that very moment, and that moment is mostly the fright.
+const SOUNDS:={"f013.gd":"gantry","f014.gd":"shaft","f031.gd":"shop","f032.gd":"attic","f042.gd":"web","f071.gd":"archive","f094.gd":"theatre","scopo.gd":"place","trypano.gd":"place foley"}
+const SOUNDS_ALL:=["hands","night"]
 static var files:={}
+var made_for:Node                             # the room all of this is for
 var keep:Array[Resource]=[]
 var pending:Array[String]=[]                  # being read now
 var waiting:Array[String]=[]                  # not yet asked for
@@ -88,6 +93,10 @@ func _ask(room):
 	if files.is_empty():files=JSON.parse_string(FileAccess.get_file_as_string("res://scripts/core/room_files.json"))
 	for f in files.get(file,[]):if not f in wanted:wanted.append(f)
 	if wanted.any(func(f):return f.begins_with("assets/people/")):wanted.append(People.LIB.trim_prefix("res://"))    # read once, for all of people.fit_ahead
+	made_for=room
+	if "sounds_held" in room:
+		for folder in Array(SOUNDS.get(file,"").split(" ",false))+SOUNDS_ALL:
+			for f in ResourceLoader.list_directory("res://audio/"+folder):if f.ends_with(".wav"):wanted.append("audio/%s/%s"%[folder,f])
 	for f in wanted:
 		var path:String="res://"+f
 		if ResourceLoader.exists(path) and not path in waiting:waiting.append(path)
@@ -106,7 +115,9 @@ func fetch(room=null):
 		for path in pending.duplicate():
 			var status:=ResourceLoader.load_threaded_get_status(path)
 			if status==ResourceLoader.THREAD_LOAD_IN_PROGRESS:continue
-			if status==ResourceLoader.THREAD_LOAD_LOADED:keep.append(ResourceLoader.load_threaded_get(path))
+			if status==ResourceLoader.THREAD_LOAD_LOADED:
+				keep.append(ResourceLoader.load_threaded_get(path))
+				if keep[-1] is AudioStream and is_instance_valid(made_for) and "sounds_held" in made_for:made_for.sounds_held.append(keep[-1])
 			else:push_warning("Room will retry "+path+" during construction")
 			pending.erase(path)
 		_next()

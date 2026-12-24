@@ -379,6 +379,8 @@ func _process(dt: float):
 	if gap and dt>0: return
 	super(dt)
 
+func _neck() -> float:return PI if scene=="Dive" else NECK      # in the water all of him turns
+
 func _input(e: InputEvent):
 	if not visible or closed or exiting>=0: return
 	if e is InputEventKey and e.pressed and not e.echo:

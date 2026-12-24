@@ -3,10 +3,11 @@ extends "res://scripts/rooms/house.gd"
 ## One hook keeps him up there, and it goes from wire to wire with him: open, over, click. He does that often enough to know the sound.
 ## Built on the rules in docs/scare-notes-fears-to-fathom.md: a chore that teaches what is frightening later, wrong things nobody mentions
 ## (who holds the ladder, what still ticks), a harmless reason that is true, hiding behind something ordinary, and the loud one while his hand is busy.
-## Who it is, is never shown: strips of a road worker's vest in a truck's headlights, a wire that hangs too low, a hand.
+## Nothing up here ever takes hold of him (the user, 24 December: long fingers have nothing to do with heights). What he trusts lets go: the step he
+## came over, the rail he leans on, the rope somebody holds. The other one only has to come onto the same wire. It holds one.
+## Who that is, is never shown: strips of a road worker's vest in a truck's headlights, a wire that hangs too low.
 const Gantry:=preload("res://scripts/rooms/f013_gantry.gd")
 const Shock:=preload("res://scripts/rooms/shock.gd")
-const Long:=preload("res://scripts/rooms/long_hand.gd")
 const Crew:=preload("res://scripts/rooms/f013_crew.gd")
 const Forms:=preload("res://scripts/rooms/forms.gd")
 const Z:=-10.
@@ -19,7 +20,6 @@ const HANGS:=Vector3(78.15,-.82,-9.20)
 var place
 var shock
 var crew
-var claw
 var phase:="climb"
 var since:=0.
 var done_:={}
@@ -106,12 +106,6 @@ func _build():
 	crew=Crew.new(view)
 	await breathe()
 	crew.stand(BY_THE_LADDER,atan2(-1.,-.6))
-	if not mild:
-		claw=Long.new().make(1)
-		view.add_child(claw)
-		claw.hide()
-		_dark(claw)
-	await breathe()
 	line_node.mesh=line_mesh
 	var woven:=ShaderMaterial.new()
 	woven.shader=preload("res://scripts/rooms/f013_rope.gdshader")
@@ -136,9 +130,6 @@ func _build():
 func lid_():
 	lid=preload("res://scripts/rooms/eyelids.gd").new().put(self)
 	lid.hide()
-
-func _dark(it:Node3D):
-	for m in it.find_children("*","MeshInstance3D",true,false):m.material_override=Forms.stuff("6a5c50",.8)
 
 func _begin():
 	hum("wind","res://audio/shaft/gale.wav",-25.)
@@ -510,8 +501,22 @@ func _changes():
 		if u>TURNS_IN[k] and once("in%d%d"%[changing,k]):snd("screw%d"%((k+1)%3),l.at,-20.)
 	if changing==1 and u>3.0 and not mild and once("rings"):ring_at=t
 	if changing==2 and not mild:
+		# Nobody was on that wire. Now there is a second hook on it, and the rail he leans on is made fast to the same posts.
+		if u>3.55 and once("second"):
+			_click(place.wire_at(2,79.7),-1.)
+			cue("a second hook clicks shut")
+			place.wires[2].hum=1.3
+			other_wire=2
+			other_x=79.7
+			other_to=79.7
+		if u>4.15 and once("rail_talks"):
+			fell.talks=t
+			quake=.35
+			snd("creak1",Vector3(79.,1.07,Gantry.RAIL),-6.,1.15)
+			snd("nut",Vector3(79.,.9,Gantry.RAIL),-9.)
+		if fell.has("talks"):place.rail_goes(minf(0.,-1.+(t-fell.talks)/.35))
 		if u>4.7 and once("hush"):shock.hush(.9)
-		if u>5.75:_grabbed()
+		if u>5.75:_gives()
 
 func _lamp_done(i:int):
 	match i:
@@ -539,6 +544,13 @@ func _hold_on():
 	var narrow:=_narrow(x)
 	_grip_along(-1,facing and rail and (narrow>.05 or going>.12) and pitch>-.95,Vector3(x-.16,1.07,Gantry.RAIL),.021,.42)
 	_grip_along(1,facing and narrow>.3 and on>=0 and hooking.is_empty(),Vector3(x-.20,0,Gantry.WIRE_Z),.0048,.36)
+
+	if changing>=0 and not job.is_empty():
+		# One arm out over the road. The other hand stays where there is something to hold on to.
+		var a:=smoothstep(.15,.75,t-job.at)*(1.-smoothstep(7.1,7.6,t-place.lamps[changing].started))
+		holds[-1]={"aim":Vector3(_leans_at(),1.07,Gantry.RAIL),"raise":a,"grip":smoothstep(.8,1.,a),"hold":["wrap",.021],"x":Vector3.RIGHT,"id":float(changing)}
+
+func _leans_at()->float:return minf(place.lamps[changing].at.x+.24,78.93 if changing==2 else 99.)
 
 ## Beside his hip and a little before it, thumb ahead: that is how one goes along a rail.
 func _grip_along(side:int,want:bool,p:Vector3,r:float,far:float):
@@ -668,7 +680,7 @@ func _other(dt:float):
 							place.wires[1].hum=1.)
 				if other_wire==1:
 					other_to=lerpf(86.45,82.12,clampf(snappedf(maxf(0.,v-10.)+.3,.8)/5.6,0.,1.))
-			if on==1 and other_wire==1 and other_x<cam.position.x+.9 and job.is_empty():_grabbed()
+			if on==1 and other_wire==1 and other_x<cam.position.x+.9 and job.is_empty():_gives()
 			elif on<0 and phase=="comes" and other_wire==1 and other_x<cam.position.x+.7 and job.is_empty() and hooking.is_empty():_get_in()
 	if other_x<98.:
 		var before:=other_x
@@ -722,9 +734,26 @@ func _hiding(dt:float):
 	# One hand round a tube of the lattice, the other flat on the back of the sign, so that it doesn't ring.
 	var on_:=smoothstep(1.5,2.2,u)
 	holds[-1]={"aim":Vector3(83.40,1.22,-10.78),"raise":on_,"grip":smoothstep(2.05,2.3,u),"hold":["wrap",.026],"x":Vector3(0,-1,0),"id":since}
-	var back:=smoothstep(0.,.35,t-fell.get("touched",INF))
-	holds[1]={"aim":Vector3(82.915,1.30,-10.612).lerp(Vector3(82.99,1.02,-10.95),back),"raise":on_,"grip":0.,"tips":Vector3(.12,1.,.02),"top":Vector3(0,.02,-1.),"fingers":.12,"thumb":.12,"spread":.35,"id":since+1.} if back<.5 else \
-		{"aim":Vector3(82.99,1.02,-10.95),"raise":on_*(1.-smoothstep(.35,.9,t-fell.touched)),"grip":.3,"tips":Vector3(-.2,.9,.4),"top":Vector3(.3,.4,-.86),"curls":Vector4(.5,.6,.66,.7),"thumb":.5,"id":since+2.}
+	# Until the step goes. He snatches that hand back; and when he looks up again it has the edge of the sign, and his fingers are on the outside.
+	var gave:float=t-fell.get("gave",INF)
+	if gave<0.:holds[1]={"aim":Vector3(82.915,1.30,-10.612),"raise":on_,"grip":0.,"tips":Vector3(.12,1.,.02),"top":Vector3(0,.02,-1.),"fingers":.12,"thumb":.12,"spread":.35,"id":since+1.}
+	else:
+		var up_:=smoothstep(-.62,-.28,pitch+lean)
+		if gave<3.6:up_=0.
+		fell.edge=move_toward(fell.get("edge",1.),up_,dt*(5. if up_<.5 else 1.8))
+		holds[1]={"aim":Vector3(Gantry.SLOT[0]+.012,1.20,-10.600),"raise":smoothstep(0.,1.,fell.edge),"grip":smoothstep(.85,1.,fell.edge),"hold":["pads",.020],"x":Vector3(0,0,1),"y":Vector3(1,.15,0),"id":since+2.}
+		# It goes through his knees, and he has to look where it went.
+		var jolt:=exp(-gave*2.6)*(1.-exp(-gave*30.))*(.3 if soft else 1.)
+		# What he stood towards is gone: it throws him forward, over the hole, on one hand.
+		var over_:=smoothstep(.04,.34,gave)*(1.-smoothstep(3.0,4.1,gave))
+		cam.position+=Vector3(-.24,-.10,.30)*over_+Vector3(-.03,-.10,.05)*jolt
+		cam.rotation.z+=.07*jolt*sin(gave*15.)
+		if gave<4.0:
+			var w:=smoothstep(.02,.2,gave)*(1.-smoothstep(3.2,4.0,gave))
+			pitch=lerpf(pitch,-1.06,w*(1.-exp(-dt*11.)))
+			lean=-.24*w
+			yaw=lerp_angle(yaw,2.12,w*(1.-exp(-dt*8.)))
+			last_view=Vector2(pitch,yaw)
 	if not fell.has("slides"):
 		# It has the whole of the wire to go, whatever he left of it.
 		fell.slides=t
@@ -752,31 +781,33 @@ func _hiding(dt:float):
 		if other_x<82.42 and u>2.6:
 			done_.at_slot=true
 			fell.slot=t
-			_drive(1.3,1.,95.)
+			_drive(.2,1.,130.)
 	if fell.has("slot"):_at_the_slot(t-fell.slot,dt)
 
-## It has stopped just outside. Four fingers come round the edge of the sign and feel along the back of it.
-func _at_the_slot(s:float,dt:float):
-	var edge:=Vector3(Gantry.SLOT[0],1.36,-10.613)
-	if s>1.7 and s<8.4:
-		var in_:=smoothstep(1.7,2.9,s)*(1.-smoothstep(7.1,7.9,s))
-		var far:=.055+.062*smoothstep(3.3,4.9,s)
-		var palm:=Transform3D(Basis(Vector3(0,1,0),Vector3(-1,0,0),Vector3(0,0,1)).orthonormalized(),edge+Vector3(-.030-.10*(1.-in_),-.02,.080+.10*(1.-in_)))
-		claw.show()
-		var tips:={}
-		for i in 4:
-			var walk:=.012*sin(s*5.2-i*.9)*smoothstep(3.0,3.4,s)*(1.-smoothstep(5.0,5.3,s))
-			tips[i]=claw.tip(palm,i,edge+Vector3(far*in_+walk-.01*i,.050-.033*i,-.006-.030*(1.-in_)))
-			if s>2.55+.16*i and once("lay%d"%i,0.):_at(load("res://audio/shock/knuckle%d.wav"%i),edge,-15.,1.1)
-		claw.firm=0.
-		claw.step(dt,.4,tips if in_>.02 else {})
-		claw.reach(palm,Vector3(82.30,.55,-10.02),Vector3(-.4,-1.,.2))
-		if s>5.0 and not fell.has("touched"):
-			fell.touched=t
-			_at(load("res://audio/shock/knuckle2.wav"),edge+Vector3(.12,0,0),-10.)
-			room_gasp()
-	elif claw.visible:claw.hide()
-	if s>8.6 and once("goes_on"):
+## He has stopped just outside, and the step they both came over has had enough. First a nut, and one hears how far it goes. Then the bolts of one end:
+## it hangs there and swings. Then the rest. For two seconds nothing at all, and then the road.
+const FALLS:=1.96
+func _at_the_slot(s:float,_dt:float):
+	var here_:Vector3=Gantry.PLATE
+	var road:=Vector3(here_.x,-18.9,here_.z+.8)
+	if s>1.0 and once("nut"):snd("nut",here_,-6.)
+	if s>1.0+FALLS and once("nut_lands"):snd("nut",road,2.,.8)
+	if s>2.2 and once("step_talks"):snd("creak1",here_,-14.,1.25)
+	if s>3.5 and once("step_goes"):
+		fell.gave=t
+		snd("plate_hangs",here_,1.)
+		quake=.9
+		_later(.12,room_gasp)
+		steps.cloth(self,1.4)
+	if s>5.3 and once("step_off"):
+		snd("plate_off",here_+Vector3(.3,-.3,0),-5.)
+		place.wires[1].hum=.6
+	if fell.has("gave"):place.plate_goes(t-fell.gave,maxf(0.,s-5.3))
+	if s>5.3+FALLS and once("step_lands"):snd("plate_lands",road,9.)
+	if s>5.9+FALLS and once("step_horn"):snd("horn",road+Vector3(0,1.,22.),4.)       # it came down right behind him
+	# He looks after it as well. And then he looks where it came from.
+	crew.who.watch=null if s<3.7 or s>9.2 else (road if s<8.0 else cam.position)
+	if s>9.8 and once("goes_on"):
 		snd("open1",Vector3(82.1,1.2,Z),-9.)
 		_later(.8,func():
 			_click(Vector3(81.9,1.2,Z),-5.)
@@ -784,13 +815,13 @@ func _at_the_slot(s:float,dt:float):
 			other_wire=2
 			other_x=81.80
 			other_to=81.80)
-	if s>10.2:other_to=lerpf(81.80,77.5,clampf(snappedf(s-10.2+.3,.8)/4.4,0.,1.))
-	if s>15.6 and other_x<98.:
+	if s>11.4:other_to=lerpf(81.80,77.5,clampf(snappedf(s-11.4+.3,.8)/4.4,0.,1.))
+	if s>16.8 and other_x<98.:
 		# and then there is nothing on any of them
 		place.wires[2].load=0.
 		other_x=99.
 		crew.off()
-	if s>18.0 and not passed:
+	if s>19.0 and not passed:
 		passed=true
 		_come_out()
 
@@ -806,17 +837,20 @@ func _coming_out():
 	var u:float=t-fell.out
 	var k:=smoothstep(0.,1.2,u)
 	var j:=smoothstep(.9,2.1,u)
-	cam.position=hide_from.origin.lerp(Vector3(82.40,1.16,-10.62),k).lerp(Vector3(82.62,eye,Z+.02),j)
+	# There is nothing under it any more: one long step, with his eyes on it.
+	cam.position=hide_from.origin.lerp(Vector3(82.50,1.34,-10.70),k).lerp(Vector3(82.62,eye,Z+.02),j)+Vector3(0,.05*sin(PI*j),0)
 	yaw=lerp_angle(lerp_angle(fell.yaw,PI-.1,k),ALONG,j)
-	pitch=lerpf(lerpf(fell.pitch,-.2,k),-.05,j)
+	pitch=lerpf(lerpf(fell.pitch,-.95,smoothstep(0.,.55,u)),-.05,smoothstep(1.35,2.1,u))
 	cam.rotation=Vector3(pitch,yaw,0)
 	last_view=Vector2(pitch,yaw)
 	holds.clear()
 	if u>.5 and once("lamp_again"):
 		lamp_to=1.
 		_at(load("res://audio/night/switch_on.wav"),cam.position,-19.)
-	if u>.7 and once("out_a"):_footfall()
-	if u>1.7 and once("out_b"):_footfall()
+	if u>1.45 and once("out_a"):
+		_footfall()
+		snd("creak3",Vector3(82.4,0,Z),-15.)
+	if u>1.95 and once("out_b"):_footfall()
 	if u>2.15:
 		var keep:Vector3=fell.get("hip",Vector3.ZERO)
 		fell.clear()
@@ -826,77 +860,74 @@ func _coming_out():
 
 # ---------------------------------------------------------------- over the rail
 
-func _grabbed():
+## It only holds one. The post goes, and the rail he has his weight on goes with it.
+func _gives():
 	if phase=="fall":return
+	var far_:=absf(cam.position.x-78.8)>1.2            # caught on the middle wire: one blink, and it is the last one
+	var hand_:Vector3=bulb_.global_transform*Vector3(0,0,-.05) if bulb_!=null and changing==2 else cam.global_transform*Vector3(.12,-.42,-.42)
 	job={}
 	hooking={}
 	held.clear()
-	fell={"x":clampf(cam.position.x,77.9,78.6),"from":cam.position,"rot":cam.rotation,"hand":bulb_.global_transform*Vector3(0,0,-.05) if bulb_!=null and changing==2 else cam.global_transform*Vector3(.12,-.42,-.42)}
+	holds.clear()
+	fell={"far":far_,"from":Vector3(78.80,1.50,-9.80) if far_ else cam.position,"rot":Vector3(-.2,PI,0) if far_ else cam.rotation,"hand":Vector3(78.8,1.1,-9.2) if far_ else hand_}
 	if changing==2:place.lamps[2].bulb.global_transform=place.lamps[2].node.global_transform*Transform3D(Basis.IDENTITY,Vector3(0,0,.012))
 	changing=-1
 	for l in place.lamps:l.new=true
-	if on<0:on=2
 	to("fall")
 	scare=0.
-	shock.strike("grab")
+	shock.strike("gives")
 	other_x=99.
 	for w in place.wires:w.load=0.
-	if on!=2:
-		on=2
-		hook_x=78.4
+	if on!=2:hook_x=78.4
+	on=2
 
-func _falling(dt:float):
+## Both arms out in front of him, as anybody falls. There is nothing there.
+func _flails(w:float,seed_:float):
+	var c:=cam.global_transform
+	for s in [-1,1]:
+		var q:float=t*13.+s*1.7+seed_
+		var tips:=(c.basis*Vector3(-s*.10+.10*sin(q*.7),.80,-.60)).normalized()
+		var hand_:=c*Vector3(s*(.23+.03*sin(q)),-.13+.05*sin(q*.83+1.),-.47+.03*cos(q*.6))
+		var was:Vector3=fell.get("arm%d"%s,hand_)
+		holds[s]={"aim":was.lerp(hand_,w),"raise":1.,"grip":0.,"tips":tips,"top":c.basis*Vector3(s*.15,.55,.82),"fingers":.12+.10*sin(q*.9),"thumb":.12,"spread":.42,"id":since+10.}
+
+func _falling(_dt:float):
 	var u:=t-since
 	scare=maxf(scare,0.)
+	if fell.far:veil.modulate.a=1.-smoothstep(.10,.20,u)
+	place.rail_goes(u)
 	var x:float=HANGS.x
-	# it has him by the wrist, from below the deck
-	var hand_:Vector3=fell.hand.lerp(Vector3(x+.05,.42,-9.02),smoothstep(.40,.72,u))
-	var seen_:=u<.86
-	if seen_:
-		# Never further than his arm is long: it takes the rest of him along.
-		var sh:=shoulder(1)
-		hand_=sh+(hand_-sh).limit_length(.72)
-		var up:=smoothstep(0.,.13,u)
-		var arm_:Transform3D=arms[1].arm.global_transform
-		var axis:=arm_.basis.z.normalized()
-		var c:=arm_.origin+axis*.085
-		var f:=Vector3(-1.,.10,.0).slide(axis).normalized()
-		var nrm:=axis.cross(f).normalized()
-		if nrm.y>0.:nrm=-nrm
-		# its palm lies under his wrist, and the fingers come round over the top
-		var palm:=Transform3D(Basis(f.cross(nrm),nrm,-f).orthonormalized(),c+nrm*.052-f*.060)
-		claw.show()
-		if not fell.has("wrapped") or u>.24 and once("wraps_again"):
-			fell.wrapped=true
-			claw.wrap(palm,c,axis,.034)
-		if u>.07:claw.grab(true)
-		palm.origin+=Vector3(.02,-.62*(1.-up),.06*(1.-up))
-		claw.step(dt,.8)
-		claw.reach(palm,Vector3(x+.15,-1.0,-9.25).lerp(cam.position+Vector3(.35,-1.9,.45),smoothstep(.4,.7,u)),Vector3(.6,-.4,.8))
-		holds[1]={"aim":hand_,"raise":1.,"grip":.75,"tips":Vector3(.05,-.25-.7*smoothstep(.4,.7,u),1.),"top":Vector3(0,1.,.2),"curls":Vector4(.42,.46,.5,.55),"thumb":.3,"id":since}
-		holds[-1]={"aim":Vector3(x+.34,1.07,Gantry.RAIL),"raise":smoothstep(.02,.20,u)*(1.-smoothstep(.60,.70,u)),"grip":smoothstep(.12,.24,u)*(1.-smoothstep(.52,.62,u)),"hold":["wrap",.021],"x":Vector3.RIGHT,"id":since+1.}
+	# Over his own toes: slowly for as long as it takes to understand it, and then not slowly.
+	var a:=.17+1.13*pow(clampf(u,0.,1.),2.1)
+	var feet:=Vector3(lerpf(fell.from.x,x+.10,smoothstep(.1,1.,u)),0,-9.90)
+	var p:Vector3=(fell.from as Vector3).lerp(feet+Vector3(0,1.56*cos(a),1.56*sin(a)),smoothstep(0.,.35,u))
+	var down:=maxf(0.,u-1.)
+	p+=Vector3(0,-3.55*down-4.9*down*down,1.0*down)
+	if u<1.40:
+		cam.position=p
+		cam.rotation=Vector3(lerpf(fell.rot.x,-1.42,smoothstep(.06,.95,u)),lerp_angle(fell.rot.y,PI,smoothstep(0.,.5,u)),(.05 if soft else .24)*smoothstep(.12,.9,u))
+		slack=3.4
+	if u<.40:
+		# One hand has the rail, and the rail is no use. The other one closes on what was a lamp a moment ago.
+		var there:Vector3=place.rail_at(78.86)
+		var sh:=shoulder(-1)
+		there=sh+(there-sh).limit_length(.70)
+		holds[-1]={"aim":there,"raise":1. if not fell.far else smoothstep(0.,.1,u),"grip":1.-smoothstep(.30,.40,u),"hold":["wrap",.021],"x":place.rail.global_basis.x,"id":since+1.}
+		var sr:=shoulder(1)
+		var to_:Vector3=(fell.hand as Vector3).lerp(cam.global_transform*Vector3(.20,-.12,-.56),smoothstep(.10,.38,u))
+		to_=sr+(to_-sr).limit_length(.70)
+		var c:=cam.global_basis
+		holds[1]={"aim":to_,"raise":1.,"grip":0.,"tips":c*Vector3(-.12,.55,-.80),"top":c*Vector3(.15,.75,.60),"fingers":.10+.75*smoothstep(.16,.26,u)*(1.-smoothstep(.30,.40,u)),"thumb":.2,"spread":.35,"id":since+2.}
+		fell["arm-1"]=there
+		fell["arm1"]=to_
+	elif u<1.40:_flails(smoothstep(.40,.62,u),0.)
 	else:
-		claw.hide()
 		holds.erase(1)
 		holds.erase(-1)
-	var a:Vector3=fell.from
-	var over_:=Vector3(x,1.24,-9.50)
-	var p:=a.lerp(Vector3(x,1.32,-9.78),smoothstep(0.,.22,u))
-	p=p.lerp(over_,smoothstep(.40,.74,u))
-	var down:=maxf(0.,u-.74)
-	var fall:=4.9*down*down
-	if u<1.40:
-		p.y-=fall
-		p.z=lerpf(p.z,HANGS.z,smoothstep(.74,1.1,u))
-		cam.position=p
-		cam.rotation=Vector3(lerpf(fell.rot.x,-1.45,smoothstep(.05,.70,u)),lerp_angle(fell.rot.y,PI,smoothstep(0.,.5,u)),.20*smoothstep(.4,.8,u))
-		slack=3.4
 	if u>.60 and once("lamp_off"):
 		lamp_to=0.
 		lost_at=t
-	if u>.42 and once("over_rail"):
-		snd("creak2",Vector3(x,1,-9.6),-6.)
-		_at(load("res://audio/shaft/whoosh.wav"),cam.position,-8.)
+	if u>.55 and once("over_edge"):_at(load("res://audio/shaft/whoosh.wav"),cam.position,-6.)
 	if u>1.38 and once("line_holds"):
 		fell.dive=cam.transform
 		snd("twang0",place.wire_at(2,hook_x),0.,.8)
@@ -922,7 +953,8 @@ func _falling(dt:float):
 
 func _swings(v:float)->Vector3:
 	var die:=exp(-v*.55)
-	return HANGS+Vector3(.34*sin(v*2.15)*die,-.42*exp(-v*2.6)*cos(v*8.5)+pulled,.0+.10*sin(v*1.5+.6)*die)
+	# From where the rail let him go he comes back in under the deck, and out again, a little less every time.
+	return HANGS+Vector3(.34*sin(v*2.15)*die,-.42*exp(-v*2.6)*cos(v*8.5)+pulled,(.3 if soft else 1.05)*exp(-v*.85)*cos(v*2.2)+.10*sin(v*1.5+.6)*die)
 
 func _hanging(dt:float):
 	var u:=t-since
@@ -959,28 +991,35 @@ func _hanging(dt:float):
 		if u>12.6 and once("takes_him"):
 			fell.taken=t
 			shock.hush(.5)
-		if fell.has("taken"):_hand_over_his_eyes(t-fell.taken,dt)
+			if not soft:place.drive(1.,46.)
+		if fell.has("taken"):_let_go(t-fell.taken)
 	else:_latching(lt,dt)
 
-## He waited too long. It never hurts him: it only wants to know what he looks like.
-func _hand_over_his_eyes(u:float,dt:float):
-	if u>.55 and once("over_eyes"):shock.strike("shade")
-	var k:=smoothstep(.40,.62,u)
-	var face:=cam.global_transform
-	var to_:=face.origin-face.basis.z*lerpf(.50,.105,k)+face.basis.y*lerpf(.50,.115,k)+face.basis.x*.012
-	var f:=(-face.basis.y*.96-face.basis.z*.10).normalized()
-	var nrm:=(-face.basis.z).slide(f).normalized()
-	claw.show()
-	claw.firm=0.
-	claw.step(dt,lerpf(1.,.22,k))
-	claw.reach(Transform3D(Basis(f.cross(nrm),nrm,-f).orthonormalized(),to_),Vector3(78.35,1.25,-9.75),Vector3(.5,.6,.2))
-	if u>.95:
-		veil.color.a=1.
-		claw.hide()
+## He waited too long. Whoever has the rope has let go of it. The road comes, and before it is there it is dark.
+const DOWN:=.55
+func _let_go(u:float):
+	if u<DOWN:return
+	var d:=u-DOWN
+	if once("rope_goes"):
+		fell.loose=t
+		fell["arm-1"]=_line_at(-.10)
+		fell["arm1"]=_line_at(.06)
+		_in_ears("res://audio/gantry/loose.wav",-3.)
+		fell.rush=_in_ears("res://audio/shaft/dive.wav",-2.)
+	var black:=.35 if soft else 1.72
+	if d>.75 and not soft and once("horn"):_in_ears("res://audio/gantry/horn.wav",-9.)
+	cam.position.y-=4.9*d*d
+	cam.rotation=Vector3(lerpf(cam.rotation.x,-1.40,smoothstep(.0,.55,d)),cam.rotation.y,cam.rotation.z+(0. if soft else .30*smoothstep(.2,1.6,d)))
+	if not soft:cam.fov=fov_+17.*smoothstep(.2,1.6,d)
+	_flails(smoothstep(.06,.35,d),4.)
+	if d>black:
+		veil.modulate.a=1.
 		if once("blazes"):
-			fell.latch=t-2.2
+			if is_instance_valid(fell.rush):fell.rush.stop()
+			place.truck_at=-200.
+			cam.fov=fov_
+			fell.latch=t-1.6
 			fell.forced=true
-			_flare()
 
 func _latch():
 	fell.latch=t
@@ -1000,15 +1039,16 @@ func _latching(u:float,dt:float):
 			tail=t+.18
 		if tail>0. and t>tail:_line_falls(t-tail)
 		if u>1.55:_flare()
+	elif u>2.5:_flare()
 	if u>3.0:
 		var shut:=smoothstep(3.0,3.35,u)
-		veil.color.a=maxf(veil.color.a,shut)
-		if u>3.5 and once("hauls"):
+		veil.modulate.a=maxf(veil.modulate.a,shut)
+		if u>3.5 and not fell.has("forced") and once("hauls"):
 			for i in 4:
 				_later(.5*i,func():snd("rung%d"%(i*2),cam.position+Vector3(-.3,.2,-.4),-13.))
 				_later(.5*i+.2,func():_at(steps.pick("res://audio/foley/cloth"),cam.position,-10.))
 			_at(load("res://audio/shaft/strain.wav"),cam.position,-16.)
-		if u>5.9:_stand_at_the_end()
+		if u>(4.4 if fell.has("forced") else 5.9):_stand_at_the_end()
 
 ## What held him all evening goes past him, and one hears where it lands.
 func _line_falls(u:float):
@@ -1062,15 +1102,15 @@ func _stand_at_the_end():
 		l.k=1.
 	if tail>=0.:_hook().hide()
 	place.spare.node.hide()
-	line_node.hide()
 	crew.off()
 	if not mild:place.in_window.show()
 
 const OUT_AT:=[7.6,8.5,9.3]
+const HANG_BY:=Vector3(78.04,-.62,-9.06)       # where his hands have the line, below
 func _ending(dt:float):
 	var u:=t-since
 	scare=0. if u>2.6 else scare
-	veil.color.a=1.-smoothstep(.2,1.5,u) if u<10.6 else veil.color.a
+	veil.modulate.a=1.-smoothstep(.2,1.5,u) if u<10.6 else veil.modulate.a
 	# Both hands on the last rail. That is as far as it goes.
 	for s in [-1,1]:holds[s]={"aim":Vector3(77.32,1.07,Z-s*.17),"raise":1.,"grip":1.,"hold":["wrap",.021],"x":Vector3(0,0,-s),"id":since+s}
 	var to_:Vector3=place.below.global_transform*Gantry.WINDOW-cam.position
@@ -1079,7 +1119,7 @@ func _ending(dt:float):
 	pitch=lerpf(pitch,atan2(to_.y,Vector2(to_.x,to_.z).length()),k*(1.-exp(-dt*3.)))
 	cam.position=Vector3(77.86,eye+.006*sin(t*1.6),Z+.02)
 	cam.rotation=Vector3(pitch,yaw,.0)
-	cam.fov=lerpf(fov_,fov_*(.34 if not soft else .55),smoothstep(2.2,6.4,u))
+	cam.fov=lerpf(fov_,fov_*(.34 if not soft else .55),smoothstep(2.2,6.4,u)) if u<10.95 else fov_
 	if u>6.7 and once("window_out"):
 		# Nobody is at home.
 		place.window_.hide()
@@ -1093,38 +1133,48 @@ func _ending(dt:float):
 			_at(load("res://audio/shock/lamp_out.wav"),l.at,-9.+2.*i)
 	if mild:
 		if u>10.6:
-			veil.color.a=smoothstep(10.6,11.6,u)
+			veil.modulate.a=smoothstep(10.6,11.6,u)
 			if u>12. and not ended:
 				ended=true
 				_finish("completed")
 		return
 	if u>9.4 and once("last_hush"):shock.hush(1.)
 	if u>10.7 and once("last_click"):
-		veil.color.a=smoothstep(10.6,10.9,u)
+		veil.modulate.a=smoothstep(10.6,10.9,u)
 		shock.player("soft",-80.)
 		_own_click()
-	if u>10.7:veil.color.a=minf(1.,veil.color.a+dt*2.)
+	if u>10.7:veil.modulate.a=minf(1.,veil.modulate.a+dt*2.)
 	if u>11.7 and once("last_pull"):
-		veil.color.a=.0
-		shock.strike("grab",0.,true)
+		veil.modulate.a=.0
+		shock.strike("gives",0.,true)
+		crew.hangs(HANG_BY)
 	if u>11.7:
-		cam.position+=Vector3(minf(1.6,9.*pow(u-11.7,2.)*1.6),-.2*smoothstep(11.7,12.1,u),0)
-		cam.rotation.x=lerpf(cam.rotation.x,.9,smoothstep(11.7,12.05,u))
-		holds.clear()
-		veil.color.a=smoothstep(11.95,12.12,u)
+		# Somebody has hooked on to him, and stepped off. It holds one.
+		var v:=u-11.7
+		var k_:=smoothstep(0.,.40,v)
+		cam.position+=Vector3(.14,-.50,.74)*k_
+		cam.basis=Basis(cam.basis.get_rotation_quaternion().slerp(Quaternion.from_euler(Vector3(-1.36,PI-.1,0)),smoothstep(0.,.30,v)))
+		if v>.12:holds.clear()
+		veil.modulate.a=smoothstep(.56,.72,v)
 	if u>13.4 and not ended:
 		ended=true
 		_finish("completed")
 
-## At his own belt, in both ears. Not through the room's bus: that one is silent now.
-func _own_click():
+## At his own belt, in both ears.
+func _own_click():_in_ears("res://audio/gantry/click0.wav",-4.)
+
+## Not through the room's bus: that one is silent now. Null when the game's sound is off.
+func _in_ears(path:String,db:float)->AudioStreamPlayer:
 	var p:AudioStreamPlayer=shock.player("under",-80.)
-	p.stream=load("res://audio/gantry/click0.wav")
-	p.volume_db=-4.+linear_to_db(maxf(.0001,game.sfx.sfx_vol))
+	if p==null:return null
+	p.stream=load(path)
+	p.volume_db=db+linear_to_db(maxf(.0001,game.sfx.sfx_vol))
 	p.play()
+	return p
 
 # ---------------------------------------------------------------- the rope
 
+const EDGE:=Vector3(78.17,.108,-9.63)          # the kick plate, where the rope runs over it
 func _line_points()->Array:
 	var belt:=_belt()
 	if phase in ["fall","hang","latched"]:
@@ -1132,11 +1182,19 @@ func _line_points()->Array:
 		var hook_:Vector3=_hook().global_transform*Vector3(0,-.095,0)
 		if tail>=0. and t>tail:
 			return [RING+Vector3(0,-.12,0),chest] if not fell.has("forced") else []
-		if phase=="fall" and t-since<1.38:
-			var mid:=Vector3(HANGS.x+.05,1.12,-9.62)
-			return [hook_,hook_.lerp(mid,.5)+Vector3(0,-.25,0),mid+Vector3(0,.02,0),mid.lerp(chest,.5)+Vector3(.18,-.1,.25),chest]
-		var over:=Vector3(HANGS.x+.02,1.095,-9.60)
-		return [hook_,over+Vector3(0,.0,-.03),over+Vector3(0,-.02,.03),chest]
+		if phase=="fall" and cam.position.y>.55:
+			return [hook_,hook_.lerp(chest,.33)+Vector3(0,-.34,0),hook_.lerp(chest,.66)+Vector3(0,-.40,-.05),chest]
+		if fell.has("loose"):
+			# nothing at the other end
+			var w:float=t-fell.loose
+			var free_:=[chest]
+			for i in range(1,9):free_.append(chest+Vector3(.09*sin(i*1.1+w*9.),.22*i,.09*cos(i*.9+w*7.)))
+			return free_
+		# the rail is gone: it runs over the edge of the deck
+		return [hook_,EDGE+Vector3(0,.012,-.03),EDGE+Vector3(0,-.01,.03),chest]
+	if phase=="end":
+		var hip:=cam.position+Vector3(0,-.72,-.02)
+		return [hip,Vector3(HANG_BY.x,minf(.11,hip.y-.05),-9.60),HANG_BY+Vector3(0,.30,0),HANG_BY+Vector3(0,-1.1,0)]
 	var a:Vector3=_hook().global_transform*Vector3(0,-.095,0)
 	var d:=a.distance_to(belt)
 	var sag:=sqrt(maxf(0.,slack*slack-d*d))*.42
@@ -1150,13 +1208,13 @@ func _line_points()->Array:
 
 func _line_at(up:float)->Vector3:
 	var chest:=cam.global_transform.origin+Vector3(0,-.40,-.21)
-	var over:=Vector3(HANGS.x+.02,1.075,-9.57)
+	var over:=EDGE+Vector3(0,-.01,.03)
 	var d:=(over-chest).normalized()
 	return chest+d*(.40+up)
 
 func _rope():
 	line_mesh.clear_surfaces()
-	if phase=="climb" or phase=="end" or on<0 and hooking.is_empty():return
+	if phase=="climb" or phase=="end" and not done_.has("last_pull") or phase!="end" and on<0 and hooking.is_empty():return
 	var pts:=_line_points()
 	if pts.size()<2:return
 	line_mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES)

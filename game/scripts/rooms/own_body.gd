@@ -53,7 +53,8 @@ func frame(room,dt:float):
 		visible=false
 		man.place()
 	last=room.cam.position
-	var way:=Basis(Vector3.UP,room.yaw)
+	var chest:float=room.chest_at()                 # he looks down: his head turns, his boots stay where they are
+	var way:=Basis(Vector3.UP,chest)
 	# The eyes sit in front of the neck. A little further back, so he sees down his chest and not into his collar.
 	var at:Vector3=(room.cam.position+way*Vector3(0,0,.085))/size
 	var will:={"phase":room.tread/PI-.75,"hands":{},"hang":true,"walks":Vector3(room.cam.position.x,0,room.cam.position.z)/size}
@@ -72,7 +73,7 @@ func frame(room,dt:float):
 		carry=move_toward(carry,1.,dt*5.)
 		will.hands[1]={"aim":global_transform.affine_inverse()*(room.loose.held.global_position as Vector3),"raise":smoothstep(0.,1.,carry),"grip":smoothstep(.6,1.,carry)}
 	else:carry=0.
-	man.step(dt,at,room.yaw,clampf(room.pitch,-.5,.4),will)
+	man.step(dt,at,chest,clampf(room.pitch,-.5,.4),will)
 	since+=1
 	if since==4:show()          # by now his arms hang where they should
 	if skull:skull.transform=man._pose("Head")*(man.rests["Head"] as Transform3D).affine_inverse()

@@ -259,6 +259,11 @@ func _road(side:int,place:Vector3,raise:float)->Vector3:
 	var there:=hip+Vector3(d.x,0,d.z)*(last if up else first)+Vector3(0,d.y,0)*(first if up else last)+Vector3(0,.13*sin(PI*w),0)
 	return rest+(there-rest)/w
 
+## The room closes. His arms go with it, so the other threads finish with them first.
+func _exit_tree():
+	for eyes_ in feels.values()+elbows.values():eyes_.finish()
+	super()
+
 ## The sleeve goes round things.
 func _elbow(side:int,arm):
 	var a=arm.arm
@@ -273,7 +278,8 @@ func _elbow(side:int,arm):
 	var pole:=hang(side)
 	var now:float=arm.pole_want
 	var palm:Basis=a.global_basis.orthonormalized()
-	eyes_.ask(wrist.lerp(from,.4),.24,func(twin):return twin.elbow(a,wrist,from,pole,now,palm,side))
+	var long:={"fore":a.fore,"upper":a.upper}       # numbers, not the arm itself: the arm may be gone before the other thread gets to it
+	eyes_.ask(wrist.lerp(from,.4),.24,func(twin):return twin.elbow(long,wrist,from,pole,now,palm,side))
 
 ## A step shakes his head, not the thing he is holding on to.
 func _boots_on(dt:float):

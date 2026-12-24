@@ -131,9 +131,9 @@ game/assets/night/wooden_crate_01_wooden_crate_01_diff_1k.jpg,711292,CC0,"Poly H
 game/assets/night/wooden_crate_01_wooden_crate_01_nor_gl_1k.jpg,594076,CC0,"Poly Haven, docs/night-assets.md"
 game/assets/night/workshop.glb,8096384,OWN,"tools/build_night.py, tools/workshop.py, tools/build_break.py, docs/night-assets.md"
 game/assets/night/workstation.glb,608256,OWN,"tools/build_night.py, tools/workshop.py, tools/build_break.py, docs/night-assets.md"
-game/assets/people/boy.glb,2406072,OWN,"tools/build_people.py from Human Base Meshes (Blender Studio, CC0), assets/people/CREDITS.md"
-game/assets/people/dad.glb,2888676,OWN,"tools/build_people.py from Human Base Meshes (Blender Studio, CC0), assets/people/CREDITS.md"
-game/assets/people/girl.glb,2236224,OWN,"tools/build_people.py from Human Base Meshes (Blender Studio, CC0), assets/people/CREDITS.md"
+game/assets/people/boy.glb,2418556,OWN,"tools/build_people.py from Human Base Meshes (Blender Studio, CC0), assets/people/CREDITS.md"
+game/assets/people/dad.glb,2901164,OWN,"tools/build_people.py from Human Base Meshes (Blender Studio, CC0), assets/people/CREDITS.md"
+game/assets/people/girl.glb,2286144,OWN,"tools/build_people.py from Human Base Meshes (Blender Studio, CC0), assets/people/CREDITS.md"
 game/assets/people/hair/bob01.png,558453,CC0,"MakeHuman system assets, tools/hair_strands.py, assets/people/CREDITS.md"
 game/assets/people/hair/bob02.png,366361,CC0,"MakeHuman system assets, tools/hair_strands.py, assets/people/CREDITS.md"
 game/assets/people/hair/braid01.png,448395,CC0,"MakeHuman system assets, tools/hair_strands.py, assets/people/CREDITS.md"
@@ -142,18 +142,18 @@ game/assets/people/hair/ponytail01.png,652557,CC0,"MakeHuman system assets, tool
 game/assets/people/hair/short01.png,855938,CC0,"MakeHuman system assets, tools/hair_strands.py, assets/people/CREDITS.md"
 game/assets/people/hair/short02.png,459984,CC0,"MakeHuman system assets, tools/hair_strands.py, assets/people/CREDITS.md"
 game/assets/people/hair/short04.png,654968,CC0,"MakeHuman system assets, tools/hair_strands.py, assets/people/CREDITS.md"
-game/assets/people/june.glb,5022408,OWN,"tools/build_people.py from Human Base Meshes (Blender Studio, CC0), assets/people/CREDITS.md"
-game/assets/people/man_coat.glb,3707316,OWN,"tools/build_people.py from Human Base Meshes (Blender Studio, CC0), assets/people/CREDITS.md"
-game/assets/people/man_gown.glb,1466960,OWN,"tools/build_people.py from Human Base Meshes (Blender Studio, CC0), assets/people/CREDITS.md"
-game/assets/people/man_jog.glb,2481476,OWN,"tools/build_people.py from Human Base Meshes (Blender Studio, CC0), assets/people/CREDITS.md"
-game/assets/people/man_shirt.glb,2864268,OWN,"tools/build_people.py from Human Base Meshes (Blender Studio, CC0), assets/people/CREDITS.md"
-game/assets/people/man_still.glb,2864284,OWN,"tools/build_people.py from Human Base Meshes (Blender Studio, CC0), assets/people/CREDITS.md"
-game/assets/people/man_tee.glb,2719944,OWN,"tools/build_people.py from Human Base Meshes (Blender Studio, CC0), assets/people/CREDITS.md"
+game/assets/people/june.glb,5367016,OWN,"tools/build_people.py from Human Base Meshes (Blender Studio, CC0), assets/people/CREDITS.md"
+game/assets/people/man_coat.glb,3719796,OWN,"tools/build_people.py from Human Base Meshes (Blender Studio, CC0), assets/people/CREDITS.md"
+game/assets/people/man_gown.glb,1479448,OWN,"tools/build_people.py from Human Base Meshes (Blender Studio, CC0), assets/people/CREDITS.md"
+game/assets/people/man_jog.glb,2493960,OWN,"tools/build_people.py from Human Base Meshes (Blender Studio, CC0), assets/people/CREDITS.md"
+game/assets/people/man_shirt.glb,2876752,OWN,"tools/build_people.py from Human Base Meshes (Blender Studio, CC0), assets/people/CREDITS.md"
+game/assets/people/man_still.glb,2876768,OWN,"tools/build_people.py from Human Base Meshes (Blender Studio, CC0), assets/people/CREDITS.md"
+game/assets/people/man_tee.glb,2732424,OWN,"tools/build_people.py from Human Base Meshes (Blender Studio, CC0), assets/people/CREDITS.md"
 game/assets/people/mitten.glb,799532,OWN,"tools/build_people.py from Human Base Meshes (Blender Studio, CC0), assets/people/CREDITS.md"
-game/assets/people/woman_blouse.glb,2891072,OWN,"tools/build_people.py from Human Base Meshes (Blender Studio, CC0), assets/people/CREDITS.md"
-game/assets/people/woman_dress.glb,2397320,OWN,"tools/build_people.py from Human Base Meshes (Blender Studio, CC0), assets/people/CREDITS.md"
-game/assets/people/woman_old.glb,2769248,OWN,"tools/build_people.py from Human Base Meshes (Blender Studio, CC0), assets/people/CREDITS.md"
-game/assets/people/woman_scrubs.glb,2911320,OWN,"tools/build_people.py from Human Base Meshes (Blender Studio, CC0), assets/people/CREDITS.md"
+game/assets/people/woman_blouse.glb,2940988,OWN,"tools/build_people.py from Human Base Meshes (Blender Studio, CC0), assets/people/CREDITS.md"
+game/assets/people/woman_dress.glb,2447240,OWN,"tools/build_people.py from Human Base Meshes (Blender Studio, CC0), assets/people/CREDITS.md"
+game/assets/people/woman_old.glb,2819168,OWN,"tools/build_people.py from Human Base Meshes (Blender Studio, CC0), assets/people/CREDITS.md"
+game/assets/people/woman_scrubs.glb,2961236,OWN,"tools/build_people.py from Human Base Meshes (Blender Studio, CC0), assets/people/CREDITS.md"
 game/assets/ph/Rockingchair_01/Rockingchair_01.bin,391740,CC0,"Poly Haven, assets/ph/CREDITS.md, files identical to the published ones (23 Dec 2026)"
 game/assets/ph/Rockingchair_01/Rockingchair_01_1k.gltf,2712,CC0,"Poly Haven, assets/ph/CREDITS.md, files identical to the published ones (23 Dec 2026)"
 game/assets/ph/Rockingchair_01/textures/Rockingchair_01_arm_1k.jpg,125152,CC0,"Poly Haven, assets/ph/CREDITS.md, files identical to the published ones (23 Dec 2026)"
@@ -460,6 +460,30 @@ game/assets/photo/pip_worried.png,105483,OWN,"tools/pip_photo.py and tools/pip_p
 game/assets/photo/stare_cold.png,500267,OWN,"tools/pip_photo.py and tools/pip_paint.py, rendered in Blender"
 game/assets/photo/stare_haunted.png,519003,OWN,"tools/pip_photo.py and tools/pip_paint.py, rendered in Blender"
 game/assets/pip/arm.glb,2548264,OWN,"tools/build_hands.py, tools/long_hand.py from Human Base Meshes (Blender Studio, CC0)"
+game/assets/pip/last/healed_blank.png,4730,OWN,"drawn by the game itself, tools/last_faces.gd"
+game/assets/pip/last/healed_blink.png,4890,OWN,"drawn by the game itself, tools/last_faces.gd"
+game/assets/pip/last/healed_happy.png,5049,OWN,"drawn by the game itself, tools/last_faces.gd"
+game/assets/pip/last/healed_normal.png,4742,OWN,"drawn by the game itself, tools/last_faces.gd"
+game/assets/pip/last/healed_sad.png,5042,OWN,"drawn by the game itself, tools/last_faces.gd"
+game/assets/pip/last/healed_worried.png,5037,OWN,"drawn by the game itself, tools/last_faces.gd"
+game/assets/pip/last/hollow_blank.png,9082,OWN,"drawn by the game itself, tools/last_faces.gd"
+game/assets/pip/last/hollow_blink.png,8802,OWN,"drawn by the game itself, tools/last_faces.gd"
+game/assets/pip/last/hollow_happy.png,9222,OWN,"drawn by the game itself, tools/last_faces.gd"
+game/assets/pip/last/hollow_normal.png,9089,OWN,"drawn by the game itself, tools/last_faces.gd"
+game/assets/pip/last/hollow_sad.png,9115,OWN,"drawn by the game itself, tools/last_faces.gd"
+game/assets/pip/last/hollow_worried.png,9122,OWN,"drawn by the game itself, tools/last_faces.gd"
+game/assets/pip/last/portrait_blank.png,12184,OWN,"drawn by the game itself, tools/last_faces.gd"
+game/assets/pip/last/portrait_blink.png,11533,OWN,"drawn by the game itself, tools/last_faces.gd"
+game/assets/pip/last/portrait_happy.png,11953,OWN,"drawn by the game itself, tools/last_faces.gd"
+game/assets/pip/last/portrait_normal.png,12318,OWN,"drawn by the game itself, tools/last_faces.gd"
+game/assets/pip/last/portrait_sad.png,11967,OWN,"drawn by the game itself, tools/last_faces.gd"
+game/assets/pip/last/portrait_worried.png,12134,OWN,"drawn by the game itself, tools/last_faces.gd"
+game/assets/pip/last/smile_blank.png,12725,OWN,"drawn by the game itself, tools/last_faces.gd"
+game/assets/pip/last/smile_blink.png,12574,OWN,"drawn by the game itself, tools/last_faces.gd"
+game/assets/pip/last/smile_happy.png,12826,OWN,"drawn by the game itself, tools/last_faces.gd"
+game/assets/pip/last/smile_normal.png,12759,OWN,"drawn by the game itself, tools/last_faces.gd"
+game/assets/pip/last/smile_sad.png,12433,OWN,"drawn by the game itself, tools/last_faces.gd"
+game/assets/pip/last/smile_worried.png,12368,OWN,"drawn by the game itself, tools/last_faces.gd"
 game/assets/plants/leaf_cards.png,396957,OWN,tools/leaf_cards.py
 game/assets/shaft/shaft.glb,6165864,OWN,tools/build_shaft.py
 game/assets/sounds/whispers/four_voices_whispering_2.mp3,406411,CC0,"Four Voices Whispering, geoneo0, CREDITS.txt beside them"
@@ -769,8 +793,13 @@ game/audio/gantry/creak3.wav,105884,CC0,"Freesound recordings cut by tools/gantr
 game/audio/gantry/creak4.wav,141164,CC0,"Freesound recordings cut by tools/gantry_sounds.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
 game/audio/gantry/flap.wav,864404,CC0,"Freesound recordings cut by tools/gantry_sounds.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
 game/audio/gantry/horn.wav,220544,CC0,"Freesound recordings cut by tools/gantry_sounds.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
+game/audio/gantry/loose.wav,76844,OWN,"tools/heights_sounds.py from CC0 recordings, tools/sources/cc0_metal/SOURCES.md"
+game/audio/gantry/nut.wav,32044,OWN,"tools/heights_sounds.py from CC0 recordings, tools/sources/cc0_metal/SOURCES.md"
 game/audio/gantry/open0.wav,15920,CC0,"Freesound recordings cut by tools/gantry_sounds.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
 game/audio/gantry/open1.wav,22976,CC0,"Freesound recordings cut by tools/gantry_sounds.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
+game/audio/gantry/plate_hangs.wav,153644,OWN,"tools/heights_sounds.py from CC0 recordings, tools/sources/cc0_metal/SOURCES.md"
+game/audio/gantry/plate_lands.wav,230444,OWN,"tools/heights_sounds.py from CC0 recordings, tools/sources/cc0_metal/SOURCES.md"
+game/audio/gantry/plate_off.wav,57644,OWN,"tools/heights_sounds.py from CC0 recordings, tools/sources/cc0_metal/SOURCES.md"
 game/audio/gantry/rung0.wav,26504,CC0,"Freesound recordings cut by tools/gantry_sounds.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
 game/audio/gantry/rung1.wav,26504,CC0,"Freesound recordings cut by tools/gantry_sounds.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
 game/audio/gantry/rung2.wav,26504,CC0,"Freesound recordings cut by tools/gantry_sounds.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
@@ -1161,6 +1190,8 @@ game/audio/shock/far0.wav,537644,OWN,"tools/scare_sound.py, shock_sound.py, slam
 game/audio/shock/far1.wav,537644,OWN,"tools/scare_sound.py, shock_sound.py, slam_sound.py, bite_sound.py, real_takes.py from the user's recordings and CC0 ones (tools/sources/cc0_scares/SOURCES.md)"
 game/audio/shock/far2.wav,537644,OWN,"tools/scare_sound.py, shock_sound.py, slam_sound.py, bite_sound.py, real_takes.py from the user's recordings and CC0 ones (tools/sources/cc0_scares/SOURCES.md)"
 game/audio/shock/far3.wav,537644,OWN,"tools/scare_sound.py, shock_sound.py, slam_sound.py, bite_sound.py, real_takes.py from the user's recordings and CC0 ones (tools/sources/cc0_scares/SOURCES.md)"
+game/audio/shock/gives.wav,243244,OWN,"tools/heights_sounds.py from CC0 recordings, tools/sources/cc0_metal/SOURCES.md"
+game/audio/shock/gives_b.wav,243244,OWN,"tools/heights_sounds.py from CC0 recordings, tools/sources/cc0_metal/SOURCES.md"
 game/audio/shock/glass.wav,140844,OWN,"tools/scare_sound.py, shock_sound.py, slam_sound.py, bite_sound.py, real_takes.py from the user's recordings and CC0 ones (tools/sources/cc0_scares/SOURCES.md)"
 game/audio/shock/grab.wav,192044,OWN,"tools/scare_sound.py, shock_sound.py, slam_sound.py, bite_sound.py, real_takes.py from the user's recordings and CC0 ones (tools/sources/cc0_scares/SOURCES.md)"
 game/audio/shock/grab_b.wav,192044,OWN,"tools/scare_sound.py, shock_sound.py, slam_sound.py, bite_sound.py, real_takes.py from the user's recordings and CC0 ones (tools/sources/cc0_scares/SOURCES.md)"
@@ -1485,6 +1516,14 @@ tools/sources/cc0_freesound/664254.ogg,6843647,CC0,SOURCES.md beside them
 tools/sources/cc0_freesound/701647.ogg,269876,CC0,SOURCES.md beside them
 tools/sources/cc0_freesound/767343.ogg,342974,CC0,SOURCES.md beside them
 tools/sources/cc0_freesound/82325.ogg,1194626,CC0,SOURCES.md beside them
+tools/sources/cc0_metal/metal_falling_01.ogg,64014,CC0,SOURCES.md beside them
+tools/sources/cc0_metal/metal_falling_02.ogg,40266,CC0,SOURCES.md beside them
+tools/sources/cc0_metal/metal_hit_01.ogg,12422,CC0,SOURCES.md beside them
+tools/sources/cc0_metal/metal_hit_03.ogg,17431,CC0,SOURCES.md beside them
+tools/sources/cc0_metal/metal_hit_05.ogg,13937,CC0,SOURCES.md beside them
+tools/sources/cc0_metal/metal_sheet_01.ogg,18428,CC0,SOURCES.md beside them
+tools/sources/cc0_metal/metal_slam_01.ogg,24256,CC0,SOURCES.md beside them
+tools/sources/cc0_metal/metal_spring_01.ogg,30914,CC0,SOURCES.md beside them
 tools/sources/cc0_scares/Beast Growl 2.wav,201536,CC0,SOURCES.md beside them
 tools/sources/cc0_scares/Beast Growl 5.wav,239660,CC0,SOURCES.md beside them
 tools/sources/cc0_scares/Deep Break 6.wav,274226,CC0,SOURCES.md beside them

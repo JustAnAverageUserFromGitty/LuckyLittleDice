@@ -39,6 +39,8 @@ A fear is complete only when it meets all eight points in [MASTER_PLAN.md](MASTE
 
 **Tested prototypes · F002 and F065** full F9 encounters, 2026-12-21, see [two new fears](core/Claude-new-fears.md). Not approved, not in the campaign. Test: `hall_fears_play.gd`.
 
+**24 December 2026, from the user and the playtesters:** F013 has no long hand any more, what he trusts gives way instead ([before and now](core/Claude-two-more-fears.md), Tested prototype, `f013_play`, not approved). With his head down nobody turns further than 50 degrees to the side, in F014 and every other 3D room (`neck_test`).
+
 **Prototype · F014** full F9 encounter with its own way in and out, see [Bathophobia](core/Bathophobia.md). Not approved, not in the campaign.
 
 **Tested prototype · F095** rebuilt as the house on 2026-12-19, see [Spectrophobia](core/Spectrophobia.md). Not approved. Test: `house_play.gd`.

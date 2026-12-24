@@ -30,10 +30,15 @@
 "audio/shock/under.wav",
 "audio/shock/wall.wav",
 "audio/shock/wall_b.wav",
-"audio/shock/wall_c.wav"
+"audio/shock/wall_c.wav",
+"audio/shock/gives.wav",
+"audio/shock/gives_b.wav",
+"audio/camera/slip0.wav",
+"audio/camera/slip1.wav",
+"audio/camera/slip2.wav",
+"audio/camera/slip3.wav"
 ],
 "f013.gd": [
-"assets/night/long_hand.glb",
 "assets/night/maker_blank.glb",
 "assets/ph/asphalt_snow/asphalt_snow_diff_2k.jpg",
 "assets/ph/asphalt_snow/asphalt_snow_nor_gl_2k.jpg",
@@ -65,9 +70,15 @@
 "assets/ph/street_lamp_01/textures/street_lamp_01_arm_1k.jpg",
 "assets/ph/street_lamp_01/textures/street_lamp_01_diff_1k.jpg",
 "assets/ph/street_lamp_01/textures/street_lamp_01_nor_gl_1k.jpg",
+"audio/camera/slip0.wav",
+"audio/camera/slip1.wav",
+"audio/camera/slip2.wav",
+"audio/camera/slip3.wav",
 "audio/shock/after0.wav",
 "audio/shock/after1.wav",
 "audio/shock/after2.wav",
+"audio/shock/gives.wav",
+"audio/shock/gives_b.wav",
 "audio/shock/grab.wav",
 "audio/shock/grab_b.wav",
 "audio/shock/grab_c.wav",
@@ -126,7 +137,13 @@
 "audio/shock/under.wav",
 "audio/shock/wall.wav",
 "audio/shock/wall_b.wav",
-"audio/shock/wall_c.wav"
+"audio/shock/wall_c.wav",
+"audio/shock/gives.wav",
+"audio/shock/gives_b.wav",
+"audio/camera/slip0.wav",
+"audio/camera/slip1.wav",
+"audio/camera/slip2.wav",
+"audio/camera/slip3.wav"
 ],
 "f032.gd": [
 "assets/attic/doll.glb",
@@ -209,7 +226,13 @@
 "audio/shock/under.wav",
 "audio/shock/wall.wav",
 "audio/shock/wall_b.wav",
-"audio/shock/wall_c.wav"
+"audio/shock/wall_c.wav",
+"audio/shock/gives.wav",
+"audio/shock/gives_b.wav",
+"audio/camera/slip0.wav",
+"audio/camera/slip1.wav",
+"audio/camera/slip2.wav",
+"audio/camera/slip3.wav"
 ],
 "f042.gd": [
 "assets/night/maker_blank.glb",
@@ -303,7 +326,13 @@
 "audio/shock/under.wav",
 "audio/shock/wall.wav",
 "audio/shock/wall_b.wav",
-"audio/shock/wall_c.wav"
+"audio/shock/wall_c.wav",
+"audio/shock/gives.wav",
+"audio/shock/gives_b.wav",
+"audio/camera/slip0.wav",
+"audio/camera/slip1.wav",
+"audio/camera/slip2.wav",
+"audio/camera/slip3.wav"
 ],
 "f051.gd": [
 "assets/people/hair/short04.png",
@@ -335,7 +364,13 @@
 "audio/shock/under.wav",
 "audio/shock/wall.wav",
 "audio/shock/wall_b.wav",
-"audio/shock/wall_c.wav"
+"audio/shock/wall_c.wav",
+"audio/shock/gives.wav",
+"audio/shock/gives_b.wav",
+"audio/camera/slip0.wav",
+"audio/camera/slip1.wav",
+"audio/camera/slip2.wav",
+"audio/camera/slip3.wav"
 ],
 "f065.gd": [
 "assets/house/house.glb",
@@ -355,7 +390,13 @@
 "audio/shock/under.wav",
 "audio/shock/wall.wav",
 "audio/shock/wall_b.wav",
-"audio/shock/wall_c.wav"
+"audio/shock/wall_c.wav",
+"audio/shock/gives.wav",
+"audio/shock/gives_b.wav",
+"audio/camera/slip0.wav",
+"audio/camera/slip1.wav",
+"audio/camera/slip2.wav",
+"audio/camera/slip3.wav"
 ],
 "f071.gd": [
 "assets/night/long_hand.glb",
@@ -378,7 +419,13 @@
 "audio/shock/wall.wav",
 "audio/shock/wall_b.wav",
 "audio/shock/wall_c.wav",
-"assets/people/man_still.glb"
+"assets/people/man_still.glb",
+"audio/shock/gives.wav",
+"audio/shock/gives_b.wav",
+"audio/camera/slip0.wav",
+"audio/camera/slip1.wav",
+"audio/camera/slip2.wav",
+"audio/camera/slip3.wav"
 ],
 "f094.gd": [
 "assets/ph/rusty_painted_metal/rusty_painted_metal_diff_2k.jpg",
@@ -402,7 +449,13 @@
 "audio/shock/wall.wav",
 "audio/shock/wall_b.wav",
 "audio/shock/wall_c.wav",
-"assets/people/man_still.glb"
+"assets/people/man_still.glb",
+"audio/shock/gives.wav",
+"audio/shock/gives_b.wav",
+"audio/camera/slip0.wav",
+"audio/camera/slip1.wav",
+"audio/camera/slip2.wav",
+"audio/camera/slip3.wav"
 ],
 "f095.gd": [
 "assets/house/house.glb",
@@ -424,7 +477,13 @@
 "audio/shock/wall.wav",
 "audio/shock/wall_b.wav",
 "audio/shock/wall_c.wav",
-"assets/people/man_still.glb"
+"assets/people/man_still.glb",
+"audio/shock/gives.wav",
+"audio/shock/gives_b.wav",
+"audio/camera/slip0.wav",
+"audio/camera/slip1.wav",
+"audio/camera/slip2.wav",
+"audio/camera/slip3.wav"
 ],
 "hall.gd": [
 "assets/night/metal_office_desk_metal_office_desk_arm_1k.jpg",
@@ -455,7 +514,9 @@
 "audio/shock/under.wav",
 "audio/shock/wall.wav",
 "audio/shock/wall_b.wav",
-"audio/shock/wall_c.wav"
+"audio/shock/wall_c.wav",
+"audio/shock/gives.wav",
+"audio/shock/gives_b.wav"
 ],
 "marco.gd": [
 "assets/ph/rusty_painted_metal/rusty_painted_metal_diff_2k.jpg",
@@ -477,7 +538,13 @@
 "audio/shock/wall.wav",
 "audio/shock/wall_b.wav",
 "audio/shock/wall_c.wav",
-"assets/people/man_still.glb"
+"assets/people/man_still.glb",
+"audio/shock/gives.wav",
+"audio/shock/gives_b.wav",
+"audio/camera/slip0.wav",
+"audio/camera/slip1.wav",
+"audio/camera/slip2.wav",
+"audio/camera/slip3.wav"
 ],
 "out_of_reach_intro.gd": [
 "assets/m032/gale.wav",
@@ -568,7 +635,11 @@
 "assets/ph/street_lamp_01/textures/street_lamp_01_nor_gl_1k.jpg",
 "assets/ph/vintage_flashlight/textures/vintage_flashlight_arm_1k.jpg",
 "assets/ph/vintage_flashlight/textures/vintage_flashlight_diff_1k.jpg",
-"assets/ph/vintage_flashlight/textures/vintage_flashlight_nor_gl_1k.jpg"
+"assets/ph/vintage_flashlight/textures/vintage_flashlight_nor_gl_1k.jpg",
+"audio/camera/slip0.wav",
+"audio/camera/slip1.wav",
+"audio/camera/slip2.wav",
+"audio/camera/slip3.wav"
 ],
 "scopo.gd": [
 "assets/cars/estate.glb",
@@ -605,7 +676,13 @@
 "audio/shock/under.wav",
 "audio/shock/wall.wav",
 "audio/shock/wall_b.wav",
-"audio/shock/wall_c.wav"
+"audio/shock/wall_c.wav",
+"audio/shock/gives.wav",
+"audio/shock/gives_b.wav",
+"audio/camera/slip0.wav",
+"audio/camera/slip1.wav",
+"audio/camera/slip2.wav",
+"audio/camera/slip3.wav"
 ],
 "trypano.gd": [
 "assets/people/hair/bob01.png",
@@ -637,6 +714,12 @@
 "audio/shock/under.wav",
 "audio/shock/wall.wav",
 "audio/shock/wall_b.wav",
-"audio/shock/wall_c.wav"
+"audio/shock/wall_c.wav",
+"audio/shock/gives.wav",
+"audio/shock/gives_b.wav",
+"audio/camera/slip0.wav",
+"audio/camera/slip1.wav",
+"audio/camera/slip2.wav",
+"audio/camera/slip3.wav"
 ]
 }

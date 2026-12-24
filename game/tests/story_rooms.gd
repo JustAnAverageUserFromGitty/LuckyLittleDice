@@ -11,7 +11,7 @@ func _tick():
 	if tick > 0 and now-tick > 34000: slow.append(int((now-tick)/1000.))
 	# With the word "why": what the card's programs did in every long picture (canvas, mesh, surface, draw, special) and what was being made.
 	var kinds := range(5).map(func(k): return RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_PIPELINE_COMPILATIONS_CANVAS+k))
-	if tick > 0 and now-tick > 150000 and "why" in OS.get_cmdline_user_args():
+	if tick > 0 and now-tick > 60000 and "why" in OS.get_cmdline_user_args():
 		var steps = preload("res://scripts/rooms/room.gd").made_in
 		if steps == null: steps = []
 		print("  LONG %d ms at %.1f s %s things %d light %s step %d %s" % [(now-tick)/1000., now/1e6, range(5).map(func(k): return kinds[k]-known[k]),
