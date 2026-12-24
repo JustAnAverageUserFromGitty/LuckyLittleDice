@@ -30,6 +30,7 @@ func make(which: int) -> Node3D:
 		paint.set_shader_parameter("turned",-1. if side>0 else 1.)
 		if paint.shader==WOOL:
 			paint.set_shader_parameter("thin",.0105)
+			paint.set_shader_parameter("wide",.003)     # less, and skin comes through the knit when his wrist bends: tests/cuff_look.gd
 			paint.set_shader_parameter("from_top",1.)
 		part.material_override = paint
 		part.extra_cull_margin = .6

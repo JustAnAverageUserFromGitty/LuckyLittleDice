@@ -2,6 +2,15 @@
 
 Newest first. Add an entry after every session.
 
+## 2026-12-23, night · Claude · Last flaws of the hands (branch feature/phobias-round-2)
+
+Changed: (1) No skin comes through the knit any more. When his wrist bent, the end of the hand model poked through the sleeve in small triangles; the cuff now stands off 3 mm (`wide` in wool.gdshader, set in hands.gd). Drawing the skin in instead opened a hole at the cuff. (2) The shop (F031): he steps right over to the lid and to the pile, so his right hand no longer reaches across (wrist 39° and 41° → 22° and 27°). (3) The shop, older fault: "That was the last one", and yet he lifted empty hands onto the bench as if there were a box in them, with the sound of cardboard. Now he feels along the empty shelf with his fingertips and comes back with nothing.
+Files: rooms/{f031,hands}.gd, wool.gdshader, tests/cuff_look.gd (new).
+Tests: `cuff_look` (twelve bends of the wrist from six sides, both arms) PASS. After the last edit, from start to end: `f031_play` play (mean strain 14 → 13.8), `f013_play`, `shaft_play` play, `trypano_play` from=exam, no script errors. `f032_play` and `f042_play` PASS after the cuff, before the last change to F031 (they do not share it). Looked at the pictures of all six.
+Untested: nobody has played it.
+Decided by the user: 50 fears first, then think about the 100. Asked whether all 50 can be finished by 3 January; the honest answer was no.
+Rebuilt: both, 21:57 (full game .pck 904,042,508 bytes, demo .pck 329,209,616 bytes), demo ZIP 21:59 (340,450,088 bytes). All demo tests, `all_scripts`, `fear_test`, `first_start` for both and three starts of each exported game: PASS. **Upload this ZIP.**
+
 ## 2026-12-23, last · Claude · Hands that hold, and the sound of the old camera (branch feature/phobias-round-2)
 
 Changed: the user found the hands still odd: "look reliable, sturdy and intentional". A measuring tool rode along in every 3D room and showed why: most hands were laid *near* a thing with a bent wrist, and closed on air. Now every grip has two sides (thumb or palm against fingers), the wrist stays nearly straight, the shoulder belongs to the body and not to the camera, and what he holds moves with the hand ([rules and tools](core/Claude-hand-notes.md)). Redone: ladder, hooks, rope, winch, bulb and knob; the pencil in the shaft (it came out through the back of his hand and flew home by itself; now he takes it, writes with a writing grip and lays it back); boxes, lids, tape and switch; watering can; attic chain, ladder and chest; flashlight, needle tube, door handles and drawer; cords, box lid, blanket, hand mirror, cupped hands and face; the mitten in the snow; doors and the shed bar. Sleeves have a knitted cuff. **Sound:** the user's own choice of TV static (DRAGON-STUDIO, Pixabay) runs softly under every 3D room with a small slip of the picture now and then. Pixabay is not CC0, so this is the user's exception; the MP3 itself stays out of GitHub, the credits name it.

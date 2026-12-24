@@ -11,9 +11,13 @@ float knit(vec2 uv) {
 	return (1.0 - pow(abs(v * 2.0 - 1.0), 2.0)) * (1.0 - pow(abs(side * 2.0 - 1.0), 3.0) * 0.6);
 }
 uniform float thin = 0.0; // metres taken off all round, less at the cuff
+uniform float wide = 0.0; // metres the cuff stands off from his wrist
 uniform float from_top = 0.0; // 1 on the father's arm: its picture runs from the elbow down, so the cuff is at y = 1
 float from_cuff(vec2 uv) { return mix(uv.y, 1.0 - uv.y, from_top); }
-void vertex() { VERTEX -= NORMAL * thin * mix(0.0, 1.0, smoothstep(0.055, 0.105, from_cuff(UV))); }
+void vertex() {
+	float up = from_cuff(UV);
+	VERTEX += NORMAL * (wide * (1.0 - smoothstep(0.030, 0.070, up)) - thin * smoothstep(0.055, 0.105, up));
+}
 void fragment() {
 	NORMAL *= turned;
 	float near = 1.0 - smoothstep(0.25, 0.8, fwidth(UV.y) * 230.0);

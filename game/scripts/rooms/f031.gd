@@ -220,6 +220,7 @@ const ITEM_AT:=[Vector3(.34,0,.22),Vector3(.36,0,.06)]
 const AT:=Vector3(0,0,.21)
 const TURNED:=[-.35,-.8]
 const DONE:=Vector3(-.79,0,.14)
+const SHELF:=-.695                              # its top, under the bench
 
 ## n: which parcel. step, u: what is being done to it, seconds. Everything before that step has been done.
 func _pose_box(s:Dictionary,n_:int,step:="",u:=0.,stiff:=false):
@@ -284,6 +285,12 @@ func _ways(n_:int,step:String,u:float,stiff:=false)->Dictionary:
 			p.y=b.y*k+(.13+.06*n_)*(_k(0.,.45,u,stiff)-_k(1.40,1.95,u,stiff))
 			return {"box":p,"lid":p+Vector3(0,BOX.y-.028,0),"r":[p+Vector3(.162,.085,.03),Vector3(-.1,-.22,-1.),Vector3(.92,.38,0),.5],"l":[p+Vector3(-.162,.085,.03),Vector3(.1,-.22,-1.),Vector3(-.92,.38,0),.5]}.merged(_between(p,.1545,.050,0.))
 		"next":
+			if n_==2 and not stiff:
+				# There is no third one under his side. He feels along the empty shelf with his fingertips, and comes back with nothing. (His left hand would be in front of his eyes.)
+				var over:=_k(.20,1.15,u,false)
+				var up_:=_k(1.30,1.85,u,false)
+				var h:=Vector3(lerpf(.24,-.02,over),SHELF+.16*up_,.25+.03*sin(PI*over)+.12*up_)
+				return {"box":h,"R":{"hold":["press",0.],"aim":h,"x":Vector3(0,.66,-.75),"y":Vector3(-1.,0,.12)}}
 			# from under the bench, round its edge, and onto it
 			var a:=Vector3(0,-.62,.46)
 			var b:=Vector3(0,.10,.44)
@@ -339,8 +346,8 @@ func _does(step:String):
 		"sway":func(u):
 			# along the bench with what he carries: -z is his left
 			match step:
-				"close":return Vector3(0,0,-.30*(1.-smoothstep(.40,1.25,u)))
-				"aside":return Vector3(0,0,-.46*smoothstep(.40,1.45,u))
+				"close":return Vector3(0,0,-.42*(1.-smoothstep(.40,1.25,u)))
+				"aside":return Vector3(0,0,-.66*smoothstep(.40,1.45,u))
 			return Vector3.ZERO,
 		"on":func():
 			acting.at=t
@@ -350,8 +357,9 @@ func _does(step:String):
 			return job.shape.aim,
 		"watch":func(u):return _his_eyes(step,n_,u),
 		"off":func():_did(step,n_)}
-	if step=="tape":over_.erase("with")               # there his hand moves, and the lid does not
-	reach_for(1,first.aim,MINE+Vector3(.02 if step!="next" else -.10,1.50 if step!="next" else 1.40,0),over_)
+	var none:=step=="next" and n_==2
+	if step=="tape" or none:over_.erase("with")       # there his hand moves, and the lid does not
+	reach_for(1,first.aim,MINE+(Vector3(.02,1.50,0) if step!="next" else Vector3(-.02,1.20,0) if none else Vector3(-.10,1.40,0)),over_)
 
 func _his_eyes(step:String,n_:int,u:float)->Vector3:
 	var f:Transform3D=sets[1].frame
@@ -401,6 +409,12 @@ func _sounds_of(a:Dictionary,u:float,side:int):
 	if u<0.:return
 	var p:Vector3=sets[side].frame*Vector3(0,.1,.1)
 	var db:=-13. if side>0 else -15.
+	if side>0 and a.step=="next" and a.n==2:
+		for i in 2:
+			if u>=[.22,.72][i] and not a.has("s%d"%i):
+				a["s%d"%i]=true
+				_at(steps.pick("res://audio/hands/brush"),sets[1].frame*Vector3(.1,SHELF,.25),-15.,ear.randf_range(.9,1.))
+		return
 	var at_:={"in":[[.05,"cup"],[1.45,"paper"]],"close":[[.08,"card3"],[1.55,"card0"]],"tape":[[.10,"tape0"],[.66,"tape1"],[1.66,"paper"]],"aside":[[.10,"card2"],[1.80,"card1"]],"next":[[.35,"card3"],[1.62,"card2"]],
 		"give":[[.15,"card3"],[1.55,"card2"]],"shake":[[.1,"card2"],[1.0,"card3"],[1.9,"card3"],[3.2,"card1"]]}.get(a.step,[]) as Array
 	for i in at_.size():

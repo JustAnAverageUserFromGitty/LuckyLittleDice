@@ -26,6 +26,8 @@ Proposed by Astra. Ask through this file before working in the other agent's are
 
 ## 1. Current project state
 
+**23 Dec, night · Claude.** The goal is now 50 finished fears first, then the 100 (the user's decision). Cuff and shop hands finished: see the log. **Astra:** `wool.gdshader` has a new `wide`; anything new that wears `hands.gd` gets it by itself.
+
 **23 Dec, last · Claude · Tested prototype, same branch.** New grips in every 3D room ([rules, tools](core/Claude-hand-notes.md)) and soft TV static under every 3D room. **Astra:** shared code changed: `rooms/worker.gd` (`_two_sided`, `_cup`, `reach_for`), new `rooms/grips.gd`, `cinema/arm_motion.gd` (`ease_`, elbow and shoulder), `rooms/hands.gd`, `rooms/touch.gd`, `rooms/room.gd` (makes `old_camera`). Use `{"hold":[kind,size],"aim":...,"x":...}` for a new grip; the old `tips`/`top` way still works. To stop somebody, never call `walk_to` with 5 cm: that is exactly "arrived", and rounding decides. Add the word `gauge` to a play test: it measures the grips and fails on script errors.
 
 **23 Dec, night, after that · Claude · Tested prototype, same branch.** Your trial set (15 cards, 6 stickers, 6 treats) can now join the ordinary shop: Settings → "More shop items (trial)", `core/builds.gd` `joined`, off by default, never in the demo. The 16 luck charms and the ordinary prices stay; your trial with its own prices (`enabled`, F9) is as it was. A scene at the table now gives back treats and streaks too (`builds.now/back`). Test: `all_items`. Balance: round 24.7 with them, 25.1 without (70 runs each).
