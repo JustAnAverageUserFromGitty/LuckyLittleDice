@@ -2,6 +2,14 @@
 
 Newest first. Add an entry after every session.
 
+## 2026-12-23, late · Claude · Promotion without the toilet (branch feature/phobias-round-2)
+
+Changed: the user found the promotion too much about toilets and wanted more creativity. Six new videos, six ideas: a training tape about heights (26), an advert for the mannequin shop (27), a nature film about Pip with fewer friends from shot to shot (28), the same clip with two sounds (29), a puzzle (30), and five charms that turn 1,040 into 168,480 (31). Three new pictures. The posting plan leads with these; the toilet videos are "in the drawer". Video 20 is redone as the user asked: every note is only the toilet, no other instrument, no bass, no tuning; the tape, door, chair and scream are out, and a rush and a clonk from the same toilet recording take the tape's place. Pip conducts.
+Files: promo/social/{ideas.py (new),funny.py,POSTING.md,posts/}, docs
+Checked: video 20 has 76 of 78 notes in tune with no help (before, with help, 101 of 104). The scores in 31 come from `rules.gd` (`evaluate`), 19,260 from `target(15, 3)`. The films of the rooms are the real game (`f013_play`, `f031_play`, both PASS), only lighter. All seven files: size, length and loudness measured.
+Untested: nobody has watched or listened to them. All lines and captions are Proposed.
+Rebuilt: both, 19:21 (full game .pck 903,912,364 bytes, now with the "More shop items (trial)" switch; demo .pck 329,079,472 bytes, demo ZIP remade). All demo tests, `all_scripts`, `fear_test` and `first_start` for both PASS. The demo plays the same as the 18:41 one.
+
 ## 2026-12-23, night · Claude · Astra's trial items beside today's charms; Claude covers for Astra (branch feature/phobias-round-2)
 
 Changed: Codex is at its usage limit until 26 Dec, 17:04, so the user asked for a way round it. The 15 cards, 6 stickers and 6 treats of Astra's trial can join the ordinary shop with a switch in Settings, "More shop items (trial)". It was not enough to turn Astra's own switch on: that one takes away the 16 luck charms, brings its own prices and is not in the exported game. Three shops in ten show a card that goes with something he owns. The Grab Bag can hold them too. Receipt keeps to the 36 points its card promises. A story scene at the table gives back bought treats and a running streak. The settings page has slimmer rows, so that one more fits.

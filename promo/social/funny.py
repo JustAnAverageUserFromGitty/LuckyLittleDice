@@ -51,24 +51,17 @@ def sub(im, who, t, y):                                # a subtitle, as on telev
     q = wrap(t, 24); d = ImageDraw.Draw(im); d.rounded_rectangle((18, y, 252, y + 26 + 18 * len(q)), 4, (24, 16, 30)); text(d, 28, y + 4, who, GOLD); [text(d, 28, y + 21 + 18 * i, l, MILK) for i, l in enumerate(q)]
 # ================================================================ 20. The toilet sings in B
 TUNE = [(0, 1), (2, 1), (3, 1), (5, 1), (7, 1), (3, 1), (7, 2), (6, 1), (2, 1), (6, 2), (5, 1), (1, 1), (5, 2), (0, 1), (2, 1), (3, 1), (5, 1), (7, 1), (3, 1), (7, 1), (12, 1), (10, 1), (7, 1), (3, 1), (7, 1), (10, 4)]
-CALL = 'B C C# D D# E F F# G G# A A#'.split(); STEP = [30 / b for b in (150, 180, 216, 268)]; BAR = [32 * e for e in STEP]; INTRO = 3.1
-CELL = [('toilet', 'TOILET', SKY, 0), ('door', 'DOOR', SAND, 1), ('switch', 'LIGHT SWITCH', LILAC, 1), ('chair', 'OFFICE CHAIR', MINT, 2), ('tape', 'PACKING TAPE', SOFT, 2), ('mic', 'MY THROAT', CREAM, 9)]
+CALL = 'B C C# D D# E F F# G G# A A#'.split(); STEP = [30 / b for b in (150, 212, 268)]; BAR = [32 * e for e in STEP]; INTRO = 3.1
 def score():
-    """(when, who, how many half tones above B, how long, how hard), from the first note on."""
+    """(when, who, how many half tones above B, how long, how hard), from the first note on. Nobody but the toilet (the user, 2026-12-23): no other
+    instrument, no bass, no tuning. A note is the recording played faster or slower. The rush and the clonk come from the same recording."""
     out, t = [], 0.
     for q, e in enumerate(STEP):
         i = 0
-        for n, k in TUNE:
-            out.append((t + i * e, 'toilet' if q == 0 else 'door', n + (0 if q < 3 else 0), k * e, 1.))
-            if q == 3: out.append((t + i * e, 'toilet', n, k * e, .8))
-            i += k
-        for b in range(0, 32, 2):
-            if q and q < 3: out.append((t + b * e, 'toilet', -12 + (0 if b % 4 == 0 else 7), 1.6 * e, .9))
-            if q: out.append((t + (b + 1) * e, 'switch', 0, .05, .7))
-            if q >= 2: out.append((t + (b + 1) * e, 'chair', 0, .9 * e, .55 + .2 * (b % 8 == 6)))
-        if q >= 2: out += [(t + 14 * e, 'tape', 0, 2 * e, .8), (t + 28 * e, 'tape', 1, 4 * e, 1.)]
+        for n, k in TUNE: out.append((t + i * e, 'toilet', n, k * e, 1.)); i += k
+        if q: out += [(t + 15 * e, 'rush', 0, 1.0 * e, .8), (t + 30 * e, 'clonk', 0, .2, .8), (t + 31 * e, 'clonk', 1, .2, .9)]
         t += 32 * e
-    return out + [(t, w_, 0, .3, 1.) for w_ in ('toilet', 'door', 'chair', 'tape')] + [(t + .42, w_, 0, .3, 1.) for w_ in ('toilet', 'door', 'chair', 'tape')], t
+    return out + [(t, 'toilet', 0, .22, 1.), (t, 'clonk', 0, .2, 1.), (t + .42, 'toilet', 0, .22, 1.), (t + .42, 'clonk', 1, .2, 1.)], t
 SCORE, LAST = score()
 def playing(who, t): return max([0.] + [v * max(0., 1 - (t - a) / max(.13, min(.5, d_))) for a, k, n, d_, v in SCORE if k == who and a <= t < a + max(.13, min(.5, d_))])
 def dial(im, u, y=66):                                  # a tuner: the needle settles just left of the middle
@@ -78,31 +71,30 @@ def dial(im, u, y=66):                                  # a tuner: the needle se
 def g_tune(u, d_):
     im = bathroom(); dial(im, u + .55); l = .35 + .4 * loud('drone', u); toilet(im, 135, 440, u, 1., 1.1 * l, 1.3)
     lines(im, 'OUR TOILET|SINGS IN B', 9, 158, 32, PINK, 34) if u < 1.7 else lines(im, 'SO WE GAVE|IT A SONG', u - 1.7, 158, 32, PINK, 34); return up(im)
+def notes(im, t, top=292, c=PLUM):                           # they float up, each at its own height, and say what they are
+    d = ImageDraw.Draw(im)
+    for i, (a, k, n, l, v) in enumerate(SCORE):
+        s = t - a
+        if k == 'toilet' and 0 <= s < 1.0:
+            x = 135 + (54 + 34 * s) * (1 if i % 2 else -1) + 8 * math.sin(s * 6); y = top - 7 * n - 46 * s; d.line((x + 5, y - 20, x + 5, y), c, 2); d.ellipse((x - 5, y - 4, x + 5, y + 4), PINK, c); text(d, x + (12 if x > 135 else -12), y - 14, CALL[n % 12], c, 'la' if x > 135 else 'ra')
 def g_solo(u, d_):
-    im = bathroom(); q = playing('toilet', u); toilet(im, 135, 440 - round(16 * q), u, 1., 1.5 * q, 1.3); d = ImageDraw.Draw(im)
-    for a, k, n, l, v in SCORE:                          # the notes float up, each at its own height, and say what they are
-        s = u - a
-        if k == 'toilet' and 0 <= s < 1.1 and a < BAR[0]:
-            x = 135 + (52 + 34 * s) * (1 if int(a / STEP[0]) % 2 else -1) + 8 * math.sin(s * 6); y = 292 - 7 * n - 46 * s; d.line((x + 5, y - 20, x + 5, y), PLUM, 2); d.ellipse((x - 5, y - 4, x + 5, y + 4), PINK, PLUM); text(d, x + (12 if x > 135 else -12), y - 14, CALL[n % 12], PLUM, 'la' if x > 135 else 'ra')
-    lines(im, 'THE TOILET', u, 62, 32, PINK); u > BAR[0] * .55 and text(ImageDraw.Draw(im), 135, 106, '(a real one)', PLUM, 'ma'); return up(im)
-def g_band(q):
+    im = bathroom(); q = playing('toilet', u); notes(im, u); toilet(im, 135, 440 - round(16 * q), u, 1., 1.5 * q, 1.3)
+    lines(im, 'THE TOILET', u, 62, 32, PINK); u > BAR[0] * .5 and text(ImageDraw.Draw(im), 135, 106, '(nobody is helping)', PLUM, 'ma'); return up(im)
+def g_live(q):                                          # on a stage, and Pip beats time for as long as he can
     def f(u, d_):
-        t = sum(BAR[:q]) + u; im = plain((250, 236, 226)); d = ImageDraw.Draw(im); T_ = {1: '+ A DOOR', 2: '+ OFFICE CHAIR', 3: 'FASTER'}[q]; j = 1.6 * (q == 3) * playing('door', t); r = np.random.default_rng(int(t * 30)); ox = round(r.uniform(-j, j))
-        for i, (k, n, c, at) in enumerate(CELL):
-            x0, y0 = 9 + 85 * (i % 3) + ox, 124 + 134 * (i // 3); on = q >= at; d.rounded_rectangle((x0, y0 + 3, x0 + 81, y0 + 129), 6, PLUM); d.rounded_rectangle((x0, y0, x0 + 81, y0 + 126), 6, c if on else (206, 194, 208), PLUM, 2)
-            if on: v = playing(k, t); thing(im, k, x0 + 41, y0 + 104 - round(7 * v), t, v, .68 if k != 'toilet' else .6)
-            else: g, m = p.letter('?', 48, (176, 162, 182)); im.paste(g, (x0 + 41 - m // 2 - 2, y0 + 20), g)
-            d = ImageDraw.Draw(im); text(d, x0 + 41, y0 + 106, n.split(' ')[-1] if on else '???', PLUM, 'ma')
-        lines(im, T_ if q < 3 or u < 1.9 else 'FASTER!!', u if q < 3 or u < 1.9 else u - 1.9, 62, 32, PINK); q == 2 and u > 1.6 and text(ImageDraw.Draw(im), 135, 97, '+ packing tape', PLUM, 'ma'); return up(im)
+        t = sum(BAR[:q]) + u; e = STEP[q]; im = stage(t); v, r, c = playing('toilet', t), playing('rush', t), playing('clonk', t); j = np.random.default_rng(int(t * 30)).uniform(-1, 1, 2) * (1.2 * (q == 2) + 3 * c)
+        z = 1.12 + (.02 if q == 1 else .05) * u; notes(im, t, 224, MILK); toilet(im, 135 + j[0], 330 - round(12 * v) + j[1], t, max(.3 + .7 * v, c), 1.5 * max(v, r), z)
+        for k in range(6 if r > .05 else 0): a = k * 1.05 + t * 9; ImageDraw.Draw(im).ellipse((135 + 46 * math.cos(a) * (1.4 - r) - 3, 236 - 40 * (1 - r) - 12 * math.sin(a) - 3, 135 + 46 * math.cos(a) * (1.4 - r) + 3, 236 - 40 * (1 - r) - 12 * math.sin(a) + 3), (150, 206, 240), PLUM)
+        s = math.sin(math.pi * t / e); face = 'happy' if q == 1 else 'surprised' if u < BAR[2] * .5 else 'worried'; pip(im, face, 135 + 4 * s, 462, 84, t * (1.6 if q == 1 else 3), 5); d = ImageDraw.Draw(im); x = 184 + 5 * s; y = 418; d.line((x, y, x + 24 + 10 * s, y - 34 + 20 * s), PLUM, 5); d.line((x, y, x + 24 + 10 * s, y - 34 + 20 * s), MILK, 3); d.ellipse((x - 5, y - 5, x + 5, y + 5), (255, 154, 182), PLUM)
+        lines(im, ('FASTER' if q == 1 else 'FASTER!!'), u, 62, 32 if q == 1 else 48, GOLD); return up(im)
     return f
-def g_shout(u, d_):
-    im = p.rays((255, 170, 160), u, 135, 280); v = loud('shout', u - .86)
-    if u < .86: im = plain((250, 236, 226)); q = max(0., 1 - (u % .42) / .3); [thing(im, k, x, y - round(9 * q), u, q, .9 if k != 'toilet' else .8) for k, x, y in (('door', 62, 250), ('chair', 206, 250), ('toilet', 66, 400), ('tape', 206, 400))]
-    else: thing(im, 'mic', 135, 430, u, v, 1.7); lines(im, 'PULL THE|LINE!!!', 9, 72, 48, PINK, 50)
-    return up(im)
+def g_hits(u, d_):                                      # the last two notes, the light goes, and that is what it is for
+    v = playing('toilet', LAST + u); k = ease((u - .95) / .3); b = loud('beast', u - 1.0); im = stage(u, 1 - k); toilet(im, 135, 330 + 40 * k - round(14 * v), u, .4 + .6 * max(v, b), 1.5 * v + 1.6 * b, 1.24 + .55 * k + .05 * u)
+    if k < 1: pip(im, 'surprised' if u < .9 else 'worried', 135, 462 + 60 * k, 84, u, 4)
+    im = dim(im, .74 * k, (.9, 1.05, .9)) if k else im; b > .05 and u > 1.5 and lines(im, 'STILL|THE TOILET', u - 1.5, 62, 32, PINK, 36); return up(im)
 def g_off(u, d_):
-    im = Image.new('RGB', (w, h), (14, 9, 20)); u > .75 and sub(im, 'TOILET', 'Thank you.', 300); return up(im) if u < .7 else up(blend_dark(im, u))
-def blend_dark(im, u): g = bathroom(dark=.93); toilet(g, 135, 440, u, 0., 0, 1.3); g = Image.fromarray((np.asarray(g) * np.array([.26, .2, .34])).astype('uint8')); u > 1. and sub(g, 'THE TOILET', 'Thank you.', 210); return g
+    im = Image.new('RGB', (w, h), (14, 9, 20)); return up(im) if u < .5 else up(blend_dark(im, u))
+def blend_dark(im, u): g = bathroom(dark=.93); toilet(g, 135, 440, u, 0., 0, 1.3); g = Image.fromarray((np.asarray(g) * np.array([.26, .2, .34])).astype('uint8')); u > .8 and sub(g, 'THE TOILET', 'Thank you.', 210); return g
 # ================================================================ 21. Auditions
 def stage(u, lit=1.):
     im = Image.new('RGB', (w, h), (122, 46, 74)); d = ImageDraw.Draw(im)
@@ -245,20 +237,19 @@ def beast(x):
     a = t['speed'](x, .27); b = t['speed'](x, .16)[:len(a)]; y = a / np.abs(a).max() + .9 * np.pad(b, (0, len(a) - len(b))) / np.abs(b).max(); k = np.arange(len(y)) / SR; y *= 1 + .45 * np.sin(2 * np.pi * (31 + 6 * np.sin(k * 2.1)) * k)      # rough, as a throat is
     y = np.tanh(y * 2.4); y = t['hall'](y, 2.6, .5, 2600)[:int(4.6 * SR)]; y = t['band'](y, 42, 4200); return y / np.abs(y).max()
 def shout(which, a, b): t = takes(); return t['band'](t['take'](which)[int(a * SR):int(b * SR)], 150, 6500)
+RAWB = 0.                                              # how much its own note is helped to ring on: nothing
 def snd_song(S, a, T):
-    t = takes(); r = drone(); S.env['drone'] = envelope(r[:3 * SR]); S.put(0, r[:int((INTRO - .06) * SR)].copy(), -9, .004, .08); S.put(1.7, S.kit('pickup_02'), -12)
-    # the door says one thing on its own when it opens; its pitch there is measured, then every note is cut from it
-    door = t['quiet']('Creepy doors', 16)[int(12.35 * SR):int(13.1 * SR)]; F = np.abs(np.fft.rfft(door * np.hanning(len(door)), SR * 2)); lo = int(300 * 2); was = (lo + np.argmax(F[lo:2400 * 2])) / 2; print('door %.0f Hz' % was)
-    sw = [S.game('night/switch_on.wav'), S.game('night/switch_off.wav')]; ch = t['quiet']('Office chair', 12, 6, 60)[int(7.0 * SR):int(8.2 * SR)]; tp = [S.game('shop/tape%d.wav' % k) for k in (0, 2)]; q = a[1]
+    t = takes(); x = t['quiet']('Toilet grumple', 8, 3, 60); r = x[8 * SR:44 * SR]; best = x[int(39 * SR):int(44.6 * SR)]; q = a[1]; S.env['drone'] = envelope(r[:3 * SR]); S.put(0, r[:int((INTRO - .06) * SR)].copy(), -9, .004, .08); S.put(1.7, S.kit('pickup_02'), -12)
+    i = 5 * SR + int(np.argmax(np.abs(x[5 * SR:7 * SR]))); clonk = x[i - int(.012 * SR):i + int(.22 * SR)]; rush = x[int(1.7 * SR):int(2.7 * SR)]
     for i, (at, k, n, d, v) in enumerate(SCORE):
         g = 20 * math.log10(v)
-        if k == 'toilet': S.put(q + at, note(r[(i * 1777) % (20 * SR):], 490, hz(n), max(.12, d * .92), .9) + .5 * note(r[(i * 911) % (20 * SR):], 490, hz(n + 12), max(.12, d * .92), .9), -5 + g, .003, .02)
-        elif k == 'door': S.put(q + at, note(np.tile(door, 12), was, hz(n + 12), max(.1, d * .95), .93, .008, .4), -7 + g, .003, .02)
-        elif k == 'switch': S.put(q + at, t['band'](sw[i % 2], 500), -17 + g)
-        elif k == 'chair': S.put(q + at, fit(t['speed'](ch, 1.5)[(i % 3) * 4000:][:int(max(.09, d) * SR)], .004, .03), -14 + g)
-        else: S.put(q + at, fit(tp[int(n)][:int(max(.2, d) * SR)], .004, .08), -11 + g)
-        if k == 'toilet' and n < 0 or k == 'door' and i % 4 == 0 and at > BAR[0] + BAR[1]: S.put(q + at, S.game('scopo/bang%d.wav' % (i % 8))[:int(.25 * SR)].copy(), -14, .002, .1)
-    y = shout('Pull the line + scream', 1.45, 2.95); S.env['shout'] = envelope(y); S.put(a[5] + .86, y, -3.5, .01, .05); S.put(a[6], S.game('night/switch_off.wav'), -9); y = babble(3, 4, .55, 4.2); S.put(a[6] + 1.05, y, -13, .01, .1); S.song('paws', a[7], T, -18, .005, .4)
+        if k == 'toilet':
+            m = int((max(.12, d * .94) + .06) * SR); s = (i * 7919) % int(1.6 * SR); y = np.interp(s + np.arange(m) * hz(n) * 2 / 490, np.arange(len(best)), best); y = comb(y, hz(n) * 2, RAWB) if RAWB else y / np.abs(y).max(); e = np.arange(m) / SR
+            S.put(q + at, y * np.minimum(1, e / .008) * (.55 + .45 * np.exp(-e * 9)) * np.clip((m / SR - e) / .05, 0, 1), -4 + g, .002, .01)
+        elif k == 'rush': S.put(q + at, fit(np.interp(np.arange(int(max(.16, d) * SR)) * np.linspace(.9, 1.7, int(max(.16, d) * SR)), np.arange(len(rush)), rush) / np.abs(rush).max(), .01, .05), -5 + g)
+        else: S.put(q + at, clonk / np.abs(clonk).max() * np.linspace(1, .0, len(clonk)) ** .5, -3 + g + 1.5 * n, .001, .02)
+    b = beast(x[int(1. * SR):int(7. * SR)]); S.env['beast'] = envelope(b); S.put(a[4] + 1.0, b[:int(3.3 * SR)].copy(), -1.5, .02, .5); S.put(a[5], S.game('night/switch_off.wav'), -9)
+    y = babble(3, 4, .55, 4.2); S.put(a[5] + .85, y, -13, .01, .1); S.song('paws', a[6], T, -18, .005, .4)
 def snd_auditions(S, a, T):
     t = takes(); S.song('fence', 0, a[1] + .05, -19, .001, .06); S.click(.8, -14)
     ch = t['quiet']('Office chair', 12, 6, 60); acts = [S.game('shop/hanger0.wav')[:int(1. * SR)], ch[int(6.9 * SR):int(8.0 * SR)], S.game('shop/tape2.wav')]
@@ -298,7 +289,7 @@ def b_hire(im):
     for i in range(7): x = 29 + 30 * i; i not in (2, 5) and (d.rectangle((x, 272, x + 30, 319), MILK, PLUM), text(d, x + 15, 276, 'Pip', PLUM, 'ma'), text(d, x + 15, 294, '555', PLUM, 'ma')) or i in (2, 5) and d.rectangle((x + 1, 273, x + 29, 321), (120, 86, 60))
 # ================================================================
 K.VID.clear(); VID = K.VID
-VID.update(song=('20-the-toilet-sings', [(g_tune, INTRO), (g_solo, BAR[0]), (g_band(1), BAR[1]), (g_band(2), BAR[2]), (g_band(3), BAR[3]), (g_shout, 2.45), (g_off, 2.4), (end('every one of them|is in the game', SOFT), 2.3)], snd_song),
+VID.update(song=('20-the-toilet-sings', [(g_tune, INTRO), (g_solo, BAR[0]), (g_live(1), BAR[1]), (g_live(2), BAR[2]), (g_hits, 4.4), (g_off, 2.2), (end('one toilet.|no other instruments', SOFT), 2.3)], snd_song),
     auditions=('21-monster-auditions', [(a_hook, 1.5), (a_act(0), 2.4), (a_act(1), 2.4), (a_act(2), 2.3), (a_rip, 4.2), (a_wc, 3.7), (a_big, 4.6), (a_hired, 2.4), (end('all four are really|in the game'), 2.3)], snd_auditions),
     interview=('22-we-asked-the-monster', [(i_hook, 2.0), (i_ask(0), 3.4), (i_ask(1), 4.0), (i_ask(2), 4.1), (i_do, 6.3), (i_go, 3.4), (end('the monster:|a real toilet'), 2.3)], snd_interview),
     street=('23-the-neighbours', [(c_chat, 21.4), (end("it's fine. he's nice.", SOFT, 'stare'), 2.2)], snd_street),

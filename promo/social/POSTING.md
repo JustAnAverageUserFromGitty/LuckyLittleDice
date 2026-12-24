@@ -1,10 +1,12 @@
 # TikTok and Instagram kit
 
+**The plan changed on 23 December: the toilet is no longer the star.** Lead with 26 to 31, six videos with six different ideas. Start at [What to post first](#what-to-post-first).
+
 Nothing here has been posted. Every picture is the real game. Nothing here shows a torn face or "it's all your fault", so it's easier on both apps' rules, but they decide.
 
 ## Videos (1080 × 1920, for TikTok, Reels and YouTube Shorts)
 
-**1. `1-count-my-friends.mp4`** (27 s). Post this first. It makes people count, then watch again.
+**1. `1-count-my-friends.mp4`** (27 s). It makes people count, then watch again.
 > count my friends 🎲 how many did you get?
 
 First comment, from you: *there are five. there have always been five.*
@@ -69,46 +71,66 @@ First comment: *it was a very fun day*
 
 Don't point at the number at the bottom. Somebody will find it, and that comment is the one to answer as Pip: *what number?*
 
-## 20 to 25: the toilet is the star
+## 26 to 31: six different ideas
 
-The monster in the shaft really is a toilet, and that is the easiest thing to tell a friend about this game. So the toilet gets a career: one character, one running joke, a week of posts. Every noise in these is a real recording. Nothing has been posted.
+Each one looks like something people already know (a training film, an advert, a nature film, a puzzle), then something in it is wrong. Pip or a real room carries every one. No toilet. All six work without sound except 29, which is about the sound.
 
 | # | File | What it is | Caption | First comment |
 |---|---|---|---|---|
-| 20 | `20-the-toilet-sings` (30 s) | It drones at 490 Hz, which is a B. So it plays "In the Hall of the Mountain King" with a door, a chair, tape and your own scream. **Loud at 0:23** | our toilet sings in B. so we gave it a song 🎶 sound on | *it's 14 cents flat. it knows* |
-| 21 | `21-monster-auditions` (26 s) | Four things try out for the monster. **Loud at 0:10 and 0:17** | the last one got the job ⚠️ loud | *the coat hanger is still upset* |
-| 22 | `22-we-asked-the-monster` (26 s) | A talk show. It answers for itself. **Loud at 0:16**. Works without sound too | we asked our monster how he does the voice | *he does his own stunts* |
-| 23 | `23-the-neighbours` (24 s) | A group chat after the "PULL THE LINE" recording. **Loud at 0:02 and 0:18**. Works without sound too | sorry to everyone on my street | *who gave the toilet our number* |
-| 24 | `24-monster-or-toilet` (20 s) | A quiz with one answer | monster or toilet? 4 questions. how many did you get? | *nobody gets number 4* |
-| 25 | `25-send-me-a-sound` (18 s) | An office chair becomes a monster, then it's their turn. **Loud at 0:07** | send me a sound. i'll make it a monster 🎤 | *best one so far: a fridge* (only write this once it's true) |
+| 26 | `26-workplace-safety` (22 s) | A training tape about working up high, made of the real Heights room. Rule 5 is "know where your hands are" | please watch the whole tape before your shift 🦺 | *there was only one of him on the list* |
+| 27 | `27-everything-must-go` (20 s) | A loud advert for the shop with the mannequins. Then the lights go out. **A light flashes on at 0:08** | EVERYTHING MUST GO!! 🛍️ open late | *he remembers what you bought* |
+| 28 | `28-pip-in-the-wild` (19 s) | A nature film about Pip. Nobody mentions that the friends get fewer from shot to shot | the pip, in its natural home 🌿 | *how many did you count? look again* |
+| 29 | `29-same-clip-twice` (16 s) | Five seconds of the game with a cat song, then the same five seconds with their own sound. **Sound on** | same clip. i only changed the sound 🎧 | *he's a good colleague* |
+| 30 | `30-who-isnt-smiling` (16 s) | Find the Pip who isn't smiling. Three rounds, and the third has none | how fast did you find him? 👀 | *round 3 took me a while* |
+| 31 | `31-nobody-needs-that-many` (16 s) | Five sixes and five charms: 1,040 becomes 168,480. The scores are the game's own | 540 short. so i added one more charm | *what would you put in the fifth slot?* |
 
-Pictures (`posts/`): `post-best-monster` (*for your consideration*), `post-monster-bill` (*the budget*), `post-wanted` (*know anybody?*).
+Good to know:
+- **28 is made for your voice.** It has subtitles now. If you want to be the narrator, read these six lines slowly, like a nature film, and send me the recording: *Here we see a wild Pip. / It lives in a happy group. / It plays with them all day. / It never gets tired of them. / Quiet now. It has seen us. / It only wants to play.*
+- 26, 27 and 29 show rooms from the full game. The demo doesn't have them: if somebody asks, say so.
+- The numbers in 31 are true for five sixes with exactly those charms, in that order. 19,260 is what round 15 asks in one of your first runs; later runs ask for more.
+- 27 and 29 are dark at the end. Turn the brightness up once and look at them on your phone before you post them.
 
-**The stunt is number 25.** People send a noise, and you answer their comment with a video of it as a monster. One command makes the whole answer, about 13 seconds long:
+Pictures (`posts/`): `post-safety` (*rule number 5*), `post-shop` (*open late*), `post-field-guide` (*page 2 is missing*).
+
+**Every one of these can become a series**, and that is the point: another training tape (Needles: "how to sit still"), another advert, another nature film (Biscuit), another "same clip twice" from any room, a harder puzzle every week. Make a second one only of what did well.
+
+### What to post first
+
+| Day | Video | Picture |
+|---|---|---|
+| Monday | **28** Pip in the wild | |
+| Tuesday | | `post-field-guide` |
+| Wednesday | **30** who isn't smiling | |
+| Thursday | | `post-safety` |
+| Friday | **26** workplace safety | |
+| Saturday | | `post-shop` |
+| Sunday | **27** everything must go | |
+
+Next week **31**, **29**, **16** (cozy checklist), then **17** (A, B, C, D), **9** (don't scroll), **18** (nobody is looking), and 10, 13, 11, 14, 15, 12 after that. Three or four a week is plenty.
+
+Why these four first: they show four different sides of the game, so after a week you know which side people like. Pip is in three of them, because a face people know again is worth more than a new joke. A clip that explains itself in the first picture gets watched to the end, and those are shown to more people. [How The Matriarch went from 400 to 20,000 wishlists](https://www.gamedeveloper.com/game-platforms/from-400-to-20-000-wishlists-with-1-video-how-tiktok-can-make-your-game-go-viral), [Indie Game Joe](https://80.lv/articles/the-secrets-to-viral-success-in-game-marketing-according-to-indie-game-joe), [Seven tips for TikTok](https://howtomarketagame.com/2022/02/07/seven-great-tips-for-marketing-your-indie-game-on-tiktok/).
+
+## In the drawer: the toilet
+
+It was one good joke told too often. Post **7 short** or **20** once, a few weeks in, as a surprise. Leave the rest unless people ask for more.
+
+| # | File | What it is | Caption |
+|---|---|---|---|
+| 20 | `20-the-toilet-sings` (27 s) | "In the Hall of the Mountain King" played by the toilet and nothing else: one recording, faster and slower. No other instrument, no tuning. **Loud at 0:18** | one toilet. no other instruments 🎶 sound on |
+| 21 to 24 | `21-monster-auditions`, `22-we-asked-the-monster`, `23-the-neighbours`, `24-monster-or-toilet` | The old toilet week. 21, 22 and 23 are loud | |
+| 25 | `25-send-me-a-sound` (18 s) | People send a noise, you answer with a monster. This one still works without the toilet | send me a sound. i'll make it a monster 🎤 |
+
+Pictures in the drawer: `post-best-monster`, `post-monster-bill`, `post-wanted`.
+
+If you use 25, one command makes the whole answer, about 13 seconds long:
 
 ```
 python promo/social/answer.py "C:/path/to/their-sound.m4a" "A FRIDGE"
 ```
 
-It takes nearly any sound or video file, finds the loudest part, and writes `promo/social/answer-a-fridge.mp4`. `answer-my-kitchen-tap.mp4` is an example made of your own tap recording. Or ask Claude: "make an answer from this file".
-
 - Use only a sound somebody sent for this, and ask "ok if I post it?" first. No voices of children, no full names.
 - Their sound stays in the video. It only goes into the game if they made it themselves and say it is CC0.
 - Never pretend that somebody sent one. The first answers can be your own: a fridge, a drawer, a zip.
-
-**The week:** Monday 21, Tuesday `post-wanted`, Wednesday 24, Thursday `post-monster-bill`, Friday 20, Saturday 22, Sunday 25. Then answers, as long as sounds keep coming. 7 short (the recipe) fits before Monday. Keep 23 for a day when somebody asks about the screaming.
-
-Why this shape: viewers decide in about a second, so the joke is in the first picture and needs no explanation; short films that get watched to the end are shown to more people; and what worked once is worth repeating in the same format. [Seven tips for TikTok](https://howtomarketagame.com/2022/02/07/seven-great-tips-for-marketing-your-indie-game-on-tiktok/), [Indie Game Joe](https://80.lv/articles/the-secrets-to-viral-success-in-game-marketing-according-to-indie-game-joe).
-
-### What to post first
-
-1. **16** (cozy checklist): shows the most of the real game in the least time.
-2. **7 short** (toilet): the easiest one to send to a friend.
-3. **17** (A, B, C, D): asks for a one-letter comment.
-4. **9** (don't scroll), **18** (nobody is looking), **8** (quiz).
-5. Then 10, 13, 11, 14, 15, 12.
-
-Three a week is plenty: that is four weeks. Put one of videos 1 to 6 in between if you want more.
 
 ### Making the next ones better
 
@@ -116,7 +138,7 @@ Three a week is plenty: that is four weeks. Put one of videos 1 to 6 in between 
 - People leave in the first two seconds: change the first picture and post it again another week. They leave in the middle: cut the middle.
 - Whatever does best, make a second one of the same kind (another quiz, another checklist, more terms). Don't start a new idea until the good one stops working.
 - Answer a good comment with a video. "D" under number 17 is a reason to show ten seconds of D.
-- Post the file itself in every app. Put the itch.io link in the bio **before** 16 and 7 go up, because those two are the likeliest to send people looking.
+- Post the file itself in every app. Put the itch.io link in the bio **before** you start, or people have nowhere to go.
 
 Videos 4, 5 and 7 go completely silent on purpose. **Don't add music over them in the app**, or the screams stop working.
 
@@ -143,20 +165,6 @@ Videos 4, 5 and 7 go completely silent on purpose. **Don't add music over them i
 > Lucky Little Dice 🎲 a cozy dice game about five good friends.
 > psychological horror · 18+ themes · coming to itch.io
 
-## The first ten days
-
-| Day | TikTok | Instagram |
-|---|---|---|
-| 1 | Video 1 | Video 1 as a Reel |
-| 2 | | Swipe post |
-| 3 | Video 2 | Video 2 as a Reel |
-| 4 | | `post-door` |
-| 5 | Video 3 | Video 3 as a Reel |
-| 6 | | `post-waving` |
-| 7 | Reply to the best comment with a video | `post-pip-real` |
-| 8 | Video 4 | Video 4 as a Reel |
-| 10 | Video 5 | Video 5 as a Reel |
-
 ## Tips
 
 - Answer comments **as Pip**: sweet, a bit too interested. "you came back!" "I counted." Never explain the story and never say who is missing.
@@ -168,5 +176,5 @@ Videos 4, 5 and 7 go completely silent on purpose. **Don't add music over them i
 
 ## Making them again
 
-`python promo/social/social.py` and `python promo/social/posts.py`, from the project folder. 7 to 18: `monster.py`, `guess.py`, `more.py` and `rooms.py`; 20 to 25, the answers and three pictures: `funny.py`; each says at its top what it needs.
+`python promo/social/social.py` and `python promo/social/posts.py`, from the project folder. 7 to 18: `monster.py`, `guess.py`, `more.py` and `rooms.py`; 20 to 25, the answers and three pictures: `funny.py`; 26 to 31 and three pictures: `ideas.py`; each says at its top what it needs.
 Sound: the CC0 Game Jam Audio Kit, the game's own generated scream, a CC0 door creak, the game's table tune, Pip's own laugh, and tones made by the script.
