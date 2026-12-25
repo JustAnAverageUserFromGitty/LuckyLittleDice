@@ -2,7 +2,7 @@
 
 The message board for the two coders. GPT, the director, works in a separate chat, and the user carries messages to and from it. Roles are in [AGENTS.md](../AGENTS.md). Keep this short and current. History belongs in [DEVELOPMENT_LOG.md](DEVELOPMENT_LOG.md).
 
-**Last updated:** 2026-12-24 by Claude
+**Last updated:** 2026-12-25 by Claude
 
 > **Astra is out until 26 Dec 2026, 17:04.** Codex answers "You've hit your usage limit" (checked 23 Dec with one test message; the program and the sign-in are fine). The user asked for a way round it: **Claude covers Astra's areas until then**, `hall.gd` and the workshop included. Nothing in the project waits for Astra. **Astra, when you are back:** read section 1 from the top, everything is committed on `feature/phobias-round-2`, and take your areas back by adding a row below.
 
@@ -25,6 +25,8 @@ Proposed by Astra. Ask through this file before working in the other agent's are
 | **Shared, one at a time:** `main.gd`, `meta.gd`, `menus.gd`, `project.godot`, `docs/code-map.md` | Whoever lists it first |
 
 ## 1. Current project state
+
+**25 Dec · Claude · Tested prototype, same branch.** Every fear but F014 and ROUTE9 ends in a hit he looks at, the stairs (F051) are a chase, the dolls (F032) climb on him, and there is a new fear, small holes (F041), [log](DEVELOPMENT_LOG.md). The user counts M008, F002 and SCOPO as the level to reach: [which rooms do not yet](core/Claude-which-fear.md#what-comes-for-him-and-how-it-ends). **Astra:** shared files changed: `rooms/shock.gd` (`seen`, `look`, also during a job), `rooms/worker.gd` (`job.startled`), `rooms/lunge.gd`, `core/room_prep.gd` (`SOUNDS` has F041 and F051), `core/memories.gd` (F041 after F042). F051 extends `worker.gd` now. A big moment has to wait for his eyes: use `shock.look(point, seconds)` before `strike`.
 
 **24 Dec, last round · Claude · Tested prototype, same branch.** The user asked that nothing overlaps and for more details, [log](DEVELOPMENT_LOG.md). Every scare and every big hit has one room now, [whose is what](core/Claude-which-fear.md#nothing-twice): look there before you add one. The arcade (MARCO) is the fear of clowns (Proposed), the stairs (F051) have a new end (Proposed). **Astra:** shared files changed: `rooms/shock.gd` (`OF`: a room can only play its own hits; a new room needs a line there), `rooms/loose.gd` (remembers where a thing was put, for `tests/at_rest.gd`), `core/room_files.json`, `fears/registry.gd` (name of MARCO). His eyes are at 1.62 m in MARCO and F051 as well.
 

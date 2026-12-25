@@ -4,6 +4,10 @@ Current tasks and problems. The suggested owner is a proposal until the user agr
 
 ## Waiting for the user
 
+- **Tested prototype · Small holes, 25 December** Restart the game, then F9 → "Fear of small holes" with headphones, to the end; once more with flashes off for the gentle version. Decide: is it disgusting enough or too much, does the story fit (June's pencil marks, "...Who's that one?"), may it stay in the story after the greenhouse, and Pip's line "I poked a hole in it, so it could breathe! ...Then I couldn't stop."
+- **Tested prototype · The stairs as a chase, 25 December** F9 → "Fear of what never ends". Decide: is he close enough behind you, are the jobs at the gates simple enough.
+- **Tested prototype · Dolls and all new endings, 25 December** F9 → dolls, to the ladder; then the last minute of being watched, clowns, figures, shadows, spiders. Decide: did you look at every one of them when it came.
+- **Proposed · next for Claude** Bring the four rooms that are not strong enough up to the level: mirrors (F095), sounds (F065), being afraid (F094), and more of a pursuer in heights (F013). [Why](core/Claude-which-fear.md#what-comes-for-him-and-how-it-ends)
 - **Tested prototype · Fear of dolls, new story, 24 December, night** Restart the game, then F9 → F032 with headphones, to the end; once more without shutting his eyes. Decide: are there enough dolls, does the jump at the window come at the right moment, do the new lines fit ("Put her back", "Up you go.", "Shut your eyes, as dolls do").
 - **Tested prototype · Needles and shoes, 24 December, night** Restart the game, then F9 → TRYPANO with headphones, to the end. Decide: does the needle take too long now (8 to 9 seconds, twice), are there enough of them, and look at everybody's shoes in the waiting room.
 - **Tested prototype · Cloth on seated people, 24 December, night** Restart the game, then F9 → TRYPANO, the waiting room, and F9 → SCOPO, the picnics, the bench, the swing. If any cloth or hand still hangs in the air: a picture is enough.

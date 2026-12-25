@@ -18,7 +18,8 @@ const DOOR:=Vector3(.95,0,D)
 const WETS:=Rect2(-.92,.92,2.04,.92)          # what he has to wet, on the wall (x and height)
 const STRIP:=Rect2(-1.46,.96,.47,1.02)
 const ITS:=Vector3(.90,0,-D+.115)             # where it stands, and stood before he came in
-const CHEST:=Vector3(.90,1.33,-D+.305)
+var CHEST:=Vector3(.90,1.33,-D+.305)        # measured on whoever it is, in _somebody()
+var chest_out:=.245
 const MARKS:=[["June 4",1.03],["June 5",1.10],["June 6",1.17],["June 7",1.235]]
 const HIGH:=1.885
 const HIT:=5.15
@@ -95,16 +96,18 @@ func _build():
 	lens.material.set_shader_parameter("clean",1.4)
 	cam.near=.025
 	holes_=Holes.new()
+	await breathe()
 	kit=Kit.new(view,5)
 	site=Node3D.new()
 	view.add_child(site)
 	shock=Shock.new(self)
 	await breathe()
-	_walls()
+	await _walls()
 	await breathe()
-	_furniture()
+	await _furniture()
 	await breathe()
 	_bucket()
+	await breathe()
 	_marks()
 	await breathe()
 	make_arms()
@@ -161,6 +164,7 @@ func _walls():
 			for r in [[-W,a,.09,TALL],[b,W,.09,TALL],[a,b,2.10,TALL]]:n=_papered(q[0],q[1],r[0],r[1],r[2],r[3],m)
 		else:n=_papered(q[0],q[1],-q[2],q[2],.09,TALL,m)
 		sides.append({"n":n,"m":m,"to":n.global_transform.affine_inverse()})
+	await breathe()
 	north=sides[0].m
 	wetted=Image.create_empty(128,64,false,Image.FORMAT_R8)
 	wet_tex=ImageTexture.create_from_image(wetted)
@@ -175,6 +179,7 @@ func _walls():
 		kit.box(site,Vector3(0,.05,s*(D-.009)) if s<0 else Vector3(DOOR.x*.5-.21-W*.5,.05,D-.009),Vector3(W*2.,.10,.018) if s<0 else Vector3(W+DOOR.x-.42,.10,.018),trim,.004)
 	door=kit.door(site,"x",Vector3(DOOR.x,0,D+.03),.82,"d6d0bd","out")
 	kit.box(site,Vector3(DOOR.x,1.0,D+.30),Vector3(1.1,2.1,.05),kit.plain("0a0b0d",1.))
+	await breathe()
 	# The street, behind a blind that is down.
 	kit.window(site,"z",Vector3(-W,1.45,.75),1.0,1.05,trim,-1.,{"open":false})
 	kit.box(site,Vector3(-W+.055,1.47,.75),Vector3(.006,1.08,.98),kit.mat("cloth","a69a7e"))
@@ -207,9 +212,10 @@ func _set_down(id:String,at:Vector3,turn:float,high:float,solid_:=true)->Node3D:
 func _furniture():
 	_set_down("wooden_stool_01",STOOL,.4,.46)
 	chair=_set_down("Rockingchair_01",Vector3(1.32,0,.10),-2.1,1.02)
+	await breathe()
 	_set_down("vintage_wooden_drawer_01",Vector3(-1.62,0,-1.42),PI*.5,.78)
 	_set_down("wicker_basket_01",Vector3(-1.52,0,1.62),.3,.30)
-	var steel:Material=kit.plain("8f8d86",.35,.8)
+	await breathe()
 	# The lamp has no shade any more. One takes it off when one papers.
 	var foot:Node3D=kit.node(site,Vector3(-1.62,.78,-1.30))
 	kit.turned(foot,[Vector2(0,0),Vector2(.075,0),Vector2(.078,.012),Vector2(.028,.03),Vector2(.014,.10),Vector2(.020,.24),Vector2(.012,.30),Vector2(.017,.31),Vector2(.017,.36),Vector2(0,.36)],kit.mat("paint","7c5a44"))
@@ -235,6 +241,7 @@ func _furniture():
 	for q in [["b8433a",-.06,.05],["3f6f8d",.06,.07],["d0a63a",.0,.02]]:
 		var peg:MeshInstance3D=kit.turned(site,[Vector2(0,0),Vector2(.008,0),Vector2(.008,.05),Vector2(.014,.052),Vector2(.012,.07),Vector2(0,.075)],kit.mat("paint",q[0]),Vector3(1.40+q[1],.012,1.02+q[2]*2.),Vector3(PI*.5,q[1]*30.,0))
 		peg.name="Peg"
+	await breathe()
 	# A roll of the new paper, and a dust sheet for the floor.
 	kit.rod(site,[Vector3(-.35,.035,-1.93),Vector3(.18,.035,-1.90)],.033,kit.mat("paint","cfd6d2"),16)
 	kit.lies(Vector3(-.2,.004,-1.35),.05,Vector2(2.9,1.25))
@@ -325,7 +332,8 @@ func _somebody():
 		else:m.material_override=its_paper
 	# What comes out of its face
 	var places:=[]
-	var front:=_front()
+	var front:Dictionary=await _front()
+	await breathe()
 	for q in holes_.middles(Vector2(-.066,-.105)+Vector2(ITS.x,1.62),Vector2(.066,.085)+Vector2(ITS.x,1.62)):
 		var p:=Vector2(q[0]-ITS.x,q[1]-1.62)
 		var cell_:=Vector2i((p/.008).round())
@@ -336,6 +344,7 @@ func _somebody():
 		places.append([Transform3D(Basis(side_*r,out.cross(side_)*r,out*(.045+.050*q[3])),Vector3(p.x,p.y,front[cell_]-.003)),q[3]])
 	for m in it.find_children("*","MeshInstance3D",true,false):m.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	for m in [its_paper,its_face]:m.set_shader_parameter("hidden",.94)
+	await breathe()
 	its_worms=holes_.grubs(view,places)
 	its_worms.hide()
 	_its(0.)
@@ -345,7 +354,19 @@ func _somebody():
 func _front()->Dictionary:
 	var out:={}
 	var to_:Transform3D=(it.bones.get_bone_global_rest(it._id.Head)*Transform3D(Basis(),Vector3(0,.07,.09))).affine_inverse()
+	# And how far its chest stands out of the wall: that is where his hand and the sponge come to lie.
+	var most:=0.
+	for m in it.find_children("*","MeshInstance3D",true,false):
+		if m==its_face_mesh or not m.visible:continue
+		await breathe()
+		for v in m.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:if absf(v.x)<.14 and absf(v.y-CHEST.y)<.09:most=maxf(most,v.z)
+	chest_out=ITS.z+D+most
+	CHEST.z=-D+chest_out+.012
+	await breathe()
+	var n_:=0
 	for v in its_face_mesh.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+		n_+=1
+		if n_%2500==0:await breathe()
 		var p:Vector3=to_*v
 		if absf(p.x)>.10 or absf(p.y)>.14 or p.z<-.09:continue
 		var c:=Vector2i((Vector2(p.x,p.y)/.008).round())
@@ -493,7 +514,7 @@ func _bulge(p:Vector3)->float:
 	if it==null:return .0
 	var x:=(p.x-ITS.x)/.215
 	var y:=clampf((p.y-1.52)/.18,0.,1.)
-	return .245*sqrt(maxf(0.,1.-x*x))*(1.-y*.55)
+	return chest_out*sqrt(maxf(0.,1.-x*x))*(1.-y*.55)
 
 func _wipe(dt:float):
 	if not has_sponge:return
@@ -688,11 +709,11 @@ func _peel():
 	var x:=STRIP.end.x-.10
 	var top:=STRIP.end.y
 	var goes:=func(u:float)->float:return 1.30*(.16*smoothstep(.15,.7,u)+.40*smoothstep(.9,1.7,u)+.44*smoothstep(2.0,2.75,u))
-	reach_for(-1,Vector3(x,top-.015,-D+.02),Vector3(-1.12,eye,-D+.74),{"hold":2.95,"rise":.03,"look":Vector3(-1.22,1.80,-D),
+	reach_for(-1,Vector3(x,top-.015,-D+.045),Vector3(-1.12,eye,-D+.74),{"hold":2.95,"rise":.03,"look":Vector3(-1.22,1.80,-D),
 		"shape":{"hold":["pads",.006],"x":Vector3(0,-.2,-1.),"y":Vector3(.15,.55,.8),"ease":.4},
 		"follow":func(u):
 			ribbon_end=goes.call(u)
-			return Vector3(x,top-.015-ribbon_end,-D+.03+.085*smoothstep(.1,.6,u)),
+			return Vector3(x,top-.015-ribbon_end,-D+.045+.075*smoothstep(.1,.6,u)),
 		"watch":func(u):return Vector3(-1.22,1.82,-D).lerp(Vector3(-1.24,1.30,-D),smoothstep(1.6,2.7,u)),
 		"on":func():
 			for q in [[.15,.8],[.9,.9],[2.0,1.05]]:_later(q[0],func():_foley("paper",Vector3(x,1.7,-D),-6)),
@@ -709,8 +730,7 @@ func _paper_hangs(_dt:float):
 	var u:=t-falling_
 	if u<.9:
 		# The rest of it comes with its own weight.
-		ribbon.position=Vector3(.02*sin(u*7.),-.55*u*u*2.2,.10*u)
-		ribbon.rotation.x=-.5*u*u
+		ribbon.position=Vector3(.02*sin(u*7.),-.55*u*u*2.2,.03+.26*u)
 		var y:=lerpf(STRIP.end.y-(1.30+PI*.034)*.5,STRIP.position.y,smoothstep(0.,.25,u))
 		north.set_shader_parameter("gone",Vector4(STRIP.position.x,y,STRIP.end.x,STRIP.end.y+.006))
 		for n in marks_:n.visible=n.position.y>y+.012
@@ -878,10 +898,10 @@ func goal()->Dictionary:
 		"sponge":return {"at":lying_at.origin,"say":"The sponge. It only comes off wet."}
 		"wet":
 			var i:=_dry()
-			if i<0 and it!=null and not done_.has("soft_place"):return {"at":Vector3(ITS.x,1.35,-D+.1)}
-			return {"at":Vector3(WETS.position.x+(i+.5)*.204,1.38,-D),"say":"The wall. All the way along."} if i>=0 else {}
-		"feel":return {"at":CHEST,"say":"What is that?"}
-		"peel":return {"at":Vector3(-1.2,1.6,-D),"say":"The loose corner, by the lamp."}
+			if i<0 and it!=null and not done_.has("soft_place"):return {"at":Vector3(ITS.x,1.35,-D+.1),"light":.15}
+			return {"at":Vector3(WETS.position.x+(i+.5)*.204,1.38,-D),"say":"The wall. All the way along.","light":.2} if i>=0 else {}
+		"feel":return {"at":CHEST,"say":"What is that?","light":.15}
+		"peel":return {"at":Vector3(-1.2,1.6,-D),"say":"The loose corner, by the lamp.","light":.3}
 		"watched" when soft or t-since>3.:return {"at":DOOR+Vector3(0,1.1,0),"say":"Out."}
 	return {}
 
