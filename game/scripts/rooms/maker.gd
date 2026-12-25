@@ -47,6 +47,7 @@ var _glance_at := .8
 var _blink := -9.
 ## Sideways nobody walks with crossed legs. The hips turn some way into it while the chest stays where it looks, the foot on that side steps
 ## out, and the other one closes up to it and never passes it (what third-person games call a strafe with turned hips).
+var _short := 0.
 var _hips := 0.                   # how far the hips have turned away from where he faces
 const APART := .086               # half of the space between his feet: two lines, side by side
 const TOES := .025                # and they point where he goes
@@ -170,6 +171,10 @@ func _stride(dt: float, ground: Vector3, pace: float, will: Dictionary) -> void:
 		f.to = _home(i,ground)+(_speed*ahead).limit_length(1.7)
 		var out := (.80 if way.x*(i*2-1)>0. else -.12*absf(way.x))*length*way.x              # the leading foot goes out, the other comes up to it
 		f.to += Basis(Vector3.UP,body_yaw)*Vector3(out,0,way.z*minf(length*.42,.33))
+		# Slantwise the one that comes up would end in line with the other: it always lands on its own side of it.
+		var hips := Basis(Vector3.UP,body_yaw)
+		var gap: float = ((hips.inverse()*(f.to-other.at)).x)*(i*2-1)
+		if gap<.09 and gap>-.12: f.to += hips*Vector3((.09-gap)*(i*2-1),0,0)       # further than that and he has been put somewhere else
 		f.to_yaw = body_yaw-_hips*.30-(i*2-1)*TOES
 	# Thrown from the hip: slow off the floor, fastest as it passes the other, and set down.
 	var k := smoothstep(0.,1.,f.u)
@@ -292,6 +297,12 @@ func step(dt: float, eye: Vector3, yaw: float, pitch: float, will := {}) -> void
 	# A turned head carries the eyes round the neck; let the body give way rather than the eyes.
 	bones.set_bone_pose_position(hips,bones.get_bone_rest(hips).origin-eyes)
 	var floor_: Callable = will.get("floor",Callable())
+	# Eyes at full height are two centimetres more than his legs are long. He stands on the floor; the eyes give way by that much.
+	var short := 0.
+	for i in 2:
+		if feet[i].u>=1.: short = maxf(short,(into*feet[i].at+Vector3.UP*ANKLE).distance_to(_pose(["LeftThigh","RightThigh"][i]).origin)-(THIGH+SHIN-.005))
+	_short = lerpf(_short,clampf(short,0.,.030),1.-exp(-dt*9.))
+	if _short>.0005: bones.set_bone_pose_position(hips,bones.get_bone_rest(hips).origin-eyes-Vector3(0,_short,0))
 	for i in 2:
 		var f: Dictionary = feet[i]
 		_under[i] = 0. if not floor_.is_valid() else (floor_.call(f.at) if f.u>=1. else lerpf(floor_.call(f.from),floor_.call(f.to),smoothstep(0.,1.,f.u)))

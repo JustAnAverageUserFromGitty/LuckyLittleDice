@@ -1,6 +1,6 @@
 extends RefCounted
 ## The greenhouse of F042 (Tension Map): a white timber one behind the house, June's half and his half, on an evening before rain.
-## The door is at z 0, the potting bench at the far end. Models: Poly Haven, CC0 (assets/ph/CREDITS.md).
+## The door is at z 0. At the far end one goes on into the old palm house (f042_bighouse.gd). The garden is here too. Models: Poly Haven, CC0 (assets/ph/CREDITS.md).
 const Kit:=preload("res://scripts/rooms/scopo_kit.gd")
 const Forms:=preload("res://scripts/rooms/forms.gd")
 const Draw:=preload("res://scripts/kid_draw.gd")
@@ -29,12 +29,16 @@ var iron:StandardMaterial3D
 var bark:StandardMaterial3D
 var steel:StandardMaterial3D
 var glass:=ShaderMaterial.new()
+var leaf_glass:MeshInstance3D               # the pane in the door
 var door:Node3D                            # its hinge at x -.45. It opens out, away from him
 var latch:Node3D
 var vents:=[]                              # {n (hinge at the ridge), a (how far it stands open), v, bar, pane}
 var lamps:=[]                              # {n (hangs from the ridge), light, bulb, k, to, a, v}
 var yard_lamp:SpotLight3D
 var kitchen:SpotLight3D
+var dusk:DirectionalLight3D
+var porch:OmniLight3D
+var moths:=[]
 var shower:GPUParticles3D                   # rain by the door
 var flash:DirectionalLight3D
 var pots:=[]                               # {n, at, name, soil, wrap}
@@ -147,17 +151,17 @@ func _frame():
 	kit.box(n,Vector3(0,RIDGE+.01,-LONG*.5),Vector3(.06,.14,LONG+.12),timber)
 	# the two ends
 	for z in [0.,-LONG]:
-		for x in ([-.49,.49] if z==0. else [-.85,0.,.85]):
+		for x in [-.49,.49]:
 			kit.box(n,Vector3(x,_roof_y(x)*.5,z),Vector3(.075,_roof_y(x)-.03,.075),post)
-		for x in ([-1.1,1.1] if z==0. else [-1.28,-.42,.42,1.28]):kit.box(n,Vector3(x,(.53+_roof_y(x))*.5,z),Vector3(.028,_roof_y(x)-.55,.028),post)
+		for x in [-1.1,1.1]:kit.box(n,Vector3(x,(.53+_roof_y(x))*.5,z),Vector3(.028,_roof_y(x)-.55,.028),post)
 		for s in [-1.,1.]:
-			var w:=HALF-.49 if z==0. else HALF
-			var mid:float=s*(.49+w*.5) if z==0. else s*w*.5
+			var w:=HALF-.49
+			var mid:float=s*(.49+w*.5)
 			kit.box(n,Vector3(mid,.24,z),Vector3(w,.48,.12),Forms.stuff("7d6a60",.95,0.,"brick",.8,1.2))
 			kit.box(n,Vector3(mid,.505,z),Vector3(w,.05,.17),timber)
 			kit.box(n,Vector3(mid,1.24,z),Vector3(w,.028,.034),timber)
 			_beam(n,Vector3(s*HALF,EAVE+.01,z),Vector3(0,RIDGE,z),Vector2(.07,.09))
-		if z==0.:kit.box(n,Vector3(0,DOOR.y+.045,z),Vector3(1.05,.085,.08),timber)
+		kit.box(n,Vector3(0,DOOR.y+.045,z),Vector3(1.05,.085,.08),timber)
 	kit.box(n,Vector3(0,-.012,.02),Vector3(.98,.05,.20),kit.mat("slabs","77746c"))
 	kit.bake(n)
 
@@ -195,16 +199,15 @@ func _panes():
 			id+=1.
 	for z in [.002,-LONG-.002]:
 		for s in [-1.,1.]:
-			var x0:=.49 if z>0. else 0.
+			var x0:=.49
 			var steps:=4
 			for k in steps:
 				var a:float=s*lerpf(x0,HALF,k/float(steps))
 				var b:float=s*lerpf(x0,HALF,(k+1)/float(steps))
 				_pane(st,Vector3(a,.53,z),Vector3(b,.53,z),Vector3(b,_roof_y(b),z),Vector3(a,_roof_y(a),z),id)
 				id+=1.
-			if z>0.:
-				_pane(st,Vector3(0,DOOR.y+.09,z),Vector3(s*.49,DOOR.y+.09,z),Vector3(s*.49,_roof_y(.49),z),Vector3(0,RIDGE,z),id)
-				id+=1.
+			_pane(st,Vector3(0,DOOR.y+.09,z),Vector3(s*.49,DOOR.y+.09,z),Vector3(s*.49,_roof_y(.49),z),Vector3(0,RIDGE,z),id)
+			id+=1.
 	var m:=Forms.put(view,st.commit(),glass)
 	m.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	# the two that open: hinged at the ridge, held by an iron bar with holes in it
@@ -237,7 +240,8 @@ func _door():
 	var st:=SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	_pane(st,Vector3(.09,.91,0),Vector3(w-.09,.91,0),Vector3(w-.09,1.885,0),Vector3(.09,1.885,0),77.)
-	Forms.put(door,st.commit(),glass).cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	leaf_glass=Forms.put(door,st.commit(),glass)
+	leaf_glass.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	for y in [.32,1.62]:kit.rod(door,[Vector3(.0,y-.05,-.026),Vector3(.0,y+.05,-.026)],.011,iron,10)
 	# a thumb latch: the bar lifts, and there is a pull under it
 	kit.box(door,Vector3(w-.05,1.02,-.026),Vector3(.045,.20,.008),iron,.003)
@@ -371,21 +375,10 @@ func note_picture()->Image:
 	return d.im
 
 func _far_end():
-	var n:Node3D=kit.node(view,Vector3.ZERO)
-	for k in 4:kit.box(n,Vector3(-.40,POT_TOP-.018,-7.10-.20*k),Vector3(2.5,.036,.188),bench,.004)
-	kit.box(n,Vector3(-.40,POT_TOP-.085,-7.05),Vector3(2.5,.10,.035),bench)
-	kit.box(n,Vector3(-.40,POT_TOP+.10,-7.79),Vector3(2.5,.20,.03),bench)
-	for x in [-1.58,.78]:
-		for z in [-7.08,-7.74]:kit.box(n,Vector3(x,POT_TOP*.5,z),Vector3(.075,POT_TOP,.075),bench)
-	kit.bake(n)
-	room.solid.append(Rect2(-1.70,-8.0,2.58,.98))
-	piece("compost_bags","compost_bags_floorstacked",Vector3(-1.18,.0,-7.45),1.5,.80)
-	piece("compost_bags","compost_bags_standing",Vector3(.62,.0,-7.62),.5,.72)
-	piece("rusted_spade_01","",Vector3(-1.62,.50,-6.80),1.2).rotation.z=.10
-	piece("potted_plant_04","",Vector3(-1.30,POT_TOP,-7.55),.4,1.1)
-	piece("wicker_basket_01","",Vector3(.40,POT_TOP,-7.50),1.3,.9)
-	for q in [Vector3(-.62,POT_TOP,-7.62),Vector3(-.60,POT_TOP+.075,-7.62),Vector3(-.64,POT_TOP+.15,-7.61)]:piece("planter_pot_clay","",q,q.y*7.,1.)
-	Forms.put(view,Forms.block(Vector3(.52,.05,.36),.022,3),soil,Vector3(-.08,POT_TOP+.012,-7.34))
+	room.solid.append(Rect2(-1.70,-8.0,1.12,1.2))
+	piece("compost_bags","compost_bags_floorstacked",Vector3(-1.20,.0,-7.50),1.5,.80)
+	piece("potted_plant_04","",Vector3(-1.22,.40,-7.48),.4,1.1)
+	for q in [Vector3(1.46,0,-7.72),Vector3(1.47,.075,-7.72)]:piece("planter_pot_clay","",q,q.y*7.,1.)
 	var barrel:=piece("wine_barrel_01","",BARREL)
 	for k in ["wine_barrel_01_Lid"]:barrel.get_node(k).hide()
 	var wet:=StandardMaterial3D.new()
@@ -400,42 +393,47 @@ func _far_end():
 	room.solid.append(Rect2(BARREL.x-.40,BARREL.z-.42,.9,.84))
 	piece("rubber_boots","rubber_boots_dirty_l",Vector3(-.50,0,-.50),.35)
 	piece("rubber_boots","rubber_boots_dirt_r",Vector3(-.505,0,-.33),.12)
-	can=piece("watering_can_metal_01","",Vector3(.30,0,-7.26),-1.1)
+	can=piece("watering_can_metal_01","",Vector3(-.34,0,-6.98),-1.1)
 	can.set_meta("moves",true)
 
-func _lamps():
-	for i in 3:
-		var z:float=[-1.45,-3.95,-6.35][i]
-		var n:Node3D=kit.node(view,Vector3(0,RIDGE-.05,z))
-		kit.rod(n,[Vector3(0,0,0),Vector3(.004,-.25,0),Vector3(0,-.50,0)],.0045,kit.plain("2a2523",.8),6)
-		var s:=piece("pull_chain_light_socket","",Vector3(0,-.49,0),i*1.1,1.,n)
-		s.name="Socket"
-		kit.turned(n,[Vector2(.030,-.485),Vector2(.045,-.490),Vector2(.085,-.505),Vector2(.165,-.560),Vector2(.172,-.566),Vector2(.170,-.570),Vector2(.162,-.564),Vector2(.084,-.511),Vector2(.045,-.497)],_enamel(),Vector3.ZERO,Vector3.ZERO,36).layers=2
-		var b:=StandardMaterial3D.new()
-		b.albedo_color=Color("fff1d6")
-		b.emission_enabled=true
-		b.emission=Color("ffc37a")
-		b.emission_energy_multiplier=5.
-		var ball:=SphereMesh.new()
-		ball.radius=.030
-		ball.height=.066
-		ball.radial_segments=18
-		ball.rings=10
-		var bulb:=Forms.put(n,ball,b,Vector3(0,-.575,0))
-		bulb.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		var l:=OmniLight3D.new()
-		n.add_child(l)
-		l.position=Vector3(0,-.59,0)
-		l.light_color=Color("ffb871")
-		l.omni_range=4.6
-		l.omni_attenuation=1.25
-		l.light_energy=1.7
-		l.light_size=.03
-		l.light_cull_mask=1                    # its own shade is lit from inside, by the material
-		l.shadow_enabled=true
-		l.shadow_bias=.03
-		l.light_volumetric_fog_energy=0.
-		lamps.append({"n":n,"light":l,"bulb":b,"k":1.,"to":1.,"a":Vector2.ZERO,"v":Vector2.ZERO,"full":1.7})
+func _lamps():for z in [-1.45,-3.95,-6.35]:lamp(z,RIDGE-.05,0.,1.7,4.6)
+
+## A lamp on a cord. more: how much longer the cord is than in the small house.
+func lamp(z:float,top:float,more:float,energy:float,far:float):
+	var i:=lamps.size()
+	var hook:Node3D=kit.node(view,Vector3(0,top,z))
+	hook.set_meta("moves",true)
+	if more>0.:kit.rod(hook,[Vector3.ZERO,Vector3(0,-more,0)],.0045,kit.plain("2a2523",.8),6)
+	var n:Node3D=kit.node(hook,Vector3(0,-more,0))
+	kit.rod(n,[Vector3(0,0,0),Vector3(.004,-.25,0),Vector3(0,-.50,0)],.0045,kit.plain("2a2523",.8),6)
+	var s:=piece("pull_chain_light_socket","",Vector3(0,-.49,0),i*1.1,1.,n)
+	s.name="Socket"
+	kit.turned(n,[Vector2(.030,-.485),Vector2(.045,-.490),Vector2(.085,-.505),Vector2(.165,-.560),Vector2(.172,-.566),Vector2(.170,-.570),Vector2(.162,-.564),Vector2(.084,-.511),Vector2(.045,-.497)],_enamel(),Vector3.ZERO,Vector3.ZERO,36).layers=2
+	var b:=StandardMaterial3D.new()
+	b.albedo_color=Color("fff1d6")
+	b.emission_enabled=true
+	b.emission=Color("ffc37a")
+	b.emission_energy_multiplier=5.
+	var ball:=SphereMesh.new()
+	ball.radius=.030
+	ball.height=.066
+	ball.radial_segments=18
+	ball.rings=10
+	var bulb:=Forms.put(n,ball,b,Vector3(0,-.575,0))
+	bulb.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var l:=OmniLight3D.new()
+	n.add_child(l)
+	l.position=Vector3(0,-.59,0)
+	l.light_color=Color("ffb871")
+	l.omni_range=far
+	l.omni_attenuation=1.25
+	l.light_energy=energy
+	l.light_size=.03
+	l.light_cull_mask=1                    # its own shade is lit from inside, by the material
+	l.shadow_enabled=true
+	l.shadow_bias=.03
+	l.light_volumetric_fog_energy=0.
+	lamps.append({"n":n,"hook":hook,"more":more,"light":l,"bulb":b,"k":1.,"to":1.,"a":Vector2.ZERO,"v":Vector2.ZERO,"full":energy})
 
 ## White inside, green outside, and the bulb shows through a little.
 func _enamel()->ShaderMaterial:
@@ -447,41 +445,90 @@ func _enamel()->ShaderMaterial:
 
 var enamel:ShaderMaterial
 
+## The garden behind the house, at dusk: he comes from the kitchen door, over the stones, past what everybody has in a garden.
+const STONES:=[Vector2(.10,7.5),Vector2(-.12,6.75),Vector2(.14,6.0),Vector2(-.02,5.25),Vector2(.16,4.5),Vector2(-.10,3.75),Vector2(.08,3.0),Vector2(-.08,2.25),Vector2(.06,1.5),Vector2(0,.75)]
 func _garden():
-	# Outside there is only what a wet pane lets through: a lawn, some trees, a hedge, and the kitchen window with nobody in it.
 	var grass:=StandardMaterial3D.new()
-	grass.albedo_color=Color("1f2a1c")
+	grass.albedo_color=Color("2a3820")
 	grass.roughness=1.
 	var flat_:=PlaneMesh.new()
-	flat_.size=Vector2(44,44)
-	Forms.put(view,flat_,grass,Vector3(0,-.06,-4)).cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	for q in [[Vector3(-5.2,0,-1.5),0],[Vector3(-6.4,0,-7.2),1],[Vector3(5.9,0,-8.6),2],[Vector3(-3.2,0,-12.),1],[Vector3(2.6,0,-12.6),0],[Vector3(7.6,0,-3.),1]]:
-		kit.tree(q[0],q[1],1.,.8)
+	flat_.size=Vector2(70,70)
+	Forms.put(view,flat_,grass,Vector3(0,-.06,-6)).cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for q in [[Vector3(-5.6,-.06,-1.5),0,1.],[Vector3(-7.4,-.06,-9.2),1,1.1],[Vector3(7.2,-.06,-10.6),2,1.],[Vector3(-4.2,-.06,-25.),1,1.2],[Vector3(3.6,-.06,-25.6),0,1.1],[Vector3(7.6,-.06,-2.),1,1.15],
+		[Vector3(-7.2,-.06,5.2),2,.9],[Vector3(6.4,-.06,5.6),0,.8],[Vector3(-9.5,-.06,-18.),0,1.2],[Vector3(9.6,-.06,-19.),2,1.2]]:
+		kit.tree(q[0],q[1],q[2],.8)
+		await room.breathe()
+	for q in [[Vector3(-13,-.06,-24.5),Vector3(13,-.06,-24.5)],[Vector3(-11.5,-.06,-24.),Vector3(-11.5,-.06,9.)],[Vector3(11.5,-.06,-24.),Vector3(11.5,-.06,9.)]]:
+		kit.hedge(q[0],q[1],1.9,.9)
 		await room.breathe()
 	await room.breathe()
-	kit.hedge(Vector3(-8,0,-14.),Vector3(8,0,-14.),1.5,.9)
+	kit.picket(Vector3(-4.9,-.06,-7.4),Vector3(-4.9,-.06,9.2))
+	kit.picket(Vector3(4.9,-.06,-7.4),Vector3(4.9,-.06,9.2))
 	await room.breathe()
+	# the back of the house: the kitchen window, its door, two steps, and a lamp over them
 	var wall:Node3D=kit.node(view,Vector3(1.2,0,9.4))
-	kit.box(wall,Vector3(0,1.3,0),Vector3(10,2.8,.2),kit.mat("siding","a9adb0","6a4a3a",{"dirt":.35}))
+	kit.box(wall,Vector3(0,1.3,0),Vector3(12,2.8,.2),kit.mat("siding","a9adb0","6a4a3a",{"dirt":.35}))
 	var warm:=StandardMaterial3D.new()
 	warm.albedo_color=Color("120c06")
 	warm.emission_enabled=true
 	warm.emission=Color("ffbe78")
 	warm.emission_energy_multiplier=1.5
-	kit.box(wall,Vector3(-1.9,1.5,-.105),Vector3(1.1,1.0,.01),warm)
-	for x in [-2.47,-1.9,-1.33]:kit.box(wall,Vector3(x,1.5,-.12),Vector3(.05,1.1,.03),post)
-	for y in [.98,1.5,2.02]:kit.box(wall,Vector3(-1.9,y,-.12),Vector3(1.2,.05,.03),timber)
-	kit.roof(wall,-5.2,5.2,-.4,4.,2.7,1.8,kit.mat("shingles","3b3a3d"),kit.mat("siding","a9adb0","6a4a3a",{"dirt":.35}),"x")
+	for x in [-3.9,2.2]:
+		kit.box(wall,Vector3(x,1.5,-.105),Vector3(1.1,1.0,.01),warm)
+		for dx in [-.57,0.,.57]:kit.box(wall,Vector3(x+dx,1.5,-.12),Vector3(.05,1.1,.03),post)
+		for y in [.98,1.5,2.02]:kit.box(wall,Vector3(x,y,-.12),Vector3(1.2,.05,.03),timber)
+	kit.box(wall,Vector3(-1.2,1.05,-.11),Vector3(.88,2.05,.05),kit.mat("paint","4d6a5a","808080",{"dirt":.4}),.006)
+	kit.box(wall,Vector3(-1.2,1.55,-.14),Vector3(.52,.62,.012),warm)
+	for x in [-1.68,-.72]:kit.box(wall,Vector3(x,1.08,-.12),Vector3(.09,2.16,.06),post)
+	kit.box(wall,Vector3(-1.2,2.17,-.12),Vector3(1.05,.10,.06),timber)
+	for k in 2:kit.box(wall,Vector3(-1.2,.055-.06-.0+.10*(1-k)*1.,-.35-.30*k),Vector3(1.3,.12+.10*(1-k),.34),kit.mat("slabs","8a867c"),.01)
+	kit.turned(wall,[Vector2(.0,.10),Vector2(.05,.09),Vector2(.085,.0),Vector2(.080,-.004),Vector2(.0,.03)],iron,Vector3(-1.2,2.42,-.22))
+	kit.roof(wall,-6.2,6.2,-.4,4.,2.7,1.8,kit.mat("shingles","3b3a3d"),kit.mat("siding","a9adb0","6a4a3a",{"dirt":.35}),"x")
 	await room.breathe()
-	# grass by the door, and what light the kitchen has for it once he is out there
+	porch=OmniLight3D.new()
+	view.add_child(porch)
+	porch.position=Vector3(0,2.36,9.05)
+	porch.light_color=Color("ffc98a")
+	porch.omni_range=6.5
+	porch.light_energy=1.6
+	porch.shadow_enabled=true
+	# stepping stones, each of them laid by hand
+	var n:Node3D=kit.node(view,Vector3.ZERO)
+	for i in STONES.size():
+		var q:Vector2=STONES[i]
+		kit.box(n,Vector3(q.x,-.052,q.y),Vector3(.56+.06*sin(i*3.),.05,.42+.05*cos(i*5.)),kit.mat("slabs","8d8a80"),.02,Vector3(.01*sin(i*2.),.25*sin(i*4.),.01))
+	# beds along the fence, with a board before them
+	for s in [-1.,1.]:kit.box(n,Vector3(s*4.0,-.02,4.6),Vector3(.04,.16,7.6),bench)
+	kit.bake(n)
+	var r:=RandomNumberGenerator.new()
+	r.seed=31
+	for s in [-1.,1.]:
+		Forms.put(view,Forms.block(Vector3(.80,.08,7.5),.03,1),soil,Vector3(s*4.43,-.03,4.6))
+		for i in 9:
+			var k:Array=[["shrub_03","shrub_03_a",1.5],["fern_02","fern_02_a",1.3],["weed_plant_02","weed_plant_02_a_LOD0",2.4],["fern_02","fern_02_c",1.5],["nettle_plant","nettle_plant_small_a_LOD0",3.]][(i*2+(1 if s>0. else 0))%5]
+			piece(k[0],k[1],Vector3(s*4.42+r.randf_range(-.15,.15),.0,1.1+.86*i+r.randf_range(-.15,.15)),r.randf()*TAU,k[2]*r.randf_range(.8,1.2))
+		await room.breathe()
+	# somebody had tea out here
+	piece("wooden_table_02","",Vector3(2.55,-.06,6.1),.35,.8)
+	piece("wooden_stool_01","",Vector3(1.75,-.06,6.0),.4)
+	piece("wooden_stool_01","",Vector3(3.1,-.06,5.3),1.9)
+	piece("potted_plant_04","",Vector3(2.5,.58,6.05),1.)
+	piece("compost_bags","compost_bags_standing",Vector3(-1.35,-.06,.62),.2,.8)
+	piece("rusted_spade_01","",Vector3(-1.02,.42,.24),.0).rotation=Vector3(-.16,0,0)
+	for q in [[Vector3(1.0,-.06,.55),1.5],[Vector3(1.42,-.06,.72),1.2],[Vector3(-1.0,-.06,8.75),1.6],[Vector3(1.0,-.06,8.75),1.6]]:
+		var p:=_pot(q[0],q[1],q[0].x)
+		piece("calathea_orbifolia_01","calathea_orbifolia_01_b",Vector3(0,.19,0),q[0].z,1.1,p)
+	await room.breathe()
+	for q in [Rect2(-1.8,.2,1.2,.75),Rect2(.75,.2,1.,.85),Rect2(1.4,5.0,2.2,1.6),Rect2(-6,.4,2.,9.),Rect2(4.,.4,2.,9.),Rect2(-6,8.75,12,1.),Rect2(-6.,-8.1,5.43,8.15),Rect2(.57,-8.1,5.43,8.15)]:room.solid.append(q)
+	# grass, but not where one walks
 	var had:=view.get_child_count()
-	kit.blades(Rect2(-3.2,.35,6.4,6.),[],60.)
+	var holes:=[]
+	for q in STONES:holes.append(Rect2(q.x-.30,q.y-.24,.60,.48))
+	kit.blades(Rect2(-3.95,.30,7.9,8.4),holes,58.)
 	for i in range(had,view.get_child_count()):view.get_child(i).position.y=-.06
-	# Leaves and grass behind wet glass: five lamps worked out a shadow for every one of them, half the time on a small card
-	# (tests/f042_play shots: the same pictures without them). Of the trees and the hedge half the leaves are enough.
-	for n in view.find_children("*","MultiMeshInstance3D",true,false):
-		n.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		if view.get_children().find(n)<had:n.multimesh.visible_instance_count=n.multimesh.instance_count/2
+	for q in view.find_children("*","MultiMeshInstance3D",true,false):
+		q.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if view.get_children().find(q)<had:q.multimesh.visible_instance_count=q.multimesh.instance_count*2/3
 	await room.breathe()
 	kitchen=SpotLight3D.new()
 	view.add_child(kitchen)
@@ -491,19 +538,18 @@ func _garden():
 	kitchen.spot_angle=36.
 	kitchen.spot_attenuation=.5
 	kitchen.light_energy=1.5
-	kitchen.visible=false
 	await room.breathe()
 	# the rain itself, seen in that light
 	shower=GPUParticles3D.new()
-	shower.amount=900
+	shower.amount=1500
 	shower.lifetime=.62
 	shower.preprocess=.6
 	shower.emitting=false
 	shower.visible=false
-	shower.visibility_aabb=AABB(Vector3(-4,-5,-3),Vector3(8,6,6))
+	shower.visibility_aabb=AABB(Vector3(-5,-5,-5),Vector3(10,6,10))
 	var how:=ParticleProcessMaterial.new()
 	how.emission_shape=ParticleProcessMaterial.EMISSION_SHAPE_BOX
-	how.emission_box_extents=Vector3(3.2,.2,1.75)
+	how.emission_box_extents=Vector3(3.6,.2,2.6)
 	how.direction=Vector3(.05,-1,-.03)
 	how.spread=1.5
 	how.initial_velocity_min=6.4
@@ -521,7 +567,7 @@ func _garden():
 	wet_.backlight=Color(.5,.5,.5)
 	streak.material=wet_
 	shower.draw_pass_1=streak
-	shower.position=Vector3(0,4.1,2.0)
+	shower.position=Vector3(0,4.1,2.9)
 	view.add_child(shower)
 	await room.breathe()
 	yard_lamp=SpotLight3D.new()
@@ -534,6 +580,11 @@ func _garden():
 	yard_lamp.light_energy=1.0                     # nothing outside takes any of it away
 	yard_lamp.shadow_enabled=true
 	yard_lamp.shadow_bias=.05
+	dusk=DirectionalLight3D.new()
+	view.add_child(dusk)
+	dusk.rotation=Vector3(-.62,-2.5,0)
+	dusk.light_color=Color("8fa6cf")
+	dusk.light_energy=.34
 	flash=DirectionalLight3D.new()
 	view.add_child(flash)
 	flash.rotation=Vector3(-.95,2.3,0)
@@ -541,8 +592,28 @@ func _garden():
 	flash.light_energy=0.
 	flash.shadow_enabled=true
 	flash.directional_shadow_mode=DirectionalLight3D.SHADOW_ORTHOGONAL
-	flash.directional_shadow_max_distance=14.
+	flash.directional_shadow_max_distance=24.
 	flash.visible=false
+	# moths, round the lamp over the door
+	var wing:=Forms.stuff("cbbfa6",.9)
+	wing.cull_mode=BaseMaterial3D.CULL_DISABLED
+	for i in 5:
+		var m:Node3D=kit.node(view,Vector3(0,2.3,8.9))
+		m.set_meta("moves",true)
+		for s in [-1.,1.]:
+			var w:=QuadMesh.new()
+			w.size=Vector2(.020,.015)
+			w.center_offset=Vector3(s*.010,0,0)
+			Forms.put(m,w,wing,Vector3.ZERO,Vector3(-PI*.5,0,0))
+		moths.append(m)
+
+func _moths(t:float):
+	for i in moths.size():
+		var a:=t*(2.1+.6*i)+i*2.
+		var m:Node3D=moths[i]
+		m.position=Vector3(.26*sin(a)+.10*sin(a*2.7),2.30+.12*sin(a*1.3+i),8.86+.16*cos(a*1.1))
+		m.rotation.y=a
+		for k in 2:m.get_child(k).rotation.z=(1. if k else -1.)*(.2+.9*absf(sin(t*31.+i)))
 
 ## A climber he planted once and never cut. It is dead, and it holds on round the door.
 func _vines():
@@ -619,7 +690,8 @@ func frame(dt:float,t:float):
 		# A lamp on a cord: it swings, and comes to rest.
 		l.v+=(-l.a*22.-l.v*.55)*dt
 		l.a+=l.v*dt
-		l.n.rotation=Vector3(l.a.y,0,l.a.x)
+		if l.get("more",0.)>0.:l.hook.rotation=Vector3(l.a.y,0,l.a.x)
+		else:l.n.rotation=Vector3(l.a.y,0,l.a.x)
 		l.k=move_toward(l.k,l.to,dt*9.)
 		l.light.light_energy=l.full*l.k
 		l.light.visible=l.k>.01

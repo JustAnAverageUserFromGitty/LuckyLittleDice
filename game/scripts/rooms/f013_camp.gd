@@ -48,24 +48,29 @@ func build(breathe:Callable):
 	_drive()
 	_anchors()
 	await breathe.call()
-	cabin(Vector3(-10.2,0,10.6),-PI*.5+.06,4.4,4.6,"8d7f6c",{"pipe":true,"chair":true})
+	await cabin(Vector3(-10.2,0,10.6),-PI*.5+.06,4.4,4.6,"8d7f6c",{"pipe":true,"chair":true},breathe)
 	await breathe.call()
-	cabin(Vector3(10.6,0,13.0),PI*.5-.10,4.8,4.4,"9a7f5e",{"lantern":true})
+	await cabin(Vector3(10.6,0,13.0),PI*.5-.10,4.8,4.4,"9a7f5e",{"lantern":true},breathe)
 	await breathe.call()
-	cabin(Vector3(9.4,0,23.6),PI*.5+.35,6.6,4.8,"7d725f",{"pipe":true,"lit":true,"smoke":true})
+	await cabin(Vector3(9.4,0,23.6),PI*.5+.35,6.6,4.8,"7d725f",{"pipe":true,"lit":true,"smoke":true},breathe)
 	await breathe.call()
 	_unfinished(Transform3D(Basis(Vector3.UP,-PI*.5-.22),Vector3(-10.4,FLOOR,22.4)))
 	await breathe.call()
 	_his_roof()
 	_gate()
+	await breathe.call()
 	_kiosk(Transform3D(Basis(Vector3.UP,PI*.5),Vector3(6.4,FLOOR,5.0)))
 	_fire(Vector3(-6.4,FLOOR,4.6))
+	await breathe.call()
 	_table(Transform3D(Basis(Vector3.UP,.3),Vector3(4.9,FLOOR,9.4)))
 	await breathe.call()
-	for q in [[Vector2(-1.,9.8),Vector2(-6.2,10.5)],[Vector2(1.4,11.6),Vector2(6.9,12.8)],[Vector2(6.4,14.5),Vector2(6.2,21.6)],[Vector2(-3.2,10.6),Vector2(-6.4,20.6)],[Vector2(-.9,5.4),Vector2(-4.6,4.9)]]:_walkway(q[0],q[1])
+	for q in [[Vector2(-1.,9.8),Vector2(-6.2,10.5)],[Vector2(1.4,11.6),Vector2(6.9,12.8)],[Vector2(6.4,14.5),Vector2(6.2,21.6)],[Vector2(-3.2,10.6),Vector2(-6.4,20.6)],[Vector2(-.9,5.4),Vector2(-4.6,4.9)]]:
+		_walkway(q[0],q[1])
+		await breathe.call()
 	_lights([Vector3(-1.9,2.75,14.9),Vector3(-4.2,3.1,8.),Vector3(-4.,3.1,2.4)])
 	_lights([Vector3(1.9,2.75,14.9),Vector3(3.6,3.1,8.),Vector3(4.6,3.1,2.4)])
 	for m in st:
+		await breathe.call()
 		var n:=Forms.put(root,st[m].commit(),m)
 		n.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_ON if m!=earth and m!=glow else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	st.clear()
@@ -87,7 +92,7 @@ func rod(m:Material,base:Transform3D,points:Array,r:float,n:=8):add(m,Forms.pipe
 
 const BOARD:=.20
 ## Its front (door, porch) looks along its own -z. w wide, d deep.
-func cabin(where:Vector3,turn:float,w:float,d:float,tone:String,has:Dictionary):
+func cabin(where:Vector3,turn:float,w:float,d:float,tone:String,has:Dictionary,breathe:Callable):
 	var b:=Transform3D(Basis(Vector3.UP,turn),Vector3(where.x,FLOOR,where.z))
 	var wood:StandardMaterial3D=hut.planks(tone,.7)
 	var up:=.38                                  # it stands on stones: the ground is wet in spring
@@ -100,6 +105,7 @@ func cabin(where:Vector3,turn:float,w:float,d:float,tone:String,has:Dictionary):
 		for s in [-1,1]:
 			bit(wood,Vector3(w,BOARD-.008,.05),b,Vector3(0,y,s*d*.5),Vector3(-s*.05,0,0),.004)
 			bit(wood,Vector3(.05,BOARD-.008,d),b,Vector3(s*w*.5,y,0),Vector3(0,0,s*.05),.004)
+	await breathe.call()
 	bit(hut.dark,Vector3(w-.04,high,d-.04),b,Vector3(0,base+high*.5,0))
 	for x in [-1,1]:for z in [-1,1]:bit(hut.dark,Vector3(.13,high,.13),b,Vector3(x*w*.5,base+high*.5,z*d*.5))
 	_roof(b,w,d+1.5,base+high,wood,Vector3(0,0,-.65),d)
@@ -111,6 +117,7 @@ func cabin(where:Vector3,turn:float,w:float,d:float,tone:String,has:Dictionary):
 		for z in 5:bit(hut.dark,Vector3(.035,.84,.035),b,Vector3(x,base+.44,-d*.5-.20-.24*z))
 	bit(hut.dark,Vector3(w,.12,.09),b,Vector3(0,base+high-.02,-d*.5-1.30))
 	for i in 2:bit(hut.dark,Vector3(1.1,.05,.28),b,Vector3(-w*.5+1.2,up*(.66-.33*i),-d*.5-1.56-.26*i))
+	await breathe.call()
 	# door and windows
 	var dx:=-w*.5+1.2
 	bit(hut.dark,Vector3(1.02,2.12,.07),b,Vector3(dx,base+1.06,-d*.5-.03))

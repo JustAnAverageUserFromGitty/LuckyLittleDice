@@ -8,6 +8,7 @@ const SPOTS:={"SCOPO":[["house",Vector3(-16,1.66,6),Vector3(-13.5,1.4,3.1),"hous
 	"F051":[["top",Vector3(0,1.6,-.4),Vector3(0,-9,-3.),""],["low",Vector3(-1.,.6,-2.2),Vector3(.3,-1.2,-5.),""]],
 	"F031":[["passage",Vector3(-7.5,1.6,2.),Vector3(-3.,1.4,2.),""],["bench",Vector3(2.8,1.6,1.),Vector3(3.6,1.,-1.),""]],
 	"F041":[["in",Vector3(.62,1.62,1.22),Vector3(-.4,1.3,-2.1),""],["wall",Vector3(-.6,1.6,-1.3),Vector3(-.2,1.4,-2.1),""],["back",Vector3(-1.,1.62,-1.3),Vector3(.9,1.3,2.1),""]],
+	"F042":[["garden",Vector3(.1,1.62,7.3),Vector3(0,1.4,0),""],["house",Vector3(0,1.62,-.6),Vector3(0,1.4,-6.),""],["big",Vector3(0,1.62,-8.8),Vector3(0,1.8,-12.4),""],["back",Vector3(0,1.62,-20.),Vector3(0,1.8,-9.),""]],
 	"F065":[["bed",Vector3(-2.,1.6,2.6),Vector3(-4.2,1.2,3.6),""],["wall",Vector3(-2.2,1.6,3.),Vector3(-4.4,1.4,1.),""]],
 	"F013":[["first",Vector3(0,1.62,-1.2),Vector3(0,.2,-60.),""],["down",Vector3(0,1.62,-39.5),Vector3(0,-20.,-44.),""],["back",Vector3(0,1.62,-120.),Vector3(0,1.,0),""]],
 	"F095":[["living",Vector3(-1.5,1.56,1.),Vector3(2.7,1.,-.3),""],["mirrors",Vector3(-.9,1.56,.9),Vector3(-4,1.3,2.4),""],["door",Vector3(0,1.56,1.6),Vector3(0,1.4,4.),""]],

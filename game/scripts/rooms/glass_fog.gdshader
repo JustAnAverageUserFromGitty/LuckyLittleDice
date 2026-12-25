@@ -8,6 +8,7 @@ uniform float wet = .55;           // how fogged it is
 uniform float clock = 0.0;
 uniform vec3 night : source_color = vec3(.10, .13, .17);
 instance uniform float jolt = 0.0;
+instance uniform float clear = 0.0;       // 1: rain and hands have washed the breath off it
 varying float pane;
 void vertex() { pane = UV2.x; }
 
@@ -31,7 +32,7 @@ void fragment() {
 	float cloud = n3(vec3(p * 2.1, pane * 3.7)) * .6 + n3(vec3(p * 7.0, pane)) * .4;
 	float fog = clamp(wet * (.45 + .9 * cloud + .55 * low * low), 0.0, 1.0);
 	vec3 a = beads(p, .021, .10 + .55 * cloud * cloud) * near + beads(p + 3.3, .0095, .12 + .5 * low * low) * near * .6; vec3 r = runs(p, .085) * rain + runs(p + 7.7, .05) * rain * .8;
-	fog = clamp(fog - r.z * .8 - a.z * .20, 0.0, 1.0);
+	fog = clamp(fog - r.z * .8 - a.z * .20, 0.0, 1.0) * (1.0 - clear * (.80 + .20 * cloud));
 	vec2 bend = a.xy * .009 + r.xy * .030 + (vec2(n3(vec3(p * 3.0, pane)), n3(vec3(p * 3.0, pane + 9.0))) - .5) * (.006 + .05 * jolt * sin(clock * 90.0));
 	vec3 b = textureLod(behind, SCREEN_UV + bend, fog * 4.6).rgb;
 	vec3 grime = mix(vec3(1.0), vec3(.62, .70, .60), .5 * smoothstep(.55, .85, n3(vec3(p * vec2(1.3, .7), pane + 2.0))) + .3 * smoothstep(.75, 1.0, low));

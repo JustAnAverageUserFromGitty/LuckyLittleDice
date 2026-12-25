@@ -58,23 +58,24 @@ func build(breathe:Callable):
 	dark=planks("6f6353",.8)
 	iron=Forms.stuff("2a2c2e",.5,.7)
 	paper=Forms.stuff("e9e4d6",.9)
-	_walls()
+	await _walls(breathe)
 	await breathe.call()
-	_things()
+	await _things(breathe)
 	await breathe.call()
-	_outside()
+	await _outside(breathe)
 	await breathe.call()
 	_marks()
 
 func box(size:Vector3,at:Vector3,m:Material=null,parent:Node=null,turn:=Vector3.ZERO,r:=.006)->MeshInstance3D:
 	return Forms.put(parent if parent!=null else root,Forms.block(size,r),m if m!=null else wood,at,turn)
 
-func _walls():
+func _walls(breathe:Callable):
 	root.add_child(boards)
 	box(Vector3(3.8,.10,4.2),Vector3(0,-.05,0),dark,boards)
 	# left and back
 	box(Vector3(.10,2.5,4.2),Vector3(-1.85,1.25,0))
 	box(Vector3(3.8,2.5,.10),Vector3(0,1.25,2.05))
+	await breathe.call()
 	# right, round the window
 	for q in [[Vector3(.10,1.0,4.2),Vector3(1.85,.5,0)],[Vector3(.10,.55,4.2),Vector3(1.85,2.225,0)],[Vector3(.10,.95,1.6),Vector3(1.85,1.475,1.3)],[Vector3(.10,.95,1.5),Vector3(1.85,1.475,-1.35)]]:box(q[0],q[1])
 	# front, round the door
@@ -83,6 +84,7 @@ func _walls():
 	for z in [-1.3,0.,1.3]:box(Vector3(3.6,.14,.10),Vector3(0,2.42,z),dark)
 	for s in [-1,1]:box(Vector3(.02,.09,3.98),Vector3(s*1.79,.045,0),dark)
 	box(Vector3(3.58,.09,.02),Vector3(0,.045,1.99),dark)
+	await breathe.call()
 	# the window
 	for z in [-.60,.50]:box(Vector3(.13,1.02,.06),Vector3(1.84,1.475,z),dark)
 	for y in [1.0,1.95]:box(Vector3(.16,.05,1.16),Vector3(1.83,y,-.05),dark)
@@ -93,6 +95,7 @@ func _walls():
 	g.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
 	g.roughness=.25
 	Forms.put(root,Forms.block(Vector3(.006,.93,1.08),.001),g,Vector3(1.845,1.475,-.05)).cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	await breathe.call()
 	# the door
 	for x in [.47,1.43]:box(Vector3(.05,2.1,.14),Vector3(x,1.05,-2.04),dark)
 	box(Vector3(1.0,.05,.14),Vector3(.95,2.08,-2.04),dark)
@@ -115,7 +118,7 @@ func _cloth()->ShaderMaterial:
 	m.set_shader_parameter("weave",load("res://assets/ph/rough_linen/rough_linen_nor_gl_2k.jpg"))
 	return m
 
-func _things():
+func _things(breathe:Callable):
 	model("old_bed_frame",root,Vector3(-1.33,0,.97),Vector3(0,PI,0))
 	var linen:=Forms.stuff("8f8b82",.95)
 	linen.normal_enabled=true
@@ -128,15 +131,19 @@ func _things():
 	p.size=Vector2(1.06,1.42)
 	p.subdivide_width=70
 	p.subdivide_depth=94
+	await breathe.call()
 	blanket=_cloth()
 	Forms.put(root,p,blanket,Vector3(-1.33,.650,.70)).custom_aabb=AABB(Vector3(-1,-1,-1),Vector3(2,2,2))
+	await breathe.call()
 	model("side_table_01",root,Vector3(-.56,0,1.62))
 	clock=model("alarm_clock_01",root,CLOCK,Vector3(0,-PI*.5+.55,0))
 	box(Vector3(1.15,.035,.34),Vector3(-.55,.88,-1.82),dark)
 	for x in [-1.0,-.1]:box(Vector3(.035,.24,.22),Vector3(x,.75,-1.88),dark)
+	await breathe.call()
 	model("modified_thermos",root,Vector3(-.92,.898,-1.84),Vector3(0,2.2,0))
 	sheet.todo=_clip(root,Transform3D(Basis(Vector3.UP,-.06),LIST))
 	_printed(sheet.todo.node,[["GLASS BRIDGE",.0125,true],["First crossing, before the guests",.0074,false],["",.004,false],["Before 7.00. One person. Alone.",.0074,false],["1   Hit pane 7 with the hammer.",.0080,false],["2   Stand on the marks. Look down.",.0080,false],["3   Walk to the other side.",.0080,false],["4   Sign there that it is safe.",.0080,false],["",.004,false],["We open when you have signed.",.0074,true]])
+	await breathe.call()
 	for x in [-.9,.9]:
 		var g:MultiMeshInstance3D=place.loose_pane(root,Transform3D(Basis.from_scale(Vector3(1.796/4.0,1.,3.98/2.976)),Vector3(x,0,0)))
 		g.hide()
@@ -181,7 +188,7 @@ func _label(n:Node,words:String,at:Vector3,high:float,bold:=false)->Label3D:
 	l.rotation.x=-PI*.5
 	return l
 
-func _outside():
+func _outside(breathe:Callable):
 	# boards from his door to the first pane
 	var st:=SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -193,6 +200,7 @@ func _outside():
 		st.append_from(Forms.block(Vector3(2.0+odds.randf_range(-.03,.03),.05,.185),.006),0,Transform3D(Basis(Vector3.UP,odds.randf_range(-.012,.012)),Vector3(x,-.025+odds.randf_range(-.002,.002),z)))
 		z-=.195
 	Forms.put(view,st.commit(),dark)
+	await breathe.call()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for i in 12:                                    # where the boards meet the glass they are as wide as the bridge
 		for far in [0,1]:st.append_from(Forms.block(Vector3(4.9+odds.randf_range(-.03,.03),.05,.185),.006),0,Transform3D(Basis.IDENTITY,Vector3(0,-.027,.12+.195*i if far==0 else -180.12-.195*i)))
@@ -201,6 +209,7 @@ func _outside():
 		st.append_from(Forms.block(Vector3(3.2+odds.randf_range(-.03,.03),.05,.185),.006),0,Transform3D(Basis(Vector3.UP,odds.randf_range(-.010,.010)),Vector3(0,-.025,z)))
 		z-=.195
 	Forms.put(view,st.commit(),dark)
+	await breathe.call()
 	# the far side: a desk on two posts with the sheet, and a rope across the path behind it
 	for x in [.42,.82]:Forms.put(view,Forms.block(Vector3(.07,1.0,.07),.008),dark,Vector3(x,.50,-184.16))
 	Forms.put(view,Forms.block(Vector3(.62,.03,.44),.008),wood,POST+Vector3(0,-.030,-.02),Vector3(.30,0,0))
@@ -209,10 +218,12 @@ func _outside():
 	_label(sheet.far.node,"day",Vector3(-.086,.0096,-.068),.0062)
 	_label(sheet.far.node,"time",Vector3(-.040,.0096,-.068),.0062)
 	_label(sheet.far.node,"signed",Vector3(.036,.0096,-.068),.0062)
+	await breathe.call()
 	for i in ROWS+1:Forms.put(sheet.far.node,Forms.block(Vector3(.180,.0003,.0006),.0001),iron,Vector3(0,.0093,-.059+.0148*i))
 	var old=_hand(sheet.far.node)
 	for i in ROWS-1:_row(old,i)
 	old.write(old.length)
+	await breathe.call()
 	var mine=_hand(sheet.far.node)
 	_row(mine,ROWS-1)
 	sheet.far.page=mine

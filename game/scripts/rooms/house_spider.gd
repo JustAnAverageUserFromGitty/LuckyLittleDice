@@ -1,6 +1,6 @@
 extends "res://scripts/rooms/f042_legs.gd"
 ## One of those that live in every greenhouse and every bathroom: as wide as a palm with its legs, and most of that is legs.
-## They are the big ones of f042_legs.gd, the same joints and the same hair, at a fifty-fifth of the size, and here there is a body to them.
+## Its joints are those of f042_legs.gd at a fifty-fifth of the size, and its parts are hers (assets/spider/spider.glb): shell, hair, eyes and jaws.
 ## What frightens people most about it is not how it looks but how it goes: fast, in curves, and it stops where nobody expects it
 ## (Frontiers in Behavioral Neuroscience 2024 and 2021). Half a metre in a second is what the quick ones do.
 ##   on      chart -> [place, up] in its parent's space, metres. A floor, or his own arm. Its feet are set down there and stay where they are
@@ -23,41 +23,44 @@ var still:=0.                              # how long it has not moved
 var flips:=-1.                             # below 0: it stands on something
 var dim:Decal
 var rough:=1.                              # on the thread: how much its legs fight for hold
-static var _small:=[]
-static var _trunk:ArrayMesh
+const Her:=preload("res://scripts/rooms/f042_her.gd")
+const PARTS:=["femur","patella","tibia","metatarsus","tarsus"]
+const LENGTH:=[Her.FEMUR,Her.PATELLA,Her.TIBIA,Her.META,Her.TARSUS]
 static var coat:ShaderMaterial
 
 func _init(r,into:Node3D=null,big:=1.):
 	super(r)
 	k_=K*big
-	if _small.is_empty():
-		for k in 5:_small.append(_part(k,.16,4.))
-		_trunk=_body()
-		coat=ShaderMaterial.new()
-		coat.shader=preload("res://scripts/rooms/f042_leg.gdshader")
-		coat.set_shader_parameter("pale",Vector3(.052,.034,.022))
-		coat.set_shader_parameter("rim",.35)
-		coat.set_shader_parameter("dark",Vector3(.007,.005,.004))
+	if coat==null:
+		Her.new(r).all.queue_free()                 # makes the coats
+		coat=Her.coat
 	for i in 8:for k in 5:
-		nodes[i][k].mesh=_small[k]
+		nodes[i][k].mesh=Her.mesh(PARTS[k])
 		nodes[i][k].material_override=coat
 	if into!=null:all.reparent(into,false)
 	all.scale=Vector3.ONE*k_
-	var b:=MeshInstance3D.new()
+	var b:=Node3D.new()
 	b.name="Trunk"
-	b.mesh=_trunk
-	b.material_override=coat
 	all.add_child(b)
+	var in_:=Node3D.new()                       # built looking along -z, and here it goes along +z
+	b.add_child(in_)
+	in_.transform=Transform3D(Basis(Vector3.UP,PI).scaled(Vector3.ONE*1.42),Vector3(0,.01,.06))
+	for q in [["carapace",Vector3.ZERO,Vector3.ZERO],["abdomen",Vector3(0,.012,.205),Vector3(-.08,0,0)],["eyes",Vector3.ZERO,Vector3.ZERO],["jaw",Vector3(-.040,.004,-.190),Vector3(.25,-.05,0)],["jaw",Vector3(.040,.004,-.190),Vector3(.25,.05,0)]]:
+		var m:=MeshInstance3D.new()
+		m.mesh=Her.mesh(q[0])
+		m.material_override=Her.wet if q[0]=="eyes" else coat
+		m.position=q[1]
+		m.rotation=q[2]
+		in_.add_child(m)
+	for s in [-1.,1.]:                          # the two short ones in front, which are not legs
+		for q in [[Vector3(s*.05,0,-.17),Vector3(.35,s*-.25,0)],[Vector3(s*.085,.05,-.29),Vector3(-.55,s*.1,0)]]:
+			var m:=MeshInstance3D.new()
+			m.mesh=Her.mesh("palp")
+			m.material_override=coat
+			m.position=q[0]
+			m.rotation=q[1]
+			in_.add_child(m)
 	nodes.append([b])
-	var black:=Forms_.stuff("050403",.12)
-	for s in [-1.,1.]:
-		for q in [[.045,.115,.022],[.095,.095,.016],[.055,.075,.013],[.105,.060,.013]]:
-			var e:=SphereMesh.new()
-			e.radius=q[2]
-			e.height=q[2]*2.
-			e.radial_segments=8
-			e.rings=4
-			Forms_.put(b,e,black,Vector3(s*q[0],.075+(q[1]-.06)*.9,.375-(.02 if q[2]<.02 else 0.)))
 	# What little light there is doesn't get under it.
 	dim=Decal.new()
 	dim.size=Vector3(3.8,1.6,4.3)
@@ -80,46 +83,17 @@ func _init(r,into:Node3D=null,big:=1.):
 		high.append(0.)
 const Forms_:=preload("res://scripts/rooms/forms.gd")
 
-## Two parts with a waist between them, short hair, and the two feelers in front.
-func _body()->ArrayMesh:
-	var r:=RandomNumberGenerator.new()
-	r.seed=77
-	var st:=SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var made:={"n":0}
-	for q in [[-.17,.62,.205,.80,.55],[-.98,.84,.300,.92,.62]]:         # from where on z, how long, how wide, how flat, where it is widest
-		var rings:=14
-		var sides:=16
-		var from:int=made.n
-		for j in rings+1:
-			var u:=j/float(rings)
-			var w:float=q[2]*pow(maxf(0.,sin(PI*pow(u,log(.5)/log(q[4])))),.62)
-			for i in sides+1:
-				var a:=TAU*(i%sides)/sides
-				st.set_color(Color(0,0,.1 if q[0]>-.5 else .5))
-				st.set_uv(Vector2(a/TAU,.30+.4*u if q[0]>-.5 else u))
-				st.set_normal(Vector3(cos(a),sin(a)/q[3],cos(PI*u)*-.9).normalized())
-				st.add_vertex(Vector3(cos(a)*w,sin(a)*w*q[3]+(.05 if q[0]<-.5 else .02),q[0]+u*q[1]))
-		for j in rings:for i in sides:
-			var c:=from+j*(sides+1)+i
-			for e in [c,c+sides+1,c+1,c+1,c+sides+1,c+sides+2]:st.add_index(e)
-		made.n+=(rings+1)*(sides+1)
-	for i in 420:                                                        # and the fur of the hind part
-		var u:=r.randf_range(.06,.96)
-		var a:=r.randf()*TAU
-		var w:float=.300*pow(maxf(0.,sin(PI*pow(u,log(.5)/log(.62)))),.62)
-		var root:=Vector3(cos(a)*w,sin(a)*w*.92+.05,-.98+u*.84)
-		var out:=(Vector3(cos(a),sin(a),0)+Vector3(0,0,-.9)).normalized()
-		var side:=out.cross(Vector3(r.randf()-.5,r.randf()-.5,r.randf()-.5)).normalized()*.004
-		var tall:=r.randf_range(.05,.11)
-		for e in [[root+side,0.],[root-side,0.],[root+out*tall,1.]]:
-			st.set_color(Color(1,e[1],.5))
-			st.set_uv(Vector2(a/TAU,u))
-			st.set_normal(out)
-			st.add_vertex(e[0])
-		for e in 3:st.add_index(made.n+e)
-		made.n+=3
-	return st.commit()
+## Her parts run from the joint toward -z, and are as long as they are on her.
+func _lay(m:MeshInstance3D,a:Vector3,b:Vector3,up:Vector3,long_:float):
+	var z:=a-b
+	var far:=z.length()
+	if far<.001:return
+	z/=far
+	var x:=up.cross(z)
+	x=x.normalized() if x.length()>.01 else Vector3.RIGHT.slide(z).normalized()
+	var k:=LONG.find(long_)
+	var w:float=[.95,.95,.95,.95,.95][k]*fat
+	m.transform=Transform3D(Basis(x*w,z.cross(x)*w,z*far/LENGTH[k]),a)
 
 ## How big it is this time, and how thick its legs are for that.
 func grown(big:float,fat_:=1.):

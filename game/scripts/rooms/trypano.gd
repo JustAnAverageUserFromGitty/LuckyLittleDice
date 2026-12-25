@@ -39,6 +39,7 @@ var spots_:PackedFloat32Array
 var focus:=6.
 var focus_on:=0.
 var gazing:=0.
+var infected:=[]                             # those in the ward who only came for somebody, or for a blood test: [who, how near he has to be, since when]
 var close_now:=9.                            # how far the nearest tip in front of him is
 var closest:=9.                              # and ever was, for the tests
 var tilt:=0.
@@ -343,10 +344,12 @@ func _dark():
 	await breathe()
 	thousands+=await kit.field(n,Vector3(X0-.075,.12,-27.5),Vector3(0,0,2.2),Vector3(0,2.4,0),.054,Vector2(.05,.26),m,func(_u):return .85,[way])
 	# The ones that move. aim: it looks for his eye, and he cannot move until it has gone. slide: out, and in again, never where he is.
-	for q in [[7.3,-1,1.66,"aim",.75],[13.1,1,1.69,"aim",.75],[16.9,-1,1.67,"aim",.75],[6.1,1,1.40,"slide",5.6],[8.5,1,1.58,"slide",6.4],[9.6,1,1.74,"slide",5.9],[10.6,-1,1.30,"slide",5.],[11.7,-1,1.62,"slide",6.1],[14.4,1,1.52,"slide",5.8],[15.5,-1,1.72,"slide",6.6],[17.9,1,1.66,"slide",6.],[5.4,1,1.15,"slide",6.1],[6.7,1,1.86,"slide",5.2],[8.1,-1,1.18,"slide",6.6],[9.1,-1,1.88,"slide",5.4],[10.1,1,1.12,"slide",6.],[11.2,1,1.84,"slide",5.7],[12.3,-1,1.20,"slide",6.8],[14.9,-1,1.16,"slide",6.3],[16.0,1,1.88,"slide",5.5],[17.4,-1,1.22,"slide",6.2]]:_mover(q)
+	for q in [[7.3,-1,1.66,"aim",.75],[13.1,1,1.69,"aim",.75],[16.9,-1,1.67,"aim",.75],[6.1,1,1.40,"slide",5.6],[8.5,1,1.58,"slide",6.4],[9.6,1,1.74,"slide",5.9],[10.6,-1,1.30,"slide",5.],[11.7,-1,1.62,"slide",6.1],[14.4,1,1.52,"slide",5.8],[15.5,-1,1.72,"slide",6.6],[17.9,1,1.66,"slide",6.],[5.4,1,1.15,"slide",6.1],[6.7,1,1.86,"slide",5.2],[8.1,-1,1.18,"slide",6.6],[9.1,-1,1.88,"slide",5.4],[10.1,1,1.12,"slide",6.],[11.2,1,1.84,"slide",5.7],[12.3,-1,1.20,"slide",6.8],[14.9,-1,1.16,"slide",6.3],[16.0,1,1.88,"slide",5.5],[17.4,-1,1.22,"slide",6.2]]:
+		_mover(q)
+		await breathe()
 	for x_ in [8.95,11.0,14.9,18.45]:
 		await breathe()
-		_hoop(x_)
+		await _hoop(x_)
 	await breathe()
 	await kit.bake_all([n],breathe)
 	kit.door(kit.node(view,Vector3.ZERO),"z",Vector3(19.5,0,MID),.90,"7e918c","ward",1.)
@@ -423,6 +426,7 @@ func _hoop(x:float):
 		var aim:=mid+d*HOLE
 		var long:=(aim-base).length()
 		if long<.07:continue
+		if i%6==5:await breathe()
 		var way:=(aim-base).normalized()
 		var q:Node3D=kit.node(n,base)
 		q.set_meta("moves",true)
@@ -619,11 +623,11 @@ func _people():
 	await breathe()
 	add.call("woman_scrubs",teal.duplicate(),"walk",{"route":[Vector3(21.3,0,-28.),Vector3(24.7,0,-28.2),Vector3(24.6,0,-33.6),Vector3(21.7,0,-34.2)],"speed":1.15})
 	await breathe()
-	add.call("man_tee",{},"sit",{"at":Vector3(20.0,.50,-30.0),"yaw":PI*.5})
+	add.call("man_tee",{"top":"#7d3f33","bottom":"#3b4048","hair":"#4a3423"},"sit",{"at":Vector3(20.0,.50,-30.0),"yaw":PI*.5})
 	await breathe()
-	add.call("woman_old",{},"sit",{"at":Vector3(20.0,.50,-31.09),"yaw":PI*.5})
+	add.call("woman_old",{"top":"#7a6a8e","bottom":"#4f4a48","hair":"#d3cec6"},"sit",{"at":Vector3(20.0,.50,-31.09),"yaw":PI*.5})
 	await breathe()
-	add.call("man_shirt",{},"sit",{"at":Vector3(20.0,.50,-32.80),"yaw":PI*.5,"mask":2})
+	add.call("man_shirt",{"top":"#b9ad92","bottom":"#3d3a36","hair":"#6c6863"},"sit",{"at":Vector3(20.0,.50,-32.80),"yaw":PI*.5,"mask":2})
 	await breathe()
 	add.call("man_coat",{},"read",{"at":Vector3(24.2,0,-29.6),"yaw":2.5})
 	await breathe()
@@ -658,17 +662,45 @@ func _people():
 	await breathe()
 	add.call("woman_scrubs",teal.duplicate(),"type",{"at":Vector3(26.3,.52,-31.40),"yaw":0.,"far":.36})
 	await breathe()
-	add.call("woman_blouse",{},"stand",{"at":Vector3(26.7,0,-25.5),"yaw":1.9})
+	add.call("woman_blouse",{"top":"#a5533f","bottom":"#33363d","hair":"#5a3b26"},"stand",{"at":Vector3(26.7,0,-25.5),"yaw":1.9})
 	await breathe()
-	add.call("man_jog",{},"stand",{"at":Vector3(27.65,0,-25.75),"yaw":-1.35})
+	add.call("man_jog",{"top":"#4d6350","bottom":"#5d5a52","hair":"#201a16"},"stand",{"at":Vector3(27.65,0,-25.75),"yaw":-1.35})
 	await breathe()
-	add.call("woman_dress",{},"sit",{"at":Vector3(20.0,.50,-31.72),"yaw":PI*.5})
+	add.call("woman_dress",{"top":"#8a7a3f","hair":"#2a1b14"},"sit",{"at":Vector3(20.0,.50,-31.72),"yaw":PI*.5})
 	await breathe()
 	add.call("man_still",{"top":"#5d7f5a","bottom":"#5d7f5a","top_how":{}},"walk",{"route":[Vector3(20.6,0,-25.2),Vector3(25.3,0,-26.9)],"speed":1.05,"stop":3.4})
 	await _front()
+	await _it_spreads()
 	for s in staff:
 		if s.kind=="push":s.load_.global_position=s.o.route[0]      # not in the waiting room until somebody comes for it
 	print("NEEDLES ",thousands+pins.size())
+
+## He is not the only one it happens to. They sit there like anybody who waits, and when the light has gone out once they have it too.
+func _it_spreads():
+	var n:=0
+	for s in staff:
+		if s.o.has("mask") or s.o.has("pins") or not s.kind in ["sit","stand"]:continue
+		await breathe()
+		s.reach=0.
+		s.out_=0.
+		s.comes=.42
+		s.quills(5 if soft else [18,26,22,30,16,24][n%6],.175,"Head",.0026)
+		for b in ["lowerarm_l","lowerarm_r"]:s.quills(2 if soft else 8,.12,b,.0024)
+		infected.append([s,[4.2,3.4,5.2,2.8,4.6,3.8][n%6],-1.])
+		n+=1
+	# and one in the corridor who has had it for a while, on the arm where they put the drip
+	front[8].reach=1.
+	front[8].quills(4,.075,"lowerarm_l",.0022)
+
+## It comes while he looks at them, one after the other, slowly. They go on reading.
+func _spreads(_dt:float):
+	if not stage in ["work"]:return
+	for q in infected:
+		if q[2]<0. and q[0].p.global_position.distance_to(Vector3(cam.position.x,0,cam.position.z))<q[1]+2. and _faces(q[0].p.head(),.72) or q[2]<0. and t-at_>16.:
+			q[2]=t
+			q[0].reach=1.
+			if infected.filter(func(i):return i[2]>0.).size()==2 and once("all_of_them"):_later(1.6,func():say("They only came for a blood test. Like me.",3.))
+			_at(load("res://audio/trypano/grow.wav"),q[0].p.head(),-13.,1.25)
 
 func _exam():
 	var n:Node3D=kit.node(view,Vector3.ZERO)
@@ -947,8 +979,9 @@ func _flicker(q:Dictionary,p:Vector3)->float:
 func _s_wake(_dt:float):pass
 
 func _s_wait(_dt:float):
-	if t-at_>1.6 and once("hello"):say("Hello? ...Can anybody hear me?",3.)
-	if t-at_>9. and once("nobody"):say("Why won't anybody look at me?")
+	if t-at_>1.2 and once("test"):say("I must have dropped off. It's only a blood test.",3.)
+	if t-at_>6.4 and once("hello"):say("Excuse me? ...Did they call my number?",3.)
+	if t-at_>13. and once("nobody"):say("Why won't anybody look at me?")
 	if cam.position.x>1.7 and cam.position.z>-5.8 and cam.position.z<-2.4 and once("desk"):
 		var s=front[6]
 		s.o.told=t+.6
@@ -1192,6 +1225,7 @@ func _s_frozen(_dt:float):
 
 ## They work again, as if nothing had been. Only the nurse has nothing else to do.
 func _s_work(dt:float):
+	_spreads(dt)
 	if t-at_>2.5 and once("exit"):say("The exit. Past the beds.")
 	_follow(dt)
 	if wing.inside(cam.position) and cam.position.x>32.3:

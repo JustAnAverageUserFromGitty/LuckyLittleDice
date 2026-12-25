@@ -21,6 +21,8 @@ RULES = [
     (r'assets/gorge/', 'OWN', 'tools/build_gorge.py, tools/glass_cracks.py, assets/gorge/CREDITS.md'),
     (r'audio/bridge/scream', 'OWN', 'the creator\'s own scream, reshaped by tools/bridge_glass.py'),
     (r'audio/bridge/|audio/steps/glass/|audio/shock/floor', 'CC0', 'tools/bridge_glass.py and tools/bridge_sound.py: Freesound recordings and computed parts, '+FS),
+    (r'assets/spider/', 'OWN', 'tools/build_spider.py, from nothing, assets/spider/CREDITS.md'),
+    (r'audio/web/(pizz|low|run|crowd)', 'CC0', 'Violin and cello pizzicato by sgossner, Freesound 374531 and 372757, tools/spider_sound.py, '+FS),
     (r'assets/holes/', 'CC0', 'MakeHuman and Blender Studio base meshes, reworked by tools/build_pitted.py and tools/build_eye.py, assets/holes/CREDITS.md'),
     (r'assets/night/father_skin', 'CC0', 'MakeHuman skins, mixed by tools/build_father.py, assets/people/CREDITS.md'),
     (r'assets/people/hair/', 'CC0', 'MakeHuman system assets, tools/hair_strands.py, assets/people/CREDITS.md'),

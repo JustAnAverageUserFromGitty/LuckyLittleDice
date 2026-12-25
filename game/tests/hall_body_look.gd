@@ -63,7 +63,7 @@ func _init():
 			b.frame(st,dt)
 			var f=b.man.feet
 			var apart:float=(Basis(Vector3.UP,-b.man.body_yaw)*(f[1].at-f[0].at)).x
-			if "gaps" in OS.get_cmdline_user_args() and way[0] in ["left","quick"] and i%6==0:print("G ",way[0]," ",i," ",snappedf(apart,.01)," u ",snappedf(f[0].u,.1),"/",snappedf(f[1].u,.1)," hips ",snappedf(b.man._hips,.01)," body ",snappedf(b.man.body_yaw,.01))
+			if "gaps" in OS.get_cmdline_user_args() and way[0] in ["left","quick","back"] and i%6==0:print("G ",way[0]," ",i," ",snappedf(apart,.01)," u ",snappedf(f[0].u,.1),"/",snappedf(f[1].u,.1)," hips ",snappedf(b.man._hips,.01)," body ",snappedf(b.man.body_yaw,.01))
 			if i>60:widest=maxf(widest,apart)
 			if i>60 and apart<.03:crossed+=1      # as his hips see it: left stays left
 			if i>=120 and i%8==0 and n<8:

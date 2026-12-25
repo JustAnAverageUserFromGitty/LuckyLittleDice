@@ -187,11 +187,11 @@ func _bridge():
 	b.multimesh=bays
 	bridge.add_child(b)
 	await breathe.call()
-	_cables()
+	await _cables(breathe)
 	await breathe.call()
 	_panes()
 
-func _cables():
+func _cables(breathe:Callable):
 	var st:=SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var white:=SurfaceTool.new()
@@ -201,6 +201,7 @@ func _cables():
 	for s in [-1.,1.]:
 		var line:=[]
 		for i in 61:
+			if i%10==9:await breathe.call()
 			var z:=-LONG*i/60.
 			var y:=height_of_cable(z)
 			var x:float=s*(SIDE+.16+.155*y)
@@ -220,6 +221,7 @@ func _cables():
 			var foot:=a.lerp(c,6./(c.y+6.))
 			block.append_from(Forms.block(Vector3(1.7,1.1,1.7),.05),0,Transform3D(Basis.IDENTITY,foot+Vector3(0,.20,0)))
 			white.append_from(Forms.pipe([foot+Vector3(0,.72,0),foot+Vector3(0,.80,0)],.52,18),0,Transform3D.IDENTITY)
+	await breathe.call()
 	for z in [1.6,-LONG-1.6]:
 		for y in [15.,27.5]:
 			var x:=lerpf(SIDE+1.5,SIDE+.16+.155*29.3,(y+6.)/35.9)

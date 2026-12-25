@@ -563,6 +563,7 @@ game/assets/sounds/whispers/four_voices_whispering_3.mp3,353461,CC0,"Four Voices
 game/assets/sounds/whispers/four_voices_whispering_4.mp3,320121,CC0,"Four Voices Whispering, geoneo0, CREDITS.txt beside them"
 game/assets/sounds/whispers/four_voices_whispering_5.mp3,297787,CC0,"Four Voices Whispering, geoneo0, CREDITS.txt beside them"
 game/assets/sounds/whispers/four_voices_whispering_6.mp3,199231,CC0,"Four Voices Whispering, geoneo0, CREDITS.txt beside them"
+game/assets/spider/spider.glb,8813376,OWN,"tools/build_spider.py, from nothing, assets/spider/CREDITS.md"
 game/assets/start.png,8123,OWN,"tools/demo_hand.py, tools/logo.py"
 game/assets/walls/bell.jpg,17614,OWN,drawn by tools/wall_papers.py with the project fonts
 game/assets/walls/bill_nothing.jpg,104255,OWN,drawn by tools/wall_papers.py with the project fonts
@@ -1555,6 +1556,7 @@ game/audio/trypano/turn.wav,147244,OWN,"calculated by the project's own sound to
 game/audio/trypano/vent.wav,1056044,OWN,"calculated by the project's own sound tools or cut from the user's own recordings, docs/audio-sources.md, docs/core/Claude-real-recordings.md"
 game/audio/trypano/work.wav,640044,OWN,"calculated by the project's own sound tools or cut from the user's own recordings, docs/audio-sources.md, docs/core/Claude-real-recordings.md"
 game/audio/web/crack.wav,141164,OWN,"calculated by the project's own sound tools or cut from the user's own recordings, docs/audio-sources.md, docs/core/Claude-real-recordings.md"
+game/audio/web/crowd.wav,1152044,CC0,"Violin and cello pizzicato by sgossner, Freesound 374531 and 372757, tools/spider_sound.py, tools/sources/cc0_freesound/SOURCES.md"
 game/audio/web/dip.wav,211724,OWN,"calculated by the project's own sound tools or cut from the user's own recordings, docs/audio-sources.md, docs/core/Claude-real-recordings.md"
 game/audio/web/drops.wav,555704,OWN,"calculated by the project's own sound tools or cut from the user's own recordings, docs/audio-sources.md, docs/core/Claude-real-recordings.md"
 game/audio/web/far0.wav,361664,OWN,"calculated by the project's own sound tools or cut from the user's own recordings, docs/audio-sources.md, docs/core/Claude-real-recordings.md"
@@ -1568,7 +1570,17 @@ game/audio/web/glass1.wav,44144,OWN,"calculated by the project's own sound tools
 game/audio/web/glass2.wav,44144,OWN,"calculated by the project's own sound tools or cut from the user's own recordings, docs/audio-sources.md, docs/core/Claude-real-recordings.md"
 game/audio/web/glass3.wav,44144,OWN,"calculated by the project's own sound tools or cut from the user's own recordings, docs/audio-sources.md, docs/core/Claude-real-recordings.md"
 game/audio/web/glass4.wav,44144,OWN,"calculated by the project's own sound tools or cut from the user's own recordings, docs/audio-sources.md, docs/core/Claude-real-recordings.md"
+game/audio/web/low0.wav,70444,CC0,"Violin and cello pizzicato by sgossner, Freesound 374531 and 372757, tools/spider_sound.py, tools/sources/cc0_freesound/SOURCES.md"
+game/audio/web/low1.wav,70444,CC0,"Violin and cello pizzicato by sgossner, Freesound 374531 and 372757, tools/spider_sound.py, tools/sources/cc0_freesound/SOURCES.md"
 game/audio/web/pane.wav,105884,OWN,"calculated by the project's own sound tools or cut from the user's own recordings, docs/audio-sources.md, docs/core/Claude-real-recordings.md"
+game/audio/web/pizz0.wav,26924,CC0,"Violin and cello pizzicato by sgossner, Freesound 374531 and 372757, tools/spider_sound.py, tools/sources/cc0_freesound/SOURCES.md"
+game/audio/web/pizz1.wav,26924,CC0,"Violin and cello pizzicato by sgossner, Freesound 374531 and 372757, tools/spider_sound.py, tools/sources/cc0_freesound/SOURCES.md"
+game/audio/web/pizz2.wav,26924,CC0,"Violin and cello pizzicato by sgossner, Freesound 374531 and 372757, tools/spider_sound.py, tools/sources/cc0_freesound/SOURCES.md"
+game/audio/web/pizz3.wav,26924,CC0,"Violin and cello pizzicato by sgossner, Freesound 374531 and 372757, tools/spider_sound.py, tools/sources/cc0_freesound/SOURCES.md"
+game/audio/web/pizz4.wav,26924,CC0,"Violin and cello pizzicato by sgossner, Freesound 374531 and 372757, tools/spider_sound.py, tools/sources/cc0_freesound/SOURCES.md"
+game/audio/web/pizz5.wav,26924,CC0,"Violin and cello pizzicato by sgossner, Freesound 374531 and 372757, tools/spider_sound.py, tools/sources/cc0_freesound/SOURCES.md"
+game/audio/web/pizz6.wav,26924,CC0,"Violin and cello pizzicato by sgossner, Freesound 374531 and 372757, tools/spider_sound.py, tools/sources/cc0_freesound/SOURCES.md"
+game/audio/web/pizz7.wav,26924,CC0,"Violin and cello pizzicato by sgossner, Freesound 374531 and 372757, tools/spider_sound.py, tools/sources/cc0_freesound/SOURCES.md"
 game/audio/web/pluck0.wav,247004,OWN,"calculated by the project's own sound tools or cut from the user's own recordings, docs/audio-sources.md, docs/core/Claude-real-recordings.md"
 game/audio/web/pluck1.wav,247004,OWN,"calculated by the project's own sound tools or cut from the user's own recordings, docs/audio-sources.md, docs/core/Claude-real-recordings.md"
 game/audio/web/pluck2.wav,247004,OWN,"calculated by the project's own sound tools or cut from the user's own recordings, docs/audio-sources.md, docs/core/Claude-real-recordings.md"
@@ -1579,6 +1591,10 @@ game/audio/web/rain.wav,705644,OWN,"calculated by the project's own sound tools 
 game/audio/web/rasp0.wav,97064,OWN,"calculated by the project's own sound tools or cut from the user's own recordings, docs/audio-sources.md, docs/core/Claude-real-recordings.md"
 game/audio/web/rasp1.wav,70604,OWN,"calculated by the project's own sound tools or cut from the user's own recordings, docs/audio-sources.md, docs/core/Claude-real-recordings.md"
 game/audio/web/rasp2.wav,141164,OWN,"calculated by the project's own sound tools or cut from the user's own recordings, docs/audio-sources.md, docs/core/Claude-real-recordings.md"
+game/audio/web/run0.wav,96044,CC0,"Violin and cello pizzicato by sgossner, Freesound 374531 and 372757, tools/spider_sound.py, tools/sources/cc0_freesound/SOURCES.md"
+game/audio/web/run1.wav,96044,CC0,"Violin and cello pizzicato by sgossner, Freesound 374531 and 372757, tools/spider_sound.py, tools/sources/cc0_freesound/SOURCES.md"
+game/audio/web/run2.wav,96044,CC0,"Violin and cello pizzicato by sgossner, Freesound 374531 and 372757, tools/spider_sound.py, tools/sources/cc0_freesound/SOURCES.md"
+game/audio/web/run3.wav,96044,CC0,"Violin and cello pizzicato by sgossner, Freesound 374531 and 372757, tools/spider_sound.py, tools/sources/cc0_freesound/SOURCES.md"
 game/audio/web/tear0.wav,37088,OWN,"calculated by the project's own sound tools or cut from the user's own recordings, docs/audio-sources.md, docs/core/Claude-real-recordings.md"
 game/audio/web/tear1.wav,30032,OWN,"calculated by the project's own sound tools or cut from the user's own recordings, docs/audio-sources.md, docs/core/Claude-real-recordings.md"
 game/audio/web/tear2.wav,52964,OWN,"calculated by the project's own sound tools or cut from the user's own recordings, docs/audio-sources.md, docs/core/Claude-real-recordings.md"
@@ -1676,6 +1692,8 @@ tools/sources/cc0_freesound/233607.ogg,21951,CC0,SOURCES.md beside them
 tools/sources/cc0_freesound/344433.ogg,539080,CC0,SOURCES.md beside them
 tools/sources/cc0_freesound/350747.ogg,1693154,CC0,SOURCES.md beside them
 tools/sources/cc0_freesound/364740.ogg,21797,CC0,SOURCES.md beside them
+tools/sources/cc0_freesound/372757.ogg,44589,CC0,SOURCES.md beside them
+tools/sources/cc0_freesound/374531.ogg,49846,CC0,SOURCES.md beside them
 tools/sources/cc0_freesound/376195.ogg,312996,CC0,SOURCES.md beside them
 tools/sources/cc0_freesound/383869.ogg,499238,CC0,SOURCES.md beside them
 tools/sources/cc0_freesound/399926.ogg,164567,CC0,SOURCES.md beside them

@@ -51,3 +51,5 @@ They took the place of two recordings that were free to use but not CC0: "People
 | `169601.ogg` | Impact on a window by felix.blume | https://freesound.org/people/felix.blume/sounds/169601/ | the same, and `game/audio/steps/glass/` |
 | `438324.ogg` | G26-07-Windows Breaking.wav by craigsmith | https://freesound.org/people/craigsmith/sounds/438324/ | the same as 204185 |
 | `584508.ogg` | Bee recorded individually, Anne by felix.blume | https://freesound.org/people/felix.blume/sounds/584508/ | `game/audio/bridge/`: mosquito0-2, faster |
+| `374531.ogg` | Violin Section - pizzicato - F#3 (VlnEns_Pizz_G2_v2_rr2.wav) by sgossner | https://freesound.org/people/sgossner/sounds/374531/ | `game/audio/web/`: pizz0-7, run0-3, crowd |
+| `372757.ogg` | Cello Section - tight pizzicato - E4 (pizzT_E3_v2_RR2.wav) by sgossner | https://freesound.org/people/sgossner/sounds/372757/ | `game/audio/web/`: low0-1 |

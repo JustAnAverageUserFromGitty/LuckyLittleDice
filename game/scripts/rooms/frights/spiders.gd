@@ -88,7 +88,7 @@ func _leaf_made():
 func _clear(q:Vector3)->bool:return absf(q.x)<1.35 and q.z>-7.7 and q.z<-.35
 
 func may(kind:String)->bool:
-	if r.eye<1.5 or r.has_method("pumping") and r.phase!="chore" and r.phase!="ties":return false
+	if r.eye<1.5 or r.has_method("pumping") and not r.phase in ["chore","big"]:return false
 	var fwd:=ahead()
 	match kind:
 		"leaf":

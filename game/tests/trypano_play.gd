@@ -108,6 +108,24 @@ func run():
 	if from=="":await waiting()
 	if from in ["","dark"]:await dark(from!="")
 	# only: this part and no more, so that the parts can run side by side
+	if args.has("sick"):
+		# those who only waited: what it does to them, and the reason he is here himself
+		await wait(1.2)
+		r.speed_spot({"at":Vector3(21.5,0,-30.9),"to":Vector3(20.0,1.2,-31.2),"stage":"work"})
+		r.controls_at=0.
+		for i in 7:
+			await look(Vector3(20.0,1.2,-31.2),.5)
+			await shot("sick_%d"%i)
+			await wait(.5)
+		await to(25.4,-26.6,.4)
+		await look(Vector3(26.9,1.5,-25.5),.6)
+		await wait(2.6)
+		await shot("sick_standing")
+		print("INFECTED ",r.infected.map(func(q):return q[2]>0.))
+		check(r.infected.size()>=(5) and r.infected.filter(func(q):return q[2]>0.).size()>=4,"they have it too")
+		print("PASS sick")
+		quit(0)
+		return
 	if args.has("only"):
 		if from in ["ward","work"]:await ward(from=="ward",from=="work")
 		if from=="deep":await deep(true)
@@ -133,7 +151,7 @@ func run():
 	print("CLIPS ",clips.keys())
 	check(clips.is_empty(),"somebody stands in something")
 	print("NEAREST ",snappedf(nearest,.001)," m")
-	check(nearest>(.13 if gentle else .012),"nearer than the cut")          # the last one does reach his eye, then it is black (the user, 2026-12-22)
+	check(nearest>(.13 if gentle else .009),"nearer than the cut")         # .012, and he trembles by two millimetres          # the last one does reach his eye, then it is black (the user, 2026-12-22)
 	print("PASS trypano %s"%[" ".join(args)])
 	if film:await create_timer(2.).timeout
 	await preload("res://tests/finish_audio.gd").drain(m)

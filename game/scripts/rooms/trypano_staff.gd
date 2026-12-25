@@ -31,6 +31,7 @@ var name_:=""
 var sets:=[]                          # needles that come out of them: {mm, node, all:[{at,dir,long,late}]}
 var reach:=1.                         # how far out they are
 var out_:=0.
+var comes:=2.2                         # how fast they come out
 
 func _init(kit_,parent:Node,who:String,look:Dictionary,what:String,how:={}):
 	kit=kit_
@@ -227,7 +228,7 @@ func pins(count:int):
 
 ## Needles that come out of them. Each stands on a real point of the skin (or the cloth), along its own normal, and leans towards
 ## whoever comes near. Clean steel, no wound: they are simply there.
-func quills(count:int,long:float,bone:String):
+func quills(count:int,long:float,bone:String,thick:=.0017):
 	var from:=[]
 	var o_:Vector3=p.bones.get_bone_global_rest(p._id[bone]).origin
 	for q in body(bone):
@@ -253,13 +254,13 @@ func quills(count:int,long:float,bone:String):
 	var n:=_on(bone)
 	var places:=[]
 	for a in all:places.append(Transform3D(Basis.from_scale(Vector3.ONE*.001),a.at))
-	var mm:MultiMeshInstance3D=kit.many(n,kit.needle(.20,.0017,3.1,8),kit.steel,places)
+	var mm:MultiMeshInstance3D=kit.many(n,kit.needle(.20,thick,3.1,8),kit.steel,places)
 	mm.custom_aabb=AABB(o_-Vector3.ONE*.45,Vector3.ONE*.9)
 	sets.append({"mm":mm.multimesh,"node":n,"all":all})
 
 func _quill(dt:float,eye:Vector3):
 	if sets.is_empty():return
-	out_=lerpf(out_,reach,1.-exp(-dt*2.2))
+	out_=lerpf(out_,reach,1.-exp(-dt*comes))
 	for s in sets:
 		var e:Vector3=(s.node as Node3D).global_transform.affine_inverse()*eye
 		for i in s.all.size():

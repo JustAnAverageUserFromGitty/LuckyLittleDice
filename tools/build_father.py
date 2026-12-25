@@ -198,7 +198,8 @@ for s, nm in ((-1, 'LeftArm'), (1, 'RightArm')):                     # the sleev
     c_ = REST[nm]+V(-s*.004, -.052, 0); q = v-c_; r = np.linalg.norm(q, axis=1); lim = .066; near_ = (v[:, 0]*s > .125) & (l < .09); v = np.where((near_ & (r > lim))[:, None], c_+q/np.maximum(r, 1e-6)[:, None]*(lim+(r-lim)*.22)[:, None], v)       # a shoulder is round
 wd = weld(v); ew = np.unique(np.sort(np.r_[wd[t][:, :2], wd[t][:, 1:], wd[t][:, ::2]], 1), axis=0); nw = wd.max()+1; cw_ = np.bincount(ew.ravel(), minlength=nw)[:, None]; pv = np.zeros((nw, 3)); pv[wd] = v; amount = np.zeros(nw); amount[wd] = smooth(.115, .150, np.abs(v[:, 0]))*smooth(-.44, -.36, v[:, 1])
 for _ in range(26): s = np.zeros_like(pv); np.add.at(s, ew[:, 0], pv[ew[:, 1]]); np.add.at(s, ew[:, 1], pv[ew[:, 0]]); pv += (s/cw_-pv)*(.55*amount)[:, None]
-v = pv[wd]; t = t[~drop[t].all(1)]; round_ = np.arctan2(v[:, 2]-.01, v[:, 0])/(2*math.pi)+.5
+v = pv[wd]; v[:, 1] += (.046*smooth(.185, .055, np.abs(v[:, 0]))+.012*smooth(.215, .15, np.abs(v[:, 0])))*smooth(-.46, -.27, v[:, 1])          # muscle between neck and shoulder: without it his neck looked a hand too long
+t = t[~drop[t].all(1)]; round_ = np.arctan2(v[:, 2]-.01, v[:, 0])/(2*math.pi)+.5
 def wool(v, t, w):
     """The knitting goes round him: no seam in the picture where the angle jumps."""
     ang = np.arctan2(v[:, 2]-.012, v[:, 0])/(2*math.pi)+.5; c = ang[t]; j = np.ptp(c, axis=1) > .5; ex = t[j]; k = len(v)+np.arange(ex.size).reshape(-1, 3); nt = t.copy(); nt[j] = k; a2 = c[j]; a2 = np.where(a2 < .5, a2+1, a2); al = np.r_[ang, a2.ravel()]; m = lambda a: np.r_[a, a[ex.ravel()]]; n = normals(v, t)

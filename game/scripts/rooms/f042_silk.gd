@@ -141,18 +141,19 @@ func wrap(at:Vector3,tall:float,wide:float)->MeshInstance3D:
 			var a:=TAU*(i%na)/na
 			var w:=wide*(.86*sqrt(maxf(0.,sin(PI*clampf(v*.86+.12,0.,1.))))+.05)*(1.+.10*sin(a*3.+ph+v*4.)+.06*sin(a*5.-v*7.))
 			if v<.06:w*=1.25
-			for k in 7:w+=wide*.34*exp(-pow(angle_difference(a,TAU*k/7.+ph)/.20,2.)-pow((v-pulls[k])/.085,2.))     # drawn out where a rope holds it
+			for k in 7:w+=wide*(.34 if wide<.5 else .16)*exp(-pow(angle_difference(a,TAU*k/7.+ph)/(.20 if wide<.5 else .30),2.)-pow((v-pulls[k])/(.085 if wide<.5 else .13),2.))     # drawn out where a rope holds it
 			if v>.995:w=.002
 			st.set_uv(Vector2(a/TAU,v))
 			st.add_vertex(Vector3(cos(a)*w,v*tall,sin(a)*w))
 	for j in nv:
 		for i in na:
 			var q:=j*(na+1)+i
-			for e in [q,q+na+1,q+1,q+1,q+na+1,q+na+2]:st.add_index(e)
+			for e in [q,q+1,q+na+1,q+1,q+na+2,q+na+1]:st.add_index(e)
 	st.generate_normals()
 	st.generate_tangents()
 	var m:=Forms.put(view,st.commit(),cloth,at)
 	m.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if wide>.35:m.set_instance_shader_parameter("girth",wide*.8)
 	# the ropes that hold it to the bench, and one that goes up
 	var lines:=begin()
 	for k in 7:
