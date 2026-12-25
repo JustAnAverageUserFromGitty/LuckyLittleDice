@@ -121,7 +121,9 @@ func run():
 		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 		process_frame.connect(_clock)
 	if args[0]=="F002":await shadows()
-	else:await wall()
+	else:
+		if not gentle_():due=2                 # the wall, where his ear was, and the end
+		await wall()
 	var log_:Array=r.log_lines.duplicate() if is_instance_valid(r) else []
 	var struck:int=r.shock.struck
 	if args[0]=="F065":check(r.listening and str(r.hung[0].n.get_node("Print").material_override.albedo_texture.resource_path).ends_with("choir_shut.jpg"),"the choir has shut its mouths while he looked away")
@@ -263,7 +265,51 @@ func shadows():
 		await use("Pull the cord")
 	await ending([[4.2,"walkin"],[7.5,"standing"],[10.6,"nothing"]]+([] if gentle_() else [[11.5,"hit"],[11.62,"leap"]]))
 
+## "later": straight to the dark, with a rhythm of three. For looking at whoever has got up.
+func later():
+	due=2
+	r.beat.assign([0.,.36,.95])
+	r.round_=3
+	r.shock.struck=1
+	r.listening=true
+	r.hung[0].n.get_node("Print").material_override=r.Walls.paper("choir_shut.jpg")
+	r._cloth(1.)
+	r.lights.lamp.to=0.
+	r.lights.lamp.on=0.
+	r.lights.blue.to=.45
+	r.lights.night.to=.62
+	r.to("dark")
+	await go(-2.75,1.10,.2)
+	await look(r.LAMP)
+	await use("Turn on the lamp")
+	if args.has("eyes"):return await eyes()
+	await quietly()
+	await ending([[1.95,"stands"],[3.0,"out"],[3.92,"hit"],[4.0,"hit2"]])
+
+## Where it is and what he sees of it, twice a second. He stands by the bed; with "throw" something falls into the other corner.
+func eyes():
+	var from:float=r.t
+	for i in 46:
+		if not alive() or r.found>=0.:break
+		await wait(.5)
+		if r.it.up and i>9:
+			var d:Vector3=r.it.at+Vector3(0,1.15,0)-r.cam.position
+			await look(r.it.at+Vector3(0,1.15,0),.2)
+		if args.has("throw") and i in [22,34]:
+			await until(func():return r.t>r.knocks_to and r.t<r.knocks_at-1.5,20.,"silence")
+			r.hears([Vector3(-1.2,.1,3.1),Vector3(-1.9,.1,1.2)][i/34],3.)
+		if args.has("step") and i>22 and i%2==0:r._makes(.34)
+		print("IT %.1f at (%.2f,%.2f) gap %.2f pace %.2f ear %.2f heard %.2f goal %s"%[r.t-from,r.it.at.x,r.it.at.z,r.it.gap(),r.it.pace,r.it.ear,r.heard,r.it.goal])
+		await shot("eyes%02d"%i)
+	for i in 14:
+		if r.found<0.:break
+		await shot("got%02d_%d"%[i,int(r.found*100)])
+		await wait(.10)
+	print("PASS eyes")
+	quit()
+
 func wall():
+	if args.has("later"):return await later()
 	await look(r.SPOT)
 	await wait(4.5)
 	await shot("start")
@@ -343,6 +389,12 @@ func quietly():
 		await wait(.42)
 		await shot("plug%d"%i)
 	await until(free_,9.,"his hand back")
+	for i in 7:
+		if r.found>=0.:break
+		await look(r.it.at+Vector3(0,1.3,0),.25)
+		await wait(.35)
+		print("BY %.1f gap %.2f sniff %.1f heard %.2f"%[r.t,r.it.gap(),r.t-r.it.sniffs,r.heard])
+		await shot("by%d"%i)
 	check(r.plugged,"it is in")
 	print("HEARD ",snappedf(r.heard,.01)," knocks ",r.knocks_n," found ",r.held_n)
 	for p in [Vector2(-1.80,2.05),Vector2(-2.05,1.02),Vector2(-2.85,1.06)]:await quiet_go(p.x,p.y)

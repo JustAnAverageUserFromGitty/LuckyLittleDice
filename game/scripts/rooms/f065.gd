@@ -47,6 +47,7 @@ var held_n:=0                               # how often it has found him
 var found:=-1.
 var found_from:=[]
 var nearer:=0
+var it                                      # f065_it.gd: whoever had the cover on
 var hung:=[]                                 # pictures on that wall: {n, a, v, down}
 
 func _way_in()->String:return "knocks"
@@ -96,6 +97,7 @@ func _build():
 	await breathe()
 	if not soft:_socket()
 	cover=_figure()
+	it=preload("res://scripts/rooms/f065_it.gd").new(self)
 	for q in [[-2.06,1.70,.26,.34,-.02],[-1.17,1.66,.22,.28,.03],[-1.63,1.93,.17,.21,-.01]]:_hang(q)
 	cam.position=Vector3(-1.75,eye,2.55)
 	yaw=.35
@@ -147,10 +149,12 @@ func _figure()->MeshInstance3D:
 				dark-=on*1.05*exp(-(pow(f.x/.020,2.)+pow((f.y+.057)/.030,2.)))
 				for e in [-1.,1.]:dark-=on*.98*exp(-(pow((f.x-e*.034)/.0175,2.)+pow((f.y-.026)/.0125,2.)))
 				dark*=1.-.35*absf(sin(c.angle()*13.+1.5*sin(c.angle()*3.)))*(1.-smoothstep(.04,.10,far_))
+			var whole:=clampf(dark,.12,1.)                  # with a light on all of it
 			dark*=smoothstep(-.135,-.085,p.y-(tall-.135))*(1.-smoothstep(.055,.085,absf(p.x)))
-			st.set_color(Color(1,1,1)*clampf(dark,0.,1.))
+			st.set_color(Color(clampf(dark,0.,1.),whole,1.))
 			# It is too tall for the room, so it bends over him, head a little to one side.
 			var high:=clampf((p.y/tall-.52)/.48,0.,1.)
+			st.set_uv2(Vector2(high*high,0))
 			p+=Vector3(.05*high*high,-.17*high*high,.40*high*high)
 			p.y+=(rng.randf()*.012+.05*sin(a*3.+1.))*smoothstep(.9,1.,v)
 			st.set_uv(Vector2(a,v))
@@ -304,6 +308,7 @@ func _frame(dt:float):
 	if closed:return
 	if scare<0. and found<0. and job.is_empty():call("_"+phase,t-since,dt)
 	if phase=="dark" and tried and scare<0. and found<0.:_listens(dt)
+	if scare<0. and not soft:it.step(dt)
 	_knuckles()
 	_pictures(dt)
 	hand(dt)
@@ -346,13 +351,13 @@ func rap():
 # ---------------------------------------------------------------- the wall
 
 func _quiet(u:float,_dt:float):
-	if once("first",4.6):
+	if once("first",3.4):
 		var q:=beat.duplicate()
 		beat=[0.,.62,1.24]
 		play_back(SPOT+Vector3(0,0,-.1),-2.)
 		beat=q
-	if once("hello",7.4):say("...Hello?")
-	if u>10.:
+	if once("hello",5.8):say("...Hello?")
+	if u>8.:
 		say("That's the bathroom. There's nobody else in the house.",4.2)
 		to("wall")
 
@@ -386,7 +391,7 @@ func _reply():
 			for k in 3:_later(k*.21,answer.bind(there,0.,.86))
 			_later(.45,func():hung[1].down=.0)
 			_later(1.3,say.bind("I hadn't touched it yet."))
-			_later(3.6,to.bind("lean_in"))
+			_later(3.0,to.bind("lean_in"))
 
 func _waiting(_u:float,_dt:float):pass
 
@@ -396,7 +401,7 @@ func _lean_in(u:float,_dt:float):
 
 ## Ear on the paper. What is in there is only ever heard, and it has been listening the same way.
 func _listening(u:float,dt:float):
-	var k:=smoothstep(0.,1.1,u)*(1.-smoothstep(12.1,12.6,u))
+	var k:=smoothstep(0.,1.1,u)*(1.-smoothstep(9.36,9.75,u) if not soft else 1.-smoothstep(10.9,11.4,u))
 	if u<.05 or not done_.has("ear_from"):
 		done_.ear_from=[cam.position,yaw,pitch]
 	var from:Array=done_.ear_from
@@ -410,24 +415,31 @@ func _listening(u:float,dt:float):
 	if once("breath1",1.6):
 		_at(load("res://audio/shock/wall_breath.wav"),inside,-8.)
 		cue("someone breathing, very close",3.)
-	if once("drag",5.2):
+	if once("drag",4.4):
 		_at(load("res://audio/shock/drag.wav"),inside+Vector3(1.2,-.9,-.5),-9.)
 		cue("something heavy, moving",3.)
-	if once("nails2",7.9):
+	if once("nails2",6.8):
 		_at(load("res://audio/shock/nails.wav"),inside,-5.,.82)
-	if once("passes",6.6):
+	if once("passes",5.4):
 		# Something goes by between the lamp and his back.
 		_move(1.9,func(k):lights.lamp.dip=1.-.62*pow(sin(PI*k),2.))
-	if once("stop",9.0) and not soft:shock.build(3.2)
-	if once("bed",10.2):
+	if once("stop",5.6) and not soft:shock.build(2.8)
+	# It has found out where his ear is.
+	if once("still_",8.3) and not soft:shock.hush()
+	if not soft and once("bang",9.3):
+		shock.strike("wall",-1.)
+		answer(SPOT+Vector3(0,.1,-.1),1.,.8)
+		for h in hung:h.v+=4.*(1. if h.v>=0. else -1.)
+		_dust(SPOT)
+	if once("bed",11.2 if not soft else 10.2):
 		under_it=1.
 		_cloth(1.)
 		shock.hush()
 		_later(.15,func():
 			shock.release()
 			play_back(HEAD+Vector3(.3,-.2,0),-1.,1.18))
-	if u>12.1 and once("pull",12.1):foley("cloth",cam.position-Vector3.UP*.4,-6.)
-	if u>=12.7:
+	if once("pull",9.4 if not soft else 10.9):foley("cloth",cam.position-Vector3.UP*.4,-6.)
+	if u>=12.1:
 		cam.position.y=eye
 		to("shape")
 
@@ -491,8 +503,8 @@ func _dark(u:float,_dt:float):
 	var by_lamp:=Vector2(cam.position.x-LAMP.x,cam.position.z-LAMP.z).length()<1.75
 	if not soft and tried and not plugged:
 		if _sees(SOCKET,.62) and Vector2(cam.position.x-SOCKET.x,cam.position.z-SOCKET.z).length()<1.15:offer("Put the plug back in")
-	elif u>9. and by_lamp:offer("Turn on the lamp")
-	elif once("go",12.8):say("The lamp. By the bed.",3.)
+	elif u>7. and by_lamp:offer("Turn on the lamp")
+	elif once("go",10.8):say("The lamp. By the bed.",3.)
 	if u>(34. if soft else 210.):_light()
 
 # ---------------------------------------------------------------- it listens
@@ -503,10 +515,11 @@ func _dead():
 	speed=.92                               # he feels his way
 	_foley("switch_on",LAMP,-6)
 	_later(.75,func():_foley("switch_off",LAMP,-6))
-	_later(1.3,say.bind("It's been unplugged.",2.4))
-	_later(4.1,say.bind("...It's listening.",2.4))
+	_later(1.3,say.bind("It's been unplugged.",2.2))
+	_later(2.2,it.rise)
+	_later(6.0,say.bind("...It's listening.",2.4))
 	shock.build(9.)
-	knocks_at=t+5.6
+	knocks_at=t+7.6
 	heard=0.
 
 ## It knocks what he knocked, from somewhere in the room, and then it is quiet and waits for a step.
@@ -522,7 +535,7 @@ func _listens(dt:float):
 	# Every third time it leaves out the last one, and listens sooner than he thinks.
 	var but:=1 if knocks_n%3==0 and beat.size()>2 else 0
 	var p:Vector3=[HEAD+Vector3(.3,-.1,0),Vector3(-2.0,1.0,.32),Vector3(-2.4,2.55,2.9),Vector3(-.76,1.1,1.0),Vector3(-3.0,.12,3.5)][knocks_n%5]
-	if heard>.45:p=cam.position+Vector3(sin(yaw)*1.1,-.5,cos(yaw)*1.1)
+	if it.up:p=it.at+Vector3(0,1.15,0)
 	var long:=play_back(p,-2.,1.,but)
 	if long<1.3:
 		# A short one it does twice.
@@ -537,21 +550,28 @@ func _footfall():
 	super()
 	_makes(clampf(.18+.24*going*going,.18,.65))
 
-func hears(_p:Vector3,fast:float):_makes(clampf(fast*.16,.10,.40))
+## Something he kicked or threw. That is where it goes: not to him.
+func hears(p:Vector3,fast:float):
+	if phase!="dark" or not tried or t<knocks_to:return
+	var by_him:=Vector2(p.x-cam.position.x,p.z-cam.position.z).length()<.95
+	if by_him:_makes(clampf(fast*.16,.10,.40))
+	elif fast>.5:
+		it.hears(p,1.)
+		heard=maxf(0.,heard-.30)
 
 func _makes(noise:float):
 	if phase!="dark" or not tried or found>=0. or scare>=0. or t<knocks_to or not job.is_empty():return
-	heard+=noise*pow(.68,held_n)
+	heard+=noise*pow(.68,held_n)*(clampf(1.55-it.gap()*.32,.55,1.3) if it.up else .7)
+	if it.sniffs>t-2.4:heard=maxf(heard,1.)          # not now
+	it.hears(cam.position,noise)
 	if heard>.34 and nearer<1:
 		nearer=1
-		var b:=cam.global_basis.z
-		_at(load("res://audio/foley/creak4.wav"),cam.position+Vector3(b.x*2.1,-1.4,b.z*2.1),-3.,.86)
-		cue("a floorboard, behind him")
+		_at(load("res://audio/foley/creak4.wav"),it.at,-3.,.86)
+		cue("a floorboard. It has turned its head")
 	elif heard>.68 and nearer<2:
 		nearer=2
-		var b:=cam.global_basis.z
-		_at(load("res://audio/shock/nails.wav"),cam.position+Vector3(b.x*.6,-.2,b.z*.6),-6.,1.1)
-		cue("right behind him")
+		_at(load("res://audio/shock/ear_clicks.wav"),it.face(),0.,.9)
+		cue("it is coming")
 		bearing.startle(.2)
 	elif heard>=1.:_finds()
 
@@ -562,7 +582,9 @@ func _finds():
 	job={}
 	holds.clear()
 	found_from=[cam.position,yaw,pitch]
-	shock.hush()
+	it.finds()
+	shock.look(func():return it.face(),.5)
+	_later(.38,shock.hush)
 	knocks_at=INF
 	knocks_to=-9.
 	log_lines.append([snappedf(t,.1),"found",held_n])
@@ -584,15 +606,21 @@ func _found(dt:float):
 	# He stands quite still. It is his head that goes back each time.
 	cam.position=found_from[0]
 	cam.position.y=eye+.002*sin(t*1.7)
+	if found<.55:
+		# He has just time to turn his head to it.
+		var d_:Vector3=it.face()-cam.position
+		found_from[1]=lerp_angle(found_from[1],atan2(-d_.x,-d_.z),1.-exp(-dt*18.))
+		found_from[2]=lerpf(found_from[2],clampf(atan2(d_.y,Vector2(d_.x,d_.z).length()),-.6,.6),1.-exp(-dt*18.))
 	cam.rotation=Vector3(found_from[2]+.075*kick,found_from[1],.02*kick*(1. if int(found*7.)%2 else -1.))
 	last_view=Vector2(found_from[2],found_from[1])
-	veil.modulate.a=clampf(.80*kick,0.,1.) if found<last+.22 else 1.
+	veil.modulate.a=(0. if found<.40 else clampf(.90+.10*kick,0.,1.)) if found<last+.22 else 1.
 	if found>last+.22:
 		for n_ in ["blue","night"]:lights[n_].on=0.
 	if found>last+1.9:
 		found=-1.
 		heard=0.
 		nearer=0
+		it.again()
 		shock.release()
 		veil.modulate.a=0.
 		for n_ in ["blue","night"]:lights[n_].on=lights[n_].to
@@ -670,6 +698,7 @@ func _plug_in():
 			# It has heard that.
 			heard=minf(.60,heard+.40)
 			nearer=1
+			it.hears(SOCKET,1.)
 			knocks_at=minf(knocks_at,t+2.4)
 			say("Now the lamp.",2.)})
 
@@ -681,6 +710,8 @@ func _light():
 	veil.modulate.a=0.
 	done_.from=[cam.position,yaw,pitch]
 	under_it=0.
+	it.off()
+	cover.hide()
 	cam.fov=63.
 	if soft:
 		_throw(1.)
@@ -696,7 +727,9 @@ func _end(dt:float):
 	if once("on",.35):
 		_foley("switch_on",LAMP,-6)
 		lights.lamp.to=1.
-		if not soft:cover.show()
+		if not soft:
+			it.shows(1.)
+			cover.show()
 	var from:Array=done_.from
 	var stand_:=Vector3(clampf(cam.position.x,-3.1,-2.2),eye,clampf(cam.position.z,.98,1.30))
 	var at_:Vector3=from[0].lerp(stand_ if from[0].z<1.45 else from[0],smoothstep(0.,1.,u))
@@ -731,8 +764,8 @@ func _end(dt:float):
 		var v:=u-HIT
 		if once("hit",HIT):
 			shock.strike("wall",0.,true)
+			it.shows(0.)
 			cover.show()
-			cover.material_override.vertex_color_use_as_albedo=true
 			shade.position=Vector3(-.09,-.13,-.02)
 			shade.omni_range=.42
 			shade.omni_attenuation=1.2
@@ -774,7 +807,7 @@ func _press(key:int):
 # ---------------------------------------------------------------- where to go, and what lies about
 
 func task()->Dictionary:
-	if phase=="dark" and tried and found<0. and scare<0. and (knocks_n<5 or held_n>0):return {"words":"Move while it knocks. Stand still when it stops."}
+	if phase=="dark" and tried and found<0. and scare<0. and it.up:return {"words":"Move while it knocks. Stand still when it stops.","hot":clampf(heard,0.,1.)}
 	return {}
 
 func goal()->Dictionary:
@@ -784,7 +817,7 @@ func goal()->Dictionary:
 		"lean_in":return {"at":SPOT,"say":"If I put my ear to it..."}
 		"shape":return {"at":Vector3(-2.75,.7,1.75),"say":"The bed. Under the cover."} if done_.has("saw") or t-since>9. else {"at":Vector3(-2.95,.7,1.9)}
 		"dark" when tried and not plugged:return {"at":SOCKET,"say":"The socket's by the door.","light":.35,"wait":.45}
-		"dark":return {"at":LAMP,"say":"The lamp. By the bed.","light":.75,"wait":.35,"off":Vector3(0,.02,.05)} if t-since>9. else {}
+		"dark":return {"at":LAMP,"say":"The lamp. By the bed.","light":.75,"wait":.35,"off":Vector3(0,.02,.05)} if t-since>7. else {}
 	return {}
 
 func _loose_things():
