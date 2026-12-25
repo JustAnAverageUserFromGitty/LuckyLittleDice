@@ -5,14 +5,17 @@ extends Control
 ## Everything is cut out of the room's own picture of the table, so the first frame is exactly what he was looking at.
 ##   needles  they fly into the dice, and split them        seats    the panels fold up and slam, one after another
 ##   flights  the table is inside the table             shadows  five dice, six shadows
-##   knocks   something knocks from behind the board    squeeze  the sides come in on the dice
+##   holes    the dots on the dice go deep, there are more and more of them, and he falls into one
+##   sound    something knocks on the table from behind: it is only a skin, and then only a line    squeeze  the sides come in on the dice
 ##   flood    the table fills with water, and what is loose on it floats (the boat puts this one up itself)
 ##   web      threads come down and lift it apart    dolls    the lamp dips, and every time more of his friends are dolls
 ##   drop     the table comes off its hooks         copy     the dice learn from each other, and lose their faces
 ##   mirror   the other half is a reflection, and late  eyes     real eyes in the dots find you, and yours close
 ## Nothing flashes. With reduced motion the shaking is left out and the sounds are soft.
-const LONG:={"needles":4.0,"seats":4.7,"flights":4.6,"shadows":5.2,"knocks":4.8,"squeeze":4.4,"mirror":4.8,"eyes":6.5,"flood":60.,"web":4.9,"dolls":4.9,"drop":4.7,"copy":4.8}
-const OUT:=.9
+const LONG:={"needles":4.0,"seats":4.7,"flights":4.6,"shadows":5.2,"holes":4.5,"sound":4.5,"squeeze":4.4,"mirror":4.8,"eyes":6.5,"flood":60.,"web":4.9,"dolls":4.9,"drop":4.7,"copy":4.8}
+const OUT:=.8
+const PACE:=1.42                              # everything above in fewer seconds (the user, 25 December: faster)
+static func secs(what:String)->float:return LONG[what]/(PACE if what!="flood" else 1.)
 var h
 var kind:=""
 var pic:Texture2D
@@ -101,7 +104,7 @@ func tint(p:Vector2)->Color:return img.get_pixelv(Vector2i(p.clamp(Vector2.ZERO,
 
 func frame(now:float):
 	if over:return
-	s=now
+	s=now*(PACE if kind!="flood" else 1.)
 	if s>LONG[kind]+OUT:
 		finish()
 		return
@@ -140,6 +143,7 @@ func _draw():
 	if over or h==null:return
 	gone=smoothstep(LONG[kind],LONG[kind]+OUT,s)
 	# By now it is black (or a bare wall, or open): only that is taken away, or one would see the table again through it.
+	if gone>0. and sheet!=null:sheet.hide()
 	if gone>0. and kind=="eyes":
 		for q in lids:q.node.hide()
 		night.hide()
@@ -437,49 +441,56 @@ func _shadows():
 	# The dice go. What they threw stays.
 	if gone<=0.:for r in dice:piece(r,r,Color(lerpf(1.,.66,warm),lerpf(1.,.54,warm),lerpf(1.,.38,warm),1.-ramp(2.3,3.2)))
 
-func _knocks():
-	const AT:=[1.0,1.55,2.1]
-	var last_:=-9.
-	var n:=0
-	for i in 3:
-		if once("k%d"%i,AT[i]):snd("shock/answer%d"%i,-1.+i*1.5)
-		if s>=AT[i]:
-			last_=AT[i]
-			n+=1
-	var hit:=shake(s-last_,3.+n*1.6)
-	draw_rect(FULL,Color("15110f"))
-	table(Color.WHITE.lerp(Color(.5,.47,.45),ramp(2.2,3.2)),hit*.4)
-	# the board is the wall it knocks on
-	var b:=board
-	var out_:=0. if h.mild else 5.*exp(-maxf(0.,s-last_)*13.)*float(s>=last_ and n>0)
-	piece(b,b.grow(out_),Color.WHITE.lerp(Color(.5,.47,.45),ramp(2.2,3.2)))
-	var c:=b.get_center()+Vector2(24,10)
-	rng.seed=5
-	for ray in 9:
-		var a:=TAU*ray/9.+rng.randf_range(-.25,.25)
-		var p:=c
-		for step in 7:
-			var q:=p+Vector2.from_angle(a+rng.randf_range(-.55,.55))*rng.randf_range(9.,19.)
-			if step<n*2+int(n==3) and b.has_point(q):
-				draw_line(p+hit,q+hit,Color("2a2326"),maxf(.8,2.3-step*.28))
-			p=q
-	for k in 34:                                # what comes off the wall
-		var from:=c+Vector2(rng.randf_range(-90,90),rng.randf_range(-40,40))
-		var u:float=s-AT[k%3]
-		if u<0. or u>1.4:continue
-		draw_rect(Rect2(from+Vector2(rng.randf_range(-14,14)*u,150.*u*u),Vector2.ONE*(1.+k%3)),Color(.80,.76,.70,.7*(1.-u/1.4)))
-	# The round's panel was only hanging there, like a picture.
-	draw_rect(side.grow(1),Color("3a3230"))
-	var swing:=0.
-	var fall:=0.
-	if s>AT[2]:swing=.13*(1.-exp(-(s-AT[2])*5.))+.05*sin((s-AT[2])*8.)*exp(-(s-AT[2])*1.6)
-	if s>3.2:fall=520.*pow(s-3.2,2.)
-	if once("drop",3.2):snd("shock/knuckle1",-12.,.7)
-	if once("thump",3.95):snd("table/box_shut",-5.,.62)
-	draw_set_transform(side.position+Vector2(8,8)+hit*.7+Vector2(0,fall),swing+fall*.0007,Vector2.ONE)
-	piece(side,Rect2(Vector2(-8,-8),side.size),Color.WHITE.lerp(Color(.62,.58,.55),ramp(2.2,3.2)))
-	draw_set_transform(Vector2.ZERO)
-	dim(ramp(3.9,4.7))
+## A picture of the table that a shader works on.
+var sheet:ColorRect
+func _on_sheet(path:String):
+	if sheet!=null:return
+	sheet=ColorRect.new()
+	sheet.size=FULL.size
+	sheet.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	sheet.material=ShaderMaterial.new()
+	sheet.material.shader=load(path)
+	sheet.material.set_shader_parameter("table",pic)
+	add_child(sheet)
+
+func _holes():
+	if sheet==null:
+		_on_sheet("res://scripts/rooms/way_holes.gdshader")
+		var at_:=PackedVector2Array()
+		for q in pips:if at_.size()<16:at_.append(q[0])
+		var in_:Vector2=at_[0]
+		for q in at_:if q.distance_to(Vector2(300,170))<in_.distance_to(Vector2(300,170)):in_=q
+		var n:=at_.size()
+		while at_.size()<16:at_.append(Vector2(-900,-900))
+		sheet.material.set_shader_parameter("pips",at_)
+		sheet.material.set_shader_parameter("many",n)
+		sheet.material.set_shader_parameter("into",in_)
+		sheet.material.set_shader_parameter("calm",1. if h.mild else 0.)
+	sheet.material.set_shader_parameter("s",s)
+	var k:=ramp(3.15,4.45)
+	sheet.material.set_shader_parameter("zoom",1.+.10*ramp(.9,3.)+pow(k,3.2)*95.)
+	if once("first",.35):snd("holes/open",-15.,1.25)
+	for i in 14:if once("tick%d"%i,1.2+1.9*sqrt(i/14.)):snd("holes/tick%d"%(i%3),-16.+i*.5,rng.randf_range(.85,1.2))
+	if once("all",2.3):snd("holes/open",-7.,.8)
+	if once("falls",3.3):snd("shaft/whoosh",-13.,.7)
+
+func _sound():
+	_on_sheet("res://scripts/rooms/way_sound.gdshader")
+	const AT:=[.75,1.25,1.75,2.62]
+	const WHERE:=[Vector2(225,190),Vector2(150,215),Vector2(320,170),Vector2(320,180)]
+	var hits:=[]
+	for i in 4:
+		if once("k%d"%i,AT[i]):
+			snd("shock/answer%d"%i,-4.+i*2.)
+			if i==3:snd("night/thud2",-6.,.7)
+		hits.append(Vector4(WHERE[i].x,WHERE[i].y,(s-AT[i])/PACE,(.55+.2*i)*(.35 if h.mild else 1.)))
+	sheet.material.set_shader_parameter("hits",hits)
+	sheet.material.set_shader_parameter("s",s*(.3 if h.mild else 1.))
+	sheet.material.set_shader_parameter("line_",smoothstep(2.66,2.95,s))
+	# What is left of it swings, dies away, and is quiet. Then one more, very small, that nobody made.
+	sheet.material.set_shader_parameter("wave",exp(-maxf(0.,s-2.8)*3.6)+.10*exp(-pow((s-4.0)/.06,2.)))
+	sheet.color=Color.WHITE.darkened(ramp(4.1,4.5))
+	if once("last",3.97):snd("shock/answer0",-17.,.9)
 
 func _squeeze():
 	for i in 3:                                 # the ratchet, slower and heavier the less there is

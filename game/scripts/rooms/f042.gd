@@ -5,7 +5,8 @@ extends "res://scripts/rooms/f042_errand.gd"
 ## Whoever runs into a net is stuck and has to do it again. He says himself what he has to do. Her young come out when she is dead.
 const Her:=preload("res://scripts/rooms/f042_her.gd")
 const Crowd:=preload("res://scripts/rooms/f042_crowd.gd")
-const UNDER:=Vector3(0,.50,-21.12)            # where his head is, under the potting bench
+const UNDER:=Vector3(0,.50,-29.12)            # where his head is, under the potting bench
+const HAND_ON_FLOOR:=Vector3(-.20,.030,-28.52)
 const ROPES:={                                # what he takes hold of, where he stands for it, with which hand
 	"left":[Vector3(-.98,1.27,-10.90),Vector3(-.62,1.50,-10.22),-1],
 	"right":[Vector3(.98,1.27,-10.90),Vector3(.62,1.50,-10.22),1],
@@ -13,6 +14,7 @@ const ROPES:={                                # what he takes hold of, where he 
 const CAN_BY:=Transform3D(Basis(Vector3(-.9394,0,-.3429),Vector3.UP,Vector3(.3429,0,-.9394)),Vector3(-.10,0,-10.42))
 const ON_ROOF:=Vector3(-.54,-.84,0)
 var her
+var on_arm                                    # f042_arm.gd
 var crowd                                     # those that live here, and later her young
 var lens_crowd
 var pull:={}
@@ -42,7 +44,7 @@ func _build():
 	speed=1.45
 	ground="concrete"
 	own_body=true
-	bounds=Rect2(-4.6,-21.3,9.2,29.9)
+	bounds=Rect2(-4.6,-29.3,9.2,37.9)
 	_lid()
 	lid.hide()
 	var env:=cam.environment
@@ -71,7 +73,7 @@ func _build():
 	her.surface=big.surface
 	her.landed=_foot_down
 	await breathe()
-	crowd=Crowd.new(self,view,460)
+	crowd=Crowd.new(self,view,800)
 	on_her=OmniLight3D.new()
 	view.add_child(on_her)
 	on_her.position=Vector3(.55,1.95,1.05)
@@ -85,7 +87,7 @@ func _build():
 	lens_crowd=Crowd.new(self,cam,190)
 	shock=Shock.new(self)
 	await breathe()
-	for part in [_webs,_note,_water,_glass_pieces,_live,make_arms]:
+	for part in [_webs,_note,_water,_glass_pieces,_live,make_arms,func():on_arm=preload("res://scripts/rooms/f042_arm.gd").new(self)]:
 		part.call()
 		await breathe()
 	place.can.global_transform=STANDS
@@ -117,7 +119,7 @@ func _dusk()->Sky:
 	return s
 
 func _on_the_tree():
-	her.size=.86
+	her.size=1.
 	her.tall_to=.16
 	her.narrow=1.                              # her legs along the trunk, as those do that sit on bark
 	her.put(Vector3(.02,2.02,-12.16),Vector3.BACK,Vector3.DOWN)
@@ -158,17 +160,33 @@ func _live():
 			0,1:crowd.live(Vector3(s*r.randf_range(.75,1.5),place.TOP+.003,clampf(z,-6.3,-.9)),Vector3.UP,.16,r.randf_range(.0055,.012))
 			2:crowd.live(Vector3(s*1.655,r.randf_range(.9,1.75),z),Vector3(-s,0,0),.22,r.randf_range(.0055,.011))
 			3:crowd.live(Vector3(s*r.randf_range(.1,.5),.004,z),Vector3.UP,.30,r.randf_range(.005,.009))
-	for i in 130:
-		var z:=r.randf_range(-21.2,-8.4)
+	# The big house is theirs: the floor, the walls, the roof from below, the edges of the beds, the desk. The further back, the more.
+	var W:float=big.HALF-.05
+	var m:=Vector3(-(big.RIDGE-big.EAVE),-big.HALF,0).normalized()
+	for i in 420:
+		var z:=lerpf(-8.5,-29.3,pow(r.randf(),.75))
 		var s:=1. if r.randf()>.5 else -1.
-		match i%5:
-			0:crowd.live(Vector3(s*r.randf_range(1.15,2.15),.004,z),Vector3.UP,.32,r.randf_range(.006,.013))
-			1:crowd.live(Vector3(s*3.14,r.randf_range(.8,2.2),z),Vector3(-s,0,0),.34,r.randf_range(.007,.018))
-			2:crowd.live(Vector3(s*(SIDE_()+.05),.440,z),Vector3.UP,.035,r.randf_range(.006,.010))
+		match i%7:
+			0:crowd.live(Vector3(s*r.randf_range(1.7,3.0),.004,z),Vector3.UP,.45,r.randf_range(.018,.046))
+			1:crowd.live(Vector3(s*W,r.randf_range(1.0,2.1),z),Vector3(-s,0,0),.42,r.randf_range(.022,.060))
+			2:
+				var x:=r.randf_range(.6,4.6)
+				crowd.live(Vector3(s*x,big.roof_y(x)-.05,z),Vector3(m.x*s,m.y,0),.6,r.randf_range(.035,.095))
 			3:
-				var b:Array=big.BEDS[r.randi()%2]
-				crowd.live(Vector3(r.randf_range(-.95,.95),.443,b[2]+.06 if s>0. else b[3]-.06),Vector3.UP,.045,r.randf_range(.006,.012))
-			4:crowd.live(Vector3(r.randf_range(-1.2,1.2),big.DESK_TOP+.004,r.randf_range(-21.3,-20.75)),Vector3.UP,.14,r.randf_range(.006,.014)) if i<60 else crowd.live(Vector3(s*r.randf_range(.3,3.),0,0)+Vector3(0,.004,z if absf(z+9.4)<1.2 or absf(z+14.8)<.6 or absf(z+19.8)<.6 else -9.4),Vector3.UP,.30,r.randf_range(.006,.012))
+				var b:Array=big.BEDS[r.randi()%3]
+				crowd.live(Vector3(r.randf_range(-1.35,1.35),.443,b[2]+.06 if s>0. else b[3]-.06),Vector3.UP,.045,r.randf_range(.007,.015))
+			4:crowd.live(Vector3(r.randf_range(-1.2,1.2),big.DESK_TOP+.004,r.randf_range(-29.3,-28.75)),Vector3.UP,.16,r.randf_range(.007,.018)) if i<150 else crowd.live(Vector3(s*r.randf_range(.2,2.8),.004,[-9.4,-14.8,-21.2,-27.8][r.randi()%4]+r.randf_range(-.4,.4)),Vector3.UP,.5,r.randf_range(.018,.048))
+			6:crowd.live(Vector3(s*W,r.randf_range(.75,2.3),z),Vector3(-s,0,0),.5,r.randf_range(.030,.075))
+			5:crowd.live(Vector3(s*(SIDE_()+.05),.440,z),Vector3.UP,.035,r.randf_range(.007,.014))
+	# And some that are on their way: along the foot of the beds, along the rail of the walls and under the ridge, from one end to the other.
+	for i in 170:
+		var s:=1. if i%2 else -1.
+		var z:=r.randf_range(-29.2,-8.6)
+		match i%5:
+			0,1:crowd.march(Vector3(s*(SIDE_()-.07-.05*r.randf()),.004,z),Vector3.UP,r.randf_range(.018,.036))
+			2:crowd.march(Vector3(s*(W-.02),1.46+.05*r.randf(),z),Vector3(-s,0,0),r.randf_range(.024,.050))
+			3:crowd.march(Vector3(s*(1.56+.05*r.randf()),.004,z),Vector3.UP,r.randf_range(.017,.034))
+			4:crowd.march(Vector3(s*(.25+.2*r.randf()),big.RIDGE-.20,z),Vector3(m.x*s,m.y,0),r.randf_range(.035,.080))
 
 func SIDE_()->float:return big.SIDE
 
@@ -216,7 +234,7 @@ func goal()->Dictionary:
 		"ropes":
 			for id in ["left","right","back"]:
 				if big.ropes[id].fall<0.:return {"at":ROPES[id][0],"say":"I have to get that web off the fig." if roped==0 else ("The other one." if roped==1 else "The last one is round the back.")}
-		"run":return {"at":Vector3(0,.55,-20.7),"now":true,"name":"Under the bench"}
+		"run":return {"at":Vector3(0,.55,-28.7),"now":true,"name":"Under the bench"}
 		"quiet":return {"at":Vector3(0,1.3,-8.),"name":"Out, quietly","say":"The door. Slowly."}
 		"out","leave":return {"at":LATCH,"now":phase=="out","name":"The door","say":""}
 	return {}
@@ -224,6 +242,7 @@ func goal()->Dictionary:
 func task()->Dictionary:
 	if not pull.is_empty() and pull.u>0. and not pull.over:return {"words":"Hold","key":"E","bar":pull.k,"down":pull.down}
 	if phase=="under" and desk_at>0. and t-desk_at<8.6:return {"words":"Don't move","always":true,"hot":clampf(stirred/1.4,0.,1.)}
+	if not dangle.is_empty():return {"words":"Don't move","always":true,"hot":clampf(dangle.moved/.55,0.,1.)} if dangle.get("u",0.)>3.4 else {}
 	if phase=="quiet":return {"words":"Quietly","always":true,"hot":clampf(noise,0.,1.)}
 	if phase=="door":return {"words":"Push","key":"E","bar":push,"down":_down(),"always":true}
 	return {}
@@ -253,7 +272,7 @@ func _offers():
 			var id:=_rope_here()
 			if id!="":offer("Pull it off")
 		"run":
-			if me.z<-19.45 and absf(me.x)<1.5 and _near(Vector3(clampf(me.x,-.6,.6),.6,-21.),1.75,.15):offer("Get under")
+			if me.z<-27.45 and absf(me.x)<1.5 and _near(Vector3(clampf(me.x,-.6,.6),.6,-29.),1.75,.15):offer("Get under")
 		"above":offer("Get out")
 
 func _pot_here()->Dictionary:
@@ -315,7 +334,8 @@ func _poured(p:Dictionary):
 		"the lemon":
 			_later(2.4,func():
 				say("Three lemons. That's more than last year.",2.6)
-				if fright!=null and not mild:fright.soon="sleeve")          # the one on his arm always comes
+				lemon_at=t
+				done_.lemon_wet=true)                   # and then they come up his arm
 		"the big fern":_later(2.4,func():say("I really have to sweep in here.",2.4))
 
 ## His arm through it, and down with it. It sticks to him more than he likes.
@@ -347,7 +367,7 @@ func _collide(prev:Vector3,to:Vector2)->Vector2:
 		if once("not_yet"):say("The ones in here first.",2.2)
 		to.y=maxf(to.y,minf(prev.z,-7.75))
 	for n in big.nets:
-		if n.gone>=0. or absf(to.x-n.at.x)>.75:continue
+		if n.gone>=0. or absf(to.x-n.at.x)>1.05:continue
 		var far:=absf(to.y-n.at.z)
 		if far<.34 and far<absf(prev.z-n.at.z) or (prev.z-n.at.z)*(to.y-n.at.z)<0.:
 			if hunted() or phase=="quiet":
@@ -393,7 +413,7 @@ func _hold_rope(id:String):
 	var s:Dictionary=big.ropes[id]
 	var on:Vector3=q[0]
 	var from:Vector3=((s.b as Vector3)-on).normalized()
-	pull={"id":id,"k":0.,"u":-1.,"down":true,"over":false,"long":1.5+.3*roped,"idle":0.}
+	pull={"id":id,"k":0.,"u":-1.,"down":true,"over":false,"long":1.6+(1.5 if id=="right" and not mild else .3*roped),"idle":0.}
 	var way:Vector3=((q[1] as Vector3)-on).normalized()
 	reach_for(q[2],on,q[1],{"hold":30.,"rise":-.06,"follow":func(_u):
 			var k:float=pull.get("k",0.)
@@ -414,6 +434,7 @@ func _pulls(dt:float):
 	if pull.down or pull.idle>.5:pull.k=minf(1.,pull.k+dt/pull.long)
 	else:pull.k=maxf(0.,pull.k-dt*.4)
 	var s:Dictionary=big.ropes[pull.id]
+	if s.id=="right" and not mild and pull.k>.12 and once("arm2"):_on_his_arm(2)
 	s.shake=maxf(s.shake,.004*pull.k)
 	if int(pull.k*4.)>int((pull.k-dt/pull.long)*4.):web("rasp%d"%(randi()%3),s.a,-19.,.7)
 	if pull.k>=1.:_off(s)
@@ -431,6 +452,7 @@ func _threads_in_hand():
 	s.again=true
 
 func _off(s:Dictionary):
+	if s.id=="right" and on_arm.busy():_later(.25,func():_at(steps.pick("res://audio/hands/brush"),cam.position-Vector3(0,.3,0),-9.))
 	pull.over=true
 	job.hold=t-job.at-job.go-.32+.2
 	var a:Vector3=s.kink if s.kink_at>=0. else s.a
@@ -485,13 +507,16 @@ func _shows():
 	pull={}
 	holds.clear()
 	falls={"at":t,"what":"sees","from":cam.position,"yaw":yaw,"pitch":pitch}
+	big.walt.show()
+	crowd.still=4.6                             # every one of them stops
+	on_arm.off()
 	crickets_to=0.
 	for q in big.sheets:q.falls=0.
 	web("tear0",Vector3(0,2.4,-12.6),-3.,.6)
 	web("tear2",Vector3(0,2.,-13.),-3.,.7)
 
 func _seeing(dt:float):
-	var u:float=t-falls.at
+	var u:float=(t-falls.at)*.70
 	var from:Vector3=falls.from
 	var back:=smoothstep(3.02,3.45,u)
 	cam.position=from.lerp(Vector3(.20,eye,-14.62),smoothstep(0.,.8,u)).lerp(Vector3(.12,eye-.16*sin(PI*back),-15.24),back)+Vector3(0,.004*sin(t*2.),0)
@@ -623,6 +648,7 @@ func _once_more():
 	her.narrow=0.
 	noise=0.
 	drop={}
+	if not dangle.is_empty():_dangle_ends()
 	desk_at=-1.
 	eye=1.62
 	for n in big.nets:
@@ -656,7 +682,7 @@ func _get_under():
 	falls={"at":t,"what":"in","from":cam.position,"yaw":yaw,"pitch":pitch}
 	foley("cloth",cam.position-Vector3(0,.8,0),-15.)
 	for i in 2:_later(.35+.3*i,func():_at(steps.pick("res://audio/hands/brush"),UNDER,-19.))
-	her.go(big.road(her.at,Vector3(.06,0,-19.62)),2.5)
+	her.go(big.road(her.at,Vector3(.06,0,-27.62)),2.5)
 
 func _under(dt:float):
 	var u:=t-since
@@ -664,7 +690,7 @@ func _under(dt:float):
 		var down:=smoothstep(0.,.65,u)
 		var in_:=smoothstep(.40,1.20,u)
 		var a:Vector3=falls.from
-		var mid:=Vector3(0,.62,-20.35)
+		var mid:=Vector3(0,.62,-28.35)
 		cam.position=Vector3(lerpf(lerpf(a.x,mid.x,down),UNDER.x,in_),lerpf(lerpf(a.y,mid.y,down),UNDER.y,in_),lerpf(lerpf(a.z,mid.z,down),UNDER.z,in_))
 		var turn:=smoothstep(.45,1.35,u)
 		yaw=lerp_angle(falls.yaw,PI,turn)
@@ -692,28 +718,37 @@ func _searches(dt:float):
 		if her.arrived() or t-since>7.:desk_at=t
 		return
 	var v:=t-desk_at
-	if v<8.6:her.look_to(Vector3(0,0,-21.4),dt,3.)
+	if v<8.6:her.look_to(Vector3(0,0,-29.4),dt,3.)
 	her.feels=t+.3
+	if not mild and v<8.6:
+		holds[1]={"aim":HAND_ON_FLOOR,"raise":smoothstep(.0,.8,v),"tips":Vector3(-.18,-.02,1.),"top":Vector3.UP,"fingers":.05,"thumb":.1,"spread":.35,"grip":0.}
+		var down_:=smoothstep(1.4,2.4,v)*(1.-smoothstep(6.8,7.6,v))
+		var was:=pitch
+		pitch=lerpf(pitch,-.27,(1.-exp(-dt*3.))*down_)
+		last_look.y+=pitch-was                 # that was not him
+		if v>2.2 and once("cross"):on_arm.crosses()
+		if v>3.9 and once("cross_"):breathe()
+	elif holds.has(1):holds.erase(1)
 	if v>.5 and once("top0"):
 		her.tall_to=.42
 		her.tilt_to=.25
-		her.reach(0,Vector3(-.42,.93,-20.72))
-	if v>.72 and once("tap0"):web("rasp0",Vector3(-.4,.95,-20.8),-7.,.8)
-	if v>1.3 and once("top1"):her.reach(1,Vector3(.38,.93,-20.80))
+		her.reach(0,Vector3(-.42,.93,-28.72))
+	if v>.72 and once("tap0"):web("rasp0",Vector3(-.4,.95,-28.8),-7.,.8)
+	if v>1.3 and once("top1"):her.reach(1,Vector3(.38,.93,-28.8))
 	if v>1.55 and once("tap1"):
-		web("rasp1",Vector3(.4,.95,-20.8),-6.,.75)
-		web("tin",Vector3(.3,.95,-20.9),-15.,.8)
+		web("rasp1",Vector3(.4,.95,-28.8),-6.,.75)
+		web("tin",Vector3(.3,.95,-28.9),-15.,.8)
 	if v>2.7 and once("lowers"):
 		her.let_go()
 		her.tall_to=.17
 		her.tilt_to=-.05
-		her.go([[Vector3(.05,0,-19.98),Vector3.UP]],.45)
+		her.go([[Vector3(.05,0,-27.98),Vector3.UP]],.45)
 		breathe()
-	if v>4.9 and once("in"):her.reach(0,Vector3(-.17,.24,-20.80))
-	if v>5.4 and once("in_"):web("rasp2",Vector3(-.17,.2,-20.8),-11.,.9)
-	if v>6.3 and once("in__"):her.reach(0,Vector3(-.05,.33,-20.90))
+	if v>4.9 and once("in"):her.reach(0,Vector3(.24,.24,-28.8))
+	if v>5.4 and once("in_"):web("rasp2",Vector3(.24,.2,-28.8),-11.,.9)
+	if v>6.3 and once("in__"):her.reach(0,Vector3(.10,.33,-28.9))
 	if stirred>=1.4:
-		for id in ["top0","top1","tap0","tap1","lowers","in","in_","in__","rain","leaves","up"]:done_.erase(id)
+		for id in ["cross","cross_","top0","top1","tap0","tap1","lowers","in","in_","in__","rain","leaves","up"]:done_.erase(id)
 		her.let_go()
 		return _catch_him()
 	if v>7.4 and once("rain"):
@@ -727,7 +762,7 @@ func _searches(dt:float):
 		her.tilt_to=0.
 		her.gape_to=0.
 		var m:=Vector3(-(big.RIDGE-big.EAVE),-big.HALF,0).normalized()
-		her.go([[Vector3(1.60,0,-19.45),Vector3.UP],[Vector3(2.45,.46,-18.9),Vector3.UP],[Vector3(3.14,1.05,-18.6),Vector3.LEFT],[Vector3(3.14,2.1,-18.2),Vector3.LEFT],[Vector3(2.35,big.roof_y(2.35)-.07,-17.7),m],[Vector3(.55,big.roof_y(.55)-.07,-16.6),m]],1.75)
+		her.go([[Vector3(2.35,0,-27.45),Vector3.UP],[Vector3(3.5,.46,-26.9),Vector3.UP],[Vector3(5.34,1.05,-26.6),Vector3.LEFT],[Vector3(5.34,2.1,-26.2),Vector3.LEFT],[Vector3(3.9,big.roof_y(3.9)-.07,-25.7),m],[Vector3(.55,big.roof_y(.55)-.07,-16.6),m]],1.75)
 	if v>9.4 and her.at.y>1.4 and once("up"):say("She's going up the wall.",2.2)
 	if done_.has("leaves") and her.arrived():
 		to("above")
@@ -744,7 +779,7 @@ func _get_out():
 func _gets_up():
 	var u:float=t-falls.at
 	var k:=smoothstep(0.,1.05,u)
-	cam.position=Vector3(lerpf(UNDER.x,0.,k),lerpf(UNDER.y,eye,smoothstep(.45,1.25,u)),lerpf(UNDER.z,-20.12,smoothstep(0.,.85,u)))
+	cam.position=Vector3(lerpf(UNDER.x,0.,k),lerpf(UNDER.y,eye,smoothstep(.45,1.25,u)),lerpf(UNDER.z,-28.12,smoothstep(0.,.85,u)))
 	yaw=lerp_angle(yaw,PI,.1)
 	pitch=lerpf(pitch,.10,.08)
 	cam.rotation=Vector3(pitch-.18*sin(PI*k),yaw,.06*sin(PI*k))
@@ -754,17 +789,102 @@ func _gets_up():
 
 # ---------------------------------------------------------------- she is over him
 
+## Half way out she lets herself down in front of him, head first, looks at him, and goes up again if he keeps still.
+## Nobody can miss it: it begins with her shadow and a thread that hums, his eyes go up by themselves, and then she is where he looks.
+var dangle:={}
+func _comes_down():
+	var f:=-cam.global_basis.z*Vector3(1,0,1)
+	f=f.normalized() if f.length()>.2 else Vector3(0,0,1)
+	var p:=cam.position+f*1.12
+	p.x=clampf(p.x,-2.9,2.9)
+	dangle={"at":t,"p":p,"moved":0.,"from":her.at,"up":her.up,"look":Vector2(yaw,pitch)}
+	her.path=[]
+	web("twang",cam.position+Vector3(0,1.6,0)+f,-7.,.55)
+	shock.hush(1.2)
+
+func _dangles(dt:float):
+	var p:Vector3=dangle.p
+	var top:float=big.roof_y(p.x)-.10
+	# along the roof first, and she needs as long as it is far
+	var way_:float=maxf(.75,(dangle.from as Vector3).distance_to(Vector3(p.x,top,p.z))/6.5)
+	var u:float=t-dangle.at
+	u=u/way_*.75 if u<way_ else u-way_+.75
+	dangle.u=u
+	var low:float=eye-.02
+	var y:=lerpf(top,low+.75,smoothstep(.75,1.9,u))
+	y=lerpf(y,low,smoothstep(2.35,2.62,u))+.035*exp(-maxf(0.,u-2.62)*2.6)*sin(maxf(0.,u-2.62)*11.)
+	var ups:=smoothstep(6.9,8.9,u)
+	y=lerpf(y,top,ups*ups)
+	her.path=[]
+	# along the roof to above him first, and only then down
+	her.at=(dangle.from as Vector3).lerp(Vector3(p.x,top,p.z),smoothstep(0.,.75,u)) if u<.75 else Vector3(p.x,y,p.z)
+	her.up=(dangle.up as Vector3).slerp(Vector3(.02*sin(t),-1.,.02).normalized(),smoothstep(.3,.9,u)).normalized()
+	var to_him:Vector3=((cam.position-her.at)*Vector3(1,0,1)).normalized()
+	her.face=(her.face as Vector3).lerp(to_him.rotated(Vector3.UP,.12*sin(u*1.3)),1.-exp(-dt*7.)).slide(her.up).normalized()
+	her.gape_to=.2+.8*smoothstep(3.2,4.4,u)*(1.-ups)
+	her.tall_to=.16
+	if u>.9:
+		var b:Basis=her.body.basis
+		for i in 8:
+			var l:Dictionary=her.legs[i]
+			var reach_:float=lerpf(.40,.62,smoothstep(2.4,3.4,u))
+			her.reach(i,her.at+b.x*l.side*(reach_+.05*sin(t*1.1+i))-b.z*[.52,.24,-.16,-.50][l.pair]*(1.+.10*sin(t*.9+i*2.))+Vector3(0,.10+.16*[1.,.4,.4,1.][l.pair],0))
+	fright.mine._string(her.at+Vector3(0,.10,0),Vector3(p.x,top+.05,p.z))
+	# his eyes: up to her, and with her down. After that they are his own again
+	var held:=smoothstep(.25,.9,u)*(1.-smoothstep(3.4,4.2,u))
+	if held>0.:
+		var d:Vector3=her.head()-cam.position
+		var k:=(1.-exp(-dt*7.))*held
+		yaw=lerp_angle(yaw,atan2(-d.x,-d.z),k)
+		pitch=lerpf(pitch,clampf(atan2(d.y,Vector2(d.x,d.z).length()),-.5,1.05),k)
+	cam.position.y=lerpf(cam.position.y,eye,.1)
+	cam.rotation=Vector3(pitch,yaw,.012*sin(t*2.3))
+	last_view=Vector2(pitch,yaw)
+	going=0.
+	if u>2.42 and once("there_she_is"):
+		shock.strike("swarm",-1.)
+		bearing.startle(1.)
+		web("rasp1",her.head(),3.,.6)
+		crowd.still=3.4
+	if u>3.5 and once("dont"):say("...Don't move.",1.8)
+	if u>4.5 and u<6.9:                            # he has read it by then, and let go of the key
+		for c in [KEY_W,KEY_A,KEY_S,KEY_D]:if Input.is_key_pressed(c):dangle.moved+=dt
+		if dangle.moved>.55:
+			_dangle_ends()
+			return _catch_him()
+		if fposmod(t,.8)<dt:web("rasp%d"%(ear.randi()%3),her.head(),-14.,.8)
+	if u>8.9:
+		_dangle_ends()
+		var x:float=clampf(p.x*.6,-1.4,1.4)
+		var m:=Vector3(-signf(x+.01)*(big.RIDGE-big.EAVE),-big.HALF,0).normalized()
+		her.put(Vector3(p.x,top+.03,p.z),m if absf(p.x)>.2 else Vector3.DOWN,Vector3.FORWARD)
+		# and off to the other side: his way is free
+		var x_:=-signf(p.x+.01)*2.2
+		var z_:=clampf(p.z-1.5,-28.,-10.)
+		her.go([[Vector3(0,big.RIDGE-.10,p.z-.7),Vector3.DOWN],[Vector3(x_,big.roof_y(x_)-.07,z_),Vector3(-signf(x_)*(big.RIDGE-big.EAVE),-big.HALF,0).normalized()]],1.1)
+		roams=t+7.
+		noise=0.
+
+func _dangle_ends():
+	dangle={}
+	her.let_go()
+	her.gape_to=0.
+	her.tall_to=.30
+	fright.mine.string.hide()
+
 func _overhead(dt:float):
 	var from:=Vector2(her.at.x-cam.position.x,her.at.z-cam.position.z).length()
 	# He may walk. He may not run, and he may not walk straight under her.
 	if falls.get("what","")=="up":return
-	var loud:=smoothstep(1.25,2.2,going)*1.1+(smoothstep(.25,.7,going)*.62 if from<1.15 else 0.)
+	if not dangle.is_empty():return _dangles(dt)
+	if cam.position.z>-19.6 and absf(cam.position.x)>1.6 and falls.is_empty() and once("dangle"):return _comes_down()
+	var loud:=smoothstep(1.25,2.2,going)*1.1+(smoothstep(.25,.7,going)*.46 if from<1.15 else 0.)
 	noise=clampf(noise+(loud-.24)*dt,0.,1.05)
 	if noise>.55:her.look_to(cam.position,dt,2.5)
 	elif her.arrived() and t>roams:
 		roams=t+ear.randf_range(1.2,2.6)
-		var z:=clampf(cam.position.z+[2.2,-1.8,1.2,3.][ear.randi()%4],-20.6,-9.0)
-		var x:=clampf(-signf(cam.position.x)*ear.randf_range(.1,1.3),-1.4,1.4)
+		var z:=clampf(cam.position.z+[2.2,-1.8,1.2,3.][ear.randi()%4],-28.6,-9.0)
+		var x:=clampf(signf(cam.position.x)*ear.randf_range(.5,2.6),-2.6,2.6)
 		var m:=Vector3(-signf(x)*(big.RIDGE-big.EAVE),-big.HALF,0).normalized()
 		var p:=[]
 		if signf(x)!=signf(her.at.x):p.append([Vector3(0,big.RIDGE-.10,(z+her.at.z)*.5),Vector3.DOWN])
@@ -1032,33 +1152,64 @@ func _walks_into_it():
 func _over_his_face():
 	var one=fright.mine.one
 	fright.off=true
-	one.grown(1.25)
+	one.grown(1.9)
 	var way_:=[-1.,1.].pick_random() as float
+	# On him, not in the room: wherever he turns his head, it is there.
 	one.on=func(c:Vector2):
 		var g:=cam.global_transform
-		return [g*Vector3(c.x,c.y,-.072),-g.basis.z]
-	one.stand(Vector2(-.15*way_,-.045),PI*.5*way_)
-	shock.strike("swarm",-7.)
-	var last_at:=[one.at]
-	_move(.86,func(k):
-		# in from the side, one moment on his eye, and away over his ear
-		var x:float=lerpf(-.15,.0,smoothstep(0.,.30,k)) if k<.52 else lerpf(.0,.17,smoothstep(.52,.86,k))
-		var goes:=Vector2(x*way_,-.045+.055*smoothstep(0.,.3,k)+.030*smoothstep(.52,.86,k))
-		one.speed=0. if k>.30 and k<.52 else .5
+		return [g*Vector3(c.x,c.y,-.078),-g.basis.z]
+	one.stand(Vector2(-.17*way_,-.050),PI*.5*way_)
+	shock.strike("swarm",-3.)
+	bearing.startle(.8)
+	const ROAD:=[[0.,-.17,-.050],[.16,-.010,.000],[.50,-.004,.004],[.60,.030,-.022],[.74,.026,-.018],[.98,-.03,.12]]
+	_move(2.1,func(k):
+		var i:=0
+		while i<ROAD.size()-2 and k>ROAD[i+1][0]:i+=1
+		var u:=clampf((k-ROAD[i][0])/(ROAD[i+1][0]-ROAD[i][0]),0.,1.)
+		var goes:=Vector2(lerpf(ROAD[i][1],ROAD[i+1][1],u)*way_,lerpf(ROAD[i][2],ROAD[i+1][2],u))
+		var d:Vector2=goes-one.at
+		one.speed=minf(d.length()*60.,.55)
+		if d.length()>.0022:one.way=lerp_angle(one.way,atan2(d.x,d.y),.30)
 		one.at=goes
-		one.way=PI*.5*way_
 		one.walk(1./60.)
 		one.dim.hide()
-		last_at[0]=goes
 		if k>=1.:
 			one.show(false)
 			fright.off=false)
-	_later(1.0,func():say("It was on me. It was on my face.",2.4))
+	_later(.75,func():_at(load("res://audio/scopo/gasp.wav"),cam.position-Vector3(0,.1,0),-6.,1.1))
+	_later(2.2,func():say("It was on me. It was on my face.",2.4))
+
+# ---------------------------------------------------------------- on his arm
+
+var lemon_at:=-99.
+var arm_at:=-99.                               # since when he looks at his arm
+func _looks_at_arm(dt:float):
+	var u:=t-arm_at
+	arm_up=smoothstep(0.,.55,u)*(1.-smoothstep(3.0,3.7,u))
+	if arm_up>0.:pitch=lerpf(pitch,-.40,(1.-exp(-dt*5.))*arm_up)
+	if arm_up>0.:last_view=Vector2(pitch,yaw)
+func _on_his_arm(n:int):
+	fright.off=true
+	if n==1:
+		arm_at=t
+		_later(.5,func():on_arm.over(2))
+	else:on_arm.along(3)
+	web("rasp1",arms[1].arm.global_position,-15.,1.8)
+	on_arm.felt=func():
+		shock.strike("swarm",-9.)
+		bearing.startle(.55)
+		_at(load("res://audio/scopo/gasp.wav"),cam.position-Vector3(0,.1,0),-8.,1.05)
+		say("It's up my sleeve—" if n==1 else "They're on me. They're on my arm!",2.)
+	_later(4.2,func():fright.off=false)
 
 # ---------------------------------------------------------------- every frame
 
 func _story(dt:float):
 	var me:=cam.position
+	crowd.wild=lerpf(crowd.wild,{"big":.12,"ropes":.2+.3*roped,"sees":1.,"run":1.,"under":.35,"above":.2,"quiet":.1+.7*noise,"bang":1.,"out":1.}.get(phase,0.),1.-exp(-dt*3.))
+	if phase=="quiet" and falls.is_empty() and big.walt.visible and me.distance_to(big.walt.global_position+Vector3(0,1.,0))<2.75 and once("poor"):
+		say("Walt. Oh God. Walt.",2.4)
+	if phase=="big" and has_can and pouring.is_empty() and job.is_empty() and falls.is_empty() and not mild and done_.has("lemon_wet") and t-lemon_at>1.1 and once("arm1"):_on_his_arm(1)
 	match phase:
 		"path":
 			if t>4.6 and once("line1"):say("June's plants. Ten minutes, then the rain.",3.)
@@ -1072,16 +1223,18 @@ func _story(dt:float):
 		"big":
 			if not mild and me.z<-8.18 and not done_.has("door_face") and falls.is_empty() and pouring.is_empty():_walks_into_it()
 			if me.z<-9.2 and once("line4",5.):say("I haven't been in here since spring.",2.6)
-			var w:Vector3=big.walt.global_position+Vector3(0,.8,0)
-			if me.distance_to(w)<2.2 and _sees(w,.75) and falls.is_empty() and once("walt"):
-				say("That's Walt's boot.",2.2)
-				_later(3.4,func():say("...Walt?",2.))
-				_later(4.4,func():
-					_move(1.4,func(k):big.walt.rotation.z=.07+.05*sin(k*PI*3.)*(1.-k))
-					web("rasp0",w,-13.,.7))
+			var w:Vector3=big.boot.global_position
+			if me.distance_to(w)<3.2 and _sees(w,.6) and falls.is_empty() and once("walt"):
+				say("That's Walt's boot. ...One boot.",2.6)
+				_later(3.6,func():say("Walt? You in here?",2.))
+				# Nobody answers. Something does.
+				_later(5.4,func():
+					web("far1",Vector3(0,2.4,-12.4),-6.)
+					crowd.still=1.6
+					_shiver(.010))
 			if _dry().is_empty() and pouring.is_empty():
 				to("ropes")
-				say("Only the fig. I have to get that web off it.",3.)
+				say("Only the fig. Look at that web. June will cry.",3.)
 		"out":
 			if me.z>-1.02 and falls.is_empty() and drop.is_empty():_barge()
 		"leave":
@@ -1119,6 +1272,7 @@ func _frame(dt:float):
 	elif phase=="door":_pushing(dt)
 	elif phase=="dead":_is_over(dt)
 	elif what=="up":_gets_up()
+	elif not dangle.is_empty():pass                # he stands still, and she does the rest (_overhead)
 	elif not job.is_empty():work(dt)
 	elif not pouring.is_empty():_pours(dt)
 	else:walk(dt)
@@ -1144,6 +1298,8 @@ func _frame(dt:float):
 	_door_moves(dt)
 	her.frame(dt)
 	crowd.frame(dt)
+	on_arm.frame(dt)
+	_looks_at_arm(dt)
 	_shards(dt)
 	place.frame(dt,t)
 	place._moths(t)

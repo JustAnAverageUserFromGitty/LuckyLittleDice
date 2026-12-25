@@ -59,7 +59,7 @@ func run():
 	while not r.visible:await process_frame
 	assert(is_instance_valid(r.from_table))
 	print("PIPS ",r.from_table.pips.size()," DICE ",r.from_table.dice.size()," side ",r.from_table.side," talk ",r.from_table.talk," board ",r.from_table.board)
-	var long:float=r.from_table.LONG[r._way_in()]+r.from_table.OUT
+	var long:float=(r.from_table.LONG[r._way_in()]+r.from_table.OUT)/r.from_table.PACE+.2
 	for i in 12:
 		var at:float=[.80,.86,1.0,1.44,1.50,1.7,2.4,2.62,2.9,3.38,3.46,3.55][i] if args.has("close") else .3+(long-.2)*i/11.
 		while is_instance_valid(r) and r.t-r.table_from<at:await process_frame

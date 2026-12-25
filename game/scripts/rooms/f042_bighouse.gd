@@ -1,27 +1,28 @@
 extends RefCounted
-## The old palm house behind the first greenhouse of F042: twice as wide, twice as high. Two raised beds in the middle, a path that goes round
-## both of them, beds along the walls, the fig tree in the first one, and the potting bench at the back wall.
+## The old palm house behind the first greenhouse of F042: three times as wide, twenty-two metres long (the user, 25 December: larger). Three raised beds in the middle, a path that goes round
+## all of them, beds along the walls, the fig tree in the first one, and the potting bench at the back wall.
 ##   surface(p, up)      what she can stand on (f042_her.gd): floor, beds, benches, walls, the roof from inside, and the sheet before the tree
 ##   WAYS, road(a, b)    how one gets from here to there without going through anything
 const Forms:=preload("res://scripts/rooms/forms.gd")
 const Silk:=preload("res://scripts/rooms/f042_silk.gd")
-const HALF:=3.2
+const HALF:=5.4
 const NEAR_Z:=-8.0
-const FAR_Z:=-21.6
-const EAVE:=2.35
-const RIDGE:=4.5
+const FAR_Z:=-29.6
+const EAVE:=2.6
+const RIDGE:=5.1
 const BED:=.42                               # how high the beds are
-const BEDS:=[[-1.05,1.05,-14.0,-10.8],[-1.05,1.05,-19.0,-15.6]]       # x, x, z, z
-const SIDE:=2.25                             # where the beds along the walls begin
-const DESK:=[-1.35,1.35,-21.45,-20.62]
+const BEDS:=[[-1.45,1.45,-14.0,-10.8],[-1.45,1.45,-20.4,-15.6],[-1.45,1.45,-27.0,-22.0]]       # x, x, z, z
+const SIDE:=3.15                             # where the beds along the walls begin
+const DESK:=[-1.35,1.35,-29.45,-28.62]
 const DESK_TOP:=.90
 const TREE:=Vector3(0,BED,-12.4)
 const STAKES:={"left":Vector3(-1.0,1.22,-10.86),"right":Vector3(1.0,1.22,-10.86),"back":Vector3(.10,1.22,-13.93)}
-const TUBS:=[["the lemon",Vector3(2.52,BED,-11.7),"shrub_03","shrub_03_a",1.5],["the big fern",Vector3(-2.52,BED,-16.9),"fern_02","fern_02_a",1.6],["the lilies",Vector3(2.52,BED,-20.0),"calathea_orbifolia_01","calathea_orbifolia_01_a",1.5]]
-const NETS:=[["left1",-1.65,-12.3],["right2",1.65,-17.4]]              # the two ways that are shut
-const WAYS:=[Vector2(0,-.3),Vector2(0,-4.),Vector2(0,-7.4),Vector2(0,-9.4),Vector2(-1.65,-9.6),Vector2(1.65,-9.6),Vector2(-1.65,-12.3),Vector2(1.65,-12.3),Vector2(-1.65,-14.8),Vector2(0,-14.8),Vector2(1.65,-14.8),
-	Vector2(-1.65,-17.4),Vector2(1.65,-17.4),Vector2(-1.65,-19.8),Vector2(0,-19.8),Vector2(1.65,-19.8),Vector2(0,3.0)]
-const JOINS:=[[0,1],[1,2],[2,3],[3,4],[3,5],[4,6],[5,7],[6,8],[7,10],[8,9],[9,10],[8,11],[10,12],[11,13],[12,15],[13,14],[14,15],[0,16]]
+const TUBS:=[["the lemon",Vector3(3.42,BED,-11.7),"shrub_03","shrub_03_a",1.5],["the big fern",Vector3(-3.42,BED,-18.0),"fern_02","fern_02_a",1.6],["the lilies",Vector3(3.42,BED,-27.6),"calathea_orbifolia_01","calathea_orbifolia_01_a",1.5]]
+const NETS:=[["left1",-LANE,-12.3],["right2",LANE,-18.0],["left3",-LANE,-24.5]]      # the ways that are shut
+const LANE:=2.30                             # the middle of the path on either side
+const WAYS:=[Vector2(0,-.3),Vector2(0,-4.),Vector2(0,-7.4),Vector2(0,-9.4),Vector2(-LANE,-9.6),Vector2(LANE,-9.6),Vector2(-LANE,-12.3),Vector2(LANE,-12.3),Vector2(-LANE,-14.8),Vector2(0,-14.8),Vector2(LANE,-14.8),
+	Vector2(-LANE,-18.),Vector2(LANE,-18.),Vector2(-LANE,-21.2),Vector2(0,-21.2),Vector2(LANE,-21.2),Vector2(0,3.0),Vector2(-LANE,-24.5),Vector2(LANE,-24.5),Vector2(-LANE,-27.8),Vector2(0,-27.8),Vector2(LANE,-27.8)]
+const JOINS:=[[0,1],[1,2],[2,3],[3,4],[3,5],[4,6],[5,7],[6,8],[7,10],[8,9],[9,10],[8,11],[10,12],[11,13],[12,15],[13,14],[14,15],[0,16],[13,17],[15,18],[17,19],[18,21],[19,20],[20,21]]
 var room
 var place                                    # f042_glasshouse.gd
 var kit
@@ -31,6 +32,7 @@ var sheets:=[]                               # {n, id, top, a, v, falls}
 var nets:=[]                                 # {id, n, at, gone}
 var ropes:={}
 var walt:Node3D
+var boot:Node3D
 var bundles:=[]
 var astar:=AStar2D.new()
 var sheet_there:=true
@@ -67,18 +69,18 @@ func build():
 	await room.breathe()
 	_walt()
 	await room.breathe()
-	for z in [-9.7,-14.8,-19.7]:place.lamp(z,RIDGE-.08,1.05,2.6,7.2)
+	for z in [-9.7,-15.0,-21.2,-27.4]:place.lamp(z,RIDGE-.08,1.25,2.15 if z>-16. else 2.8,8.6)
 	moon=SpotLight3D.new()
 	view.add_child(moon)
-	moon.look_at_from_position(Vector3(-8.5,8.5,-10.),Vector3(.3,.6,-15.))
+	moon.look_at_from_position(Vector3(-10.5,10.5,-12.),Vector3(.3,.6,-19.))
 	moon.light_color=Color("9db6dd")
-	moon.spot_range=22.
-	moon.spot_angle=44.
+	moon.spot_range=30.
+	moon.spot_angle=50.
 	moon.spot_attenuation=.5
 	moon.light_energy=1.5
 	moon.shadow_enabled=true
 	moon.shadow_bias=.05
-	for q in [Rect2(-6.,-22.,3.75,14.),Rect2(SIDE,-22.,3.75,14.),Rect2(-6.,-22.2,12.,.75),Rect2(-6,-8.1,5.45,.2),Rect2(.55,-8.1,5.45,.2),Rect2(DESK[0],DESK[2],DESK[1]-DESK[0],DESK[3]-DESK[2])]:room.solid.append(q)
+	for q in [Rect2(-9.,FAR_Z-.4,9.-SIDE,NEAR_Z-FAR_Z+.4),Rect2(SIDE,FAR_Z-.4,9.-SIDE,NEAR_Z-FAR_Z+.4),Rect2(-9.,FAR_Z-.6,18.,.75),Rect2(-9,-8.1,8.45,.2),Rect2(.55,-8.1,8.45,.2),Rect2(DESK[0],DESK[2],DESK[1]-DESK[0],DESK[3]-DESK[2])]:room.solid.append(q)
 	for b in BEDS:room.solid.append(Rect2(b[0],b[2],b[1]-b[0],b[3]-b[2]))
 
 # ---------------------------------------------------------------- the house
@@ -98,17 +100,17 @@ func _frame():
 		kit.box(n,Vector3(s*(HALF+.03),.565,mid),Vector3(.20,.05,long_+.24),place.timber)
 		kit.box(n,Vector3(s*HALF,EAVE,mid),Vector3(.09,.12,long_+.1),place.timber)
 		kit.box(n,Vector3(s*HALF,1.42,mid),Vector3(.036,.03,long_),place.timber)
-		for i in 11:
-			var z:=NEAR_Z-long_*i/10.
+		for i in 17:
+			var z:=NEAR_Z-long_*i/16.
 			kit.box(n,Vector3(s*HALF,(.58+EAVE)*.5,z),Vector3(.075,EAVE-.58,.075),place.post)
 			_bar(n,Vector3(s*HALF,EAVE+.03,z),Vector3(0,RIDGE,z),.055,.095,place.rafter)
 			# iron ties across, as such houses have: she goes along them as well as along the glass
 			if i%2==1 and s>0.:
 				kit.rod(n,[Vector3(-HALF+.02,EAVE,z),Vector3(HALF-.02,EAVE,z)],.011,place.iron,8)
 				kit.rod(n,[Vector3(0,EAVE,z),Vector3(0,RIDGE-.05,z)],.009,place.iron,8)
-			if i<10:
+			if i<16:
 				for k in [1,2]:
-					var z2:float=z-long_/30.*k
+					var z2:float=z-long_/48.*k
 					kit.box(n,Vector3(s*HALF,(.58+EAVE)*.5,z2),Vector3(.030,EAVE-.58,.026),place.post)
 					_bar(n,Vector3(s*HALF,EAVE+.04,z2),Vector3(0,RIDGE+.01,z2),.026,.036,place.rafter)
 		for u in [.34,.67]:kit.box(n,Vector3(s*HALF*(1.-u),lerpf(EAVE,RIDGE,u)-.03,mid),Vector3(.04,.036,long_),place.timber)
@@ -120,7 +122,7 @@ func _frame():
 			kit.box(n,Vector3(s*(from+HALF)*.5,.27,z),Vector3(HALF-from,.54,.14),wall)
 			kit.box(n,Vector3(s*(from+HALF)*.5,.565,z),Vector3(HALF-from,.05,.2),place.timber)
 			_bar(n,Vector3(s*HALF,EAVE+.02,z),Vector3(0,RIDGE,z),.085,.11,place.rafter)
-			for x in [.62,1.25,1.9,2.55]:
+			for x in [.62,1.25,1.9,2.6,3.3,4.0,4.7]:
 				var y0:float=.58 if far or x>1.72 else place._roof_y(x)+.05
 				kit.box(n,Vector3(s*x,(y0+roof_y(x))*.5,z),Vector3(.05,roof_y(x)-y0,.05),place.post)
 			kit.box(n,Vector3(s*(from+HALF)*.5,1.42,z),Vector3(HALF-from,.03,.036),place.timber)
@@ -132,9 +134,9 @@ func _panes():
 	var st:=SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var id:=200.
-	var step:=(NEAR_Z-FAR_Z)/30.
+	var step:=(NEAR_Z-FAR_Z)/48.
 	for s in [-1.,1.]:
-		for i in 30:
+		for i in 48:
 			var z:=NEAR_Z-step*i
 			var x:float=s*(HALF+.002)
 			place._pane(st,Vector3(x,.59,z),Vector3(x,.59,z-step),Vector3(x,EAVE,z-step),Vector3(x,EAVE,z),id)
@@ -142,7 +144,7 @@ func _panes():
 			id+=2.
 	for z in [NEAR_Z-.004,FAR_Z-.002]:
 		var far:bool=z<-10.
-		var xs:=[0.,.62,1.25,1.9,2.55,HALF] if far else [0.,.62,1.25,1.70,1.9,2.55,HALF]
+		var xs:=[0.,.62,1.25,1.9,2.6,3.3,4.0,4.7,HALF] if far else [0.,.62,1.25,1.70,1.9,2.6,3.3,4.0,4.7,HALF]
 		for s in [-1.,1.]:
 			for k in xs.size()-1:
 				var a:float=xs[k]
@@ -192,18 +194,20 @@ func _plants():
 	var kinds:=[["fern_02","fern_02_a",1.35],["shrub_03","shrub_03_a",1.5],["anthurium_botany_01","anthurium_botany_05_e",1.9],["calathea_orbifolia_01","calathea_orbifolia_01_c",1.5],["fern_02","fern_02_d",1.6],["anthurium_botany_01","anthurium_botany_01_c",1.7],["calathea_orbifolia_01","calathea_orbifolia_01_a",1.4]]
 	var spots:=[]
 	for s in [-1.,1.]:
-		for i in 25:
+		for i in 40:
 			var z:=NEAR_Z-.50-.53*i+r.randf_range(-.12,.12)
-			if TUBS.all(func(q):return absf(q[1].z-z)>.42 and (s>0. or absf(z+19.55)>.62) or signf(q[1].x)!=s):spots.append(Vector3(s*(2.52+.38*r.randf()),BED-.06,z))
-	for i in 9:spots.append(Vector3(r.randf_range(-.62,.62),BED-.06,-15.95-.34*i))
+			if TUBS.all(func(q):return absf(q[1].z-z)>.42 or signf(q[1].x)!=s):spots.append(Vector3(s*(SIDE+.28+.55*r.randf()),BED-.06,z))
+			if i%2==0:spots.append(Vector3(s*(SIDE+1.25+.7*r.randf()),BED-.06,z+.2))
+	for i in 13:spots.append(Vector3(r.randf_range(-.95,.95),BED-.06,-15.95-.33*i))
+	for i in 13:spots.append(Vector3(r.randf_range(-.95,.95),BED-.06,-22.4-.34*i))
 	for i in spots.size():
 		var k:Array=kinds[(i*3+i/4)%kinds.size()]
-		place.piece(k[0],k[1],spots[i],r.randf()*TAU,k[2]*r.randf_range(.85,1.25))
+		place.piece(k[0],k[1],spots[i],r.randf()*TAU,k[2]*r.randf_range(.85,1.25)*(1.45 if absf(spots[i].x)>SIDE+1.2 else 1.))
 		if i%3==2:await room.breathe()
-	for i in 30:
+	for i in 46:
 		var part:String=["weed_plant_02_a_LOD0","weed_plant_02_b_LOD0","weed_plant_02_c_LOD0","weed_plant_02_e_LOD0"][i%4]
-		var p:=Vector3([-2.14,2.14,-1.16,1.16][i%4],0,r.randf_range(-20.4,-8.6))
-		if absf(p.x)<2. and (p.z>-10.8 or p.z<-14. and p.z>-15.6 or p.z<-19.):continue
+		var p:=Vector3([-3.04,3.04,-1.56,1.56][i%4],0,r.randf_range(-28.2,-8.6))
+		if absf(p.x)<2. and BEDS.all(func(b):return p.z<b[2] or p.z>b[3]):continue
 		place.piece("weed_plant_02",part,p,r.randf()*TAU,r.randf_range(.7,1.3))
 	await room.breathe()
 	for q in TUBS:
@@ -224,14 +228,14 @@ func _desk():
 		for z in [-.36,.36]:kit.box(n,c+Vector3(s*(w*.5-.05),DESK_TOP*.5,z),Vector3(.08,DESK_TOP,.08),place.bench)
 		for k in 4:kit.box(n,c+Vector3(s*(w*.5-.05),.12+.20*k,0),Vector3(.022,.165,.70),place.bench)
 	kit.bake(n)
-	place.piece("compost_bags","compost_bags_standing",Vector3(.98,0,-21.05),.5,.66)
-	place.piece("potted_plant_04","",Vector3(-1.05,DESK_TOP,-21.15),.4,1.1)
-	place.piece("wicker_basket_01","",Vector3(.86,DESK_TOP,-21.1),1.3,.9)
-	place.piece("trowel_01","",Vector3(.30,DESK_TOP+.03,-20.90),2.1)
-	place.piece("garden_gloves_01","",Vector3(-.25,DESK_TOP,-20.95),.7)
-	for k in 3:place.piece("planter_pot_clay","",Vector3(-.55+.01*k,DESK_TOP+.075*k,-21.2),k*2.,1.)
-	place.piece("rusted_spade_01","",Vector3(-2.18,.50,-9.0),1.2).rotation.z=.10
-	place.piece("wooden_stool_01","",Vector3(1.75,0,-20.75),.6)
+	place.piece("compost_bags","compost_bags_standing",Vector3(.98,0,-29.05),.5,.66)
+	place.piece("potted_plant_04","",Vector3(-1.05,DESK_TOP,-29.15),.4,1.1)
+	place.piece("wicker_basket_01","",Vector3(.86,DESK_TOP,-29.10),1.3,.9)
+	place.piece("trowel_01","",Vector3(.30,DESK_TOP+.03,-28.90),2.1)
+	place.piece("garden_gloves_01","",Vector3(-.25,DESK_TOP,-28.95),.7)
+	for k in 3:place.piece("planter_pot_clay","",Vector3(-.55+.01*k,DESK_TOP+.075*k,-29.20),k*2.,1.)
+	place.piece("rusted_spade_01","",Vector3(-3.08,.50,-9.0),1.2).rotation.z=.10
+	place.piece("wooden_stool_01","",Vector3(1.75,0,-28.75),.6)
 
 # ---------------------------------------------------------------- June's fig, and what has it now
 
@@ -316,22 +320,34 @@ func _web():
 	var st:SurfaceTool=silk.begin()
 	var r:RandomNumberGenerator=silk.rng
 	# from the crown to the roof and to the walls: it hangs in the whole house
+	for q in [Vector3(-1.75,3.0,-11.9),Vector3(1.75,3.0,-11.9),Vector3(.40,3.6,-11.35),Vector3(-.40,3.6,-11.32),Vector3(1.35,3.25,-13.3),Vector3(-1.35,3.25,-13.3)]:
+		for k in 5:
+			var up_:Vector3=q+Vector3(r.randf_range(-.5,.5),0,r.randf_range(-.5,.5))
+			up_.y=roof_y(up_.x)-.05
+			silk.line(st,Silk.hang(q,up_,.03,7),r.randf_range(1.6,3.2),r.randf()*.3,.5)
 	for i in 34:
 		var a:=TAU*i/34.+r.randf_range(-.1,.1)
 		var p:=Vector3(cos(a)*1.4,r.randf_range(2.8,3.5),-12.4+sin(a)*1.4)
-		var q:=Vector3(cos(a)*r.randf_range(1.8,3.1),0,-12.4+sin(a)*r.randf_range(1.8,3.6))
+		var q:=Vector3(cos(a)*r.randf_range(2.2,5.0),0,-12.4+sin(a)*r.randf_range(1.8,3.6))
 		q.y=roof_y(q.x)-.05
 		silk.line(st,Silk.hang(p,q,r.randf_range(.02,.12),9),r.randf_range(1.2,3.),r.randf()*.4,.6)
-	for i in 60:
-		var z:=r.randf_range(FAR_Z+.2,NEAR_Z-.2)
-		var x:=r.randf_range(-3.,3.)
+	for i in 150:
+		var z:=lerpf(NEAR_Z-.2,FAR_Z+.2,pow(r.randf(),.7))
+		var x:=r.randf_range(-5.2,5.2)
 		var a:=Vector3(x,roof_y(x)-.05,z)
-		var b:=Vector3(clampf(x+r.randf_range(-1.,1.),-3.1,3.1),0,clampf(z+r.randf_range(-1.,1.),FAR_Z+.1,NEAR_Z-.1))
+		var b:=Vector3(clampf(x+r.randf_range(-1.6,1.6),-5.3,5.3),0,clampf(z+r.randf_range(-1.,1.),FAR_Z+.1,NEAR_Z-.1))
 		b.y=roof_y(b.x)-r.randf_range(.04,.7)
 		silk.line(st,Silk.hang(a,b,r.randf_range(.03,.16),8),r.randf_range(1.,2.),r.randf()*.3,.5)
 	silk.net(st)
-	for q in [[Vector3(-3.05,1.9,-9.0),Vector3(0,.9,.1),.34],[Vector3(3.0,2.0,-14.6),Vector3(0,-1.1,0),.42],[Vector3(-3.0,1.8,-20.9),Vector3(0,.7,0),.36],[Vector3(2.7,2.5,-21.3),Vector3(.1,-.5,0),.40],[Vector3(-2.9,2.3,-14.),Vector3(.2,1.2,0),.38]]:
+	for q in [[Vector3(-5.2,1.9,-9.0),Vector3(0,.9,.1),.34],[Vector3(5.1,2.0,-14.6),Vector3(0,-1.1,0),.42],[Vector3(-4.6,1.8,-28.9),Vector3(0,.7,0),.36],[Vector3(3.9,2.4,-29.2),Vector3(.1,-.5,0),.40],[Vector3(-5.0,2.2,-14.),Vector3(.2,1.2,0),.38]]:
 		silk.orb(Transform3D(Basis.from_euler(q[1]),q[0]),q[2],17,14,.35)
+	for q in [[Vector3(4.9,1.9,-19.5),Vector3(0,-1.0,.1),.55],[Vector3(-4.9,2.0,-22.5),Vector3(0,1.1,0),.60],[Vector3(4.7,2.1,-24.6),Vector3(.1,-.8,0),.66],[Vector3(-1.9,3.6,-21.3),Vector3(.7,.2,0),.62],[Vector3(1.7,3.7,-26.4),Vector3(.8,-.3,0),.70]]:
+		silk.orb(Transform3D(Basis.from_euler(q[1]),q[0]),q[2],19,16,.35)
+	await room.breathe()
+	# over the last bed they hang like washing
+	for q in [[Vector3(-1.9,3.9,-23.0),Vector3(1.6,4.2,-23.6),Vector3(-.3,1.35,-23.2)],[Vector3(1.9,3.8,-25.6),Vector3(-1.5,4.1,-26.2),Vector3(.3,1.25,-25.8)]]:
+		_sheet("still",[q[0],q[1]],q[2],2.2,300)
+		await room.breathe()
 	for id in STAKES:
 		var s:Vector3=STAKES[id]
 		kit.rod(view,[Vector3(s.x,BED-.1,s.z),s+Vector3(0,.10,0)],.011,place.iron,8)
@@ -350,26 +366,27 @@ func _nets():
 		view.add_child(n)
 		n.position=Vector3(q[1],1.20,q[2])
 		for k in 2:
-			var o:MeshInstance3D=silk.orb(Transform3D(Basis.from_euler(Vector3(.05*k,.10-.2*k,.4*k)),Vector3(.04-.08*k,.08*k,-.07*k)),.62-.06*k,23,24,.75,.04)
+			var o:MeshInstance3D=silk.orb(Transform3D(Basis.from_euler(Vector3(.05*k,.10-.2*k,.4*k)),Vector3(.04-.08*k,.08*k,-.07*k)),.84-.07*k,25,26,.75,.04)
 			o.reparent(n,false)
 		var st:SurfaceTool=silk.begin()
 		var r:RandomNumberGenerator=silk.rng
 		for i in 46:
 			var a:=r.randf()*TAU
 			var b:=a+r.randf_range(1.2,3.8)
-			var on:=func(w:float)->Vector3:return Vector3(clampf(cos(w)*1.0,-.62,.62),clampf(sin(w)*1.35,-1.05,1.05),r.randf_range(-.05,.05))
+			var on:=func(w:float)->Vector3:return Vector3(clampf(cos(w)*1.35,-.86,.86),clampf(sin(w)*1.35,-1.05,1.05),r.randf_range(-.05,.05))
 			silk.line(st,Silk.hang(on.call(a),on.call(b),r.randf_range(.01,.10),7),r.randf_range(1.1,2.6),r.randf()*.6,.6)
 		var m:MeshInstance3D=silk.net(st)
 		m.reparent(n,false)
 		nets.append({"id":q[0],"n":n,"at":n.position,"gone":-1.})
 
-## Walt from next door, who said he would do the watering while they were away. Somebody that size, spun up and stood in the corner like the rest.
+## Walt from next door, who said he would do the watering while they were away. She sat on him. He stands at the trunk, spun up like the rest, and nobody
+## can see that before the web is down: whoever had seen him would not have gone on watering.
 func _walt():
 	walt=Node3D.new()
 	walt.set_meta("moves",true)
 	view.add_child(walt)
-	walt.position=Vector3(-2.60,BED+.34,-19.55)
-	walt.rotation=Vector3(-.10,.9,.07)
+	walt.position=Vector3(-.80,BED+.05,-12.75)
+	walt.rotation=Vector3(-.10,-2.4,-.10)
 	# himself, with his arms down, and round him so much of it that one sees somebody is in there, and hardly more
 	var man=preload("res://scripts/rooms/people.gd").new()
 	walt.add_child(man)
@@ -381,7 +398,11 @@ func _walt():
 		var m:MeshInstance3D=silk.wrap(Vector3(0,q[0],0),q[1],q[2])
 		m.reparent(walt,false)
 		m.position=Vector3(0,q[0],0)
-	for s_ in [-1.,1.]:place.piece("rubber_boots","rubber_boots_dirty_l" if s_<0. else "rubber_boots_dirt_r",Vector3(s_*.10,-.02,.03),.12*s_,1.,walt)
+	place.piece("rubber_boots","rubber_boots_dirt_r",Vector3(.10,-.02,.03),.12,1.,walt)
+	walt.hide()
+	# the other one lies where he lost it
+	boot=place.piece("rubber_boots","rubber_boots_dirty_l",Vector3(-.35,.055,-21.35),2.2)
+	boot.rotation.z=1.45
 
 # ---------------------------------------------------------------- where one can stand, and how one gets there
 

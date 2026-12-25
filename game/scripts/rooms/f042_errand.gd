@@ -20,6 +20,7 @@ var log_lines:=[]
 var has_can:=false
 var doses:=0                                  # how many pots there still is water for
 var carried:=false
+var arm_up:=0.                                # he holds his arm up to see what is on it
 var can_at:=Transform3D()
 var pouring:={}
 var stream_:GPUParticles3D
@@ -45,7 +46,7 @@ func _title()->Array:return ["Arachnophobia","Fear of spiders"]
 
 func _stand_by(pot:Dictionary)->Vector3:
 	if pot.has("fig"):return Vector3(-.30,1.5,-14.32)
-	if pot.has("big"):return Vector3(signf(pot.at.x)*1.66,eye-.10,pot.at.z+.05)
+	if pot.has("big"):return Vector3(signf(pot.at.x)*2.54,eye-.10,pot.at.z+.05)
 	return Vector3(clampf(pot.at.x+.92,-.05,.25),eye-.07,pot.at.z+.06)
 
 func _poured(_p:Dictionary):pass
@@ -169,6 +170,7 @@ func _carry(dt:float):
 	var u:float=t-pouring.at if what!="" else 0.
 	var level_:=Basis(Vector3.UP,yaw)
 	var hand_:=cam.position+level_*Vector3(.215,-.37+.010*sin(2.*tread)*gait,-.45)
+	hand_+=level_*Vector3(-.075,.115,.015)*arm_up+Vector3(.004*sin(t*31.),.004*sin(t*27.),0)*arm_up
 	var turn:=Basis(Vector3.UP,yaw+PI+.10)
 	var tilt:=.05*sin(tread)*gait+.04*sin(t*1.7)*.3
 	var up:=1.

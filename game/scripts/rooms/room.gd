@@ -624,7 +624,7 @@ func _lay_way(place: int) -> void:
 	add_child(way_over)
 	way_over.visible = crossing_in
 	if crossing_in and _way_in()!="":
-		t = -UiIn.LONG[_way_in()]
+		t = -UiIn.secs(_way_in())
 		table_from = t
 		from_table = UiIn.new().build(self,_way_in())
 		add_child(from_table)
@@ -1305,7 +1305,7 @@ func _crossing_frame(dt: float) -> void:
 		from_table.frame(t-table_from)
 		# Until it opens nobody sees the room: a picture now and then is enough, and the table moves smoothly on a slow card too.
 		if from_table.kind in ["eyes","needles"]:
-			var near: bool = t-table_from > UiIn.LONG[from_table.kind]-.4
+			var near: bool = t-table_from > UiIn.secs(from_table.kind)-.4
 			_unseen = 0 if near else (_unseen+1)%12
 			view.render_target_update_mode = SubViewport.UPDATE_ALWAYS if near else (SubViewport.UPDATE_ONCE if _unseen == 1 else SubViewport.UPDATE_DISABLED)
 	if not way_over.visible:

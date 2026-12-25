@@ -454,11 +454,11 @@ func _garden():
 	var flat_:=PlaneMesh.new()
 	flat_.size=Vector2(70,70)
 	Forms.put(view,flat_,grass,Vector3(0,-.06,-6)).cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	for q in [[Vector3(-5.6,-.06,-1.5),0,1.],[Vector3(-7.4,-.06,-9.2),1,1.1],[Vector3(7.2,-.06,-10.6),2,1.],[Vector3(-4.2,-.06,-25.),1,1.2],[Vector3(3.6,-.06,-25.6),0,1.1],[Vector3(7.6,-.06,-2.),1,1.15],
+	for q in [[Vector3(-5.6,-.06,-1.5),0,1.],[Vector3(-9.2,-.06,-9.2),1,1.1],[Vector3(9.3,-.06,-10.6),2,1.],[Vector3(-4.2,-.06,-33.8),1,1.2],[Vector3(3.6,-.06,-34.2),0,1.1],[Vector3(7.6,-.06,-2.),1,1.15],
 		[Vector3(-7.2,-.06,5.2),2,.9],[Vector3(6.4,-.06,5.6),0,.8],[Vector3(-9.5,-.06,-18.),0,1.2],[Vector3(9.6,-.06,-19.),2,1.2]]:
 		kit.tree(q[0],q[1],q[2],.8)
 		await room.breathe()
-	for q in [[Vector3(-13,-.06,-24.5),Vector3(13,-.06,-24.5)],[Vector3(-11.5,-.06,-24.),Vector3(-11.5,-.06,9.)],[Vector3(11.5,-.06,-24.),Vector3(11.5,-.06,9.)]]:
+	for q in [[Vector3(-13,-.06,-33.),Vector3(13,-.06,-33.)],[Vector3(-11.5,-.06,-32.5),Vector3(-11.5,-.06,9.)],[Vector3(11.5,-.06,-32.5),Vector3(11.5,-.06,9.)]]:
 		kit.hedge(q[0],q[1],1.9,.9)
 		await room.breathe()
 	await room.breathe()

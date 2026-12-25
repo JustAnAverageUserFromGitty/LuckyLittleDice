@@ -250,9 +250,15 @@ func _thread(u:float,dt:float,first:bool):
 		sound("web/rasp1",Vector3(p.x,p.y,p.z),3.,1.25)
 		sound("shock/pin_last",Vector3(p.x,p.y,p.z),2.,.8)
 		at(.62,func():sound("scopo/gasp",r.cam.global_position-Vector3(0,.1,0),-7.,1.))
-	var climbs:=smoothstep(1.75,1.98,u)
-	if u>1.92:
-		y+=.52*pow(u-1.92,1.25)+.012*sin(u*33.)
+	# He turns his head: it swings round after him and is in front of his eyes again. It hangs on what he wears, as they do.
+	if u>.24 and u<2.6:
+		var g:Transform3D=r.cam.global_transform
+		var to_:Vector3=g*Vector3(0,-.006,-.205)
+		p=p.lerp(to_,1.-exp(-dt*(9. if u<.6 else 14.)))
+		y=lerpf(y,p.y+(y-p.y),1.)
+	var climbs:=smoothstep(2.55,2.78,u)
+	if u>2.72:
+		y+=.52*pow(u-2.72,1.25)+.012*sin(u*33.)
 		if not f.log_[-1].has("up"):
 			f.log_[-1].append("up")
 			sound("web/rasp0",Vector3(p.x,p.y+.2,p.z),-8.,1.5)
@@ -268,7 +274,7 @@ func _thread(u:float,dt:float,first:bool):
 	var here:=Vector3(p.x,y,p.z)
 	one.hang(dt,here,round_,climbs)
 	_string(here,Vector3(p.x,r.place._roof_y(p.x)-.02,p.z))
-	if u>3.4:
+	if u>4.2:
 		one.show(false)
 		string.hide()
 		f._over(4.6)

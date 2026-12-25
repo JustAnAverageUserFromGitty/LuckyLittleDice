@@ -1001,10 +1001,32 @@ func _tighten():
 	# The user's own voice (tools/real_takes.py).
 	for q in [[.95,"pull_line0"],[4.4,"pull_line1"]]:_later(q[0],func():
 		if stage!=TAUT:return
-		ring(q[1],CALLER,2. if not soft else -7.)
+		_shout(q[1])
 		say("PULL THE LINE!",2.4))
 	_later(8.6,func():
 		if stage==TAUT and rope_work.is_empty():_lose("none"))
+
+## The user's own voice. It carries all the way down, and as long as it does, everything else is under it: whatever sounds below too.
+var shouted:=-99.
+func _shout(n:String):
+	shouted=t
+	if game.sfx.sfx_vol<=0.:return
+	var p:=AudioStreamPlayer3D.new()
+	view.add_child(p)
+	p.stream=snd(n)
+	p.bus=sound_bus
+	p.position=CALLER
+	p.unit_size=16.
+	p.max_db=6.
+	p.attenuation_filter_cutoff_hz=20500.
+	p.volume_db=(3. if not soft else -6.)+linear_to_db(game.sfx.sfx_vol)
+	p.finished.connect(p.queue_free)
+	p.play()
+	for o in under_us:
+		var tw:=create_tween()
+		tw.tween_property(o,"volume_db",o.volume_db-14.,.12)
+		tw.tween_interval(1.9)
+		tw.tween_property(o,"volume_db",o.volume_db,.8)
 
 ## It goes whatever he does. Nothing here is a test, and nothing afterwards says it was.
 func _lose(how:String):
@@ -1020,7 +1042,7 @@ func _lose(how:String):
 	_later(1.5,func():
 		ring("whip",LINE,-2. if not soft else -9.)
 		ring("screech1",WINCH+Vector3(0,.8,0),-11. if not soft else -18.)
-		_later(.35,func():ring("pull_scream",CALLER,2. if not soft else -8.))      # the man who shouted
+		_later(.35,func():_shout("pull_scream"))      # the man who shouted
 		gone_at=t
 		_cut_off()
 		weight.hide()
@@ -1083,7 +1105,19 @@ func _structure(dt:float):
 ## A pipe, or something asleep that is as wide as the shaft. It breathes from the first page on, each time a little less far down, and
 ## the moment he looks for it, it holds its breath. Nobody ever says a word about it.
 const HUGE:={WRITE1:0.,BOLT2:.2,SOUND2:.4,WRITE2:.65,SOUND3:.9}
+var looks:=0.
+var answered_at:=-99.
+func _answers(dt:float):
+	looks=looks+dt if gaze>.55 else 0.
+	if looks<1.5 or t-answered_at<16. or gone_at>0. or stage in [TAUT,LOST] or talking() or hushed() or told.has("stop") and stage==SOUND3:return
+	if not HUGE.has(stage):return
+	answered_at=t
+	breaths_+=1
+	var near:float=HUGE[stage]
+	_sound_below("grumble%d"%(breaths_%4),Vector3(LINE.x,-lerpf(12.,6.,near),LINE.z-2.),Vector3(LINE.x,-lerpf(10.,3.5,near),LINE.z-1.),lerpf(2.,5.,near)-(9. if soft else 0.),lerpf(.88,1.,near))
+
 func _huge(dt:float):
+	_answers(dt)
 	var may:bool=HUGE.has(stage) and gone_at<0. and not hushed() and not (stage==SOUND3 and told.has("stop"))
 	if is_instance_valid(huge):
 		huge_k=move_toward(huge_k,0. if gaze>.45 or not may else 1.,dt/.45)
@@ -1118,7 +1152,7 @@ func _huge(dt:float):
 ## Something is in there. It is never any nearer than a sound, and the sounds say how deep: those from far down have
 ## the whole shaft in them, those from just under the platform have hardly any. Some of them move while they last.
 func _below():
-	if t<below_at or gone_at>0.:return
+	if t<below_at or gone_at>0. or t-shouted<2.1:return
 	var near:=1.
 	if stage==SOUND3 and paid>70.:near=smoothstep(70.,STOP,paid)
 	elif not stage in [TAUT,LOST]:return
@@ -1126,12 +1160,12 @@ func _below():
 	var tight:=smoothstep(0.,7.,t-since) if stage==TAUT else (1. if stage==LOST else 0.)
 	below_at=t+(lerpf(4.2,1.6,near)*ear.randf_range(.75,1.3) if stage==SOUND3 else lerpf(1.15,.34,tight)*ear.randf_range(.8,1.25))
 	# Nearest last: at first only what carries, then what it does with its hands, then its breath.
-	var kinds:=["howl","metal","call","growl"] if near<.35 else (["growl","click","howl","metal","click","shriek"] if stage==SOUND3 else ["shriek","frenzy","click","growl","frenzy","howl"])
+	var kinds:=["grumble","howl","metal","grumble","call"] if near<.35 else (["grumble","click","howl","grumble","click","shriek"] if stage==SOUND3 else ["grumble","frenzy","shriek","grumble","click","howl"])
 	var what:String=kinds[ear.randi_range(0,kinds.size()-1)]
 	if what==last_heard:what=kinds[(kinds.find(what)+1)%kinds.size()]
 	last_heard=what
 	var close:=what=="frenzy" or ear.randf()<(near*.75 if stage==SOUND3 else .85)
-	var id:=what+str(ear.randi_range(0,2)) if what=="frenzy" else "%s%d%s_%s"%[what,ear.randi_range(0,2 if what in ["howl","shriek"] else 3),"_" if what=="click" else "","near" if close else "far"]
+	var id:=what+str(ear.randi_range(0,2 if what=="frenzy" else 3)) if what in ["frenzy","grumble"] else "%s%d%s_%s"%[what,ear.randi_range(0,2 if what in ["howl","shriek"] else 3),"_" if what=="click" else "","near" if close else "far"]
 	# Round the walls of the shaft, not in front of him: he can turn his head and place it.
 	var a:=ear.randf_range(0.,TAU)
 	var deep_:=lerpf(13.,5.,near)*(1. if close else 1.7) if stage==SOUND3 else lerpf(7.,3.2,tight)

@@ -48,7 +48,7 @@ var nearer:=0
 var it                                      # f065_it.gd: whoever had the cover on
 var hung:=[]                                 # pictures on that wall: {n, a, v, down}
 
-func _way_in()->String:return "knocks"
+func _way_in()->String:return "sound"
 
 func _title()->Array:return ["Phonophobia","Fear of sounds"]
 

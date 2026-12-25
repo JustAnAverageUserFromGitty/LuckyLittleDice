@@ -71,16 +71,16 @@ func pictures():
 	if every or args.has("big"):
 		await see("big_in",Vector3(0,1.62,-8.6),Vector3(0,1.7,-12.4))
 		await see("web",Vector3(.9,1.62,-9.6),Vector3(0,1.9,-12.2))
-		await see("net1",Vector3(-1.65,1.62,-10.6),Vector3(-1.65,1.2,-12.3))
-		await see("lemon",Vector3(1.6,1.62,-10.9),Vector3(2.52,.6,-11.7))
-		await see("cross",Vector3(1.65,1.62,-14.8),Vector3(-1.4,1.2,-15.4))
+		await see("net1",Vector3(-2.3,1.62,-10.6),Vector3(-2.3,1.2,-12.3))
+		await see("lemon",Vector3(2.4,1.62,-10.9),Vector3(3.42,.6,-11.7))
+		await see("cross",Vector3(2.3,1.62,-14.8),Vector3(-1.4,1.2,-16.4))
 		await see("fig_back",Vector3(.34,1.62,-15.1),Vector3(0,1.8,-12.4))
-		await see("fern",Vector3(-1.65,1.62,-15.6),Vector3(-1.9,.8,-19.8))
-		await see("desk",Vector3(-.6,1.62,-19.5),Vector3(.1,.7,-21.2))
-		await see("walt",Vector3(-1.35,1.62,-19.8),Vector3(-2.62,1.35,-19.55))
-		await see("boots",Vector3(-1.75,1.62,-19.8),Vector3(-2.62,.85,-19.55))
-		await see("lilies",Vector3(1.2,1.62,-19.8),Vector3(2.5,.7,-20.))
-		await see("back",Vector3(0,1.62,-20.2),Vector3(0,1.9,-8.))
+		await see("fern",Vector3(-2.3,1.62,-15.6),Vector3(-2.6,.8,-21.))
+		await see("desk",Vector3(-.6,1.62,-27.6),Vector3(.1,.7,-29.2))
+		await see("walt",Vector3(-1.2,1.62,-21.9),Vector3(-.35,.05,-21.35))
+		await see("boots",Vector3(2.3,1.62,-21.4),Vector3(-1.,1.9,-26.))
+		await see("lilies",Vector3(2.2,1.62,-26.6),Vector3(3.42,.7,-27.6))
+		await see("back",Vector3(2.3,1.62,-28.1),Vector3(1.6,1.9,-8.))
 		await see("up",Vector3(0,1.62,-16.),Vector3(.2,4.4,-13.5))
 	if every or args.has("her"):
 		await see("her_web",Vector3(.45,1.62,-10.3),Vector3(0,2.0,-12.2))
@@ -259,21 +259,23 @@ func errand():
 	await go(0.,-9.4)
 	await look(Vector3(0,1.9,-12.),.5)
 	await shot("big")
-	await go(1.65,-9.7)
-	await water("the lemon",1.60,-11.6,"lemon")
-	await wait(1.)
-	for k in 16:
-		await wait(.4)
-		if r.fright!=null and r.fright.at>0.:await shot("sleeve")
-	await go(1.65,-14.8)
-	await go(-1.65,-14.8)
-	await water("the big fern",-1.60,-16.8,"fern")
-	await go(-1.65,-19.7)
-	await look(r.big.walt.global_position+Vector3(0,.9,0),.8)
+	await go(2.3,-9.7)
+	await water("the lemon",2.45,-11.6,"lemon")
+	for k in 14:
+		await wait(.30)
+		await shot("sleeve")
+	await go(2.3,-14.8)
+	await go(-2.3,-14.8)
+	await water("the big fern",-2.45,-17.9,"fern")
+	await go(-2.3,-21.0)
+	await look(r.big.boot.global_position,.8)
 	await wait(1.)
 	await shot("walt")
-	await go(1.4,-19.8)
-	await water("the lilies",1.55,-19.9,"lilies")
+	await go(2.3,-21.2)
+	await go(2.3,-24.5)
+	await look(Vector3(0,1.8,-29.),.5)
+	await shot("deep")
+	await water("the lilies",2.45,-27.5,"lilies")
 	check(r.phase=="ropes","only the fig is left")
 	check(floats==0,"the can hangs in the air for %d pictures"%floats)
 
@@ -302,14 +304,14 @@ func web_():
 	await rest()
 	await look(Vector3(0,2.,-12.2),.5)
 	await shot("moves")
-	await go(1.65,-9.8)
-	await go(1.65,-14.8)
+	await go(2.3,-9.8)
+	await go(2.3,-14.8)
 	await rope("back",.30,-14.75)
 	if r.mild:
 		await until(func():return r.phase=="leave",12,"only a web")
 		await rest()
-		await go(1.65,-14.8)
-		await go(1.65,-9.6)
+		await go(2.3,-14.8)
+		await go(2.3,-9.6)
 		await go(0.,-8.8)
 		await go(0.,-1.2)
 		hold(KEY_W,true)
@@ -330,7 +332,7 @@ func web_():
 			await shot("caught")
 		await until(func():return r.falls.is_empty() and r.phase=="run",8,"once more")
 	if args.has("net"):
-		await go(1.65,-15.5)
+		await go(2.3,-15.6)
 		hold(KEY_W,true)
 		r.yaw=0.
 		await until(func():return r.falls.get("what","")=="stuck",8,"stuck")
@@ -341,8 +343,8 @@ func web_():
 		await until(func():return r.falls.get("what","")=="caught",8,"she has him")
 		await until(func():return r.falls.is_empty() and r.phase=="run",8,"once more")
 	await runs_back()
-	await go(.0,-20.0,.4)
-	await look(Vector3(0,.6,-21.),.12)
+	await go(.0,-28.0,.4)
+	await look(Vector3(0,.6,-29.),.12)
 	await press("Get under",4.)
 	if args.has("moves"):
 		await until(func():return r.desk_at>0.,9,"she is there")
@@ -352,8 +354,8 @@ func web_():
 		hold(KEY_D,false)
 		await until(func():return r.falls.is_empty() and r.phase=="run",8,"once more")
 		await runs_back()
-		await go(.0,-20.0,.4)
-		await look(Vector3(0,.6,-21.),.12)
+		await go(.0,-28.0,.4)
+		await look(Vector3(0,.6,-29.),.12)
 		await press("Get under",4.)
 	for k in 40:
 		await wait(.5)
@@ -365,8 +367,15 @@ func web_():
 	await rest()
 	await look(r.her.at,.5)
 	await shot("ceiling")
-	for q in [[-1.65,-19.8],[-1.65,-17.],[-1.65,-14.8],[1.65,-14.8]]:
+	for q in [[2.3,-27.8],[2.3,-24.5],[2.3,-21.2],[-2.3,-21.2],[-2.3,-18.],[-2.3,-14.8],[2.3,-14.8],[2.3,-12.6]]:
 		await go(q[0],q[1])
+		if not r.dangle.is_empty():
+			for c in [KEY_W,KEY_A,KEY_S,KEY_D]:hold(c,false)
+			for k in 13:
+				await until(func():return r.dangle.is_empty() or r.dangle.get("u",0.)>.4+k*.6,9.,"she hangs there")
+				await shot("dangle")
+			await until(func():return r.dangle.is_empty(),9.,"she goes up again")
+			await go(q[0],q[1])
 		await look(r.her.at,.3)
 		await shot("ceiling")
 		if r.phase!="quiet":break
@@ -375,14 +384,17 @@ func web_():
 
 func runs_back():
 	r.yaw=0.
-	await go(-1.55,-15.0,.35)
+	await go(-2.2,-15.0,.35)
 	await shot("run")
-	await go(-1.65,-17.2,.35)
+	await go(-2.3,-18.,.35)
 	var to_:Vector3=r.her.at-r.cam.position
 	r.yaw=atan2(-to_.x,-to_.z)
 	await wait(.10)
 	await shot("behind")
-	await go(-1.55,-19.5,.35)
+	await go(-2.2,-21.2,.35)
+	await go(2.2,-21.3,.35)
+	await go(2.3,-24.5,.35)
+	await go(2.1,-27.7,.35)
 	print("GAP at the bench ",r._gap()," caught ",r.caught)
 
 func door_():
@@ -437,3 +449,15 @@ func door_():
 		var u:float=r.t-r.falls.at
 		await wait(.6 if u<5. else (.35 if u<11.6 else .07))
 	check(result=="completed","finished: %s"%[result])
+
+## He stops when she lets herself down in front of him, as he is told to.
+func go(x:float,z:float,near:=.14):
+	var late:float=r.t+13.
+	while free_() and r.dangle.is_empty() and Vector2(x-r.cam.position.x,z-r.cam.position.z).length()>near and r.t<late:
+		var to:=Vector2(x-r.cam.position.x,z-r.cam.position.z)
+		var want:=atan2(-to.x,-to.y)
+		r.yaw=lerp_angle(r.yaw,want,.10 if film else .2)
+		r.pitch=lerpf(r.pitch,-.08,.08)
+		hold(KEY_W,absf(angle_difference(r.yaw,want))<.5)
+		await process_frame
+	hold(KEY_W,false)

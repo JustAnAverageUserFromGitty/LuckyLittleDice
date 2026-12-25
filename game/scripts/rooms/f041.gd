@@ -66,6 +66,7 @@ var hand_brood
 var hand_worm:MultiMeshInstance3D
 var in_hand:ShaderMaterial
 var hand_at:=-1.
+var again:=false                               # at the gate: it was not off
 var stands:=Vector3.ZERO
 var turned_:=0.
 var from_:=[]
@@ -75,7 +76,7 @@ var last_tick:=0.
 var ended:=false
 var ducks:=[]
 
-func _way_in()->String:return "knocks"
+func _way_in()->String:return "holes"
 func _title()->Array:return ["Trypophobia","Fear of small holes"]
 
 # ---------------------------------------------------------------- the way round
@@ -603,7 +604,6 @@ func _frame(dt:float):
 	_pod(dt)
 	hand(dt)
 	if phase=="hand":_mark_hand()
-	elif phase in ["gate","end"]:_opens_again()
 	holes_.each("now",t)
 	_offers()
 	level("birds",(1.-smoothstep(.15,.7,grey))*(0. if done_.has("silent") else 1.),dt,1.)
@@ -633,7 +633,7 @@ var grown:=0
 
 func _weather(dt:float):
 	grey_to=0. if soft else [0.,.34,.62][lap()]
-	if phase in ["pocket","flee","throw","free","gate","end"]:grey_to=.92
+	if again or phase in ["pocket","flee","throw","free","gate","end"]:grey_to=.92
 	grey=move_toward(grey,grey_to,dt*(.05 if phase!="flee" else .14))
 	var e:=cam.environment
 	e.fog_density=lerpf(.012,.050,grey)
@@ -956,7 +956,12 @@ func _flee(_dt:float):
 	if u>1. and once("comes"):
 		cue("somebody runs behind you")
 		wet("wet3",it.head(),-6.)
-	if u>4. and cam.position.distance_to(it.global_position)<1.2 or u>60.:_caught()
+	var near:=9.
+	for f in after_him:near=minf(near,Vector2(cam.position.x-f.p.global_position.x,cam.position.z-f.p.global_position.z).length())
+	touched=touched+_dt if near<1.05 else maxf(0.,touched-_dt)
+	var his:=Vector2(cam.position.x-it.global_position.x,cam.position.z-it.global_position.z).length()
+	if u>4. and his<1.25 or touched>1.3 or u>40.:_caught()
+var touched:=0.
 
 func _throws():
 	has_pod=false
@@ -1051,10 +1056,12 @@ func _he_comes(dt:float):
 		# He is there before him. Nobody saw him get there.
 		if cam.position.distance_to(way(FOUNTAIN))>9. or not shock.seen(way(FOUNTAIN)+Vector3.UP,.6):at_sink=true
 	else:
-		its_turn-=its_pace*dt/78.
+		var rests:=done_.has("doesnt") and its_turn<.27
+		its_turn-=(its_pace if not rests else 0.)*dt/78.
 		if its_turn<0.:its_turn+=1.
 		var off_:=.80 if done_.has("doesnt") else .55
-		it.walk_to(way(its_turn-.02,off_),its_pace)
+		if rests:it.walk_to(it.global_position,.5)
+		else:it.walk_to(way(its_turn-.02,off_),its_pace)
 		var d:=cam.position.distance_to(it.global_position)
 		its_pace=lerpf(its_pace,2.6,dt)
 		if d<5. and not passing:
@@ -1125,6 +1132,16 @@ func _his_hand(dt:float):
 	pitch=lerpf(pitch,-.16,1.-exp(-dt*2.))
 	if u>1.1 and once("skin"):wet("tick0",cam.position,-16.)
 	if u>1.4 and u<4.6 and randf()<dt*7.:_ticks(cam.position-cam.global_basis.z*.25,-15.)
+	if again:
+		if once("washed",1.1):say("No. I washed it. I washed it.",2.4)
+		if u>4.3:
+			holds.erase(1)
+			shock.hush()
+			# And he is there.
+			stands=cam.position*Vector3(1,0,1)+Vector3(.15,0,1.25)
+			from_=[cam.position,yaw,pitch,stands]
+			to("end")
+		return
 	if u>1.9 and once("no"):say("No...",1.4)
 	if u>4.9 and once("off_"):say("Get off. Get off.",1.8)
 	if u>RUB:
@@ -1144,20 +1161,6 @@ func _his_hand(dt:float):
 		say("It's off. It's off.",2.)
 		grown=2
 		to("neck")
-
-## At the gate. It was not off.
-func _opens_again():
-	if soft or in_hand==null or latch_at<0. or arms.is_empty():return
-	var arm=arms[1].arm
-	var f:=Transform3D(Basis(arm.global_basis.orthonormalized().x,-arm.global_basis.orthonormalized().z,arm.global_basis.orthonormalized().y),arm.global_position).affine_inverse()
-	var u:=t-latch_at
-	in_hand.set_shader_parameter("frame",f)
-	in_hand.set_shader_parameter("him",f*cam.global_position)
-	in_hand.set_shader_parameter("crawl",smoothstep(.2,.8,u))
-	in_hand.set_shader_parameter("from_a",Vector4(.012,-.02,.19*smoothstep(.5,2.2,u),.03))
-	in_hand.set_shader_parameter("beads",smoothstep(1.3,2.6,u))
-	if phase=="gate" and u>.4 and randf()<get_process_delta_time()*12.:_ticks(latch(),-9.)
-var latch_at:=-1.
 
 func breathe_out():
 	if ResourceLoader.exists("res://audio/breath/out0.wav"):_at(load("res://audio/breath/out0.wav"),cam.position,-12.)
@@ -1230,7 +1233,7 @@ func _end(dt:float):
 	var near:=lerpf(minf(((b-a)*Vector3(1,0,1)).length(),1.15),.66,smoothstep(.2,1.6,u))
 	near=lerpf(near,.40,smoothstep(1.9,4.2,u))
 	near=lerpf(near,.335,smoothstep(5.0,8.2,u))
-	cam.position=a+Vector3(0,.004*sin(t*2.6),0)
+	cam.position=Vector3(a.x,lerpf(a.y,eye,smoothstep(0.,1.4,u)),a.z)+Vector3(0,.004*sin(t*2.6),0)
 	stands=Vector3(a.x,0,a.z)+way*near
 	_face_him()
 	it.watch=cam.position
@@ -1341,18 +1344,15 @@ func _opens():
 	pod_way=""
 	pod_on.hide()
 	# He has hold of it. Then he sees what has hold of it.
-	reach_for(1,p,p*Vector3(1,0,1)+Vector3(-.02,eye-.22,.50),{"hold":3.5,"look":p+Vector3(0,.02,0),"follow":func(u):return p+Vector3(.0015*sin(u*37.)*smoothstep(1.,2.2,u),.0015*sin(u*31.)*smoothstep(1.,2.2,u),0),
+	reach_for(1,p,p*Vector3(1,0,1)+Vector3(-.02,eye-.22,.50),{"hold":1.2,"look":p+Vector3(0,.02,0),"rise":-.16,
 		"on":func():
-			latch_at=t
 			foley("cloth",p,-12.)
-			_later(1.0,func():wet("open",p,-6.))
-			_later(1.5,func():say("No. I washed it. I washed it.",2.2)),
+			_later(.7,func():wet("open",p,-6.)),
 		"off":func():
-			shock.hush()
-			# And he is there.
-			stands=cam.position*Vector3(1,0,1)+Vector3(.15,0,1.25)
-			from_=[cam.position,yaw,pitch,stands]
-			to("end")})
+			# It ticks. He takes his hand off the latch and looks at it.
+			again=true
+			to("hand")
+			hand_at=t-.2})
 
 func _collide(prev:Vector3,to:Vector2)->Vector2:
 	to=super._collide(prev,to)

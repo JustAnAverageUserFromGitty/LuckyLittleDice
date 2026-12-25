@@ -149,8 +149,9 @@ func play():
 					await shot("free%02d"%int(q*10))
 				await go_to(.012,true,func():return r._near(r.latch(),1.2,.2))
 				await use_("Open the gate",r.latch(),r.latch()*Vector3(1,0,1)+Vector3(0,r.eye,.75))
-				for q in [1.4,2.4,3.4,4.4]:
-					await until(func():return r.phase!="gate" or r.t-r.since>q,9.,"gate")
+				await until(func():return r.phase=="hand",9.,"his hand again")
+				for q in [1.2,2.4,3.4,4.1]:
+					await until(func():return r.phase!="hand" or r.t-r.hand_at>q,9.,"gate")
 					await shot("gate%02d"%int(q*10))
 			else:await go_to(.03,true,func():return r.phase!="flee" or r._near(r.latch(),1.2,.2))
 		if r.phase=="flee" and r._near(r.latch(),1.4,.0):await use_("Open the gate",r.latch(),r.latch()*Vector3(1,0,1)+Vector3(0,r.eye,.75))

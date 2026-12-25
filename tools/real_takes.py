@@ -39,12 +39,12 @@ def hall(x,secs,wet,hi=3500):
     m=len(x)+n; t=np.fft.irfft(np.fft.rfft(x,2*m)*np.fft.rfft(ir,2*m),2*m)[:m]; t[:len(x)]=t[:len(x)]*wet+x*(1-wet*.6); t[len(x):]*=wet
     t[-int(.2*R):]*=np.linspace(1,0,int(.2*R))
     return t
-def far(x,hi,direct,secs,late):
+def far(x,hi,direct,secs,late,walls=0.):
     """Shouted from a long way up a concrete shaft (the user: fine as long as it is echoey and distant). The air takes the top off,
     the walls answer one after another, each darker than the last, and a long tail stays behind them. This also hides the overload."""
     x=band(x,190,hi); n=len(x); out=np.zeros(n+int((secs+.6)*R)); out[:n]+=x*direct
     for at,db,h in [(.115,-4.,.95),(.27,-6.,.8),(.46,-8.5,.68),(.79,-11.,.55),(1.22,-14.5,.45),(1.78,-19.,.36)]:
-        i=int(at*R); out[i:i+n]+=band(x,190,hi*h)*10**(db/20)
+        i=int(at*R); out[i:i+n]+=band(x,190,hi*h)*10**((db+walls)/20)
     m=int(secs*1.1*R); ir=np.random.default_rng(5).normal(size=m)*np.exp(-6.9*np.arange(m)/(secs*R)); u=np.minimum(1,np.arange(m)/(.09*R)); ir=band(ir*u,160,hi*.62); ir/=np.sqrt((ir**2).sum())
     k=n+m; t=np.fft.irfft(np.fft.rfft(x,2*k)*np.fft.rfft(ir,2*k),2*k)[:k]; i=int(.05*R); e=min(len(out)-i,k); out[i:i+e]+=t[:e]*late
     f=int(.5*R); out[-f:]*=np.cos(np.linspace(0,np.pi/2,f))**2; out[:int(.03*R)]*=np.linspace(0,1,int(.03*R))
@@ -65,9 +65,10 @@ def save(name,x,rate=32000):
 # ------------------------------------------------ his voice: only the rumble goes, nothing is added
 # (The microphone was overloaded here, so the tops are cut off: 7.5 kHz off the top takes the worst fizz. Record these again, gain low.)
 a=band(take('Pull the line 1'),90,7500); b=band(take('Pull the line + scream'),90,7500)
-save('shaft/pull_line0',peak(far(cut(a,1.02,4.0,.006,.25),3400,.95,2.4,.42),-3.),44100)
-save('shaft/pull_line1',peak(far(cut(b,1.08,2.95,.006,.2),3200,.90,2.6,.48),-3.),44100)
-save('shaft/pull_scream',peak(far(cut(b,5.36,8.5,.006,.4),2300,.22,3.2,1.),-3.),44100)
+# (The user, 25 Dec: "my voice is barely heard". So the shout itself is in front, the walls behind it, and it is as loud as a shout.)
+save('shaft/pull_line0',level(far(cut(a,1.02,4.0,.006,.25),5200,1.,2.2,.26,-6.),-14.,-1.5),44100)
+save('shaft/pull_line1',level(far(cut(b,1.08,2.95,.006,.2),5200,1.,2.4,.28,-6.),-14.,-1.5),44100)
+save('shaft/pull_scream',level(far(cut(b,5.36,8.5,.006,.4),3800,.8,3.0,.5,-4.),-14.,-1.5),44100)
 # ------------------------------------------------ doors
 d=quiet('Creepy doors',16)
 save('night/door_squeal',peak(cut(d,3.42,5.5,.02,.1),-3.),44100)
@@ -131,6 +132,13 @@ def lungs(secs,at,a,b,rise,rough):
 for i,(at,size) in enumerate([(3.,1.),(11.,.92),(19.,1.06)]):
     b=np.concatenate([lungs(3.1,at,.165*size,.215*size,.72,.10)*.62,np.zeros(int(.55*R)),lungs(5.6,at+4,.235*size,.175*size,.16,.34)])
     save(f'shaft/huge{i}',level(hall(band(b,34,900),4.2,.5,700),-19.5,-3.5))
+# And as itself, only bigger: here one is meant to hear what it is (the user, 25 Dec). At a bit over half speed, a second one an octave
+# under it, and it opens and closes like a throat. 0 and 1 from the start of the take, where the pipe struggles.
+for i,(s,e,z) in enumerate([(1.0,4.2,.62),(4.6,7.6,.56),(20.5,24.2,.66),(33.,36.4,.52)]):
+    c=cut(p,s,e,.06,.5); c=c/(np.sqrt(np.convolve(c**2,np.ones(w_//3)/(w_//3),'same'))+.12*np.abs(c).max())
+    a_=speed(c,z); d_=speed(c,z*.5)[:len(a_)]; d_=np.pad(d_,(0,len(a_)-len(d_))); n=len(a_); u=np.arange(n)/n
+    y=(a_+1.25*band(d_,30,700))*(.55+.45*np.sin(2*np.pi*np.cumsum(5.2+3.2*np.sin(np.pi*u)+.9*wander(n,2.5))/R))*np.minimum(1,u/.10)*np.minimum(1,(1-u)/.22)
+    y=np.tanh(y/np.percentile(np.abs(y),97)*1.5); save(f'shaft/grumble{i}',level(hall(band(y,38,3000),3.0,.34,1500),-13.,-2.),44100)
 # And as a floor that starts to go before something happens (shock.build). It climbs for 28 seconds and is entered late, never at the top.
 n=28*R; u=np.arange(n)/n; r=.150+.115*u**1.6; y=glide(drone,2.,r)+.8*glide(drone,17.,r*1.013)
 y=band(y,32,360)*(1+(.10+.30*u)*np.sin(2*np.pi*np.cumsum(1.6+5.2*u**2)/R)); save('shock/rumble',level(cut(y,0,28,.4,.05),-17.,-3.5))

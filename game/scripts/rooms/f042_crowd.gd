@@ -11,6 +11,16 @@ var floor_:=Callable()                      # how high the ground is: floor_(x, 
 var rng:=RandomNumberGenerator.new()
 var t:=0.
 var seen:=0
+var wild:=0.                                # 0 they mind their own business, 1 the whole house runs
+var still:=0.                               # so many seconds not one of them moves
+
+## One that is going somewhere: along a wall or a bed, to the end, and back.
+func march(p:Vector3,up:Vector3,size:float):
+	live(p,up,0.,size)
+	var q:Dictionary=one[-1]
+	q.mode="march"
+	q.f=Vector3(0,0,1. if rng.randf()>.5 else -1.)
+	q.v=rng.randf_range(.10,.26)
 
 func _init(r,into:Node,most:int):
 	room=r
@@ -39,37 +49,54 @@ func _write(i:int,q:Dictionary,feels:=0.):
 ## They live here. He comes near: they run, to the far side of where they live, and stop there.
 func frame(dt:float):
 	t+=dt
+	still=maxf(0.,still-dt)
 	var me:Vector3=room.cam.global_position
 	var n:=mini(one.size(),many.instance_count)
 	many.visible_instance_count=n
 	for i in n:
 		var q:Dictionary=one[i]
+		if q.mode=="march":
+			if seen>=2 and absf(q.p.z-me.z)>13.:
+				q.p.z+=q.f.z*q.v*dt
+				if q.p.z<-29.3 or q.p.z>-8.4:q.f=-q.f
+				continue
+			var goes:=0. if still>0. or fposmod(t*.37+q.n*11.,1.)<.22 and wild<.5 else 1.+1.8*wild
+			q.p.z+=q.f.z*q.v*goes*dt
+			q.gone+=q.v*goes*dt/(q.size*2.6)
+			if q.p.z<-29.3 and q.f.z<0. or q.p.z>-8.4 and q.f.z>0.:q.f=-q.f
+			_write(i,q)
+			continue
 		if q.mode!="live":
 			_run(q,dt,me)
 			_write(i,q)
 			continue
 		var from:Vector3=q.p-me
-		if from.length()>9.:
+		if from.length()>10.5:
 			if seen<2:_write(i,q)
 			continue
-		q.wait-=dt
+		if still>0.:
+			if seen<2:_write(i,q)
+			continue
+		q.wait-=dt*(1.+5.*wild)
 		var close:bool=(q.p as Vector3).distance_to(me-Vector3(0,.5,0))<1.15
 		if q.wait<=0. or close and q.v<=0. and q.wait<4.:
 			var a:=rng.randf()*TAU
 			var side:Vector3=(q.up as Vector3).cross(Vector3.RIGHT if absf(q.up.x)<.7 else Vector3.UP).normalized()
 			q.to=q.home+side.rotated(q.up,a)*q.far*sqrt(rng.randf())
 			if close:q.to=q.home+(from.slide(q.up).normalized()+side.rotated(q.up,a)*.4)*q.far
-			q.v=rng.randf_range(.16,.30)*(1.9 if close else 1.)
+			q.v=rng.randf_range(.16,.30)*(1.9 if close else 1.+1.2*wild)
 			q.wait=rng.randf_range(5.,7.) if close else rng.randf_range(1.5,7.)
 		if q.v>0.:
 			var d:Vector3=(q.to-q.p).slide(q.up)
-			if d.length()<q.v*dt*1.5:q.v=0.
+			if d.length()<q.v*dt*1.5:
+				q.v=0.
+				_write(i,q,1. if i%3==0 else 0.)
 			else:
 				var by:float=q.f.signed_angle_to(d.normalized(),q.up)
 				q.f=(q.f as Vector3).rotated(q.up,clampf(by,-dt*16.,dt*16.)).slide(q.up).normalized()
 				q.p+=q.f*q.v*dt
 				q.gone+=q.v*dt/(q.size*2.6)
-		_write(i,q,1. if q.v<=0. and i%3==0 else 0.)
+		if q.v>0. or seen<2:_write(i,q,0.)
 	seen+=1
 
 # ---------------------------------------------------------------- when she is dead
