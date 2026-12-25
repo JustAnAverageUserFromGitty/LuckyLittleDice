@@ -16,6 +16,8 @@ RULES = [
     (r'assets/night/june_bo', 'OWN', "June's drawing, drawn for the game, docs/night-assets.md"),
     (r'assets/night/', 'OWN', 'tools/build_night.py, tools/workshop.py, tools/build_break.py, docs/night-assets.md'),
     (r'assets/people/hair/', 'CC0', 'MakeHuman system assets, tools/hair_strands.py, assets/people/CREDITS.md'),
+    (r'assets/people/house/', 'OWN', 'game/tests/bake_audience.gd, our own people sitting, standing and leaning over, from Human Base Meshes (Blender Studio, CC0)'),
+    (r'audio/night/glass_ring', 'OWN', 'tools/glass_ring.py, from nothing'),
     (r'assets/people/', 'OWN', 'tools/build_people.py from Human Base Meshes (Blender Studio, CC0), assets/people/CREDITS.md'),
     (r'assets/dive/(statue|monk|grin|ocean)', 'OWN', 'tools/build_statue.py, build_monk.py, build_grin.py from Human Base Meshes (Blender Studio, CC0)'),
     (r'assets/dive/(flare_|cabin)', 'OWN', 'tools/make_storm_flare_audio.py and tools/build_dive.py, from nothing'),

@@ -953,6 +953,7 @@ game/audio/night/door_squeal2.wav,198494,OWN,"the user's own recording, tools/re
 game/audio/night/drawer_close.wav,61104,CC0,"OpenGameArt packs cut by tools/room_sound.py, docs/fear-resources.md, docs/night-assets.md"
 game/audio/night/drawer_open.wav,78034,CC0,"OpenGameArt packs cut by tools/room_sound.py, docs/fear-resources.md, docs/night-assets.md"
 game/audio/night/fridge.wav,1900754,CC0,"OpenGameArt packs cut by tools/room_sound.py, docs/fear-resources.md, docs/night-assets.md"
+game/audio/night/glass_ring.wav,705644,OWN,"tools/glass_ring.py, from nothing"
 game/audio/night/insistent.wav,166742,CC0,"OpenGameArt packs cut by tools/room_sound.py, docs/fear-resources.md, docs/night-assets.md"
 game/audio/night/lean.wav,105002,CC0,"OpenGameArt and Freesound, docs/fear-resources.md"
 game/audio/night/loose.wav,68652,CC0,"OpenGameArt packs cut by tools/room_sound.py, docs/fear-resources.md, docs/night-assets.md"
