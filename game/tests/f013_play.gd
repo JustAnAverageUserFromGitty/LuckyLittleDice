@@ -111,6 +111,10 @@ func play():
 		await lamp(1)
 		if not r.mild:
 			check(r.phase=="comes","somebody comes")
+			await until(func():return r.done_.has("there_he_is"),30,"he comes up")
+			for i in 9:
+				await wait(.28)
+				await at("rises%d"%i)
 			await look(Vector3(89.,1.0,-10.2))
 			await until(func():return r.other_x<89.5,30,"the other hook")
 			await at("comes")
@@ -162,7 +166,20 @@ func play():
 		await hook_over(1)
 		await look(Vector3(79.,1.1,-10.2))
 		hold(KEY_W,true)
-		await wait(1.6)
+		await until(func():return r.under_at>0. or r.mild,10,"somebody under the deck")
+		if not r.mild:
+			hold(KEY_W,false)
+			for i in 14:
+				await wait(.24)
+				await at("under%02d"%i)
+			hold(KEY_W,true)
+			await wait(1.4)
+			hold(KEY_W,false)
+			for i in 6:
+				await look(Vector3(r.cam.position.x-.30,0,-10.),.2)
+				await wait(.3)
+				await at("follows%d"%i)
+			hold(KEY_W,true)
 		await at("gap2")
 		await until(func():return r.cam.position.x<79.3,20,"over the second gap")
 		hold(KEY_W,false)

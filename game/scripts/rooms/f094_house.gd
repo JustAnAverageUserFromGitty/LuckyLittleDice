@@ -22,7 +22,6 @@ func _init(room):
 	r=room
 	rng.seed=94
 	r.view.add_child(root)
-	root.hide()
 	var last:=-1
 	for y in r.ROWS:
 		for x in r.ACROSS:

@@ -461,6 +461,7 @@ func _write(words:String):card.text=words
 # ---------------------------------------------------------------- sound
 
 func _begin():
+	if folk:folk.root.hide()                  # until now they were there to be made ready
 	for q in [["people","theatre/people",-13.],["room","archive/tubes",-46.]]:
 		var p:=AudioStreamPlayer.new()
 		p.stream=load("res://audio/%s.wav"%q[1])

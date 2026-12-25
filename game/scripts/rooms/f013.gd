@@ -60,6 +60,10 @@ var pulled:=0.
 var lamp_to:=1.
 var lost_lamp:SpotLight3D
 var lost_at:=-1.
+var stare:=0.                                 # he has seen something: everything else goes out of the picture
+var stare_to:=0.
+var under_at:=-1.                              # the other one is under the deck since
+var took_:=0
 var tail:=-1.                                 # his old line falls since
 
 func _way_in()->String:return "drop"
@@ -637,6 +641,7 @@ func _sways(dt:float):
 
 func _other(dt:float):
 	crew.lit(place.flash,cam,lamp_to)
+	if phase=="out" and not mild:_below(dt)
 	crew.step(dt)
 	if ring_at>=0. and (phase in ["deck","comes"] or phase=="hide" and not done_.has("clicks_on")):
 		# From the ground up. Hands and feet, not fast, the way he did it himself.
@@ -652,6 +657,17 @@ func _other(dt:float):
 		if u>1.2 and once("calls"):say("It only holds one! Wait till I'm down!",3.2)
 		if ring_at>=0. and t-ring_at>11.6 and once("stops"):pass
 		var from:=maxf(ring_at+14.4,since+3.4)
+		# The headlights of a truck, and against them a cap that comes up over the edge.
+		if t>from-3.9 and once("his_light"):_drive(0.,-1.,118.)
+		if t>from-RISES and not done_.has("clicks_on"):
+			if crew.on_ground:crew.off()
+			crew.rises(91.15,clampf((t-from+RISES)/RISES,0.,1.))
+			if t>from-RISES*.80 and once("there_he_is"):
+				stare_to=1.
+				shock.look(func():return crew.who.position+Vector3(-.1,1.45,0),2.3)
+				snd("creak2",Vector3(91.3,0,Z),-5.,.8)
+				bearing.startle(.4)
+				_later(2.5,func():stare_to=0.)
 		if t>from and once("clicks_on"):_clicks_on()
 		if fell.has("on_at"):
 			var v:float=t-fell.on_at
@@ -683,8 +699,38 @@ func _other(dt:float):
 		w.x=other_x
 		w.load=lerpf(w.load,.17+.05*sin(t*2.1),1.-exp(-dt*7.))
 		if v_>.3:w.hum=maxf(w.hum,.25)
-		crew.along(other_x,place.wire_at(other_wire,other_x))
+		if not crew.under:crew.along(other_x,place.wire_at(other_wire,other_x))
 	else:level("slide",0.,dt)
+
+const RISES:=1.9
+## The last piece of the deck. There was nothing on the wires any more, because he is not up here. He has gone on below.
+func _below(dt:float):
+	if under_at<0.:
+		if on==2 and cam.position.x<81.74 and job.is_empty() and hooking.is_empty():
+			under_at=t
+			crew.hang_under(80.46)
+			crew.seen=.30
+			_drive(0.,-1.,70.)
+			snd("rung3",Vector3(80.6,-.1,Z),-1.,.72)
+			_later(.12,room_gasp)
+			_later(.20,func():
+				stare_to=.55
+				shock.look(func():return crew.who.head(),2.2)
+				bearing.startle(.65))
+			_later(2.5,func():stare_to=0.)
+		return
+	var u:=t-under_at
+	crew.eyes=cam.position
+	crew.seen=lerpf(crew.seen,.16 if u>3. else .34,1.-exp(-dt*2.))
+	# He stays where he is until he has been looked at. Then he goes wherever those boots go.
+	var to_x:=80.46
+	if u>2.7:to_x=clampf(cam.position.x-.34,77.75,80.46)
+	if changing==2:to_x=79.05
+	crew._under(dt,to_x)
+	if crew.took!=took_:
+		took_=crew.took
+		snd("rung%d"%((took_*3)%8),Vector3(crew.body.x,-.1,Z),-13.,.80)
+		place.wires[2].hum=maxf(place.wires[2].hum,.12)
 
 ## He is up, and his hook is on the first wire.
 func _clicks_on():
@@ -697,7 +743,7 @@ func _clicks_on():
 	other_to=91.15
 	shut_up=t+60.
 	crew.climb_on(other_x)
-	_drive(.4,-1.,118.)
+	if phase=="hide":_drive(.4,-1.,118.)
 	fell.on_at=t
 
 # ---------------------------------------------------------------- behind the sign
@@ -921,6 +967,8 @@ func _gives():
 	scare=0.
 	shock.strike("gives")
 	other_x=99.
+	if crew.under:crew.let_go()
+	stare_to=0.
 	for w in place.wires:w.load=0.
 	if on!=2:hook_x=78.4
 	on=2
@@ -1150,7 +1198,7 @@ func _stand_at_the_end():
 	if not mild:place.in_window.show()
 
 const OUT_AT:=[7.6,8.5,9.3]
-const HANG_BY:=Vector3(78.04,-.62,-9.06)       # where his hands have the line, below
+const HANG_BY:=Vector3(78.04,-.34,-9.06)       # where his hands have the line, below
 func _ending(dt:float):
 	var u:=t-since
 	scare=0. if u>2.6 else scare
@@ -1328,6 +1376,9 @@ func _frame(dt:float):
 				var k:=_narrow(cam.position.x)
 				if k>.01:cam.rotation.z+=(.030*sin(t*1.9)+.018*sin(t*3.3))*k*(0. if soft else 1.)
 	if closed:return
+	if stare>.002 or stare_to>0.:
+		stare=lerpf(stare,stare_to,1.-exp(-dt*(3.4 if stare_to>stare else 2.4)))
+		if not phase in ["fall","hang","latched","end"]:cam.fov=lerpf(fov_,fov_*(.50 if not soft else .75),stare)
 	_trucks(dt)
 	_sways(dt)
 	_changes()
