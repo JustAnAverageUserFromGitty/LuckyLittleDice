@@ -317,7 +317,12 @@ func puzzle():
 	print("AT ",r.parts," fits ",r._fits("screen",r.parts.screen[0],r.parts.screen[1]))
 	await until(func():return r.offered=="Set it down",5,"it can stand there")
 	key(KEY_E)
-	await until(func():return r.phase=="right",5,"she can see the door")
+	if not r.mild and r.tugs==0:
+		await until(func():return r.act.get("what","")=="tugged",6,"he does not get away without it")
+		for u in [1.5,2.9,3.87,3.95,4.2,4.4,4.6,4.8,4.92]:
+			await until(func():return r.act.is_empty() or r.t-r.act.at>=u,7,"on")
+			await shot("chest_%03d"%int(u*100))
+	await until(func():return r.phase=="right",15,"she can see the door")
 	for k in 8:
 		await wait(1.0)
 		await shot("right%d"%k)
@@ -350,6 +355,10 @@ func last():
 		await shot("stand")
 		check(r.crowd.nearest_foot()[1]>=0 and r.crowd.who.filter(func(d):return d.how==0 and d.p.y<.1).size()>=14,"they stand between him and the hatch")
 		if args.has("caught"):
+			await until(func():return r.phase=="taken",20,"put to bed")
+			for k in 7:
+				await shot("taken%d"%k)
+				await wait(.10)
 			await until(func():return r.phase=="bed",20,"put to bed")
 			check(r.caught==1,"they put him to bed")
 		else:
@@ -428,9 +437,9 @@ func last():
 	await look(Vector3(-.62,.1,-.98),.3)
 	await press("Climb down")
 	print("STEPS ",r.steps_n," ",r.log_lines," hits ",r.shock.struck)
-	for k in 28:
+	for k in 48:
 		if not alive():break
-		await wait(.6)
+		await wait(.6 if not r.done_.has("rungs_out") else .13)
 		await shot("down%02d"%k)
 	while is_instance_valid(r) and not r.closed:await process_frame
 	report()

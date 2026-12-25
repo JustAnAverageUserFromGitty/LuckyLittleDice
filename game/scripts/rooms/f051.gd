@@ -1,20 +1,24 @@
-extends "res://scripts/rooms/alpha_room.gd"
-## F051. A stairwell round an open shaft, and no bottom to it (the user, 2026-12-25: the straight stairs with the chalk were boring).
-##   THE GAME    Every floor looks like the last one. If this one does too he goes on down, and the number by the door goes down with him.
-##               If anything on it isn't as it was he turns back, up to the door he came from, and that counts as well. Five right ones, and it says 0.
-##               One wrong one and it says 5 again. That is what never ends.
-##   THE DANGER  Somebody comes down the same stairs behind him, never fast, and never stopping. Where he has been the lamps are out.
-##               Whoever stands about is caught up with. And to turn back is to walk towards him.
+extends "res://scripts/rooms/worker.gd"
+## F051. A stairwell round an open shaft, and no bottom to it.
+##   THE GAME    Down. The number by the door goes down with him, from nine to nought. On most floors something is in his way, and his hands
+##               see to it: a bolt, a switch, a wheel, a chain, a gate that is rusted fast (f051_down.gd). None of it is a riddle.
+##   THE DANGER  Somebody comes down the same stairs behind him, in the same coat. He keeps up. Where he has been the lamps are out.
+##               Whoever stands about has him there. Three times he is suddenly much nearer: when the lamps come on again, at the
+##               bars of the gate, and when a second hand draws the bolt.
 ##   THE END     At 0 the door is locked, and below it the stairs go on. Now both of them run. It ends when one of them turns round.
-## The building, the lamps, the numbers and all that can be different: f051_floor.gd. His place on the stairs is `at_`: 0 at this door, 1 at the next.
-## Going down past a door he is put back up by one floor, with all that is loose, and nothing is seen of it.
+## (The user, 2026-12-25: go down constantly, simple tasks, something behind him chasing, and no puzzle. Before that one had to find what had changed.)
+## The building, the lamps, the numbers: f051_floor.gd. What is odd on a floor is only odd now, and nobody mentions it.
+## His place on the stairs is `at_`: 0 at this door, 1 at the next. Going down past a door he is put back up by one floor, with all that
+## is loose, and nothing is seen of it.
 const Kit:=preload("res://scripts/rooms/scopo_kit.gd")
 const People:=preload("res://scripts/rooms/people.gd")
 const Place:=preload("res://scripts/rooms/f051_floor.gd")
 const Shock:=preload("res://scripts/rooms/shock.gd")
 const H:=Place.H
-const START:=5
-const ARMED:=.30                             # so far down that he has seen the landing: from here on turning back counts
+const START:=9
+const Down:=preload("res://scripts/rooms/f051_down.gd")
+## What stands about there that was not there a floor further up.
+const ODD:={8:"clocks",6:"plant",5:"sits",4:"window",3:"boots",2:"no_chair",1:"lamp"}
 const HERE:=.085                             # and as near as this to a door is at the door
 const RUN:=4.8                               # the straight stairs behind the door, at the end
 const OUT:=1.64
@@ -29,20 +33,16 @@ var was_xz:=Vector2.ZERO
 var was_at:=0.
 var deepest:=0.
 var change:=""
-var used:=[]
-var noticed:=false
-var above:=true                              # he has been at this door, or has just come down to it
-var floors_:=0                               # judged so far
-var row:=0                                   # how many floors running had something wrong with them (or, below 0, had nothing)
-var misses:=0
-var misses_now:=0                            # since the last right one
+var floors_:=0                               # how many he has come down
+var down                                     # the gates, and what his hands do about them
+var he_stands:=-1.                           # till then the other one stands where he is
+var after:=-9.                               # since when he is after him
 var caught_n:=0
 var ran:=0                                   # floors he has run past
 var ran_out:=0                               # how often he was caught running
 var facing_:=0.
 var nought_at:=-1.
 var tried:=false                             # the door
-var rule_until:=0.
 var since:=0.
 # whoever comes behind him
 var he
@@ -57,7 +57,6 @@ var shock
 var held_at:={}
 var caught_at:=-1.
 var done_:={}
-var soon:=[]                                 # [when, what]
 var face_l:OmniLight3D
 var into:Node
 # the end
@@ -86,8 +85,13 @@ func _build():
 	place=Place.new(self)
 	await place.build()
 	door=place.doors[0].leaf
-	place.set_number(START)
+	number=START if not soft else 4
+	place.set_number(number)
 	await breathe()
+	down=Down.new(self)
+	await down.build()
+	down.here(number)
+	make_arms()
 	_beyond()
 	await breathe()
 	he=_another(4)
@@ -131,15 +135,8 @@ func once(id:String)->bool:
 	done_[id]=t
 	return true
 
-func _later(seconds:float,what:Callable):soon.append([t+seconds,what])
-func _due():
-	for q in soon.duplicate():
-		if t>=q[0]:
-			soon.erase(q)
-			q[1].call()
-
-## The rail round the shaft, and the chair.
 func _collide(prev:Vector3,to:Vector2)->Vector2:
+	if down!=null:to=down.blocks(prev,to)
 	var x0:=Place.SHAFT+.20
 	if absf(to.x)<x0 and to.y>Place.HALF-.17 and to.y<Place.TOP+.17:
 		if absf(prev.x)>=x0-.002:to.x=(1. if prev.x>0. else -1.)*x0
@@ -151,13 +148,6 @@ func _collide(prev:Vector3,to:Vector2)->Vector2:
 		var d:=to-c
 		if d.length()<.43:to=c+(d.normalized() if d.length()>.01 else Vector2.DOWN)*.43
 	return to
-
-## He can't hear his own feet: that is one of the things that can be wrong here.
-func _footfall():
-	if change=="silent" and at_>.10 and at_<.93 and stage=="count":
-		_boot()
-		return
-	super()
 
 # ---------------------------------------------------------------- down, or back
 
@@ -176,13 +166,13 @@ func _where():
 		if said()=="":say("Not up there.",2.)
 	was_xz=Vector2(cam.position.x,cam.position.z)
 	deepest=maxf(deepest,at_)
-	if at_>.0:above=true
 
 func _wrap():
 	at_-=1.
 	w-=1.
 	deepest=at_
 	place.wrap()
+	down.wrap(number-1)
 	if he_was!=Vector3.INF:he_was.y+=H
 	for q in [he]+twins:q.planted.clear()
 	if figure_below!=null:figure_below.shift(Vector3(0,H,0))
@@ -194,58 +184,34 @@ func _wrap():
 func _in_shaft(p:Vector3)->bool:return absf(p.x)<Place.SHAFT and p.z<Place.TOP and p.z>Place.HALF
 
 func _judging():
-	if at_>=1.-HERE:
-		_wrap()
-		match stage:
-			"first","count":_judge(true)
-			"run":_ran_past()
-	elif at_<=HERE and deepest>=ARMED:
-		deepest=at_
-		if stage in ["first","count"]:_judge(false)
-	elif at_<-.15 and above and stage=="count" and change!="" and noticed:
-		# He saw it from the stairs above, over the rail, and turned back before he was at the door. That is right as well.
-		_judge(false)
+	if at_<1.-HERE:return
+	_wrap()
+	match stage:
+		"first","count":_one_down()
+		"run":_ran_past()
 
-func _judge(down:bool):
-	var was:=change
-	above=down                               # after going back up he has to come down to the door first
-	if stage=="first" and not down:
-		if once("not_yet"):say("I haven't been down there yet.",2.6)
-		return
+func _one_down():
 	stage="count"
 	floors_+=1
-	if (was=="")==down:_right(was)
-	else:_wrong(was)
-	if number>0:_next()
-	else:_nought()
-
-func _right(was:String):
 	number-=1
-	misses_now=0
 	place.roll(number)
 	_clack(1)
-	w=minf(w,at_-1.10)
-	if was!="":
-		place.blink_=t+.16
-		_at(load("res://audio/shock/lamp_out.wav"),cam.position+Vector3(0,1.,1.),-18.,1.2)
-	if once("four"):_later(.9,func():say("Four.",1.6))
-	elif was!="" and once("back"):_later(.9,func():say("Back up, and it still goes down.",2.6))
-	elif number==2 and once("two"):_later(.9,func():say("Two more.",1.8))
-
-func _wrong(was:String):
-	misses+=1
-	misses_now+=1
-	var from:=number
-	number=START if misses<=2 else mini(START,number+1)
-	place.roll(number)
-	_clack(maxi(2,number-from+1))
-	place.counted(3+misses*6+caught_n*6)
-	w=maxf(w,at_-(.75 if misses<=2 else 1.1))
-	place.black=t+.55
-	_at(load("res://audio/shock/lamp_out.wav"),cam.position+Vector3(0,1.2,.4),2. if not soft else -14.,.86)
-	bearing.startle(.5 if not soft else .15)
-	_later(1.0,func():say(Place.CHANGES[was][0] if was!="" else "No. That was all as it was.",2.8))
-	rule_until=t+9.
+	place.counted(3+floors_*4)
+	match number:
+		8:if not soft:
+			# The door he came in by, up there. And then feet.
+			after=t
+			w=at_-1.30
+			_at(load("res://audio/theatre/slam0.wav"),Vector3(0,7.,.6),4.,.82)
+			_later(3.2,func():if number>=7:say("That's not my echo.",2.2))
+		5:_later(1.2,func():say("Five.",1.4))
+		3:_later(.8,func():say("Three. Two. One. Then out.",2.4))
+		2:if not soft:
+			# All at once there is nobody behind him.
+			he_stands=t+30.
+			shock.hush(8.)
+	if number>0:_next()
+	else:_nought()
 
 ## The figures turn over with a blow for each of them.
 func _clack(times:int):
@@ -254,41 +220,85 @@ func _clack(times:int):
 		_at(load("res://audio/gantry/click%d.wav"%(i%4)),Vector3(Place.MID,1.74,Place.FRONT-.1),-4.,.8))
 
 func _next():
-	noticed=false
-	var with:=false
-	if floors_==1:with=true
-	elif row>=2:with=ear.randf()<.30
-	elif row<=-2 or misses_now>=2:with=true
-	else:with=ear.randf()<.62
-	change=""
-	if with:
-		var from:Array=Place.PLAIN_ONES if floors_==1 or misses_now>=2 else Place.CHANGES.keys()
-		var left:=from.filter(func(k):return k not in used and not (soft and k in Place.NOT_SOFT))
-		if left.is_empty():
-			used=used.filter(func(k):return k not in from)
-			left=from.filter(func(k):return not (soft and k in Place.NOT_SOFT))
-		change=left[ear.randi()%left.size()]
-		used.append(change)
-	row=maxi(1,row+1) if with else mini(-1,row-1)
+	change=ODD.get(number,"")
+	if soft and change in Place.NOT_SOFT:change=""
 	place.change(change) if change!="" else place.clear()
+
+## The lamps are out. His own breath, and the steps stop.
+func on_dark():
+	if soft:return
+	he_stands=t+30.
+	say("No, no. The switch.",1.8)
+
+func on_light():
+	if soft:return
+	# He has not come nearer in all that time, one thinks. Then the lamps are on.
+	w=.325
+	he_was=Vector3.INF
+	he_stands=t+1.35
+	he.watch=cam.position
+	he.heed=1.
+	_puts_him(.016)
+	he.rotation.y=atan2(cam.position.x-he.global_position.x,cam.position.z-he.global_position.z)
+	shock.strike("iron",0.)
+	shock.look(func():return he.head(),1.0)
+	bearing.startle(.8)
+
+## He sees the gate move, and runs.
+func runs_at_it(secs:float):
+	var from_w:=maxf(minf(w,at_-.30),.20)
+	he_was=Vector3.INF
+	he_stands=t+secs+30.
+	_move(secs,func(k):w=lerpf(from_w,.560,k*k*.4+k*.6))
+
+func at_bars():
+	shock.strike("iron",1.)
+	_at(load("res://audio/gantry/plate_lands.wav"),Vector3(.8,Place.LOW+1.2,Place.HALF),4.,.9)
+	bearing.startle(1.)
+	_later(1.9,func():say("Stay there. STAY there.",1.8))
+
+func opened(kind:String):
+	if soft:return
+	if kind=="hand":
+		# Whose hand that was: he looks round, and there is a face beside his own.
+		shock.strike("iron",1.)
+		shock.look(func():return he.head(),.62)
+		bearing.startle(1.)
+		_later(.75,func():
+			shock.look(func():return Vector3(1.,Place.LOW+.6,Place.HALF+1.6),.30)
+			w=minf(at_-.17,.50)
+			he_was=Vector3.INF
+			down.hand_at=-1.
+			he.hands.clear()
+			he_stands=t+.55)
+		_later(2.6,func():say("That wasn't my hand.",2.2))
 
 # ---------------------------------------------------------------- whoever comes behind him
 
 func _behind(dt:float):
 	var gap:=at_-w
-	if soft or stage in ["face","open"]:return
+	if soft or stage in ["face","open"] or after<0. and stage in ["first","count"]:return
 	var pace:=0.
 	if stage=="run":
 		# He keeps up. Whoever stops has him there in two seconds.
 		# And whoever only runs has him a little nearer at every door.
 		pace=clampf(.235+(gap-(.42-.07*ran))*.55,.13,.42)
 	elif stage=="nought":pace=.02 if not tried else .16
+	elif t<he_stands:pace=0.
 	else:
-		pace=(.042+.005*(START-number))*(1. if caught_n==0 else .8)
-		if t<16. and floors_==0:pace*=.6
-	w=maxf(w+pace*dt,at_-1.35)
+		# As fast as one walks fast. He keeps his distance, and the distance gets less with every floor. While somebody's hands are busy he only walks.
+		var keeps:=lerpf(.62,.40,clampf((8.-number)/7.,0.,1.))
+		if not job.is_empty() and gap<keeps:pace=.045
+		elif gap>keeps:pace=clampf(.10+(gap-keeps)*.95,.10,.52)
+		else:pace=(.075 if going>1. else .092)*(1. if caught_n==0 else .8)
+		if down.broke>0.:pace=maxf(pace,.17) if gap>.30 else pace
+	if down.bars_at<0. or down.broke>0.:w=maxf(w+pace*dt,at_-1.35)
+	# His hands are full: he is let finish what he has begun.
+	if not job.is_empty():w=minf(w,at_-.17)
 	_puts_him(dt)
-	if gap<.105:_has_him()
+	if down.hand_at>=0.:return _beside(dt)
+	if down.bars_at>=0. and down.broke<0.:return _at_the_bars(dt)
+	if at_-w<.105 and job.is_empty():_has_him()
 
 func _puts_him(dt:float):
 	var p:=Place.on_path(w)
@@ -313,9 +323,56 @@ func _puts_him(dt:float):
 	else:he.play("Idle",.35)
 	he.step(dt,false)
 
+## On the other side of the gate: both hands on the bars, and his head against them.
+func _at_the_bars(_dt:float):
+	var u:float=t-down.bars_at
+	var blow:float=exp(-fmod(u,.62)*7.)
+	he.show()
+	he.planted.clear()
+	he.global_position=Vector3(1.045,Place.LOW,Place.HALF-.34+.05*blow)
+	he.rotation.y=0.
+	he.velocity=0.
+	he.play("Idle",.1)
+	he.lean=Vector3(.17+.05*blow,0,.03*sin(u*3.))
+	he.watch=cam.position
+	he.heed=1.
+	for s in [-1,1]:
+		# Not at the bars: through them, as far as his arms go. It is not enough by a hand.
+		var gap_:=Vector3(1.57-1.05*(2.5 if s==1 else 5.5)/8.,Place.LOW+1.36+.04*s,Place.HALF)
+		var out:=.17+.10*blow+.05*sin(u*5.3+s*1.4)
+		var f:=Vector3(.10*sin(u*4.1+s),.16,1.).normalized()
+		var b:=(Vector3.UP-f*f.dot(Vector3.UP)).normalized()
+		he.hands[s]={"at":Transform3D(Basis(b.cross(-f),b,-f),gap_+Vector3(0,.02*sin(u*6.+s*2.),out)),"w":smoothstep(0.,.16,u),"grip":.12+.38*pow(.5+.5*sin(u*7.+s*1.7),2.),"pole":Vector3(.25*s,-1.,-.2)}
+	he.step(_dt,false)
+	if u>3. and once("lets"):he.lean=Vector3.ZERO
+
+## He is not behind him any more. He stands beside him, and his hand comes past.
+func _beside(dt:float):
+	var u:float=t-down.hand_at
+	if once("both%d"%caught_n):he.hands.clear()
+	var on:=smoothstep(1.15,2.25,u)
+	he.show()
+	he.planted.clear()
+	he.global_position=Vector3(cam.position.x-.40,Place.LOW,cam.position.z-.16)
+	he.rotation.y=.10
+	he.velocity=0.
+	he.play("Idle",0.)
+	he.lean=Vector3(.10*on,-.12*on,0)
+	he.watch=cam.position if u>2.7 else null
+	he.heed=1.
+	if u>1.05 and once("sleeve"):_at(load("res://audio/foley/cloth2.wav"),he.head()-Vector3(0,.4,0),-9.,.9)
+	var to:Vector3=down._knob()+Vector3(.030,.050,.0)
+	var rest:=he.global_position+Vector3(-.10,.95,.16) as Vector3
+	var f:=Vector3(.62,-.20,.76).normalized()
+	var b:=(Vector3.UP-f*f.dot(Vector3.UP)).normalized()
+	he.hands[-1]={"at":Transform3D(Basis(b.cross(-f),b,-f),rest.lerp(to,on)+Vector3(0,.05*sin(PI*on),0)-f*.10),"w":smoothstep(.5,1.1,u),"grip":lerpf(.15,.62,smoothstep(2.2,2.45,u)),"pole":Vector3(-.5,-1.,-.1)}
+	he.step(dt,false)
+
 func _has_him():
 	caught_at=t
 	stage_was=stage
+	he.hands.clear()
+	he.lean=Vector3.ZERO
 	if loose!=null:loose.drop()
 	var up:=(Place.on_path(at_-.10)-Place.on_path(at_))*Vector3(1,0,1)
 	up=up.normalized() if up.length()>.01 else Vector3.BACK
@@ -370,21 +427,22 @@ func _starts_again():
 	yaw=.34
 	pitch=-.12
 	last_view=Vector2(pitch,yaw)
-	w=-1.85
+	w=-.80
 	he_was=Vector3.INF
-	place.counted(3+misses*6+caught_n*6)
-	rule_until=t+9.
+	he_stands=t+2.2
+	place.counted(3+floors_*4+caught_n*9)
 	if stage_was in ["run","nought"]:
 		ran_out+=1
 		ran=0
 		number=1
-	else:number=START if caught_n==1 else mini(START,number+1)
+	else:number=mini(8,number+1)
 	stage="count" if stage_was!="first" else "first"
 	place.set_number(number)
 	for d in place.doors:
 		d.to=0.
 		d.a=0.
 		d.exit.hide()
+	down.here(number)
 	if stage=="count":_next()
 	_later(1.4,func():say("No. I was further down than this.",2.6))
 
@@ -395,6 +453,7 @@ func _nought():
 	nought_at=t
 	change=""
 	place.clear()
+	he_stands=-1.
 	for d in place.doors:
 		d.exit.show()
 		d.m.emission_energy_multiplier=1.6
@@ -419,6 +478,7 @@ func _tries_it():
 func _runs():
 	if stage!="nought":return
 	stage="run"
+	down.here(0)
 	ran=0
 	w=at_-1.05
 	number=0
@@ -560,10 +620,12 @@ func _twins(dt:float):
 
 # ---------------------------------------------------------------- every moment
 
+var was_job:=false
+var y_was:=INF
 func _frame(dt:float):
 	if exiting>=0:return
 	shock.before()
-	_due()
+	_moves()
 	if t<controls_at:
 		cam.rotation=Vector3(pitch,yaw,0)
 		place.frame(dt)
@@ -575,10 +637,19 @@ func _frame(dt:float):
 		shock.frame(dt)
 		return
 	if held_at.is_empty():
-		walk(dt)
+		if job.is_empty():walk(dt)
+		else:
+			# He stands lower than where the floor is said to be.
+			var low_:float=Place.low(at_)
+			eye+=low_
+			work(dt)
+			eye-=low_
+		was_job=not job.is_empty()
 		_where()
 		_judging()
-		cam.position.y+=Place.low(at_)
+		if not was_job:cam.position.y+=Place.low(at_)
+		cam.position.y=lerpf(y_was+Place.low(at_),cam.position.y,1.-exp(-dt*16.)) if y_was!=INF and not was_job else cam.position.y
+		y_was=cam.position.y-Place.low(at_)
 	else:
 		if held_at.has("look"):
 			# He can look about, a little.
@@ -599,9 +670,9 @@ func _frame(dt:float):
 	else:
 		_behind(dt)
 		_turns(dt)
+	down.frame(dt)
 	_twins(dt)
 	_doors_ahead()
-	_notices()
 	_falling()
 	var dark:=-INF if soft or stage in ["open","face"] else w
 	if stage=="face" and t-since<7.45:place.black=t+.05
@@ -609,18 +680,16 @@ func _frame(dt:float):
 	place.frame(dt)
 	_offers()
 	shock.frame(dt)
-
-func _notices():
-	if change=="" or noticed or stage!="count":return
-	var p:Vector3=Place.CHANGES[change][1]
-	var d:=p-cam.position
-	noticed=at_>.46 or d.length()<4.2 and (-cam.basis.z).dot(d.normalized())>.80
+	hand(dt)
 
 func _offers():
 	if not held_at.is_empty():return
 	var at_door:bool=absf(at_)<.10 and cam.position.z>-.35 and cos(yaw)<-.45
 	if at_door and (stage=="nought" and not tried and t-nought_at>.6 or stage=="open"):offer("Open the door")
 	if stage=="nought" and not tried and t-nought_at>11.:_tries_it()
+	if offered=="" and stage in ["first","count"]:
+		var what:String=down.offers()
+		if what!="":offer(what)
 
 ## What goes over the rail falls past him again.
 func _falling():
@@ -644,11 +713,16 @@ func _lies(b:RigidBody3D,k:int):
 	b.set_meta("round",0)
 
 func _press(key:int):
-	if key!=KEY_E or offered!="Open the door" or opening or not held_at.is_empty():return
+	if key!=KEY_E or offered=="" or opening or not held_at.is_empty() or not job.is_empty():return
+	var what:=offered
 	offered=""
+	if what!="Open the door":
+		if loose!=null:loose.drop()
+		return down.press()
 	if stage=="nought":return _tries_it()
 	if stage!="open":return
 	opening=true
+	for s in arms:arms[s].arm.hide()
 	from_=cam.global_transform
 	door.position.y=0.
 	beyond.show()
@@ -661,18 +735,17 @@ func _press(key:int):
 
 func task()->Dictionary:
 	if opening or not held_at.is_empty():return {}
-	if stage in ["first","count"] and (floors_<3 or t<rule_until):return {"words":"All as it was: down.   Anything changed: back up."}
-	return {}
+	return {"words":"Down."} if stage=="first" and at_<.3 else {}
 
 func _on(d:float,up:=1.1)->Vector3:return Place.on_path(at_+d)+Vector3(0,up,0)
 
 func goal()->Dictionary:
 	if opening or not held_at.is_empty():return {}
 	match stage:
-		"first":return {"at":_on(.11),"say":"Down. And look at everything.","light":0.,"wait":1.6}
-		"count":
-			if change!="" and noticed:return {"at":_on(-.11),"say":"That's not how it was. Back up.","light":0.,"wait":4.}
-			return {"at":_on(.11),"say":"All as it was, so far. Down.","light":0.,"wait":4.}
+		"first","count":
+			var g:Dictionary=down.goal()
+			if not g.is_empty():return g
+			return {"at":_on(.12),"say":"Down.","light":0.,"wait":1.6}
 		"run":
 			if ran>=2:return {"at":_on(-.13),"say":"It doesn't end down there.","light":0.}
 			return {"at":_on(.5),"via":_on(.20,2.3),"now":true,"name":"Down"}

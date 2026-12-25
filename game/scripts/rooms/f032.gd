@@ -763,6 +763,17 @@ func _set_down():
 		_later(.45,func():if phase=="puzzle":_gather_round())
 		_later(1.15,func():if phase=="puzzle":_judge())
 
+## Nobody gets away from June's house without having been on his knees for them once. Whoever was quick saw a doll behind him and no more
+## (the user, 25 December 2026).
+var forced:=false
+var clings:=-1                                  # who has climbed on to him
+func _solved():
+	if mild or tugs>0:return _right()
+	if forced:return
+	forced=true
+	if once("blue_one"):say("The blue one. That's me.",1.6)
+	_later(1.25,func():if phase=="puzzle" and tugs==0:_tugged())
+
 ## The same thing, behind him.
 func _big(id:String,wait:=.35):
 	var n:Node3D=place.real[id]
@@ -838,9 +849,9 @@ static func judge(screen:Array,chest:PackedVector2Array)->Dictionary:
 func _judge(quiet:=false):
 	var j:=judge(parts.screen,_shape("chest",parts.chest[0],parts.chest[1])[0])
 	if not done_.has("unfold"):j.shy=false
-	if j.shy and j.door and j.out:return _right()
+	if j.shy and j.door and j.out:return _solved()
 	# Nobody stays in front of this for ever: after eight tries it is enough that she is hidden, after fourteen that the way down is free.
-	if done_.has("unfold") and j.out and not quiet and (tries>=8 and j.shy or tries>=14):return _right()
+	if done_.has("unfold") and j.out and not quiet and (tries>=8 and j.shy or tries>=14):return _solved()
 	_pose("sits" if not j.shy else "door")
 	if quiet:return
 	var words:="I can still see her." if not j.shy else "That's the way down." if not j.out else "She can't see the door."
@@ -1241,7 +1252,7 @@ func _held_by_them(u:float):
 		return
 	if once("ring%d"%tugs):
 		bent={}
-		if tugs<3 and _fits("screen",began.screen[0],began.screen[1]):parts.screen=began.screen.duplicate()
+		if tugs<3 and not forced and _fits("screen",began.screen[0],began.screen[1]):parts.screen=began.screen.duplicate()
 		_ring(1.05,.80)
 	# Down on his knees by both sleeves, left, right, left. Then he has their height.
 	var pull:=0.
@@ -1263,21 +1274,58 @@ func _held_by_them(u:float):
 		_lights_out(.48,_ring.bind(.74,.86))
 		attic("step2",Vector3(-.4,0,-3.3),-9.,1.4)
 	if u>3.30 and once("nearest%d"%tugs):
-		_lights_out(.52,_ring.bind(.46,.95))
+		var one:=3
+		crowd.who[one].held=true
+		_lights_out(.52,func():
+			_ring(.46,.95)
+			clings=one)
 		crowd.patter(9,.4,Vector3(-.1,0,-3.3),.5,-7.)
 	if u>3.86 and once("there%d"%tugs):
 		shock.strike("china",-3. if tugs==1 else -8.)
 		for k in 5:_later(.09*k,func():attic("mama",Vector3(-.3+.1*k,.4,-3.84+.25*k),-7.-k,[1.,1.22,.86,1.1,1.34][k]))
-	if u>4.75 and once("let_go%d"%tugs):
-		_lights_out(1.0,crowd.all_home)
+	if clings>=0:_on_his_chest(u)
+	if u>4.95 and once("let_go%d"%tugs):
+		_lights_out(1.0,func():
+			crowd.who[3].held=false
+			clings=-1
+			crowd.all_home())
 		crowd.patter(18,.9,Vector3(-.4,0,-2.8),1.1,-13.)
 	if u>act.long:
 		act={}
 		calm_till=t+3.
 		again_at=t+4.
 		_solids()
+		if forced:
+			forced=false
+			return _right()
 		if tugs<3:_big("screen",.1)
 		_later(.5,say.bind("They've put it back." if tugs<3 else "Not now. Bed. All of you.",2.6))
+
+## In the dark one of them has climbed up on him. She has him by the collar, and her face is where his is.
+func _on_his_chest(u:float):
+	var d:Dictionary=crowd.who[clings]
+	var w:=u-3.86
+	var f:=-(cam.global_basis.z*Vector3(1,0,1)).normalized()
+	pitch=lerpf(pitch,-.10,.85)
+	cam.rotation.x=pitch
+	var how:=Basis(Vector3.UP,atan2(-f.x,-f.z))*Basis(Vector3.RIGHT,-.10)
+	var near:=.235-.055*smoothstep(0.,.07,w)-.035*smoothstep(.52,.57,w)
+	d.how=Crowd.STAND
+	d.size=1.
+	d.up=1.
+	d.shut=0.
+	d.next={}
+	d.stride={}
+	d.head=Vector2(0,-.05)
+	d.look=Vector2.ZERO
+	d.tilt=-.10+.42*smoothstep(.50,.55,w)-.75*smoothstep(.86,.90,w)
+	var b:=Transform3D(how,cam.position+f*near+Vector3(0,-.035+.006*sin(u*9.),0)-how*Vector3(0,.55,.045))
+	d.p=b.origin
+	crowd._lay(clings,b)
+	place.under.position=cam.position+Vector3(0,.10,0)-f*.06
+	place.under.light_energy=.10*float(gloom<.5)
+	if w>.50 and once("tilts%d"%tugs):attic("eyes",cam.position+f*.2,-4.,1.1)
+	if w>.86 and once("tilts2%d"%tugs):attic("eyes",cam.position+f*.2,-1.,.9)
 
 ## Round his knees with their arms up, the first row at this distance.
 func _ring(near:float,big:float):
@@ -1327,8 +1375,50 @@ func _get_in():
 
 ## He was too slow, or walked into them. A doll that is up at night is put to bed.
 func _put_to_bed():
+	if phase=="taken":return
 	caught+=1
-	shock.strike("china",-2.)
+	var i:int=crowd.nearest_foot()[1]
+	if i<0:i=0
+	var to_:Vector3=(crowd.who[i].p-cam.position)*Vector3(1,0,1)
+	if to_.length()<.05:to_=-cam.global_basis.z*Vector3(1,0,1)
+	crowd.who[i].held=true
+	falls={"at":t,"what":"taken","who":i,"from":cam.position,"yaw":yaw,"pitch":pitch,"way":to_.normalized(),"was":crowd.who[i].body}
+	job={}
+	holds.clear()
+	to("taken")
+
+## Down by both legs, and there is her face. Then nothing. (It used to be black in the same moment, and nobody saw what had him.)
+func _is_taken():
+	var u:float=t-falls.at
+	var k:=smoothstep(0.,.24,u)
+	var f:Vector3=falls.way
+	var d:Dictionary=crowd.who[falls.who]
+	cam.position=(falls.from as Vector3).lerp(Vector3(falls.from.x-f.x*.12,.50,falls.from.z-f.z*.12),k*k)+Vector3(0,.012*sin(u*41.)*exp(-u*4.),0)
+	yaw=lerp_angle(falls.yaw,atan2(-f.x,-f.z),smoothstep(0.,.16,u))
+	pitch=lerpf(falls.pitch,-.06,k)
+	cam.rotation=Vector3(pitch,yaw,.22*sin(PI*smoothstep(0.,.5,u))+.10*k)
+	last_view=Vector2(pitch,yaw)
+	going=0.
+	var s:float=d.size
+	var how:=Basis(Vector3.UP,atan2(-f.x,-f.z)).scaled(Vector3.ONE*s)
+	var near:=.30-.09*smoothstep(.62,.68,u)
+	d.up=1.
+	d.tilt=.45*smoothstep(.60,.65,u)
+	d.head=Vector2(0,-.08)
+	crowd.shut(falls.who,0.)
+	crowd._lay(falls.who,(falls.was as Transform3D).interpolate_with(Transform3D(how,Vector3(cam.position.x+f.x*near,maxf(0.,.47-.55*s),cam.position.z+f.z*near)-how*Vector3(0,0,.045)),k))
+	place.under.position=cam.position+Vector3(0,.12,0)
+	place.under.light_energy=.10*k
+	if u>.10 and once("taken%d"%caught):
+		shock.strike("china",-1.)
+		attic("mama",crowd.face(falls.who),-5.,.8)
+	if u>1.02:
+		place.under.light_energy=0.
+		d.held=false
+		crowd.home(falls.who)
+		_in_their_bed()
+
+func _in_their_bed():
 	veil.modulate.a=1.
 	to("bed")
 	speed=1.3
@@ -1721,11 +1811,68 @@ func _climbs(u:float,dt:float):
 			place.below.set_meta("full",.40)
 			if mild:place.below.light_energy=.40
 	if u>lid_+4.2 and once("hand_"):holds.erase(1)     # the left one stays on the rail
-	if u>lid_+4.4:_what_he_holds(u-lid_-4.4)
-	veil.modulate.a=smoothstep(lid_+7.0,lid_+8.0,u)
-	if u>lid_+8.3 and not ended:
+	if u>lid_+4.4 and not done_.has("rungs_in"):_what_he_holds(u-lid_-4.4)
+	if mild:veil.modulate.a=smoothstep(lid_+7.0,lid_+8.0,u)
+	elif u>lid_+7.2:_on_the_rungs(u-lid_-7.2)
+	if u>lid_+(8.3 if mild else 10.9) and not ended:
 		ended=true
 		_finish("completed")
+
+## He has shut them in up there. The light on the landing goes. When it comes back they are on the ladder with him, on every rung, and want to be picked up.
+const RUNGS_:=[[-.098,5,.90],[.102,5,.80],[-.11,3,.76],[.11,3,.78],[.0,7,.92]]
+func _on_the_rungs(w:float):
+	if once("rungs_out"):
+		attic("tick3",cam.position+Vector3(0,.3,.3),-6.,1.2)
+		place.below.set_meta("full",0.)
+		shock.hush(1.)
+	if w>.22 and once("rungs_in"):
+		holds.erase(1)
+		pocket.hide()
+		lady.n.hide()
+		for k in RUNGS_.size():
+			var i:=k
+			var q:Array=RUNGS_[k]
+			var rung:Vector3=place.rung_(q[1])
+			var d:Dictionary=crowd.who[i]
+			d.held=true
+			d.next={}
+			d.stride={}
+			d.how=Crowd.STAND
+			d.size=q[2]
+			d.p=Vector3(DOOR_.x+q[0],rung.y+.012,rung.z+.045)
+			d.yaw=-q[0]*.9
+			d.lean=0.
+			d.lie=0.
+			d.up=.0
+			crowd._lay(i)
+			crowd.look(i,cam.position)
+			crowd.shut(i,0.)
+		crowd.patter(14,.7,cam.position+Vector3(0,-.4,-.3),.4,-8.)
+	pitch=lerpf(pitch,.03,.2)
+	cam.rotation.x=pitch
+	cam.position.z+=.11*smoothstep(.2,.8,w)
+	place.under.position=cam.position+Vector3(.05,.10,-.02)
+	place.under.light_energy=.11*float(w>.98 and (w<1.42 or w>1.50))
+	if w>.98 and once("rungs_on"):
+		place.below.set_meta("full",.16)
+		shock.strike("china",2.,true)
+		for k in 4:_later(.07*k,func():attic("mama",cam.position+Vector3(-.1+.07*k,-.1,-.4),-4.-k,[1.,1.22,.86,1.1][k]))
+	if w>.98:
+		var up_:=smoothstep(1.02,1.16,w)
+		for k in RUNGS_.size():crowd.raise(k,up_*(.92+.08*sin(k*2.)))
+		cam.position+=Vector3(.006*sin(w*53.),0,.05*smoothstep(1.,1.12,w))
+	if w>1.42 and once("rungs_blink"):place.below.set_meta("full",0.)
+	if w>1.50 and once("rungs_near"):
+		place.below.set_meta("full",.18)
+		attic("eyes",cam.position+Vector3(0,0,-.3),0.,1.)
+		for k in RUNGS_.size():
+			var d:Dictionary=crowd.who[k]
+			d.lie=.20
+			d.tilt=[.35,-.3,.4,-.35,.3][k]
+			crowd._lay(k)
+			crowd.look(k,cam.position)
+			crowd.raise(k,1.)
+	if w>2.15:veil.modulate.a=1.
 
 ## Small hands on the edge of the hatch, made with the rest and hidden. It takes six of them.
 func _grips():
@@ -1843,6 +1990,7 @@ func _frame(dt:float):
 	_moves()
 	if frozen:cam.rotation=Vector3(pitch,yaw,0)
 	elif phase=="bed":_in_bed(dt)
+	elif phase=="taken":_is_taken()
 	elif not falls.is_empty():_staggers()
 	elif not act.is_empty():_acts(dt)
 	elif not job.is_empty():work(dt)

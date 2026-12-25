@@ -21,8 +21,8 @@ func _init(room):
 	read(["place/ball0","place/ball1","hands/swing","theatre/slam0","theatre/slam1","theatre/slam2","shock/far0","shock/far1","shock/far2","shock/far3"])
 ## Not while the floor he is on is wrong in a way that has to do with it: what can be heard or falls here is no clue.
 func may(kind:String)->bool:
-	if kind=="falls":return r.change not in ["up","end"]
-	return kind!="echo" or r.going>.8 and r.change!="silent"
+	# Once somebody is after him nothing else may walk there.
+	return kind!="echo" or r.after<0. and r.going>.8
 
 ## Every step he takes is remembered for as long as it can come back.
 func always(_dt:float):

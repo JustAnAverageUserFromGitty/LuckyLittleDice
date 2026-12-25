@@ -142,6 +142,12 @@ func seen(p:Vector3,wide:=.80)->bool:
 	return d.length()<.05 or d.normalized().dot(-room.cam.global_basis.z)>wide
 
 func look(at,secs:=.9):
+	# While his hands are at something his eyes belong to that (worker.gd): then it is told there.
+	var job_=room.get("job")
+	if job_ is Dictionary and not job_.is_empty():
+		job_.startled=true
+		job_.watch=func(_u):return at.call() if at is Callable else at
+		if job_.has("on_at"):job_.hold=maxf(job_.hold,room.t-job_.on_at+secs)
 	eyes_on=at
 	eyes_for=secs
 

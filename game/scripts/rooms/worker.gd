@@ -107,7 +107,7 @@ func work(dt:float):
 	cam.position=at
 	if job.has("follow") and u>shut:job.aim=job.follow.call(minf(_had(),job.hold))
 	if job.has("watch"):job.look=job.watch.call(_had())
-	job.seen=job.seen.lerp(job.look,1.-exp(-dt*5.))
+	job.seen=job.seen.lerp(job.look,1.-exp(-dt*(5. if not job.has("startled") else 15.)))
 	var d:Vector3=job.seen-at
 	var on_it:=smoothstep(0.,go*.85,u)
 	yaw=lerp_angle(lerp_angle(job.yaw,atan2(-d.x,-d.z),on_it),job.face,rise)

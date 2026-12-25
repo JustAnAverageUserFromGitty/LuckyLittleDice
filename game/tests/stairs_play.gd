@@ -1,17 +1,20 @@
 extends "res://tests/scopo_play.gd"
-## Somebody plays F051 with the real keys, and knows what he does.   -s tests/stairs_play.gd -- good|bad|stand|flee [gentle] [shots] [film]
-##   good   always right: five floors, the locked door, the run, he turns round, the door
-##   bad    wrong three times first: passes by what has changed, turns back from what has not
-##   stand  stands still until he is caught, and then plays on
-##   flee   runs and never turns round
-const EXPECT:={"good":true,"bad":true,"stand":true,"flee":true}
+## Somebody plays F051 with the real keys, and knows what he does.   -s tests/stairs_play.gd -- good|stand|flee|slow [gentle] [shots]
+##   good   down as fast as he can, every job, the locked door, the run, he turns round, the door
+##   stand  stands still once somebody is after him, until he is caught, and then plays on
+##   flee   at the end he runs and never turns round
+##   slow   walks, and takes his time before each job
+const EXPECT:={"good":true,"stand":true,"flee":true,"slow":true}
 var how:="good"
 var gaps:=[]
+var soft:=false
 func _process(_dt:float)->bool:return false
 
 func walk_(to:float,fast:=false):
 	var P=r.Place
 	var p:Vector3=P.on_path(to)
+	# To the gate he goes on the side where it opens.
+	if fmod(to+1.,1.)>.50 and fmod(to+1.,1.)<.63:p.x=maxf(p.x,.85)
 	var d:Vector3=p-r.cam.position
 	r.yaw=lerp_angle(r.yaw,atan2(-d.x,-d.z),.22)
 	r.pitch=lerpf(r.pitch,-.12,.1)
@@ -21,6 +24,22 @@ func walk_(to:float,fast:=false):
 func still_():
 	hold(KEY_W,false)
 	hold(KEY_SHIFT,false)
+
+## What he does at a gate, and pictures of it.
+func _job(id:String):
+	still_()
+	var from:float=r.t
+	key(KEY_E)
+	await process_frame
+	check(not r.job.is_empty(),id+" begins")
+	var next:=.30
+	var ends:=8. if id=="Shut it" else 1.
+	while alive() and (not r.job.is_empty() or id=="Shut it" and r.t-from<1.) and r.t-from<ends+7.:
+		if args.has("shots") and r.t-from>=next:
+			next+=.32 if id in ["Draw the bolt","Shut it"] else .24
+			await shot("n%d_%s_%03d"%[r.number,id.replace(" ","_"),int((r.t-from)*100)])
+		else:await process_frame
+	check(r.job.is_empty(),id+" ends")
 
 func run():
 	m=load("res://main.tscn").instantiate()
@@ -32,7 +51,7 @@ func run():
 	m.menus.outside_ok=false
 	m.mic.allowed=false
 	for k in EXPECT:if args.has(k):how=k
-	var soft:bool=args.has("gentle")
+	soft=args.has("gentle")
 	if soft:m.menus.flashes_ok=false
 	seed(hash(how))
 	check(m.fears.open_room("F051",true),"opens")
@@ -41,27 +60,26 @@ func run():
 	while not r.visible:await process_frame
 	while r.t<r.controls_at+.3:await process_frame
 	check(r.soft==soft,"gentle or not")
-	var wrong:=3 if how=="bad" else 0
-	var stand_until:=60. if how=="stand" else 0.
+	var stood:=false
 	var last:=[0,5]
 	var t0:float=r.t
-	var look_:=0.
-	var shot_at:=0.
-	var over:=r.t+330. as float
+	var wait_:=0.
+	var over:=r.t+260. as float
+	var shot_n:=-1
 	while alive() and not r.opening:
 		check(r.t<over,"not for ever: stage %s number %d at %.2f"%[r.stage,r.number,r.at_])
 		await process_frame
 		if not alive():break
-		if not args.has("film") and not args.has("shots"):RenderingServer.render_loop_enabled=Engine.get_process_frames()%10==0
+		if not args.has("shots"):RenderingServer.render_loop_enabled=Engine.get_process_frames()%10==0
 		if [r.floors_,r.number,r.stage,r.caught_n]!=last:
 			last=[r.floors_,r.number,r.stage,r.caught_n]
-			print("PLAY %.0f:%s %d %s gap %.2f"%[r.t-t0,r.stage,r.number,r.change if r.change!="" else "-",r.at_-r.w])
-			look_=0.
-		if r.stage=="count":gaps.append(r.at_-r.w)
-		if r.t>shot_at and args.has("film"):
-			shot_at=r.t+.5
-			await shot("f%03d_%s"%[int((r.t-t0)*2),r.stage])
+			print("PLAY %.0f:%s %d gap %.2f"%[r.t-t0,r.stage,r.number,r.at_-r.w])
+		if r.stage=="count" and r.after>0.:gaps.append(r.at_-r.w)
 		check(r.cam.position.is_finite() and absf(r.cam.position.y-r.eye-r.Place.low(r.at_))<1.2,"he is on the stairs: %.2f at %.2f"%[r.cam.position.y,r.at_])
+		if args.has("shots") and int(r.t*1.4)!=shot_n and (r.eyes_shot() if r.has_method("eyes_shot") else r.shock.eyes_for>0. or r.down.dark or r.at_>.46 and r.at_<.5 or r.at_>.70 and r.at_<.8):
+			shot_n=int(r.t*1.4)
+			await shot("n%d_way_%03d"%[r.number,int(r.at_*100)])
+			continue
 		if not r.held_at.is_empty():
 			still_()
 			if r.stage=="face" and r.held_at.has("look"):r.yaw+=.02*sin(r.t*1.7)
@@ -70,26 +88,24 @@ func run():
 			still_()
 			if r.stage in ["nought","open"]:key(KEY_E)
 			continue
-		if stand_until>0.:
+		if how=="stand" and not stood and r.after>0. and r.t-r.after>4.:
 			still_()
-			if r.caught_n>0:
-				stand_until=0.
-				continue
-			elif r.t-t0<3.:walk_(r.at_+.08)
-			check(r.t-t0<stand_until,"whoever stands about is caught up with")
+			if r.caught_n>0:stood=true
+			check(r.t-r.after<40.,"whoever stands about is caught up with")
+			continue
+		if r.offered!="":
+			still_()
+			wait_+=1./30.
+			if wait_>(.05 if how!="slow" else .6):
+				wait_=0.
+				await _job(r.offered)
 			continue
 		match r.stage:
-			"first":walk_(r.at_+.08)
-			"count":
-				# He looks at everything on the landing before he decides.
-				var back:bool=r.change!=""
-				if wrong>0:back=not back
-				if r.floors_>=1 and wrong>0 and r.misses>=3-wrong+1:wrong-=1
-				if r.at_>.36 and look_<1.4:
-					look_+=1./30.
-					still_()
-					r.yaw=lerp_angle(r.yaw,.0,.1)
-				else:walk_(r.at_+(.08 if not back or r.deepest<.36 else -.08))
+			"first","count":
+				var gate:Dictionary=r.down.gates[1]
+				if gate.kind=="shut" and gate.a>1. and r.down.bars_at<0. and r.at_>.66 and r.at_<.8 and not soft:still_()
+				elif r.at_>.54 and r.at_<.60 and gate.a<.96:walk_(.575)
+				else:walk_(r.at_+.08,how!="slow")
 			"nought":walk_(0.) if absf(r.at_)>.02 or r.cam.position.z>.2 else _to_door()
 			"run":
 				if r.ran<2 or how=="flee":walk_(r.at_+.08,true)
@@ -104,17 +120,12 @@ func run():
 	RenderingServer.render_loop_enabled=true
 	gaps.sort()
 	if not gaps.is_empty():print("GAP least %.2f middle %.2f"%[gaps[0],gaps[gaps.size()/2]])
-	print("TOOK %.0f s, %d floors, %d wrong, caught %d, ran past %d, hits %d"%[r.t-t0,r.floors_,r.misses,r.caught_n,r.ran,r.shock.struck])
-	if how=="good":check(r.misses==0 and r.floors_==5,"five right ones are enough")
-	if how=="bad":check(r.misses==3,"three wrong ones: %d"%r.misses)
+	print("TOOK %.0f s, %d floors, caught %d, ran past %d, hits %d"%[r.t-t0,r.floors_,r.caught_n,r.ran,r.shock.struck])
+	if how=="good":check(r.caught_n==0,"whoever keeps going is not caught")
 	if how=="stand" and not soft:check(r.caught_n>=1,"caught")
 	if how=="flee" and not soft:check(r.ran_out>=1,"running is no use")
 	var to_:float=r.t+30.
-	while alive() and r.t<to_:
-		await process_frame
-		if alive() and args.has("film") and r.t>shot_at:
-			shot_at=r.t+.4
-			await shot("g%.1f"%r.went)
+	while alive() and r.t<to_:await process_frame
 	check(not alive(),"and it ends")
 	print("PASS stairs play ",how)
 	quit()

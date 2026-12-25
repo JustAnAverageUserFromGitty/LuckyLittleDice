@@ -596,6 +596,9 @@ func _curtains():
 
 # ---------------------------------------------------------------- under the hatch
 
+## The rungs of the ladder down, from the top: 0 to 8.
+func rung_(i:int)->Vector3:return Vector3(0,0,-1.17).lerp(Vector3(0,-2.45,-.42),(i+.35)/9.)
+
 func _underneath():
 	hatch=kit.node(view,Vector3(HATCH.position.x+.005,.012,HATCH.get_center().y))
 	var plank:=wood("old_planks_02","9c8870",Vector3(0,0,1),.42,true)
