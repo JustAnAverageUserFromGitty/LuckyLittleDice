@@ -241,7 +241,7 @@ func _slam(u:float,_dt:float):
 		if _shock().calm():
 			r._at(load("res://audio/night/thud2.wav"),r.cam.position+back.normalized()*2.6,-8.,.8)
 		else:
-			_shock().strike("wall",1.)
+			_shock().strike("slam",1.)
 			r._at(load("res://audio/theatre/slam%d.wav"%(randi()%3)),r.cam.position+back.normalized()*1.4,8.,.82)
 	if u>2.2 and log_[-1].size()==3:
 		log_[-1].append("said")

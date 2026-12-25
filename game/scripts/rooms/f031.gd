@@ -1235,7 +1235,7 @@ func _going_under(dt:float):
 	if u>2.95:
 		var k:=minf(1.,pow((u-2.95)/.58,2.3))
 		if k>=1. and once("down"):
-			shock.strike("wall",-3.)
+			shock.strike("figure",-3.)
 			snd("slam_far",TOE+Vector3(0,.1,-1.5),-5.,1.6)
 			some("step",5,TOE+Vector3(0,.1,-1.5),-1.,.05)
 			bearing.startle(1.)

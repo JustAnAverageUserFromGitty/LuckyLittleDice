@@ -57,12 +57,13 @@ Asked for by the user on 24 December 2026: "review [make] sure there is no overl
 
 | Room | Hit | Made of |
 |---|---|---|
+| F001 | `slam` | a door nobody stands at, and old timber |
 | F002 | `shade` | a growl and a door |
 | SCOPO | `stare`, `maw_bite` | a blind that snaps up, and many voices drawing in their breath; teeth |
 | MARCO | `clown` | laughter, and tin that goes over |
 | F031 | `figure`, `shelves` | hollow plastic, and a motor that screams |
 | F032 | `china` | porcelain |
-| F042 | `swarm`, `glass` | hundreds of dry legs; panes |
+| F042 | `swarm`, `pane` | hundreds of dry legs; a pane of the roof, and thunder |
 | F051 | `iron` | the handrail, struck, all the way down |
 | F065 | `wall` | his own knock, too big |
 | F071 | `press` | steel that is being pushed, and what pushes it |

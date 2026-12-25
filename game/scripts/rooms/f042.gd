@@ -979,7 +979,7 @@ func once_run(id:String)->bool:
 	return true
 
 func _catch_at_door():
-	shock.strike("glass")
+	shock.strike("pane")
 	_pane_falls(Vector3(.4,place._roof_y(.4),cam.position.z))
 	for id in ties:
 		if ties[id].fall<0.:

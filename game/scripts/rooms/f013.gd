@@ -937,7 +937,7 @@ func _falling(_dt:float):
 		fell.dive=cam.transform
 		snd("twang0",place.wire_at(2,hook_x),0.,.8)
 		_at(load("res://audio/shaft/wince1.wav"),cam.position,-9.)
-		_at(load("res://audio/shock/wall.wav"),cam.position,-8.)
+		_at(load("res://audio/shock/gives.wav"),cam.position,-8.)
 		place.wires[2].hum=1.6
 		shock.kick=1.1
 		shock.age=0.

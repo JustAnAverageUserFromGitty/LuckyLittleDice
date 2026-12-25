@@ -1,4 +1,4 @@
-"""Every room its own hit: python tools/scare_sound_rooms.py <project> [name ...]. Writes game/audio/shock/{clown,figure,swarm,iron,press,seats,stare,mirror,china_b}*.wav
+"""Every room its own hit: python tools/scare_sound_rooms.py <project> [name ...]. Writes game/audio/shock/{clown,figure,swarm,pane,iron,press,seats,stare,mirror,slam}*.wav
 and what goes with them: arcade/{laugh,heads_stop,honk,burst}.wav, theatre/gasp.wav, attic/arms.wav.
 Until 24 December 2026 the same two hits (grab, shade) were heard in eleven rooms. The user: "make sure there is no overlap". Now a hit is made of what stands in that
 room: laughter and tin in the arcade, plastic in the shop, legs in the greenhouse, railings on the stairs, steel in the archive, seats in the theatre, blinds in the street.
@@ -43,6 +43,12 @@ put('stare_b',  lambda: hit(1.6, [(own('scopo/blind_snap'), .68, 1.), (own('scop
 # ---- his house: glass that rings, and a voice the wrong way round
 put('mirror',   lambda: hit(1.8, [(own('web/glass3'), .5, 1.), (own('web/pane'), .8, .8), (slap, .8, .9)], [(back(cry(woman, 1.8, .8)), .9, 1., 0.), (back(cry(A, 8.8, .75)), .95, .9, .004)], 42, 76, .62, 69))
 put('mirror_b', lambda: hit(1.8, [(own('web/glass1'), .45, 1.), (own('web/pane'), .66, .8), (crack, 1.1, .8)], [(back(cry(woman, 3.4, .85)), .84, 1., 0.), (back(cry(A, 16.55, .95)), .9, .9, .004)], 40, 84, .62, 71))
+
+# ---- the workshop in the dark: a door nobody stands at, and the old timber of the whole room behind it
+put('slam',     lambda: hit(1.6, [(slam, .5, 1.), (boards, 1.2, .9), (own('night/timber'), .7, .8)], [(own('night/door_squeal2'), .55, .8, 0.), (big, .62, .8, .02)], 34, 43, .36, 73))
+put('slam_b',   lambda: hit(1.6, [(slam, .44, 1.), (own('night/thud3'), .6, 1.), (own('night/boards2'), .8, .8)], [(own('night/door_squeal'), .5, .8, 0.), (growl5, .5, .7, .02)], 32, 39, .36, 75))
+# ---- the greenhouse roof: a pane comes down, and the rain with it
+put('pane',     lambda: hit(1.7, [(own('web/pane'), .55, 1.), (own('web/glass0'), .6, .9), (own('web/crack'), .5, .7)], [(own('web/thunder1'), 1.6, .8, 0.), (cry(B, 15.05, 1.5), 1.3, .7, .006)], 44, 92, .60, 77))
 
 # ================================================================ quieter things that belong to one room
 def pipe(x): return band(np.tanh(norm(x)*3.2), 520, 2900)                              # out of a tin horn behind a painted mouth
