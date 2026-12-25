@@ -2,7 +2,7 @@ extends "res://tests/hall_fears_play.gd"
 ## The two fears that keep one waiting for it, and only hit at the very end: -s tests/hall_safe_play.gd -- F071|F094 [gentle] [shots] [film] [pause] [speed]
 ## Real keys, F9 to the table. Fails if there is a single hit in either of them.
 func wall():
-	due=0 if gentle_() else (4 if args[0]=="F071" else 1)     # one, at the very end. Among the shelves three before it
+	due=0 if gentle_() else (4 if args[0]=="F071" else 2)     # at the very end. In the theatre also when the light is back. Among the shelves three before it
 	if args[0]=="F071":await shelves()
 	else:await theatre()
 
@@ -135,6 +135,7 @@ func look2(y:float,p:float):
 
 func theatre():
 	await until(func():return r.phase=="card",8.,"control")
+	if args.has("late"):return await house()
 	await shot("start")
 	await look(Vector3(0,.9,-6.))
 	await wait(1. if not film else 2.5)
@@ -214,6 +215,70 @@ func theatre():
 		await shot("leave%.1f"%q)
 	await until(func():return r.exiting>=0. or r.closed,16.,"leaving")
 	print("STRUCK ",r.shock.struck if is_instance_valid(r) else -1)
+
+## "late": from where the light goes out, to look at whoever is there when it is back.
+func house():
+	for q in r.seats:
+		if q.y>0 and (q.y>2 or (q.x+q.y)%2==0):r.seats[q].merge({"to":1.,"down":1.},true)
+	r.parted=1.
+	if args.has("beside"):
+		r.seats[r.MINE].merge({"to":1.,"down":1.},true)
+		r.from_=[r._seat_at(r.MINE)+Vector3(0,1.17,0),PI,0.]
+		r.to("sit")
+		r.since-=3.
+		r.folk.fill()
+		for q in [[0.,1.],[1.,1.],[0.,2.],[1.,2.]]:
+			r.folk.heed=q[0]
+			r.folk.heed_to=q[0]
+			r.folk.minds(r.MINE+Vector2i(1,0),q[1])
+			r.folk.minds(r.MINE-Vector2i(1,0),q[1])
+			for y in [1.3,-1.3]:
+				r.yaw=PI+y
+				for i in 12:await process_frame
+				print("AT ",q," him ",r.folk.him," cam ",r.cam.position," own ",r.folk.folk[r.MINE+Vector2i(1,0)].own)
+				await shot("n%d%d_%d"%[q[0],q[1],int(y*10)])
+		print("PASS")
+		quit()
+		return
+	r.cam.position=Vector3(1.6,r.eye,.6)
+	r.yaw=PI-.5
+	r.to("dim")
+	await until(func():return r.phase=="one",20.,"dark")
+	for i in 8:
+		await shot("full%d"%i)
+		await wait(.4)
+	check(r.taken()==53,"all but one: %d"%r.taken())
+	await go(-1.6,-1.6,.2)
+	await look(Vector3(0,1.,-4.6))
+	await wait(.8)
+	await shot("left")
+	await go(1.5,-1.9,.2)
+	await look(Vector3(0,1.,-4.6))
+	await wait(.8)
+	await shot("right")
+	await go(0,-2.45,.2)
+	await look(r._seat_at(r.MINE)+Vector3(0,.75,0))
+	await wait(.5)
+	await shot("mine")
+	await use("Sit down")
+	await until(func():return r.phase=="show",9.,"sits")
+	for y in [1.05,-1.05,0.]:
+		await look3(PI+y,-.05)
+		await shot("between")
+	await in_the_seat()
+	print("BESIDE ",r.folk.folk[r.MINE+Vector2i(1,0)]," heed ",r.folk.heed," him ",r.folk.him," cam ",r.cam.position)
+	for y in [-1.05,1.05,1.5,0.]:
+		await look3(PI+y,-.02)
+		await shot("beside")
+	await until(func():return r.phase=="leave_",30.,"they leave")
+	for q in [5.0,6.2,7.2,9.0,10.8,12.4,14.6,16.8,17.5,18.9,19.0,19.1,19.3,19.6,20.0,20.25,20.35,20.5,20.7,20.9]:
+		await until(func():return r.exiting>=0. or r.t-r.since>=q,16.,"leaving")
+		if r.exiting>=0.:break
+		if q==6.2 or q==10.8:await look3(PI+1.6,.10)
+		elif q==7.2 or q==12.4:await look3(PI-1.6,.05)
+		elif q==14.6:await look3(PI,.02)
+		await shot("leave%.1f"%q)
+	await until(func():return r.exiting>=0. or r.closed,16.,"leaving")
 
 ## On the cross. "flinch": he whips round the first time. "faint": three times.
 func nerve():

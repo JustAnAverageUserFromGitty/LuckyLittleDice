@@ -2,6 +2,7 @@ extends "res://scripts/rooms/worker.gd"
 ## F094, Before the Bell. A theatre after hours, and a card that says something will jump out at the bell.
 ## Nothing does. Not the first time, not in the trunk, not behind the curtain, and not at the end. Every time nothing happens, a few more
 ## seats have been folded down. An empty seat in here folds itself up. docs/core/Claude-false-security.md
+## Until the light goes. When it is back every seat but his has somebody in it, and they are all looking at him (f094_house.gd).
 ## The only thing that can go wrong is he himself: whoever flinches starts again, with a louder heart and more of them watching. See _nerves().
 const FOLDED:=-1.20                            # an empty seat stands up against its back, not in it
 const Shock:=preload("res://scripts/rooms/shock.gd")
@@ -46,12 +47,14 @@ var sitting:=0.
 var ended:=false
 var log_lines:=[]
 var velvet:NoiseTexture2D
+var folk                                    # f094_house.gd: whoever was sitting there all the time
 var mark:Node3D
 var from_:=[]
 var narrow:=0.
 var spot:SpotLight3D                         # the lamp in the box at the back. Somebody is working it
 var lens_:StandardMaterial3D
 var spot_k:=0.
+var spot_soft:=1.
 var spot_to:=0.
 var spot_at:=Vector3(0,1.6,-7.6)
 var spot_v:=Vector3.ZERO
@@ -105,6 +108,7 @@ func _build():
 	make_arms()
 	await breathe()
 	shock=Shock.new(self)
+	if not soft:folk=preload("res://scripts/rooms/f094_house.gd").new(self)
 	cam.position=Vector3(-.9,eye,1.05)
 	yaw=.10
 	pitch=-.10
@@ -547,14 +551,14 @@ func _follow(dt:float):
 		"leave_":
 			# There is nothing on the stage. So it comes to look at him.
 			if u>9.6:light(true,Vector3(lerpf(0.,_seat_at(MINE).x,smoothstep(9.6,12.,u)),lerpf(.05,.75,smoothstep(9.6,12.,u)),lerpf(.8,_seat_at(MINE).z+.35,smoothstep(9.6,12.,u))))
-			if u>15.6:light(false)
+			if u>15.6 and u<RING:light(false)
 	# A heavy thing on a pivot, and a hand on it.
 	spot_v+=((spot_goal-spot_at)*16.-spot_v*6.2)*dt
 	spot_at+=spot_v*dt
 	spot_k=lerpf(spot_k,spot_to,1.-exp(-dt*(11. if spot_to>spot_k else 6.)))
 	var shake:=Vector3(sin(t*1.9)+.5*sin(t*4.3),sin(t*1.5+1.),0)*.022
 	spot.look_at(spot_at+shake,Vector3.UP)
-	spot.light_energy=24.*spot_k*(.55 if soft else 1.)
+	spot.light_energy=24.*spot_k*(.55 if soft else 1.)*spot_soft
 	spot.visible=spot_k>.01
 	lens_.emission_energy_multiplier=5.*spot_k
 
@@ -563,6 +567,7 @@ func _frame(dt:float):
 	shock.before()
 	_moves()
 	_springs(dt)
+	if folk:folk.step(dt)
 	_follow(dt)
 	_hang()
 	for q in cues:
@@ -974,6 +979,12 @@ func _dim(u:float,_dt:float):
 		shock.release()
 		bulb_to=1.
 		house.light_energy=4.2
+		if folk:
+			# He need not look for them.
+			folk.fill()
+			_later(.10,func():
+				shock.strike("seats",-5.)
+				shock.look(Vector3(_seat_at(MINE).x*.5,1.15,FRONT-1.1),2.6))
 		_write("ONE LEFT")
 		_at(load("res://audio/theatre/cue.wav"),GHOST+Vector3(0,1.5,0),-8.)
 		to("one")
@@ -990,6 +1001,8 @@ func _sit_down():
 	from_=[cam.position,yaw,pitch]
 	seat(MINE,true,.75)
 	people=0.
+	# They have seen him sit down. Now they look where he looks.
+	if folk:_later(2.6,func():folk.heed_to=0.)
 
 ## In the front row, between them. He sees what they have been looking at the whole time: a stage with nobody on it.
 func _seated(_dt:float):
@@ -1035,6 +1048,8 @@ func _show(u:float,_dt:float):
 		return
 	if _countdown(u,5.2,2.8,"b"):
 		pass
+	# All but the one beside him.
+	if folk and once("beside",10.5):folk.minds(MINE+Vector2i(1,0),2.)
 	if once("open",15.2):
 		_at(load("res://audio/theatre/curtain.wav"),Vector3(0,1.6,CURTAIN),-4.,.8)
 		_move(4.4,func(k):parted=smoothstep(0.,1.,k))
@@ -1051,6 +1066,7 @@ var parted_from:=1.
 ## They get up and go, row by row, from the back. Only the one beside him stays.
 const GO:=[[5,2.2],[4,3.3],[3,4.2],[2,4.9],[1,5.45],[0,5.9]]
 const HIT:=20.2
+const RING:=18.95
 func _leave_(u:float,dt:float):
 	if soft:
 		_leave_softly(u)
@@ -1058,8 +1074,12 @@ func _leave_(u:float,dt:float):
 	var stays:=[MINE,MINE+Vector2i(1,0)]
 	# Row after row behind him, and each one nearer. WHAM. WHAM. WHAM WHAM WHAM.
 	for q in GO:
-		if once("row%d"%q[0],q[1]):slam(q[0],false,stays)
-	if once("nothing",8.6):say("Nothing happened.",2.8)
+		if once("row%d"%q[0],q[1]):
+			slam(q[0],false,stays)
+			folk.stands(q[0],stays)                 # they have got up, and there they are
+	if once("nothing",8.6):
+		say("Nothing happened.",2.8)
+		folk.heed_to=1.
 	if once("still",12.2):say("...Who's working the light?",2.8)
 	if once("off",15.6):
 		bulb_to=0.
@@ -1071,13 +1091,27 @@ func _leave_(u:float,dt:float):
 		_at(load("res://audio/theatre/slam1.wav"),_seat_at(MINE+Vector2i(1,0))+Vector3(0,.5,0),3.,1.22)
 		bearing.startle(.5)
 	if once("hush",17.9):shock.hush()
+	# One lamp, on him. They have come to have a closer look.
+	if once("round",RING):
+		folk.clear()
+		folk.ring(_seat_at(MINE),.30)
+		folk.heed=1.
+		folk.fill()
+		spot_k=1.
+		light(true,cam.position+Vector3(0,.12,.5))
+		spot_at=spot_goal
+		spot_v=Vector3.ZERO
+		spot_soft=.055
+		spot.spot_angle=11.
+		near_sound("theatre/gasp",-3.,.80)
+		shock.look(cam.position+Vector3(0,.24,1.),HIT-RING-.25)
+		_later(HIT-RING-.22,func():shock.look(cam.position+Vector3(0,-.13,1.),1.2))
 	# It never did come at the bell.
 	if u>HIT-.3 and jumper==null:_make_jumper()
 	if u>HIT:
 		if once("hit",HIT):
 			shock.strike("seats",2.,true)
 			jumper.show()
-			spot.hide()
 			behind.show()
 		Lunge.frame(jumper,cam,u-HIT,Vector3(-.04,0,1.),1.25,dt)
 	if u-HIT>Lunge.SHUTS:
@@ -1090,16 +1124,13 @@ var behind:SpotLight3D
 func _make_jumper():
 	jumper=preload("res://scripts/rooms/people.gd").new()
 	view.add_child(jumper)
-	jumper.make("man_still",{"seed":9})
-	var ink:=StandardMaterial3D.new()
-	ink.albedo_color=Color("030303")
-	ink.roughness=1.
-	for part in jumper.find_children("*","MeshInstance3D",true,false):part.material_override=ink
+	# One of them. The same nothing where a face would be.
+	jumper.make("man_still",{"seed":9,"skin":"#8d8078","hair":"#140f0c","top":"#17181d","bottom":"#141519","pale":.8,"bone":1.7})
 	jumper.rotation.y=PI
 	jumper.turning=false
 	jumper.play("Idle",0.)
 	jumper.hide()
-	# All one sees of it is where the light behind it isn't.
+	# and a light in his back, so that he comes off the others
 	behind=SpotLight3D.new()
 	view.add_child(behind)
 	behind.position=Vector3(_seat_at(MINE).x,2.6,-2.0)
@@ -1107,7 +1138,7 @@ func _make_jumper():
 	behind.spot_range=9.
 	behind.spot_angle=52.
 	behind.light_color=Color("ffd9a8")
-	behind.light_energy=9.
+	behind.light_energy=3.
 	behind.hide()
 
 func _leave_softly(u:float):
