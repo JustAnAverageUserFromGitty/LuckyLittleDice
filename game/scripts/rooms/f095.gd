@@ -2,12 +2,12 @@ extends "res://scripts/rooms/house.gd"
 ## Spectrophobia. He wakes, goes to wash his face, and the mirror is right about everything. Then it isn't.
 ## house.gd is the place and its honest reflections. What each one does wrong is act_in(), here.
 ## Nothing that is wrong is ever in the room. The only exception is the last second.
-## In the bedroom one of six reflections isn't his. Three times he has to find it, and each time it gives itself away differently. While he
-## looks for it, it learns him. If it is done before he is, it goes out and he is the one behind the glass: _drawn().
-enum {WAKE,WALK,WASHED,LEANT,GONE,FACELESS,TOUCHED,HOUSE,CROWD,CLIMAX,OVER}
+## In the bedroom one of five reflections isn't his. He finds it, or it has had time enough, and then it is out: f095_hunt.gd.
+enum {WAKE,WALK,WASHED,LEANT,GONE,FACELESS,TOUCHED,HOUSE,CROWD,HUNT,CLIMAX,OVER}
+const Shock:=preload("res://scripts/rooms/shock.gd")
 const OTHERS:=["tv","window","crack","hand","cheval"]
 const CROWDS:={"tall":["FrameTall",Vector3(-1.9,1.28,.335),0.,Vector2(.46,1.30)],"wide":["FrameWide",Vector3(-2.9,1.46,.335),0.,Vector2(.78,.56)],
-	"old":["FrameOld",Vector3(-.735,1.42,2.35),-PI/2,Vector2(.56,.94)],"oval":["FrameOval",Vector3(-.735,1.50,1.70),-PI/2,Vector2(.50,.70)],"small":["FrameSmall",Vector3(-1.0,1.50,3.865),PI,Vector2(.38,.52)]}
+	"old":["FrameOld",Vector3(-.735,1.42,2.35),-PI/2,Vector2(.56,.94)],"oval":["FrameOval",Vector3(-.735,1.50,1.70),-PI/2,Vector2(.50,.70)]}
 var stage:=WAKE
 var since:=0.
 var act:=""                           # a piece he does by himself. The player keeps his eyes unless it takes them
@@ -33,12 +33,8 @@ var hinted:=0.
 var quiet:=0.
 var log_lines:=[]
 var pilot:=false                      # a test drives the eyes
-const ROUNDS:=3
-var rounds:=0                         # how often he has found it
-var round_at:=0.
-var inside:=false                     # the picture is the wrong way round, and he has no reflection
-var inside_at:=0.
-var drawn:=0
+var shock
+var hunt
 
 func _way_in()->String:return "mirror"
 
@@ -71,6 +67,10 @@ func _build():
 	await build_house()
 	await breathe()
 	make_arms()
+	await breathe()
+	shock=Shock.new(self)
+	hunt=preload("res://scripts/rooms/f095_hunt.gd").new(self)
+	await hunt.build()
 	await breathe()
 	for side in arms:
 		for n in arms[side].arm.find_children("*","VisualInstance3D",true,false):n.layers=Glass.HERE
@@ -169,6 +169,8 @@ func _begin():
 	hum("tap","res://audio/foley/tap_run.wav",-13.,STREAM-Vector3(0,.1,0))
 	hum("air","res://audio/place/house_air.wav",-31.)
 	hum("night","res://audio/night/crickets.mp3",-41.,Vector3(6.5,1.5,.6))
+	hum("ring","res://audio/night/glass_ring.wav",-17.)
+	hunt.make_hands()
 	act="wake"
 	act_at=t
 
@@ -178,7 +180,7 @@ func to_stage(s:int):
 	stage=s
 	since=t
 	hinted=t
-	_log(["wake","walk","washed","leant","gone","faceless","touched","house","crowd","climax","over"][s])
+	_log(["wake","walk","washed","leant","gone","faceless","touched","house","crowd","hunt","climax","over"][s])
 
 func begin(what:String):
 	act=what
@@ -202,6 +204,7 @@ func once(id:String,at:float)->bool:
 
 func _frame(dt:float):
 	if exiting>=0:return
+	shock.before()
 	_expose(1.04,dt)
 	_moves()
 	if act!="":call("_"+act,t-act_at,dt)
@@ -210,7 +213,7 @@ func _frame(dt:float):
 		walk(dt)
 		play(dt)
 	if closed:return
-	_carry(dt)
+	if act!="inside":_carry(dt)
 	hand(dt)
 	_story(dt)
 	_flow(tap,dt,caught)
@@ -220,8 +223,11 @@ func _frame(dt:float):
 		level("room",1.,dt)
 		level("night",1. if here() in ["living","hall"] else .5,dt)
 		level("tap",water,dt,9.)
-	reflect(dt)
+	if stage==HUNT:hunt.step(dt)
+	if act!="inside" and stage!=OVER:reflect(dt)
 	_through()
+	hunt.through()
+	shock.frame(dt)
 
 func _press(key:int):
 	if key!=KEY_E or offered=="" or act!="" or not job.is_empty():return
@@ -243,6 +249,7 @@ func _press(key:int):
 			begin("put")
 		"Touch your face":begin("feel")
 		"Touch the glass":_touch()
+		"Draw the bolt","Draw the lower one","Turn the key":hunt.work()
 
 # ---------------------------------------------------------------- he does these himself
 
@@ -510,6 +517,9 @@ func _carry(dt:float):
 	elif h.to<=0.:h.u=maxf(0.,h.u-dt/1.15)
 	var k:=smoothstep(0.,1.,h.u)
 	var before_him:=cam.global_transform*Transform3D(Basis.looking_at(Vector3(.012,-.030,-.30))*Basis.from_euler(Vector3(.016*sin(t*1.3),.02+.018*sin(t*.9),.03)),Vector3(.012+.002*sin(t*1.1),-.030+.003*sin(t*1.7),-.30))
+	if stage==HUNT:
+		var by_:=Vector3(.105,-.075,-.31).lerp(Vector3(.26,-.44,-.24),hunt.hold_)
+		before_him=cam.global_transform*Transform3D(Basis.looking_at(hunt.tilt(by_))*Basis.from_euler(Vector3(.016*sin(t*1.3),.018*sin(t*.9),.03)),by_+Vector3(.002*sin(t*1.1),.003*sin(t*1.7),0))
 	var rest_:=_rest_at()
 	var at_:=Transform3D(Basis(rest_.basis.get_rotation_quaternion().slerp(before_him.basis.get_rotation_quaternion(),k)),rest_.origin.lerp(before_him.origin,k)+Vector3(0,.07*sin(PI*k),0))
 	piece("HandMirror").transform=at_
@@ -524,6 +534,7 @@ func _carry(dt:float):
 # ---------------------------------------------------------------- what he can do, and when things change
 
 func play(_dt:float):
+	if stage==HUNT:return hunt.offers()
 	if t-since<1.2 and stage!=WALK:return
 	if held_glass.to>0.:
 		if held_glass.u>=1. and held_glass.looked>(3.2 if stage==GONE else 3.6) and _near_rest():offer("Put it down")
@@ -624,7 +635,7 @@ func _hint():
 					return
 		CROWD:
 			if here()!="bedroom":say("Something moved in the bedroom.")
-			elif crowd_at>0.:say("One of them isn't me." if not inside else "I'm not in any of them.")
+			elif crowd_at>0.:say("One of them isn't me.")
 
 # ---------------------------------------------------------------- what the others do
 
@@ -637,6 +648,7 @@ func act_in(n:String,d:Dictionary,dt:float,kind:="him")->Dictionary:
 		# Somebody at his back, in the window. Turn round and there is nobody, here or there.
 		var f:=Vector3(-sin(p.yaw),0,-cos(p.yaw))
 		return {"eye":Vector3(d.shade_at.x,1.70,d.shade_at.z),"yaw":atan2(-f.x,-f.z),"pitch":-.10,"will":{"tilt":.22*smoothstep(1.5,4.,t-d.shade_since)}}
+	if stage==HUNT:return hunt.pose(n,p)
 	if stage==CLIMAX and n==target:return _closer(d)
 	if stage<HOUSE:return same(p,{"bow":bowed})
 	match n:
@@ -697,7 +709,6 @@ func _overrun(d:Dictionary,p:Dictionary,me:Vector3,dt:float)->Dictionary:
 func _other(d:Dictionary,p:Dictionary,me:Vector3,dt:float)->Dictionary:
 	var g:Node3D=d.glass
 	var l:Vector3=g.global_transform.affine_inverse()*p.eye
-	if rounds==1 or rounds==2 and not soft:return _nearly(d,p,me,l)
 	if not d.has("own"):d.own=Vector2(clampf(l.x,-.5,.5),clampf(l.z,.7,2.))
 	# It drifts to where it can see him best, without hurry, and never in step with him.
 	var want:=Vector2(clampf(l.x*.28,-.22,.22)+.05*sin(t*.37),lerpf(1.25,.62,awareness))
@@ -710,74 +721,17 @@ func _other(d:Dictionary,p:Dictionary,me:Vector3,dt:float)->Dictionary:
 	var beyond:Vector3=me+g.global_basis.x*1.9+Vector3(0,.7,0)
 	return {"eye":at_,"yaw":atan2(out.x,out.z),"pitch":-.02,"will":{"look":beyond if aside else me,"turn":1.,"brow":1.5*awareness,"tilt":.16*smoothstep(.35,.9,awareness)*sin(t*.31+1.)}}
 
-## By now it does nearly everything right. The second time it goes to the wrong side when he steps aside. The third time it does all that he does,
-## only nearer to the glass than he is.
-func _nearly(d:Dictionary,p:Dictionary,_me:Vector3,l:Vector3)->Dictionary:
-	var g:Node3D=d.glass
-	var own_:=Vector3(l.x,l.y,l.z)
-	if rounds==1:own_.x=clampf(-l.x*1.25,-.5,.5)+.05*sin(t*.6)
-	else:own_=Vector3(l.x*.8,l.y,maxf(.34,l.z*lerpf(.72,.42,awareness)))
-	var w:={"hands":p.hands,"brow":1.2*awareness}
-	if rounds==2:w.tilt=.13*smoothstep(1.5,4.,t-float(d.since))
-	return {"eye":g.global_transform*own_,"yaw":p.yaw,"pitch":p.pitch,"will":w}
-
 ## He has his hand on it. It isn't there any more, and the glass doesn't hold.
 func _has_it():
 	if stage!=CROWD:return
-	if inside:return _out()
-	if soft or rounds>=ROUNDS-1:return _meet()
-	var d:Dictionary=glasses[wrong]
-	rounds+=1
-	d.gone=true
-	d.show="none"
-	var f:ShaderMaterial=d.faces[0]
-	for q in ["seen_b","seen_c"]:f.set_shader_parameter(q,d.glass.picture.get_texture())
-	f.set_shader_parameter("crack",1.)
-	_at(load("res://audio/night/clang_glass.wav"),d.glass.global_position,-7.,.86)
-	bearing.startle(.5)
-	_dip("lamp",.04,.6)
-	_moves_on(.10*rounds)
-	_later(1.5,say.bind(["It isn't in there any more.","And again."][rounds-1],2.4))
+	if soft:return _meet()
+	to_stage(HUNT)
+	hunt.begin()
 
-## To a glass he isn't looking at.
-func _moves_on(knows:float):
-	var all_:=(CROWDS.keys()+["cheval"]).filter(func(n):return n!=wrong and not glasses[n].has("gone"))
-	var unseen:=all_.filter(func(n):return not cam.is_position_in_frustum(glasses[n].glass.global_position))
-	var from:Array=unseen if not unseen.is_empty() else all_
-	wrong=from[ear.randi()%from.size()]
-	for n in CROWDS.keys()+["cheval"]:
-		glasses[n].erase("touched")
-		glasses[n].erase("own")
-	glasses[wrong].since=t
-	awareness=knows
-	stared=0.
-	round_at=t
-	hinted=t
-
-## It has learnt enough. The lamp goes, and when it comes back the door is on the other side, and he is in none of the mirrors.
-func _drawn():
-	inside=true
-	inside_at=t
-	drawn+=1
-	stared=0.
-	log_lines.append([snappedf(t,.1),"inside",rounds])
-	_dip("lamp",0.,1.3)
-	_at(load("res://audio/night/clink2.wav"),glasses[wrong].glass.global_position,-9.,.55)
-	house_sound("lean",cam.position,-11.,.8)
-	bearing.startle(.45)
-	_later(.35,func():picture_.flip_h=true)
-	if drawn==1:
-		_later(2.0,say.bind("The door was on the other side.",2.8))
-		_later(6.0,say.bind("...I'm not in any of them.",2.8))
-	hinted=t
-
-func _out():
-	inside=false
-	_dip("lamp",0.,.9)
-	_at(load("res://audio/night/clink2.wav"),glasses[wrong].glass.global_position,-9.,.8)
-	bearing.startle(.45)
-	_later(.25,func():picture_.flip_h=false)
-	_moves_on(.0)
+func _has(u:float,dt:float):hunt.has(u,dt)
+func _taken(u:float,dt:float):hunt.taken(u,dt)
+func _inside(u:float,dt:float):hunt.inside(u,dt)
+func _sees_(p:Vector3,narrow:=.8)->bool:return (p-cam.global_position).normalized().dot(-cam.global_basis.z)>narrow
 
 func _crowd(dt:float):
 	# They arrive wherever he isn't looking.
@@ -799,16 +753,14 @@ func _crowd(dt:float):
 		since=t-.1
 	if left==0 and crowd_at<0.:
 		crowd_at=t
-		round_at=t
 		hinted=t+4.
 		say("Those weren't here.",2.6)
 		_later(4.2,func():say("One of them isn't me.",2.8))
 	if crowd_at<0.:return
 	awareness=minf(1.,awareness+dt/(26. if soft else 22.)*(2. if glasses[wrong].glass.on and looking_into(wrong,2.4,.8) else 1.))
 	for n in CROWDS.keys()+["cheval"]:
-		if n!=wrong:glasses[n].show="him" if t>bare_until and not inside and not glasses[n].has("gone") else "none"
-	if inside:awareness=.3
-	elif awareness>=1. and not soft and act=="" and job.is_empty():return _drawn()
+		if n!=wrong:glasses[n].show="him" if t>bare_until else "none"
+	if awareness>=1. and not soft and act=="" and job.is_empty():return _has_it()
 	stared=stared+dt if looking_into(wrong,1.25,.80) and _before(wrong)<1.0 else maxf(0.,stared-dt)
 	if stared>3.6 and act=="" and job.is_empty():
 		target=wrong
@@ -834,8 +786,7 @@ func _touch():
 ## It met his hand, like a reflection. The others take notice.
 func _not_that_one():
 	tries+=1
-	awareness=minf(1.,awareness+.22)
-	if inside:return
+	awareness=minf(1.,awareness+.30)
 	if tries==1:house_sound("loose",glasses[wrong].glass.global_position,-21.,.8)
 	else:
 		_dip("lamp",.05,.5)
@@ -948,11 +899,17 @@ func _through():
 # ---------------------------------------------------------------- where to go, and what lies about
 
 func task()->Dictionary:
-	if soft or stage!=CROWD or crowd_at<0. or t-crowd_at<6.5 or here()!="bedroom":return {}
-	return {"words":"Find the one glass with somebody in it."} if inside else {"words":"Find the one that isn't me. Touch it.","bar":rounds/float(ROUNDS)}
+	if soft:return {}
+	if stage==CROWD and crowd_at>=0. and t-crowd_at>6.5 and here()=="bedroom":return {"words":"One of them isn't me. Touch it."}
+	if stage==HUNT and hunt.state=="follow" and held_glass.to>0. and t-hunt.since<9.:return {"words":"Only the glass shows it. Keep ahead of it."}
+	return {}
 
 func goal()->Dictionary:
 	if act!="" or held_glass.u>0. and held_glass.to<=0.:return {}
+	if stage==HUNT:
+		if hunt.state=="out" or hunt.busy or t-hunt.since<2.:return {}
+		if held_glass.to<=0.:return {"at":_rest_at().origin,"say":"The hand mirror. On the table.","now":t-hunt.since>5.}
+		return {"at":hunt.PANE-Vector3(0,.25,0),"say":"The front door.","now":true}
 	if held_glass.to>0.:return {"at":_rest_at().origin,"say":"I should put this down."} if held_glass.looked>3.6 else {}
 	match stage:
 		WALK:return {"at":CORD,"say":"The light's on a cord, by the door."} if lights.bath.to<.5 else {"at":SINK,"say":"Cold water. That'll help."}
@@ -967,7 +924,7 @@ func goal()->Dictionary:
 			if here()!="bedroom":return {"at":Vector3(-1.4,1.,.8),"say":"Something moved in the bedroom."}
 			# Whoever has looked for long enough is led to it. By now it is no secret any more which one it is.
 			if crowd_at>0. and not soft:
-				if inside and t-inside_at>11. or not inside and t-round_at>(20. if t-crowd_at<75. else 7.):return {"at":glasses[wrong].glass.global_position,"say":"That one.","wait":.6}
+				if t-crowd_at>16.:return {"at":glasses[wrong].glass.global_position,"say":"That one.","wait":.6}
 			elif crowd_at>0. and awareness>=1. and t-crowd_at>(34. if tries<2 else 24.):return {"at":glasses[wrong].glass.global_position,"say":"One of them isn't me.","wait":.6}
 	return {}
 
