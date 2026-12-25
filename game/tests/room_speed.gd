@@ -9,6 +9,8 @@ const SPOTS:={"SCOPO":[["house",Vector3(-16,1.66,6),Vector3(-13.5,1.4,3.1),"hous
 	"F031":[["passage",Vector3(-7.5,1.6,2.),Vector3(-3.,1.4,2.),""],["bench",Vector3(2.8,1.6,1.),Vector3(3.6,1.,-1.),""]],
 	"F041":[["in",Vector3(.62,1.62,1.22),Vector3(-.4,1.3,-2.1),""],["wall",Vector3(-.6,1.6,-1.3),Vector3(-.2,1.4,-2.1),""],["back",Vector3(-1.,1.62,-1.3),Vector3(.9,1.3,2.1),""]],
 	"F065":[["bed",Vector3(-2.,1.6,2.6),Vector3(-4.2,1.2,3.6),""],["wall",Vector3(-2.2,1.6,3.),Vector3(-4.4,1.4,1.),""]],
+	"F013":[["deck",Vector3(90.9,1.62,-10),Vector3(77,1.2,-10),""],["down",Vector3(83.9,1.62,-9.75),Vector3(83.8,-14.,-2.),""],["last",Vector3(79.2,1.62,-9.9),Vector3(86.,.2,-10.),""]],
+	"F095":[["living",Vector3(-1.5,1.56,1.),Vector3(2.7,1.,-.3),""],["mirrors",Vector3(-.9,1.56,.9),Vector3(-4,1.3,2.4),""],["door",Vector3(0,1.56,1.6),Vector3(0,1.4,4.),""]],
 	"F094":[["seats",Vector3(0,1.62,1.),Vector3(0,1,-8),""],["stage",Vector3(0,1.62,-2.6),Vector3(0,1.2,2),""]]}
 var m
 var r

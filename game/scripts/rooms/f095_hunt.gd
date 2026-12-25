@@ -387,7 +387,7 @@ func work():
 		var low:=locks==1
 		var knob:=func()->Vector3:return b.global_transform*Vector3(-.05,0,-.038)
 		var home:float=b.position.x
-		r.reach_for(-1,knob.call(),stand if not low else Vector3(.02,r.eye-.92,STANDS.z-.02),{"hold":1.0 if not low else 1.5,"with":b,"look":PANE+Vector3(.06,.10,0) if not low else knob.call(),"rise":-.02,"face":PI,
+		r.reach_for(-1,knob.call(),stand if not low else Vector3(.02,r.eye-.92,STANDS.z-.02),{"hold":1.0 if not low else 1.5,"with":b,"look":PANE+Vector3(.10,.27,0) if not low else knob.call(),"rise":-.02,"face":PI,
 			"shape":{"hold":["pads",.0125],"x":Vector3(0,-1,0),"y":Vector3(.15,.10,-1.),"ease":.6},
 			"follow":func(_u):return knob.call(),
 			"on":func():

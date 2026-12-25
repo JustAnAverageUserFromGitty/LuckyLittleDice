@@ -77,6 +77,21 @@ func play():
 			await wait(.5)
 			await shot("found")
 			await press("Touch the glass")
+			if r.soft:
+				# Gentle: nobody comes out. They only meet.
+				var said:Array=[]
+				while result==null:
+					if is_instance_valid(r) and not r.closed:
+						said=r.log_lines.slice(-4)
+						if r.stage==r.HUNT:
+							print("FAIL nothing may hunt him in the gentle version")
+							quit(1)
+							return
+					await process_frame
+				print("LOG ",said," ",result)
+				print("PASS f095 gentle")
+				quit(0)
+				return
 		await until(func():return r.stage==r.HUNT,45,"it is out")
 		for i in 14:
 			await wait(.33)
