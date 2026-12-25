@@ -27,6 +27,8 @@ A fear is complete only when it meets all eight points in [MASTER_PLAN.md](MASTE
 
 **Tested prototype, 24 December 2026, night:** TRYPANO has more, thinner and really pointed needles that take their time, asked for by the user ([log](DEVELOPMENT_LOG.md)). Proposed until played.
 
+**Tested prototype, 25 December 2026, morning:** F095, F065, F094 and F013 each have somebody who comes for him now, asked for by the user (`f095_play`, `hall_fears_play F065`, `hall_safe_play F094`, `f013_play`, `stranger`). [What comes, how it ends](core/Claude-which-fear.md#what-comes-for-him-and-how-it-ends). Not played by a person, not approved.
+
 **Tested prototype, 25 December 2026:** a new fear, **F041 Trypophobia, fear of small holes**, asked for by the user (`f041_play`, normal and gentle). F051 is a chase down nine floors now, F032 has dolls that climb on him, and every fear but F014 and ROUTE9 ends in a hit. [What comes, how it ends, which rooms are strong enough](core/Claude-which-fear.md#what-comes-for-him-and-how-it-ends).
 
 **Tested prototype, 24 December 2026, late:** no two fears share a scare or a hit any more, asked for by the user. [Whose is what](core/Claude-which-fear.md#nothing-twice). MARCO, the arcade, is Coulrophobia, "Fear of clowns", now (Proposed); Automatonophobia is F031 alone. F034, Clown unease, stays an idea and would need another fear if MARCO keeps this one.

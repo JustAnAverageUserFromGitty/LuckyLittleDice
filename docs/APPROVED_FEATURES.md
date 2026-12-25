@@ -10,6 +10,7 @@
 - **Dolls:** many more of them, and a jumpscare where the little room turns out to be the real one.
 - **A new fear: small holes** (trypophobia). Disgust rather than a jumpscare: "make people face little small holes or all have small eyes or something coming out of those small holes", and "dones't have to be just human faces".
 - **The user's ideas are directions:** "you can change the concept or expand it", or reject it and say why.
+- **The four weaker rooms:** asked whether to bring mirrors, sounds, being afraid and heights up to the level of the three best, the user said "Yes, do it". That is a yes to the work, not to what came out of it: the lines, the one who gets out of the mirror, the blind one, the full house and the man under the grating are Proposed until played.
 - **Proposed, not approved:** all new lines, prompts and jobs, the story of the nursery (F041) with its pencil marks, its place in the story after the greenhouse, and Pip's line for it.
 
 ## Nothing twice, and more details · Asked for 2026-12-24, late

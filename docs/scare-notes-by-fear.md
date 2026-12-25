@@ -63,6 +63,11 @@ What is written about sound in horror games agrees on one thing: the worst sound
 
 https://splice.com/blog/horror-video-games-sound-design/ · https://www.audiohorror.humspace.ucla.edu/
 
+**Second look, 25 December.** Games in which something hunts by ear (Perception, Stifled) make the player's own noise the danger, and give him a noise to throw. A hunter that lacks one sense can stand right before him, and that is the best moment of all of them.
+- In the game: the one from the bed cannot see. It goes to the last noise, not to him. A thing thrown into the hall sends it there. He has to stand still while it is an arm's length away.
+
+https://www.gameinformer.com/games/perception/b/pc/archive/2017/05/25/losing-your-sight-and-sanity.aspx · https://www.gamedeveloper.com/design/q-a-i-stifled-i-dev-on-building-a-horror-game-around-sound · https://TVTropes.org/pmwiki/pmwiki.php/Main/SenseImpairedMonster
+
 ## What never ends (F051)
 
 **The Exit 8** and **P.T.**: the same corridor again, and the question what is different this time. Exit 8 has hardly any loud moment in it. An unchanged corridor frightens as much as a changed one, because he has to look at all of it.
@@ -92,12 +97,22 @@ Height alone frightens for a minute. It keeps on when falling has a price, when 
 
 https://gameluster.com/phobias-and-video-games-part-one-the-negatives/ · https://gamesradar.com/gamings-greatest-vertigo-moments
 
+**Second look, 25 December.** Climbing games (BrokenLore: Ascend, Lorn's Lure) keep the player looking down because the way leads there. Then the drop is never only scenery.
+- In the game: the pursuer goes on *below* the floor. Whoever wants to see him has to look down through it.
+
+https://www.impulsegamer.com/brokenlore-ascend-interview/ · https://www.pcgamesn.com/lorns-lure/horror-game
+
 ## Mirrors (F095)
 
 **Silent Hill 3**: the room in the mirror fills with blood while the real one stays clean, and then he in the mirror stops moving. It takes its time, and the door is locked.
 - In the game: everything wrong is in the glass and never in the room.
 
 https://www.thegamer.com/gaming-monsters-that-lurked-in-mirrors/
+
+**Second look, 25 December.** Two small games (Wayward Harbor, Speculum) have a creature that only a mirror shows. What works: it is worst when the mirror is not up and one hears it. What players complain about: aiming the mirror by hand.
+- In the game: the hand mirror tilts itself so that it shows what is behind him. He only decides when to stop looking.
+
+https://store.steampowered.com/app/1856930/Wayward_Harbor · https://zaaxos.itch.io/speculum · https://gamerant.com/mirror-monster-horror-trope/
 
 ## Being watched (SCOPO)
 
@@ -127,6 +142,11 @@ https://gamestudies.org/2301/articles/evans · https://blog.playstation.com/2018
 - In the game: the card says when, and nothing comes.
 
 https://frictionalgames.blogspot.de/2017/05/thoughts-on-five-nights-at-freddys.html · https://www.gamesradar.com/the-perfect-horror-game-torn-apart-and-reassembled
+
+**Second look, 25 December.** A scare that can be predicted gets weaker, and one shown too early in a bright light as well. The waiting has to change into something else while he still waits for the first thing.
+- In the game: he waits for a jump at the bell. What happens is that the empty house is full.
+
+https://store.epicgames.com/news/why-horror-games-are-so-scary · https://gamedeveloper.com/design/creating-horror-through-level-design-tension-jump-scares-and-chase-sequences
 
 ## Small holes (F041)
 

@@ -43,10 +43,10 @@ One question for every room: what is he afraid of, what does he rely on in there
 | F042 | Shutting the greenhouse before the rain | Legs on the threads | A spider on the lens | Close |
 | F071 | One file from the last shelf | Whoever turns the wheel | All lamps go out, one breath in the dark, the little lamp comes back on somebody in the way out, and the shelves shut on him | Close |
 | TRYPANO | Waiting for somebody else's appointment | The one with the needle | The point, before it arrives. Nothing ever touches him: that is the brief | Close |
-| F095 | Going to bed, past every mirror | The one that is not him | It comes at him from behind the glass, and the picture cuts before it is there | Not yet: too much looking for the right mirror |
-| F065 | Answering a knock | What knocked | It bends over him in the dark | Not yet: long and quiet before that |
-| F013 | Changing a road sign | Whoever is on the same wire | Somebody hooks on to him and steps off. It holds one | Close: a strong end, but for a long time only the place frightens |
-| F094 | Being told when it will happen | Nothing, until he stops believing it | The whole house at once | Not yet: only the end is strong |
+| F095 | Going to bed, past every mirror | He touches the one that is not him, and it gets out. Only glass shows it: a hand mirror over his own shoulder, the pane in the front door | Two bolts and a key, and it is behind him in the pane. It pulls him in, and from inside he sees himself walk away | Reaches it. The search for the right mirror before it is shorter, but still a search |
+| F065 | Answering a knock | What lay under the bed cover. It cannot see. It walks to wherever a noise was, and stands still to listen | He gets to the lamp and turns it on, and it stands beside the lamp. Dark, one breath, and the cloth is in his face | Reaches it |
+| F013 | Changing a road sign | Somebody in a vest: up over the edge of the ladder in a truck's headlights, along his wire, and then hand over hand under the grating, below his boots | He hangs on his rope, looking up. It holds one | Reaches it from the second lamp on. Before that only the place frightens |
+| F094 | Being told when it will happen | Nothing, until the light goes out and comes back on a full house: 53 people who look at him, and get up row by row | They stand round him, leaning over, and one of them is quicker | Reaches it in its last minute and a half. The long wait before is meant, but it is a wait |
 | F014 | Down the shaft | Nothing. The counter | The phone, as the user wants it | Kept as it is |
 | ROUTE9 | The day he never wrote down | Nobody. It is the end of the story, not a phobia | He is too late | Not a fear room |
 
@@ -92,7 +92,7 @@ Asked for by the user on 24 December 2026: "review [make] sure there is no overl
 | F042 | `swarm`, `pane` | hundreds of dry legs; a pane of the roof, and thunder |
 | F041 | `holes` | ten wet sounds at once, a weight under them, and a hundred small mouths drawing in breath (`tools/holes_sound.py`) |
 | F051 | `iron` | the handrail, struck, all the way down |
-| F065 | `wall` | his own knock, too big |
+| F065 | `wall`, twice: where his ear lies on it, and at the end | his own knock, too big |
 | F071 | `press` | steel that is being pushed, and what pushes it |
 | F094 | `seats` | a whole house of seats folding up at once, and a scream it had held back |
 | F095 | `mirror`, `glass` | glass that rings, and a voice the wrong way round |
