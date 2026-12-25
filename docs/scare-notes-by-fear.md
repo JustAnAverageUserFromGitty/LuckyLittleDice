@@ -98,7 +98,10 @@ Height alone frightens for a minute. It keeps on when falling has a price, when 
 https://gameluster.com/phobias-and-video-games-part-one-the-negatives/ · https://gamesradar.com/gamings-greatest-vertigo-moments
 
 **Second look, 25 December.** Climbing games (BrokenLore: Ascend, Lorn's Lure) keep the player looking down because the way leads there. Then the drop is never only scenery.
-- In the game: the pursuer goes on *below* the floor. Whoever wants to see him has to look down through it.
+- In the game until 25 December: the pursuer went on *below* the floor. He is gone since the bridge.
+
+**Third look, 25 December, for the glass bridge.** Real bridges in China, hammers, false cracks, and a storm that blew panes out: [what is real, with sources](scare-notes-three-great-games.md#the-glass-bridge-what-is-real).
+- In the game: nobody comes. The floor is what he is afraid of.
 
 https://www.impulsegamer.com/brokenlore-ascend-interview/ · https://www.pcgamesn.com/lorns-lure/horror-game
 

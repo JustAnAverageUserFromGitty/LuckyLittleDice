@@ -45,3 +45,9 @@ They took the place of two recordings that were free to use but not CC0: "People
 | `577888.ogg` | Clothes Hangers on a Metal Rail.wav by Breezy2000uk | https://freesound.org/people/Breezy2000uk/sounds/577888/ | `game/audio/shop/`: hanger0-3 |
 | `57743.ogg` | shop_door_bell.wav by 3bagbrew | https://freesound.org/people/3bagbrew/sounds/57743/ | `game/audio/shop/`: bell |
 | `617980.ogg` | RollerShutter_IT.wav by uniuniversal | https://freesound.org/people/uniuniversal/sounds/617980/ | `game/audio/shop/`: shutter, slam, slam_far |
+| `204185.ogg` | breaking_glass1.wav by reg7783 | https://freesound.org/people/reg7783/sounds/204185/ | `tools/bridge_glass.py`: `game/audio/bridge/` tick, crack, show, pop, below, hammer; `game/audio/shock/` floor |
+| `141563.ogg` | Glass Break by avrahamy | https://freesound.org/people/avrahamy/sounds/141563/ | the same |
+| `233607.ogg` | Breaking Glass #1.wav by abstraktgeneriert | https://freesound.org/people/abstraktgeneriert/sounds/233607/ | the same |
+| `169601.ogg` | Impact on a window by felix.blume | https://freesound.org/people/felix.blume/sounds/169601/ | the same, and `game/audio/steps/glass/` |
+| `438324.ogg` | G26-07-Windows Breaking.wav by craigsmith | https://freesound.org/people/craigsmith/sounds/438324/ | the same as 204185 |
+| `584508.ogg` | Bee recorded individually, Anne by felix.blume | https://freesound.org/people/felix.blume/sounds/584508/ | `game/audio/bridge/`: mosquito0-2, faster |

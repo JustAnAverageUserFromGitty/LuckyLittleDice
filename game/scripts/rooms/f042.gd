@@ -209,6 +209,7 @@ func _acoustics(bus:int):
 	bus_echo.wet=.09
 
 func hushed()->bool:return phase in ["latch","fall","out"]
+func open_air()->float:return 1. if cam.position.z>.2 else 0.
 func ground_at(p:Vector3)->String:return "grass" if p.z>.2 else "concrete"
 func pumping()->float:return smoothstep(1.7,2.5,going) if phase=="run" else 0.
 

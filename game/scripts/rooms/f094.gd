@@ -1114,6 +1114,9 @@ func _leave_(u:float,dt:float):
 			shock.strike("seats",2.,true)
 			jumper.show()
 			behind.show()
+			under.position=cam.position+Vector3(.30,-.40,.10)
+			under.show()
+			spot_soft=.010
 		Lunge.frame(jumper,cam,u-HIT,Vector3(-.04,0,1.),1.25,dt)
 	if u-HIT>Lunge.SHUTS:
 		veil.modulate.a=Lunge.dark(u-HIT)
@@ -1122,11 +1125,12 @@ func _leave_(u:float,dt:float):
 
 var jumper
 var behind:SpotLight3D
+var under:OmniLight3D
 func _make_jumper():
 	jumper=preload("res://scripts/rooms/people.gd").new()
 	view.add_child(jumper)
 	# One of them. The same nothing where a face would be.
-	jumper.make("man_still",{"seed":9,"skin":"#8d8078","hair":"#140f0c","top":"#17181d","bottom":"#141519","pale":.8,"bone":1.7})
+	jumper.make("man_still",{"seed":9,"skin":"#80695c","hair":"#140f0c","top":"#17181d","bottom":"#141519","pale":.30,"bone":2.5})
 	jumper.rotation.y=PI
 	jumper.turning=false
 	jumper.play("Idle",0.)
@@ -1139,8 +1143,17 @@ func _make_jumper():
 	behind.spot_range=9.
 	behind.spot_angle=52.
 	behind.light_color=Color("ffd9a8")
-	behind.light_energy=3.
+	behind.light_energy=4.2
 	behind.hide()
+	# What the floor gives back of the lamp, from one side. It finds the bones and nothing else.
+	under=OmniLight3D.new()
+	view.add_child(under)
+	under.omni_range=1.9
+	under.omni_attenuation=1.3
+	under.light_color=Color("ffc994")
+	under.light_energy=.44
+	under.shadow_enabled=false                       # his own arms would take it away
+	under.hide()
 
 func _leave_softly(u:float):
 	if once("go",.6):

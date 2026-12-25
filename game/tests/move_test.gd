@@ -50,10 +50,8 @@ func _run():
 	while r.t<maxf(r.controls_at,0.)+.3:await process_frame
 	if id=="F001":
 		while r.t<r.INTRO_END+.5:await process_frame
-	if id=="F013":                               # up on the gantry, where he walks
-		r.height=1.30
-		while r.phase!="deck":await process_frame
-		r.on=0
+	if id=="F013":preload("res://tests/on_the_bridge.gd").put(r)
+	if id=="F013":
 		await wait(1.)
 	preload("res://scripts/rooms/fright.gd").off=true
 	await wait(.5)

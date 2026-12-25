@@ -45,6 +45,14 @@ var _gaze := Vector2.ZERO
 var _glance := Vector2.ZERO
 var _glance_at := .8
 var _blink := -9.
+## Sideways nobody walks with crossed legs. The hips turn some way into it while the chest stays where it looks, the foot on that side steps
+## out, and the other one closes up to it and never passes it (what third-person games call a strafe with turned hips).
+var _hips := 0.                   # how far the hips have turned away from where he faces
+const APART := .086               # half of the space between his feet: two lines, side by side
+const TOES := .025                # and they point where he goes
+static func sideways(speed: Vector3, yaw: float) -> float:      # 0 straight on or straight back, 1 to the side
+	return absf((Basis(Vector3.UP,-yaw)*speed).normalized().x) if speed.length_squared()>.0001 else 0.
+static func shorter(side: float) -> float: return lerpf(1.,.52,side*side)
 var _ph := 0.                     # steps taken; a foot lands at every whole number
 const NOT_YET := -99999          # not -1: his first step can be number -1
 var _pace_n := NOT_YET
@@ -66,9 +74,29 @@ func _ready() -> void:
 		part.material_override = _paint(kind)
 	for i in 2:
 		add_child(hands[i].make(-1 if i==0 else 1))
+		for part in hands[i].find_children("*","MeshInstance3D",true,false) if hands[i] is Node else find_children("*","MeshInstance3D",true,false):
+			for m in [part.material_override,part.get_active_material(0) if part.mesh and part.mesh.get_surface_count()>0 else null]:
+				if m is ShaderMaterial and m.shader.resource_path.ends_with("wool.gdshader") and float(m.get_shader_parameter("from_top") if m.get_shader_parameter("from_top")!=null else 0.)>.5:m.set_shader_parameter("tuck",.046)
 		feet.append({"at":Vector3.ZERO,"yaw":0.,"from":Vector3.ZERO,"to":Vector3.ZERO,"u":1.,"from_yaw":0.,"to_yaw":0.})
 
 func _paint(kind: String) -> Material:
+	# Skin photographed from faces, trousers from a scanned cloth (tools/build_father.py).
+	if kind=="face":
+		var f := ShaderMaterial.new()
+		f.shader = preload("res://scripts/rooms/father_face.gdshader")
+		f.set_shader_parameter("skin",preload("res://assets/night/father_skin.jpg"))
+		f.set_shader_parameter("pores",preload("res://assets/people/real/skin_n.png"))
+		return f
+	if kind=="cloth":
+		var d := StandardMaterial3D.new()
+		d.albedo_texture = preload("res://assets/people/real/denim_d.jpg")
+		d.albedo_color = Color(.20,.19,.19)
+		d.normal_enabled = true
+		d.normal_texture = preload("res://assets/people/real/denim_n.jpg")
+		d.roughness = .93
+		d.metallic_specular = .2
+		d.uv1_scale = Vector3(4.,4.,1.)
+		return d
 	var shader: Shader = {"skin":preload("res://scripts/rooms/maker_skin.gdshader"),"eye":preload("res://scripts/rooms/maker_eye.gdshader"),
 		"wool":preload("res://scripts/rooms/wool.gdshader"),"cloth":preload("res://scripts/rooms/wool.gdshader")}.get(kind)
 	if shader:
@@ -111,12 +139,13 @@ func _spun(label: String) -> Basis:
 	return (_pose(label).basis*rests[label].basis.inverse()).orthonormalized()
 
 func _home(i: int, at: Vector3) -> Vector3:
-	return at+Basis(Vector3.UP,body_yaw)*Vector3((i*2-1)*.098,0,0)
+	return at+Basis(Vector3.UP,body_yaw)*Vector3((i*2-1)*APART,0,0)
 
 ## Walking: one foot is always down. Each is off the floor for four fifths of a step and lands half a step ahead of
 ## his hips, and steps grow with speed (about 75 cm at an easy walk). Slower than that he only shuffles, as below.
 func _stride(dt: float, ground: Vector3, pace: float, will: Dictionary) -> void:
-	var length := clampf(.66*pow(maxf(pace,.05),.42),.30,1.0)
+	var length := clampf(.66*pow(maxf(pace,.05),.42),.30,1.0)*shorter(sideways(_speed,body_yaw-_hips))
+	var way := (Basis(Vector3.UP,-body_yaw)*_speed).normalized()             # as his hips see it
 	var rate := pace/length
 	if will.has("phase"): _ph = will.phase
 	else: _ph += rate*dt
@@ -138,8 +167,10 @@ func _stride(dt: float, ground: Vector3, pace: float, will: Dictionary) -> void:
 	f.u = minf(.999,(a-.2)/.8)
 	var ahead := (1.-a)/maxf(rate,.4)
 	if f.u<.85:
-		f.to = _home(i,ground)+(_speed*ahead+_speed.normalized()*minf(length*.42,.33)).limit_length(1.9)
-		f.to_yaw = body_yaw-(i*2-1)*.10
+		f.to = _home(i,ground)+(_speed*ahead).limit_length(1.7)
+		var out := (.80 if way.x*(i*2-1)>0. else -.12*absf(way.x))*length*way.x              # the leading foot goes out, the other comes up to it
+		f.to += Basis(Vector3.UP,body_yaw)*Vector3(out,0,way.z*minf(length*.42,.33))
+		f.to_yaw = body_yaw-_hips*.30-(i*2-1)*TOES
 	# Thrown from the hip: slow off the floor, fastest as it passes the other, and set down.
 	var k := smoothstep(0.,1.,f.u)
 	f.at = f.from.lerp(f.to,k)
@@ -176,7 +207,7 @@ func _walk(dt: float, ground: Vector3, will := {}) -> void:
 		f.u = minf(1.,f.u+dt/lerpf(.42,.30,clampf(pace/1.8,0.,1.)))
 		if f.u<.7:
 			f.to = _home(i,ground)+_speed*.24
-			f.to_yaw = body_yaw-(i*2-1)*.12
+			f.to_yaw = body_yaw-(i*2-1)*TOES
 		var k := smoothstep(0.,1.,f.u)
 		f.at = f.from.lerp(f.to,k)
 		f.yaw = lerp_angle(f.from_yaw,f.to_yaw,k)
@@ -191,7 +222,7 @@ func step(dt: float, eye: Vector3, yaw: float, pitch: float, will := {}) -> void
 		body_yaw = yaw
 		for i in 2:
 			feet[i].at = _home(i,ground)
-			feet[i].yaw = yaw-(i*2-1)*.12
+			feet[i].yaw = yaw-(i*2-1)*TOES
 	if dt>.0001:
 		_speed = _speed.lerp((here-_was)/dt,1.-exp(-dt*9.))
 	_was = here
@@ -214,9 +245,16 @@ func step(dt: float, eye: Vector3, yaw: float, pitch: float, will := {}) -> void
 		_chesting += ((clampf(off.x,-1.1,1.1)*.48*smoothstep(.35,1.,turned)-_chest)*30.-_chesting*8.6)*h
 		_chest += _chesting*h
 	# The body comes round after the head, sooner when he is on the move.
-	var lag := angle_difference(body_yaw,yaw)
+	var local := Basis(Vector3.UP,-yaw)*_speed
+	var to_side := atan2(-local.x,-local.z)                                  # 0 straight on, half a turn: backwards
+	if absf(to_side)>1.95: to_side -= signf(to_side)*PI                       # going back he turns them the other way
+	var toward := clampf(to_side*.60,-1.,1.)*lerpf(.92,1.08,smoothstep(1.4,2.8,pace))*smoothstep(.25,.7,pace)
+	toward *= 1.-float(will.get("square",0.))                                 # along a ledge: his front stays to the rail
+	_hips = lerpf(_hips,toward,1.-exp(-dt*7.))
+	var aim := yaw+_hips
+	var lag := angle_difference(body_yaw,aim)
 	if absf(lag)>lerpf(.42,.06,going):
-		body_yaw = lerp_angle(body_yaw,yaw,1.-exp(-dt*lerpf(3.6,8.,going)))
+		body_yaw = lerp_angle(body_yaw,aim,1.-exp(-dt*lerpf(3.6,8.,going)))
 	_still = 0. if pace>.12 else _still+dt
 	if t>_favour_at:
 		_favour = -_favour
@@ -238,7 +276,7 @@ func step(dt: float, eye: Vector3, yaw: float, pitch: float, will := {}) -> void
 	var twist := clampf(ride.z*.17,-.14,.14)
 	var head_yaw := angle_difference(body_yaw,yaw)
 	# From the hips up. Each turn is shared out along the back, as a spine does it.
-	var shoulder := clampf(head_yaw*.36,-.4,.4)+_chest-twist*.9
+	var shoulder := clampf((head_yaw+_hips)*.36,-.4,.4)-_hips*.92+_chest-twist*.9
 	bend("Hips",Basis.from_euler(Vector3(-fold*.42,twist,-_sit.x*1.7)))
 	bend("Spine",Basis.from_euler(Vector3(-fold*.34-.012*going,(shoulder-twist)*.45,_sit.x*1.5)))
 	bend("Chest",Basis.from_euler(Vector3(-fold*.24-.010+.007*breath,(shoulder-twist)*.55,_sit.x*.7)))
@@ -388,6 +426,6 @@ func _face(dt: float, eye: Vector3, yaw: float, pitch: float, head: Basis, will:
 	var shut := maxf(smoothstep(0.,.07,b)*(1.-smoothstep(.10,.25,b)),float(will.get("lids",0.)))
 	for s in ["Left","Right"]:
 		bend(s+"Eye",Basis.from_euler(Vector3(_gaze.y,_gaze.x,0)))
-		bend(s+"Lid",Basis(Vector3.RIGHT,-.66*shut+_gaze.y*.55))
+		bend(s+"Lid",Basis(Vector3.RIGHT,-1.04*shut+(_gaze.y*.45-.15)*(1.-shut)))
 		var brow := bones.find_bone(s+"Brow")
 		bones.set_bone_pose_position(brow,bones.get_bone_rest(brow).origin+Vector3(0,.0022*float(will.get("brow",0.))+.05*maxf(0.,_gaze.y)*.02-.0008*shut,0))

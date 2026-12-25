@@ -9,8 +9,6 @@ const SPOT:=Vector3(-1.62,1.36,.315)        # where he knocks
 const BED:=Vector3(-3.25,.62,2.2)
 const HEAD:=Vector3(-4.35,.9,2.2)
 const STANDS:=Vector3(-3.42,.50,2.02)       # on the mattress
-const TALL:=1.80
-const FACE:=Vector3(.032,TALL-.268,.385)       # its face, once it has bent over
 const SOCKET:=Vector3(-.752,.30,2.74)       # by the door. Somebody has pulled the plug out
 const PLUG:=Vector3(-.90,.024,2.80)
 const CABLE:=Vector3(-1.30,.008,3.02)
@@ -107,70 +105,7 @@ func _build():
 
 ## A bed cover with someone standing under it. He never sees this whole: the edge of it beside the lamp, then the light goes.
 func _figure()->MeshInstance3D:
-	var st:=SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var na:=128
-	var nv:=120
-	var rng:=RandomNumberGenerator.new()
-	rng.seed=65
-	var tall:=TALL
-	for j in nv+1:
-		var v:=pow(j/float(nv),1.75)        # most of it goes into the head
-		for i in na+1:
-			var a:=TAU*(i%na)/na
-			var side:=sin(a)
-			var front:=cos(a)
-			# Down over the crown, in at the neck, out over the shoulders, and then it only hangs.
-			var crown:=sin(minf(1.,v/.10)*PI*.5)
-			var shoulder:=smoothstep(.135,.215,v)
-			var hang:=smoothstep(.20,1.,v)
-			var w:=lerpf(.098*crown,.252,shoulder)+.10*hang
-			var d:=lerpf(.122*crown,.128,shoulder)+.17*hang
-			var y:=tall*(1.-v*.93)-.035*(1.-crown)
-			if v<.10:y=tall-.13*(1.-cos(v/.10*PI*.5))
-			y-=.075*smoothstep(.12,.21,v)*absf(side)*(1.-hang)
-			var fold:=(sin(a*7.+1.3*sin(a*2.)+v*2.)*.5+sin(a*12.+4.*v+1.)*.3+sin(a*19.-3.*v)*.2)*.085*hang
-			var p:=Vector3(side*(w+fold),y,front*(d+fold))
-			# The cloth finds a brow, sockets, the bridge of a nose, and a mouth that is open.
-			if front>0.:
-				var f:=Vector2(p.x,p.y-(tall-.135))
-				var on:=smoothstep(0.,.4,front)
-				p.z+=on*(.012*exp(-(pow(f.x/.050,2.)+pow((f.y-.052)/.012,2.)))+.022*exp(-(pow(f.x/.011,2.)+pow((f.y-.008)/.026,2.))))
-				p.z-=on*.058*exp(-(pow(f.x/.021,2.)+pow((f.y+.055)/.034,2.)))
-				for e in [-1.,1.]:p.z-=on*.036*exp(-(pow((f.x-e*.034)/.018,2.)+pow((f.y-.026)/.015,2.)))
-			var dark:=1.
-			if front>0.:
-				var f:=Vector2(p.x,p.y-(tall-.135))
-				var on:=smoothstep(0.,.4,front)
-				# Cloth drawn into a mouth creases toward it, and the hollows hold no light.
-				var c:=f-Vector2(0,-.055)
-				var far_:=c.length()
-				p.z+=on*.0042*sin(c.angle()*13.+1.5*sin(c.angle()*3.))*smoothstep(.012,.035,far_)*(1.-smoothstep(.05,.10,far_))
-				dark-=on*1.05*exp(-(pow(f.x/.020,2.)+pow((f.y+.057)/.030,2.)))
-				for e in [-1.,1.]:dark-=on*.98*exp(-(pow((f.x-e*.034)/.0175,2.)+pow((f.y-.026)/.0125,2.)))
-				dark*=1.-.35*absf(sin(c.angle()*13.+1.5*sin(c.angle()*3.)))*(1.-smoothstep(.04,.10,far_))
-			var whole:=clampf(dark,.12,1.)                  # with a light on all of it
-			dark*=smoothstep(-.135,-.085,p.y-(tall-.135))*(1.-smoothstep(.055,.085,absf(p.x)))
-			st.set_color(Color(clampf(dark,0.,1.),whole,1.))
-			# It is too tall for the room, so it bends over him, head a little to one side.
-			var high:=clampf((p.y/tall-.52)/.48,0.,1.)
-			st.set_uv2(Vector2(high*high,0))
-			p+=Vector3(.05*high*high,-.17*high*high,.40*high*high)
-			p.y+=(rng.randf()*.012+.05*sin(a*3.+1.))*smoothstep(.9,1.,v)
-			st.set_uv(Vector2(a,v))
-			st.add_vertex(p)
-	for j in nv:
-		for i in na:
-			var q:=j*(na+1)+i
-			for e in [q,q+1,q+na+1,q+1,q+na+2,q+na+1]:st.add_index(e)
-	st.generate_normals()
-	var n:=MeshInstance3D.new()
-	n.mesh=st.commit()
-	var linen:=StandardMaterial3D.new()      # the house's weave swims this close to the eye
-	linen.albedo_color=Color("5f6959")
-	linen.roughness=1.
-	linen.cull_mode=BaseMaterial3D.CULL_DISABLED
-	n.material_override=linen
+	var n:=MeshInstance3D.new()                  # f065_it.gd gives it its body
 	view.add_child(n)
 	n.hide()
 	return n
@@ -773,8 +708,9 @@ func _end(dt:float):
 			shade.light_energy=.21
 		var k:=smoothstep(0.,.10,v)
 		cover.rotation.x=.10
-		cover.scale=Vector3.ONE*1.1
-		cover.position=cam.position-cam.global_basis.z*lerpf(.36,.125,k)+Vector3(sin(t*97.),sin(t*81.+1.),0)*.006-cover.basis*FACE
+		it._pose(0.,0.,0.,1.)
+		it.mat.set_shader_parameter("suck",1.9)
+		cover.position=cam.position-cam.global_basis.z*lerpf(.36,.125,k)+Vector3(sin(t*97.),sin(t*81.+1.),0)*.006-cover.basis*it.own_face()
 		if v>.24:
 			veil.modulate.a=1.
 			move_child(veil,-1)

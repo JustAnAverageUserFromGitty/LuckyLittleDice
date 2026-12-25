@@ -11,6 +11,7 @@ const SURFACES := {
 	"carpet": {"sole": -12., "weight": -35., "body": "wood", "creak": .10},
 	"gravel": {"sole": -9., "weight": -33., "body": "concrete", "creak": 0.},
 	"grass": {"sole": -10., "weight": -36., "body": "concrete", "creak": 0.},
+	"glass": {"sole": -9., "weight": -30., "body": "concrete", "creak": 0.},      # three layers of it, and nothing under them
 	"snow": {"sole": -7., "weight": -34., "body": "wood", "creak": 0.},
 }
 var sets := {}

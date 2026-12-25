@@ -16,6 +16,17 @@ const SKIN:=preload("res://scripts/rooms/people_skin.gdshader")
 const CLOTH:=preload("res://scripts/rooms/people_cloth.gdshader")
 const HAIR:=preload("res://scripts/rooms/people_hair.gdshader")
 const KNIT:=preload("res://scripts/rooms/knit.gdshader")
+const REAL:="res://assets/people/real/"
+## Skin and cloth as they were photographed, for whoever asks for nothing else.
+static func _static_init():
+	for s in [SKIN,CLOTH]:real(s)
+static func real(s:Shader):
+	for q in [["skin_n","skin_n.png"],["skin_d","skin_d.jpg"],["cloth_n","jersey_n.jpg"],["cloth_d","jersey_d.jpg"]]:s.set_default_texture_parameter(q[0],load(REAL+q[1]))
+static func woven(m:ShaderMaterial,weave:int):
+	if weave<1 or weave>3:return
+	var n:String=["","shirt","denim","wool"][weave]
+	m.set_shader_parameter("cloth_n",load(REAL+n+"_n.jpg"))
+	m.set_shader_parameter("cloth_d",load(REAL+n+"_d.jpg"))
 ## Which hairstyle each of them was made with (tools/build_people.py): the picture of its strands.
 const STYLE:={"man_tee":"short02","man_shirt":"short04","man_still":"short04","man_jog":"short01","man_coat":"short02","man_gown":"short04",
 	"woman_blouse":"long01","woman_dress":"bob01","woman_scrubs":"ponytail01","woman_old":"bob02","boy":"short02","girl":"ponytail01","june":"ponytail01","dad":"short04"}
@@ -166,6 +177,7 @@ func _cloth(tone,weave:=0,how:={})->ShaderMaterial:
 	m.shader=CLOTH
 	m.set_shader_parameter("tone",Color(tone))
 	m.set_shader_parameter("weave",weave)
+	woven(m,weave)
 	for k in how:m.set_shader_parameter(k,how[k])
 	return m
 

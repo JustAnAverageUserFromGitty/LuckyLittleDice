@@ -5,7 +5,7 @@ uniform float wide_=1.78;
 uniform vec3 around:source_color=vec3(.30,.19,.15);
 void fragment(){
 	vec2 p=(UV-.5)*vec2(wide_,-1.);
-	Hole h=hole_at(p);
+	Hole h=hole_at(p,length(fwidth(p))*.7);
 	float r=h.r*h.k;
 	vec4 col=vec4(around*.4,0.);
 	if(r>.001){
@@ -16,7 +16,7 @@ void fragment(){
 		float in_=smoothstep(r*1.03,r*.96,h.d);
 		if(in_>0.){
 			vec3 m;
-			vec4 q=pocket(p,vec3(p*.35,-1.),h,r,around,m);
+			vec4 q=pocket(p,vec3(p*.35,-1.),h,r,around,him,m);
 			float light=clamp(dot(m,normalize(vec3(-.35,.55,.75))),0.,1.);
 			vec3 e=q.rgb*(.30+1.1*light)+vec3(1.)*pow(clamp(dot(m,normalize(vec3(-.25,.45,.86))),0.,1.),60.)*q.a*.9;
 			col=mix(col,vec4(pow(max(e*vec3(.74,.60,.50),vec3(0.)),vec3(.80)),1.),in_);     // a flat picture gets no gamma of its own

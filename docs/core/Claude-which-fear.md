@@ -21,7 +21,7 @@ One question for every room: what is he afraid of, what does he rely on in there
 | F071, archive | Claustrophobia, fear of tight spaces | There is a way out at the end of the aisle | Somebody turns the wheel. Then the shelves lie on it, and the only way is under them | The ceiling settles, the shelves lean in, a lock turns |
 | F051, stairs | Apeirophobia, fear of what never ends | Stairs have a last step | He counts down from 9. Every floor has a gate and a small job for his hands, and what comes down behind him is nearer on every floor. The end is still the line of men in his coat | His own steps a flight above him, before the chase. Things on the landings that nobody mentions |
 | F014, shaft | Bathophobia, fear of depths | The rope has an end, and the counter tells the truth | It does tell the truth | None, on purpose: the user keeps this one as it is |
-| F013, road sign | Acrophobia, fear of heights | A step, a rail, a rope, one hook | They let go, one after another, and somebody else is on the same wire | **New:** a nut that rolls over the edge and lands two seconds later, a grating that drops a finger's breadth, a crow that leaves past his face |
+| F013, glass bridge | Acrophobia, fear of heights | 180 m of glass, 300 m up, and work that makes him look down | Panes crack, then fall out one after the other, towards him | **New on 25 December:** the bridge instead of the road sign. Nobody else is up there |
 | F094, theatre | Phobophobia, fear of being afraid | The card says when it will happen | Nothing happens, again and again, and every time a few more seats are taken | **New:** the empty house draws in its breath and holds it, a seat behind him goes down and folds up when he has looked long enough, the red lamps count three, two, and stop |
 | ROUTE9, January 9 | No phobia: the end of the story. "The day he never wrote down" | He could have gone after her | He goes, and he is too late | None |
 
@@ -45,7 +45,7 @@ One question for every room: what is he afraid of, what does he rely on in there
 | TRYPANO | Waiting for somebody else's appointment | The one with the needle | The point, before it arrives. Nothing ever touches him: that is the brief | Close |
 | F095 | Going to bed, past every mirror | He touches the one that is not him, and it gets out. Only glass shows it: a hand mirror over his own shoulder, the pane in the front door | Two bolts and a key, and it is behind him in the pane. It pulls him in, and from inside he sees himself walk away | Reaches it. The search for the right mirror before it is shorter, but still a search |
 | F065 | Answering a knock | What lay under the bed cover. It cannot see. It walks to wherever a noise was, and stands still to listen | He gets to the lamp and turns it on, and it stands beside the lamp. Dark, one breath, and the cloth is in his face | Reaches it |
-| F013 | Changing a road sign | Somebody in a vest: up over the edge of the ladder in a truck's headlights, along his wire, and then hand over hand under the grating, below his boots | He hangs on his rope, looking up. It holds one | Reaches it from the second lamp on. Before that only the place frightens |
+| F013 | Testing a glass bridge before the first guests | In the mist somebody seems to walk behind him. It is the panes, falling out of their frames one by one, towards him | He signs that it is safe, on a sheet he has signed eleven times. The same alarm, the same bed, he looks at his boots, and there is no floor | Reaches it, by our own eyes only |
 | F094 | Being told when it will happen | Nothing, until the light goes out and comes back on a full house: 53 people who look at him, and get up row by row | They stand round him, leaning over, and one of them is quicker | Reaches it in its last minute and a half. The long wait before is meant, but it is a wait |
 | F014 | Down the shaft | Nothing. The counter | The phone, as the user wants it | Kept as it is |
 | ROUTE9 | The day he never wrote down | Nobody. It is the end of the story, not a phobia | He is too late | Not a fear room |
@@ -96,15 +96,19 @@ Asked for by the user on 24 December 2026: "review [make] sure there is no overl
 | F071 | `press` | steel that is being pushed, and what pushes it |
 | F094 | `seats` | a whole house of seats folding up at once, and a scream it had held back |
 | F095 | `mirror`, `glass` | glass that rings, and a voice the wrong way round |
-| F013 | `gives` | a grating that drops |
+| F013 | `floor` | a pane that bursts, and the air that was under it |
 | TRYPANO | `needle` | steel on steel, very high |
 
-## The three in F013
+## Heights since 25 December
+
+The nut, the grating and the crow of the road sign are gone with it, and so is the man in the vest. What the bridge does, and why it is about heights:
 
 | | What happens | What it has to do with heights |
 |---|---|---|
-| `nut` | A nut rattles over the grating past his boots and off the edge. 1.97 seconds later it lands, 19 metres down | He has time to think about how long that is |
-| `gives` | The grating he stands on drops 3 cm with a bang, and holds | The floor up here is only laid on |
-| `crow` | A crow that slept behind the top of the sign leaves right past his face | He must not start up here, and he does |
+| The look | While he looks down the ground goes away from him, and nothing near him moves. The rail in his hand, or looking up, brings it back | That is how it feels: the eye finds nothing near to hold on to |
+| The lesson | The hammer cannot break it. Then cracks run under his boots, and a voice wants to sell him the picture | After that he believes no crack any more |
+| The turn | Steps in the mist that are no steps | He learns it when he looks back |
+| The beam | One bare steel edge along the rail, once a pane is missing | The way over goes along the drop |
+| The end | A second morning, the same as the first, until he looks at his boots | The safest place there was |
 
-At most one of the last two comes in one play. Gentle version: no crow, and the floor stays where it is, one only hears it.
+All of it, and every line in it, is **Proposed** until the user has played it.

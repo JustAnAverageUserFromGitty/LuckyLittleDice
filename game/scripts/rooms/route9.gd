@@ -424,6 +424,7 @@ func once(id:String,when:bool=true)->bool:
 
 func outside()->bool:return cam.position.z>4.1 or cam.position.x>5.2 or cam.position.x<-4.7 or cam.position.z<-2.9
 
+func open_air()->float:return 1. if outside() else 0.
 func ground_at(p:Vector3)->String:
 	if p.x>5.2 or p.z>4.15 or p.z<-2.85:return "concrete" if p.x>Yard.ROAD and p.x<Yard.ROAD+7.5 else ("snow" if not (absf(p.x)<.85 and p.z<5.3) else "concrete")
 	return super(p)

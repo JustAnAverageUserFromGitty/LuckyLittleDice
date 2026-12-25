@@ -13,10 +13,11 @@ float knit(vec2 uv) {
 uniform float thin = 0.0; // metres taken off all round, less at the cuff
 uniform float wide = 0.0; // metres the cuff stands off from his wrist
 uniform float from_top = 0.0; // 1 on the father's arm: its picture runs from the elbow down, so the cuff is at y = 1
+uniform float tuck = 0.0; // metres the father's own sleeve draws in at the shoulder, where the jumper lies over it (maker.gd)
 float from_cuff(vec2 uv) { return mix(uv.y, 1.0 - uv.y, from_top); }
 void vertex() {
 	float up = from_cuff(UV);
-	VERTEX += NORMAL * (wide * (1.0 - smoothstep(0.030, 0.070, up)) - thin * smoothstep(0.055, 0.105, up));
+	VERTEX += NORMAL * (wide * (1.0 - smoothstep(0.030, 0.070, up)) - thin * smoothstep(0.055, 0.105, up) - tuck * smoothstep(0.375, 0.435, up));
 }
 void fragment() {
 	NORMAL *= turned;

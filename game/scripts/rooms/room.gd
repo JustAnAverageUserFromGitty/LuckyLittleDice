@@ -895,6 +895,7 @@ func _process(dt: float) -> void:
 		fright.before()
 	_frame(dt)
 	if not closed:
+		_air(dt)
 		if fright != null:
 			fright.frame(dt)
 		seen.frame(self,dt)
@@ -975,6 +976,8 @@ func _exit_tree() -> void:
 	if game == null:
 		return
 	_silence()
+	var all := AudioServer.get_bus_index("Fx")
+	if all>=0 and AudioServer.get_bus_effect_count(all)>0: AudioServer.set_bus_effect_enabled(all,0,true)
 	if not sound_bus.is_empty():
 		var idx := AudioServer.get_bus_index(sound_bus)
 		if idx > 0:
@@ -1060,9 +1063,37 @@ func _sound_space() -> void:
 	off.dry = .74
 	off.wet = .20
 	AudioServer.add_bus_effect(idx,off)
+	own_echo = off
 	var listener := AudioListener3D.new()
 	cam.add_child(listener)
 	listener.make_current()
+
+## Out of doors nothing comes back: there are no walls. A step is dry and close and gone. 1 under the sky, 0 between walls.
+## A room that has both says where he is.
+var own_echo: AudioEffectReverb
+var open_ := -1.0
+var room_echo := []                        # [reverb of the room, how wet it is indoors]
+func open_air() -> float:
+	return 1.0 if ground_at(cam.position) in ["grass","gravel","snow"] else 0.0
+
+func _air(dt: float) -> void:
+	if own_echo==null: return
+	# The dice game's own empty hall (audio.gd, it grows as Pip gets darker) stays in the dice game. A place sounds like the place.
+	var all := AudioServer.get_bus_index("Fx")
+	if all>=0 and AudioServer.get_bus_effect_count(all)>0 and AudioServer.is_bus_effect_enabled(all,0): AudioServer.set_bus_effect_enabled(all,0,false)
+	var to := open_air()
+	if open_<0.0:
+		open_ = to
+		var bus := AudioServer.get_bus_index(sound_bus)
+		for i in AudioServer.get_bus_effect_count(bus) if bus>=0 else 0:
+			var e := AudioServer.get_bus_effect(bus,i)
+			if e is AudioEffectReverb: room_echo.append([e,e.wet])
+	var was := open_
+	open_ = move_toward(open_,to,dt*2.5)
+	own_echo.wet = .20*(1.0-open_)
+	own_echo.dry = lerpf(.74,.92,open_)
+	if open_>0.0 or was>0.0:
+		for q in room_echo:q[0].wet = q[1]*(1.0-open_)
 
 func _music_level(u: float) -> void:
 	var music = game.sfx.music

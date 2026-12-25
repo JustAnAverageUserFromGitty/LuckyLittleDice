@@ -65,6 +65,7 @@ func frame(room,dt:float):
 	if stairs:position.y=room.cam.position.y-room.eye+room.tempo.squat      # the slope he goes along; each boot has its own step
 	var at:Vector3=(room.cam.position-position+way*Vector3(0,0,.085))/size
 	var will:={"phase":room.tread/PI-.75,"hands":{},"hang":true,"walks":Vector3(room.cam.position.x,0,room.cam.position.z)/size}
+	if "square" in room:will["square"]=room.square
 	if stairs:will["floor"]=func(p:Vector3)->float:return (room.boot_floor(p*size+position)-position.y)/size
 	# Low down he sits back on his heels with his back up, or he would never see his own knees.
 	if room.tempo.squat>.01:will["bow"]=-1.15*room.tempo.squat/size

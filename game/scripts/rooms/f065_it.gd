@@ -4,10 +4,12 @@ extends RefCounted
 ##   Whoever stands quite still has it before his face for a moment, and hears it draw in breath. Then it goes on.
 const BEND:=Vector3(-1.60,0,1.00)                 # past the foot of the bed
 const ROUND:=[Vector3(-1.45,0,1.15),Vector3(-1.75,0,2.35),Vector3(-1.30,0,3.10),Vector3(-1.95,0,3.05)]
-const FACE:=Vector3(.02,1.58,.17)                  # its face, in its own space, when it stands
 var r
 var node:MeshInstance3D
 var mat:=ShaderMaterial.new()
+var bare:=ShaderMaterial.new()                    # its legs, from the knee down
+var body:Resource
+var frame_:=0
 var at:=Vector3(-1.70,0,2.35)
 var yaw:=0.
 var up:=false                                     # it is on its feet
@@ -18,21 +20,38 @@ var tread:=0.
 var foot:=0
 var ear:=0.                                       # which way its head goes, against its shoulders
 var suck:=0.
-var lag:=Vector2.ZERO
 var sniffs:=-99.
 var cool:=0.
 var rush:=-1.
 var rush_from:=Vector3.ZERO
 var bent:=0.
 var lit:SpotLight3D
-var feel:=Vector2.ZERO                            # a hand under the cloth, held out before it: right, left
-var stoop:=.12
 
 func _init(room):
 	r=room
 	node=r.cover
-	mat.shader=preload("res://scripts/rooms/bedcover.gdshader")
-	node.material_override=mat
+	body=load("res://assets/people/shroud/shroud.res")
+	var clips:Dictionary=body.get_meta("clips")
+	for part in ["cover","legs"]:
+		var d:Dictionary=body.get_meta(part)
+		var m:=mat if part=="cover" else bare
+		var n:=node
+		if part=="legs":
+			n=MeshInstance3D.new()
+			node.add_child(n)
+		n.mesh=d.mesh
+		n.material_override=m
+		m.shader=preload("res://scripts/rooms/bedcover.gdshader")
+		m.set_shader_parameter("at",d.at)
+		m.set_shader_parameter("side",d.side)
+		m.set_shader_parameter("points",d.points)
+		for c in [["bend","bends"],["walk","walks"],["rush","throws"]]:
+			m.set_shader_parameter(c[1],Vector2i(int(clips[c[0]][0]),int(clips[c[0]][1])))
+	bare.set_shader_parameter("skin",true)
+	bare.set_shader_parameter("whole",1.)
+	mat.set_shader_parameter("tone",load("res://assets/ph/poly_wool_herringbone/poly_wool_herringbone_diff_2k.jpg"))
+	mat.set_shader_parameter("weave",load("res://assets/ph/poly_wool_herringbone/poly_wool_herringbone_nor_gl_2k.jpg"))
+	_pose(0.,0.,0.,0.)
 	# A car turns round in the street, and its lamps come in past the curtain.
 	lit=SpotLight3D.new()
 	r.view.add_child(lit)
@@ -46,7 +65,22 @@ func _init(room):
 	lit.hide()
 
 func gap()->float:return Vector2(at.x-r.cam.position.x,at.z-r.cam.position.z).length()
-func face()->Vector3:return at+Basis(Vector3.UP,yaw)*(FACE+Vector3(.02,-.07,.17)*bent)
+func face()->Vector3:return at+Basis(Vector3.UP,yaw)*own_face()
+func own_face()->Vector3:return (body.get_meta("face") as PackedVector3Array)[frame_]
+
+## How it stands: walking, where in the pair of steps, bent down, thrown forward.
+func _pose(going:float,stride:float,low:float,rush_:float):
+	var clips:Dictionary=body.get_meta("clips")
+	var c:Array=clips.rush if rush_>.001 else clips.bend if low>going else clips.walk if going>.3 else clips.stand
+	var k:=rush_ if rush_>.001 else low if low>going else fposmod(stride,1.)
+	frame_=int(c[0])+clampi(int(k*(float(c[1])-1.)),0,int(c[1])-1)
+	for m in [mat,bare]:
+		m.set_shader_parameter("going",going)
+		m.set_shader_parameter("stride",fposmod(stride,1.))
+		m.set_shader_parameter("bent",low)
+		m.set_shader_parameter("rush",rush_)
+	mat.set_shader_parameter("mouth",(body.get_meta("mouth") as PackedVector3Array)[frame_])
+	mat.set_shader_parameter("ahead",(body.get_meta("ahead") as PackedVector3Array)[frame_])
 
 ## It gets up behind his back. All he hears is the cover, and then a car comes by.
 func rise():
@@ -135,7 +169,7 @@ func step(dt:float):
 			cool=1.1 if r.heard<.3 else .4
 	# Its head goes to where the last sound was, as far as a neck goes.
 	var towards:Vector3=(goal if goal!=null else me if near<1.3 else to_)-at
-	var by:=clampf(angle_difference(yaw,atan2(towards.x,towards.z)),-1.05,1.05) if not knocks else 0.
+	var by:=clampf(angle_difference(yaw,atan2(towards.x,towards.z)),-.85,.85) if not knocks else 0.
 	ear=lerpf(ear,by,1.-exp(-dt*(3.2 if goal!=null else 1.4)))
 	_walks(dt)
 	_put()
@@ -159,34 +193,25 @@ func _sniffing(dt:float,me:Vector3):
 				next=i
 
 func _walks(dt:float):
-	tread+=pace*dt/.42
+	tread+=pace*dt/.46
 	var f:=int(tread)
 	if f!=foot:
 		foot=f
 		r._at(r.steps.pick("res://audio/steps/bare/"),at,-6.,.70)
 		r._at(r.steps.pick("res://audio/foley/cloth"),at+Vector3(0,.3,0),-9.,.72)
 		if f%5==0:r.foley("creak",at,-13.,.78)
-	var going:=clampf(pace/.4,0.,1.)
-	var k:=fposmod(tread,1.)
-	var one:=sin(PI*k)*going
-	mat.set_shader_parameter("knee",Vector2(one,0.) if f%2==0 else Vector2(0.,one))
-	lag=lag.lerp(Vector2(.03*sin(PI*tread)*going,-.20*going),1.-exp(-dt*4.))
-	mat.set_shader_parameter("drag",lag)
+	# When it stops, the foot that is in the air comes down first.
+	walks_=move_toward(walks_,clampf(pace/.30,0.,1.),dt*2.6)
 	suck=move_toward(suck,.35+.35*sin(r.t*1.5),dt*1.6)
 	mat.set_shader_parameter("suck",suck)
-	# It has no eyes. One hand goes ahead of it, and when it listens the hand stays where it is.
-	var out:=going*(1. if goal!=null else .55)
-	feel=feel.lerp(Vector2(out,.35*out)*(1.+.12*sin(r.t*2.1)),1.-exp(-dt*1.8))
-	mat.set_shader_parameter("feel",feel*.34)
-	stoop=lerpf(stoop,.12+.10*going+.16*smoothstep(0.,.7,r.heard),1.-exp(-dt*2.))
-	mat.set_shader_parameter("stoop",lerpf(stoop,.80,clampf(bent,0.,1.)))
+	_pose(walks_,tread*.5,clampf(bent,0.,1.),0.)
 	mat.set_shader_parameter("turn",ear)
-	mat.set_shader_parameter("tilt",.34*smoothstep(.0,.6,r.heard)*(1. if ear>=0. else -1.)+.10*sin(r.t*.7))
+	mat.set_shader_parameter("tilt",.24*smoothstep(.0,.6,r.heard)*(1. if ear>=0. else -1.)+.07*sin(r.t*.7))
+var walks_:=0.
 
 func _put():
-	var sway:=.020*sin(PI*tread)*clampf(pace/.4,0.,1.)
 	node.scale=Vector3.ONE
-	node.transform=Transform3D(Basis(Vector3.UP,yaw)*Basis(Vector3.RIGHT,.05*bent)*Basis(Vector3.BACK,sway),at+Vector3(0,.012*absf(sin(PI*tread))*clampf(pace/.4,0.,1.)-.01,0))
+	node.transform=Transform3D(Basis(Vector3.UP,yaw),at)
 
 ## It knows. The last metre and a half are nothing.
 func finds():
@@ -206,11 +231,9 @@ func _rushes(dt:float):
 	yaw=lerp_angle(yaw,atan2(-d.x,-d.z),1.-exp(-dt*22.))
 	bent=smoothstep(.1,.36,rush)
 	mat.set_shader_parameter("turn",0.)
-	mat.set_shader_parameter("tilt",.25)
-	mat.set_shader_parameter("stoop",lerpf(.2,.62,bent))
-	feel=feel.lerp(Vector2(1.,1.),1.-exp(-dt*14.))
-	mat.set_shader_parameter("feel",feel*.26)
+	mat.set_shader_parameter("tilt",.12)
 	mat.set_shader_parameter("suck",1.8)
+	_pose(0.,0.,0.,clampf(rush/.40,.05,1.))
 	_put()
 
 ## He comes to himself by the lamp, and it is at the other end of the room again.
@@ -232,10 +255,7 @@ func shows(all:float):mat.set_shader_parameter("whole",all)
 func off():
 	up=false
 	lit.hide()
-	mat.set_shader_parameter("stoop",1.)
-	mat.set_shader_parameter("feel",Vector2.ZERO)
 	for q in ["turn","tilt","suck","shake"]:mat.set_shader_parameter(q,0.)
-	mat.set_shader_parameter("knee",Vector2.ZERO)
-	mat.set_shader_parameter("drag",Vector2.ZERO)
+	_pose(0.,0.,0.,0.)
 	node.scale=Vector3.ONE
 	node.rotation=Vector3.ZERO

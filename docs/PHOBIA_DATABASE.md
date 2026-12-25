@@ -27,6 +27,8 @@ A fear is complete only when it meets all eight points in [MASTER_PLAN.md](MASTE
 
 **Tested prototype, 24 December 2026, night:** TRYPANO has more, thinner and really pointed needles that take their time, asked for by the user ([log](DEVELOPMENT_LOG.md)). Proposed until played.
 
+**Tested prototype, 25 December 2026, evening:** F013 is a new room, the glass bridge, asked for by the user (`f013_play`). The figures of F065, F094 and F095 were made again, because the user did not believe them (`figure_look`, `father_look`). [Why](scare-notes-three-great-games.md).
+
 **Tested prototype, 25 December 2026, morning:** F095, F065, F094 and F013 each have somebody who comes for him now, asked for by the user (`f095_play`, `hall_fears_play F065`, `hall_safe_play F094`, `f013_play`, `stranger`). [What comes, how it ends](core/Claude-which-fear.md#what-comes-for-him-and-how-it-ends). Not played by a person, not approved.
 
 **Tested prototype, 25 December 2026:** a new fear, **F041 Trypophobia, fear of small holes**, asked for by the user (`f041_play`, normal and gentle). F051 is a chase down nine floors now, F032 has dolls that climb on him, and every fear but F014 and ROUTE9 ends in a hit. [What comes, how it ends, which rooms are strong enough](core/Claude-which-fear.md#what-comes-for-him-and-how-it-ends).
@@ -99,7 +101,7 @@ GPT's proposed build order is F001, F015, F031, F051, F021. This is not the stor
 |---|---|---|---:|---|---|---|---|---|---|
 | F011 | Under the Wheel | Megalophobia | 3 | Turbine assembly hall | Expand one die across two seats for double pips at the cost of a scoring position. | H | Proposed | Proposed | — |
 | F012 | Dust Budget | Fear of tiny objects* | 1 | Watchmaker’s bench | Combine two low faces into a single capped six and release one seat. | M | Proposed | Proposed | — |
-| F013 | The Last Rung | Acrophobia | 6 | Roadside sign gantry | Anchor one kept value as a floor for a single reroll. | M | Tested prototype | Proposed | — |
+| F013 | The First Crossing | Acrophobia | 6 | Glass bridge at a new resting place in the woods | Anchor one kept value as a floor for a single reroll. | M | Tested prototype | Place, bridge and tester: asked for by the user. Lines and end: Proposed | — |
 | F014 | Fear of depths | Fear of depths* | 3 | Dry mine shaft | Choose a depth of reroll history to retrieve one face, spending that many saved marks. | M | Tested | Proposed | — |
 | F015 | Vacant Possession | Kenophobia* | 7 | Cleared exhibition hall | Leave a seat out of a combo to multiply the distance between its endpoints. | M | Proposed | Proposed | — |
 | F016 | Occlusion | Celestial dread* | 5 | Backyard observatory | Cover the predicted die before a rotating shadow crosses it to reveal a wild preview. | M | Proposed | Proposed | — |

@@ -84,5 +84,17 @@ All CC0 from Poly Haven, 1k models and 2k textures.
 | Rough Wood (texture) | https://polyhaven.com/a/rough_wood | Rob Tuytel | As above |
 | Rough Linen (texture) | https://polyhaven.com/a/rough_linen | colormass, Rico Cilliers | Coloured |
 | Velour Velvet (texture) | https://polyhaven.com/a/velour_velvet | colormass, Rico Cilliers | Coloured |
+| Aerial Rocks 02 (texture) | https://polyhaven.com/a/aerial_rocks_02 | Rob Tuytel | The ground of the gorge |
+| Alarm Clock 01 | https://polyhaven.com/a/alarm_clock_01 | Yann Kervran, James Ray Cock | As it is |
+| Cliff Side (texture) | https://polyhaven.com/a/cliff_side | James Ray Cock, Jenelle van Heerden, Dario Barresi | The rock of the gorge, laid on by a shader |
+| Clipboard | https://polyhaven.com/a/clipboard | ProgrammerOnCoffee | With our own sheets |
+| Hinoki Planks (texture) | https://polyhaven.com/a/hinoki_planks | Charlotte Baglioni | Floor and walls of the hut |
+| Marble Cliff 01 (texture) | https://polyhaven.com/a/marble_cliff_01 | Amal Kumar | The rock of the gorge, laid on by a shader |
+| Modified Thermos | https://polyhaven.com/a/modified_thermos | Alex Weber | As it is |
+| Old Bed Frame | https://polyhaven.com/a/old_bed_frame | Luca B | As it is |
+| Polar Fleece (texture) | https://polyhaven.com/a/polar_fleece | colormass, Rico Cilliers | The blanket, coloured by a shader |
+| Poly Wool Herringbone (texture) | https://polyhaven.com/a/poly_wool_herringbone | colormass, Rico Cilliers | The weave of the blanket |
+| Side Table 01 | https://polyhaven.com/a/side_table_01 | James Ray Cock | As it is |
+| Sledgehammer 01 | https://polyhaven.com/a/sledgehammer_01 | Dylan Guzman | As it is |
 
 The doll's head comes from the Human Base Meshes of Blender Studio (CC0, https://www.blender.org/download/demo-files/), changed into a doll with hair, dress and glass eyes of our own by `tools/build_doll.py`. The sheets, June's house, the attic, the eye and the hand are our own, and so are all sounds in `audio/attic` (`tools/attic_sound.py`).

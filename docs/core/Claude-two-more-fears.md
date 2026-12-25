@@ -4,6 +4,8 @@
 
 ## F013 · The Last Rung (Acrophobia)
 
+> **Replaced on 25 December 2026** by the glass bridge, *The First Crossing*, at the user's wish. [What it does now](Claude-which-fear.md#heights-since-25-december). The rest of this part is history.
+
 A night job on the sign over Route 9. He climbs, hooks on, changes three lamps, and somebody else is standing on the wire.
 
 **What frightens here, since 24 December 2026.** The user: "fears of heights has nothing to do with the long fingers, make them make sense". The long hand is gone from this room. Nothing up here takes hold of him: what he trusts lets go. One sentence carries it, and he says it himself, early: "It only holds one!"

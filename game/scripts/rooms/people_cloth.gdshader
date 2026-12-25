@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode cull_disabled;
 #include "res://scripts/rooms/people_noise.gdshaderinc"
+#include "res://scripts/rooms/people_real.gdshaderinc"
 // weave: 0 jersey, 1 cotton shirt, 2 denim, 3 wool, 4 leather, 5 a shoe (tools/build_shoes.py says where every point of it is).
 // pattern: 0 plain, 1 stripes across, 2 stripes down, 3 checks, 4 small flowers, 5 small dots
 uniform vec3 tone : source_color = vec3(.3, .35, .4);
@@ -62,11 +63,10 @@ void fragment() {
 	}
 	vec2 k = at * (weave == 2 ? 1500.0 : weave == 3 ? 700.0 : 1900.0);
 	if (weave == 2) { float twill = sin(k.x + k.y); c = mix(c, vec3(.72, .77, .82), (smoothstep(.55, 1.0, twill) * .16) * near); float leg = smoothstep(.92, .75, p.y); c = mix(c, c * 1.55 + .03, worn * leg * n3(vec3(p.xy * vec2(26.0, 9.0), p.z * 26.0)) * .75); h = twill * .00006 * near; }
-	else if (weave == 3) { h = (sin(k.x) * sin(k.y * .6 + 1.2 * sin(k.x))) * .00022 * near; c *= .92 + .16 * n3(p * 600.0) * near; }
-	else if (weave < 2) h = sin(k.x) * sin(k.y) * .00003 * near;
+	else if (weave < 4) h = 0.0;
 	else if (weave == 5) shoe(p, near, c, h, rough);
 	else { rough = .42; h = n3(p * 420.0) * .00016 * near; c = mix(c, vec3(.055, .05, .045), smoothstep(.010, .002, p.y)); c = mix(c, c * .6 + .04, smoothstep(.03, .008, p.y) * n3(p * 60.0)); }
-	if (weave < 4) h += (n3(p * vec3(34.0, 58.0, 34.0)) * .0016 + n3(p * vec3(80.0, 120.0, 80.0)) * .0006) * .8;
+	if (weave < 4) h += (n3(p * vec3(34.0, 58.0, 34.0)) * .0016 + n3(p * vec3(80.0, 120.0, 80.0)) * .0006) * .22;       // the big folds are in the cloth itself (tools/build_folds.py)
 	c *= .93 + .12 * n3(p * 11.0);
 	if (buttons > .5 && p.z > .02 && abs(p.x) < .02) { float s = smoothstep(.0012, .0, abs(p.x - .014)); c *= 1.0 - .35 * s; vec2 b = vec2(p.x, (fract(p.y / .085) - .5) * .085); float l = length(b); c = mix(c, vec3(.82, .80, .74), smoothstep(.0052, .0046, l) * step(p.y, 1.42)); h += smoothstep(.0056, .0040, l) * .0010; }
 	if (stain > 0.0 && p.z > .02) {
@@ -75,5 +75,12 @@ void fragment() {
 		c = mix(c, vec3(.13, .006, .006), s * .9);
 		rough = mix(rough, .35, s);
 	}
-	NORMAL = raised(VERTEX, n, h); ALBEDO = c * (FRONT_FACING ? 1.0 : .55); ROUGHNESS = rough; SPECULAR = weave >= 4 ? .5 : .22; RIM = weave >= 4 ? 0.0 : .10; RIM_TINT = .7;
+	NORMAL = raised(VERTEX, n, h);
+	if (weave < 4) {
+		float size = weave == 3 ? 3.2 : weave == 2 ? 4.5 : 5.5; vec2 w = at * size;
+		c *= .5 + texture(cloth_d, w).r; NORMAL = woven(NORMAL, VERTEX, w, texture(cloth_n, w).rgb, weave == 3 ? 1.7 : 2.2);
+		// where it has been worn it is lighter, and along an edge a little dirty
+		c = mix(c, c * 1.16 + .006, smoothstep(.50, .75, n3(p * vec3(7.0, 5.0, 7.0))) * worn);
+	}
+	ALBEDO = c * (FRONT_FACING ? 1.0 : .55); ROUGHNESS = rough; SPECULAR = weave >= 4 ? .5 : .22; RIM = weave >= 4 ? 0.0 : .10; RIM_TINT = .7;
 }

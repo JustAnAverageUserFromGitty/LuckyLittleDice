@@ -1,10 +1,12 @@
 shader_type spatial;
 #include "res://scripts/rooms/people_noise.gdshaderinc"
+#include "res://scripts/rooms/people_real.gdshaderinc"
 // Painted by place: p is where this point was on the first body (tools/build_people.py), so it is always sharp. They have no faces.
 uniform vec3 tone : source_color = vec3(.80, .60, .49);
 uniform vec3 hair : source_color = vec3(.12, .08, .05);
 uniform vec3 eye = vec3(.033, 1.574, .122);
 uniform float pale = 0.0;
+uniform float cut = 0.0;                       // 1: no head. He has another (f041.gd)
 uniform float scalp = 1.0;
 uniform float bone = 1.0;                     // how deep the shadows of the face are: more where a bad tape would lose them
 uniform float brow_line = .058;
@@ -33,9 +35,11 @@ void vertex() {
 	}
 }
 void fragment() {
+	if (cut > .5 && p.y > 1.462 && abs(p.x) < .13) discard;
 	vec3 q = p - vec3(0.0, eye.y, 0.0); float ax = abs(q.x), front = smoothstep(.035, .075, p.z) * step(1.42, p.y);
 	float blotch = n3(p * 55.0) * .5 + n3(p * 140.0) * .3 + n3(p * 14.0) * .4;
-	vec3 c = tone * mix(.90, 1.09, blotch);
+	vec2 at = lies(p);
+	vec3 c = tone * mix(.92, 1.07, blotch) * blotched(p, at, .85 - .25 * pale);
 	vec3 red = c * vec3(1.07, .74, .70);
 	
 	// What bone does to skin: shadow and thin skin in the sockets, blood in the cheeks, under the nose and where a mouth would be.
@@ -84,8 +88,9 @@ void fragment() {
 		c = mix(c, mix(vec3(.150, .006, .005), vec3(.050, .003, .003), n3(p * 85.0)), b * .90);
 		wet = b * smoothstep(.30, .75, n3(p * 55.0)) * .75;
 	}
-	NORMAL = raised(VERTEX, NORMAL, pore * (1.0 - wet));
+	NORMAL = raised(VERTEX, NORMAL, pore * .5 * (1.0 - wet));
+	NORMAL = woven(NORMAL, VERTEX, at * 21.0, texture(skin_n, at * 21.0).rgb, .85 * (1.0 - wet) * (1.0 - .8 * cap * scalp));
 	c = mix(c, vec3(dot(c, vec3(.33))) * vec3(.98, 1.0, .97), pale * .45);
-	ALBEDO = c; ROUGHNESS = mix(mix(.48 + .08 * blotch, .22, wet), .9, cap * scalp); SPECULAR = mix(mix(.42, .55, wet), .08, cap * scalp);
+	ALBEDO = c; ROUGHNESS = mix(mix(.50 + .10 * blotch - .10 * front * exp(-pow(ax / .030, 2.0)), .22, wet), .9, cap * scalp); SPECULAR = mix(mix(.42, .55, wet), .08, cap * scalp);
 	SSS_STRENGTH = .18; RIM = .05; RIM_TINT = .6;
 }

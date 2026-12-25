@@ -79,7 +79,8 @@ func went(asked:Vector2,got:Vector2,dt:float):
 		acc=Vector2.ZERO
 
 func step_length(pace:float)->float:
-	return clampf(.66*pow(maxf(pace,.05),.42),.36,1.12)*uneven
+	var side:=absf(vel.rotated(yaw_was).normalized().x) if vel.length()>.05 else 0.        # sideways one takes smaller steps (maker.gd)
+	return clampf(.66*pow(maxf(pace,.05),.42),.36,1.12)*uneven*lerpf(1.,.52,side*side)
 
 func landed():
 	uneven=rng.randf_range(.955,1.045)

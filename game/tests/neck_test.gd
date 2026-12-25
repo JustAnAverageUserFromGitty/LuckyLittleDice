@@ -34,9 +34,7 @@ func _run():
 	while r.t<r.controls_at+.3:await process_frame
 	if "meet" in r:r.saw_at=-9999.
 	if id=="F013":
-		r.height=1.30
-		while r.phase!="deck":await process_frame
-		r.on=0
+		preload("res://tests/on_the_bridge.gd").put(r)
 	if id=="F014":
 		r.cam.position=Vector3(1.05,r.eye,-2.95)
 		r.stand=r.cam.position

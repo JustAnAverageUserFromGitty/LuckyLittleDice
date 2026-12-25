@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode cull_disabled,diffuse_burley;
 #include "res://scripts/rooms/people_noise.gdshaderinc"
+#include "res://scripts/rooms/people_real.gdshaderinc"
 // Everybody in the house (f094_house.gd). Meshes: tests/bake_audience.gd. COLOR.r says what a point is, COLOR.a how far it goes with the head.
 // INSTANCE_CUSTOM: x = their own shade, y = their own time, z = how late they are, w = how much they mind him.
 uniform vec3 neck=vec3(0.,1.05,.03);
@@ -42,6 +43,8 @@ void vertex(){
 	}
 }
 void fragment(){
+	if(!FRONT_FACING)NORMAL=-NORMAL;
+	vec2 at=lies(rest);
 	if(strands_){
 		vec2 s=texture(strands,UV).ra;
 		float one=clamp((s.x-.5)*2.1+.5,0.,1.);
@@ -56,21 +59,30 @@ void fragment(){
 		float ax=abs(q.x),front=smoothstep(.035,.075,rest.z)*step(1.42,rest.y);
 		float socket=exp(-pow((ax-.033)/.023,2.)-pow((q.y+.001)/.016,2.))*front;
 		float mouth=exp(-pow(ax/.022,4.)-pow((q.y+.073)/.010,2.))*front;
-		vec3 c=mix(vec3(.31,.27,.235),vec3(.235,.215,.20),own.x)*mix(.90,1.08,n3(rest*60.));
+		vec3 c=mix(vec3(.31,.27,.235),vec3(.225,.195,.180),own.x)*mix(.90,1.08,n3(rest*60.+own.x*9.))*blotched(rest+own.x,at+own.xy,1.);
+		// Old hands, thin necks: blood where the skin is thin, blue where a vein is.
+		c=mix(c,c*vec3(1.10,.80,.76),.55*smoothstep(.45,.75,n3(rest*21.+own.x*5.)));
+		c=mix(c,c*vec3(.72,.80,.96),.40*smoothstep(.62,.72,n3(rest*vec3(70.,16.,70.)+own.y*7.)));
 		c*=1.-clamp(.62*socket+.22*mouth,0.,.8);
 		float back=smoothstep(.078,.022,rest.z),line=q.y-mix(.058-.20*max(0.,ax-.040),-.055,back);
 		c=mix(c,vec3(.05,.04,.035),smoothstep(-.004,.010,line)*step(1.45,rest.y)*(1.-smoothstep(.074,.084,ax)));
 		ALBEDO=c;
-		ROUGHNESS=.55;
-		SPECULAR=.35;
+		ROUGHNESS=mix(.58,.40,front*exp(-pow(ax/.030,2.)));
+		SPECULAR=.38;
+		NORMAL=raised(VERTEX,NORMAL,n3(rest*90.+own.x*3.)*.0005);
+		NORMAL=woven(NORMAL,VERTEX,at*21.,texture(skin_n,at*21.).rgb,1.1);
 	}else{
 		// Their good clothes. They have been dark ones for a long time.
 		vec3 top=mix(vec3(.026,.027,.034),vec3(.052,.034,.032),fract(own.x*7.));
 		top=mix(top,vec3(.085,.080,.072),step(.80,fract(own.x*13.))*step(kind,.1));
 		vec3 c=kind>.6?vec3(.03,.026,.024):kind>.4?vec3(.045,.045,.052):top;
-		ALBEDO=c*mix(.72,1.2,n3(rest*vec3(30.,9.,30.)));
-		ROUGHNESS=.92;
+		float size=kind>.2&&kind<.6?3.2:5.;
+		c*=mix(.80,1.18,n3(rest*vec3(12.,7.,12.)+own.x*4.))*(.4+1.2*texture(cloth_d,at*size).r);
+		// Dust of all the years they have been sitting here.
+		c=mix(c,vec3(.085,.080,.072),.30*smoothstep(.45,.80,n3(rest*vec3(26.,18.,26.)+own.y*5.))*smoothstep(-.2,.7,(INV_VIEW_MATRIX*vec4(NORMAL,0.)).y));
+		ALBEDO=c;
+		ROUGHNESS=.94;
+		NORMAL=woven(NORMAL,VERTEX,at*size,texture(cloth_n,at*size).rgb,2.4);
 		SPECULAR=.12;
 	}
-	if(!FRONT_FACING)NORMAL=-NORMAL;
 }

@@ -221,6 +221,7 @@ func _inside(p:Vector3)->String:
 		if absf(p.x-c)<4. and absf(p.z-h[1].z)<5.:return h[0]
 	return ""
 
+func open_air()->float:return 1. if _inside(cam.position)=="" else 0.
 func ground_at(p:Vector3)->String:
 	if _inside(p)!="":return "carpet" if p.x<-17.8 and p.z<5.3 and p.z>1. else "wood"
 	if absf(p.x)<4.2 and p.z>-60.:return "concrete"

@@ -1,417 +1,549 @@
 extends "res://scripts/rooms/house.gd"
-## F041, Something Underneath. The fear of small holes. June's old room has to be papered again, and the old paper has dots on it.
-## He wets it with a sponge, he pulls off the first strip, and the dots are deep. Disgust before fright: first a sponge, a peg board and a
-## seed pod, which are allowed to have holes; then the wall; then the back of his own hand; and last somebody who has stood against that
-## wall all the time, papered over like it (holes_paper.gdshader). Nothing touches him and nothing bleeds.
-## The scare: every hole has an eye and all of them look at him. Then they look at what is behind him.
-## Gentle: the dots are small triangles and stay flat (Astra's rule in docs/phobia-design-bible.md: no cluster imagery at all).
+## F041, Trypophobia. "Three Times Round": his morning run in the park, round the pond, past the same four people. (The user, 2026-12-25:
+## something simple like a jog in the park, and the people there have it too.) Every time round there is more of it in them, and in the end
+## in his own hand. Then the one who always comes the other way turns round.
+##   holes.gd: where every hole is and what lives in it. holes_body.gdshader: holes in anybody. assets/holes/face.glb: the runner's head.
+##   The way is an ellipse. turn_ is how far along it he is, in turns; the gate is at 0, and it grows the way he runs.
 const Holes:=preload("res://scripts/rooms/holes.gd")
 const Shock:=preload("res://scripts/rooms/shock.gd")
 const Kit:=preload("res://scripts/rooms/scopo_kit.gd")
+const Things:=preload("res://scripts/rooms/scopo_things.gd")
+const Folk:=preload("res://scripts/rooms/scopo_folk.gd")
 const Forms:=preload("res://scripts/rooms/forms.gd")
 const People:=preload("res://scripts/rooms/people.gd")
-const W:=1.9                                  # half as wide as the room is
-const D:=2.1
-const TALL:=2.5
-const STOOL:=Vector3(-.95,0,-.62)
-const DOOR:=Vector3(.95,0,D)
-const WETS:=Rect2(-.92,.92,2.04,.92)          # what he has to wet, on the wall (x and height)
-const STRIP:=Rect2(-1.46,.96,.47,1.02)
-const ITS:=Vector3(.90,0,-D+.115)             # where it stands, and stood before he came in
-var CHEST:=Vector3(.90,1.33,-D+.305)        # measured on whoever it is, in _somebody()
-var chest_out:=.245
-const MARKS:=[["June 4",1.03],["June 5",1.10],["June 6",1.17],["June 7",1.235]]
-const HIGH:=1.885
-const HIT:=5.15
+const BODY:=preload("res://scripts/rooms/holes_body.gdshader")
+const RELIEF:=preload("res://assets/holes/relief.res")
+const A:=15.                                   # the middle of the path, x and z
+const B:=10.5
+const WIDE:=1.15
+const HIT:=8.6
+const RUB:=6.7                                 # when he begins to rub it off his hand
+const READER:=.135                             # who sits and stands where, in turns
+const FOUNTAIN:=.50
+const FEEDER:=.665
+const NAPE:=.845
 var holes_
 var kit
+var things
 var site:Node3D
 var shock
-var phase:="sponge"
+var phase:="round"
 var since:=0.
 var done_:={}
 var log_lines:=[]
-var sides:=[]                                 # the four papered walls: {n, m}
-var north:ShaderMaterial
-var wetted:Image
-var wet_tex:ImageTexture
-var columns:=PackedFloat32Array()
-var sponge:Node3D
-var lying_at:Transform3D                      # the sponge in its bucket
-var has_sponge:=false
-var on_wall:=0.
-var wiping:=Vector3.ZERO
-var last_wipe:=Vector3.ZERO
-var rubbed:=0.
-var drops_at:=0.
-var opened_:=[0.,0.]                          # how far each of the two openings has come
-var opened_to:=[0.,0.]
-var first_:=Vector2.ZERO                      # where the first ones are
-var it                                        # who stands there
-var its_paper:ShaderMaterial
-var its_face:ShaderMaterial
-var its_face_mesh:MeshInstance3D
+var turn_:=0.                                  # how often he has been round, and how far now
+var last_a:=0.
+var sun:DirectionalLight3D
+var grey:=0.                                   # the mist, and the light going out of the morning
+var grey_to:=0.
+var reader
+var feeder
+var looker                                       # he stands with his back to the path
+var folk:=[]
+var skins:={}                                  # person -> the holes in them (ShaderMaterial)
+var it                                         # the one who runs the other way
+var its_turn:=.5
+var its_pace:=2.5
+var met:=0
+var passing:=false
 var its_worms:MultiMeshInstance3D
-var stands:=ITS
-var turned_:=0.
+var face_:Node3D                               # his head (assets/holes/face.glb)
+var face_at:Vector3                            # where it sits, from head()
+var flesh:ShaderMaterial
+var its_brood
+var its_ooze:MeshInstance3D
+var nape_on:Node3D
+var nape_brood
+var nape_worms:MultiMeshInstance3D
+var nape_at:=-1.
+var hand_on:Node3D
+var hand_brood
+var hand_worm:MultiMeshInstance3D
 var in_hand:ShaderMaterial
 var hand_at:=-1.
-var ribbon:MeshInstance3D
-var ribbon_end:=0.                            # how far down its loose end hangs. 0: it is still on the wall
-var falling_:=-1.
-var eyes_:=0.
-var eyes_to:=0.
-var gaze:=0.                                  # 0 at him, 1 at what is behind him
-var lamp:OmniLight3D
-var lamp_to:=.62
-var door:Dictionary
-var ended:=false
+var stands:=Vector3.ZERO
+var turned_:=0.
 var from_:=[]
 var glass_:ColorRect
+var gate:=[]                                   # its two leaves
 var last_tick:=0.
-var rocks:=-9.
-var chair:Node3D
+var ended:=false
+var ducks:=[]
 
 func _way_in()->String:return "knocks"
 func _title()->Array:return ["Trypophobia","Fear of small holes"]
 
+# ---------------------------------------------------------------- the way round
+
+## off: metres outwards from the middle of the path.
+func way(u:float,off:=0.)->Vector3:
+	var a:=u*TAU-PI*.5
+	var n:=Vector3(cos(a)/A,0,sin(a)/B).normalized()
+	return Vector3(cos(a)*A,0,sin(a)*B)+n*off
+func along(u:float)->Vector3:return (way(u+.002)-way(u-.002)).normalized()
+func out_(u:float)->Vector3:return (way(u,1.)-way(u)).normalized()
+func turn_of(p:Vector3)->float:return fposmod((atan2(p.z/B,p.x/A)+PI*.5)/TAU,1.)
+## 0 the first time round, 1 the second, 2 the third
+func lap()->int:return clampi(floori(turn_),0,2)
+
 func _build():
-	setup("8d8a7c",.004)
+	setup("b9c6cc",.004)
 	torch.light_energy=0.
 	shade.light_energy=0.
 	eye=1.62
-	speed=1.25
-	ground="carpet"
+	lens.material.set_shader_parameter("clean",1.8)
+	lens.material.set_shader_parameter("edge",.36)      # morning light: nothing hides in the corners
+	speed=1.5
+	ground="gravel"
 	own_body=true
-	bounds=Rect2(-W+.24,-D+.42,W*2.-.48,D*2.-.70)
-	var env:=cam.environment
-	env.ambient_light_color=Color("9a9684")
-	env.ambient_light_energy=.13
-	env.tonemap_mode=Environment.TONE_MAPPER_FILMIC
-	env.tonemap_white=2.6
-	env.ssao_enabled=true
-	env.ssao_radius=.35
-	env.ssao_intensity=1.8
-	env.fog_enabled=false
-	lens.material.set_shader_parameter("clean",1.4)
-	cam.near=.025
+	bounds=Rect2(-19.,-14.2,38.,28.4)
 	holes_=Holes.new()
+	People.real(BODY)
 	await breathe()
-	kit=Kit.new(view,5)
-	site=Node3D.new()
-	view.add_child(site)
+	kit=Kit.new(view,23)
+	kit.rest=breathe
+	things=Things.new(kit)
+	site=kit.node(view,Vector3.ZERO)
 	shock=Shock.new(self)
+	_morning()
 	await breathe()
-	await _walls()
+	await _ground()
 	await breathe()
-	await _furniture()
+	await _round_about()
 	await breathe()
-	_bucket()
+	await _pond()
 	await breathe()
-	_marks()
+	_fountain()
+	_gate()
 	await breathe()
 	make_arms()
 	await breathe()
-	if not soft:await _somebody()
-	lamp=_lamp(Vector3(-1.52,1.40,-1.28),"ffd9a6",6.5,lamp_to)
-	lamp.shadow_enabled=true
-	lamp.shadow_bias=.04
-	lamp.light_size=.03
-	lamp.light_specular=.55
-	kin=_lamp(Vector3(1.1,2.1,1.3),"a9b6cf",4.8,.30)
-	kin.light_specular=.1
+	await _people()
 	glass_=ColorRect.new()
 	glass_.size=lens.size
 	glass_.mouse_filter=Control.MOUSE_FILTER_IGNORE
-	glass_.material=holes_.stuff(Holes.LENS,{"cell":.150,"wide":.050,"eyes":1.,"him":Vector3(0,0,1),"strain":1.})
+	glass_.material=holes_.stuff(Holes.LENS,{"cell":.200,"eyes":1.,"eye_share":.85,"him":Vector3(0,0,1),"strain":1.})
 	glass_.hide()
 	add_child(glass_)
 	move_child(glass_,lens.get_index())
-	cam.position=Vector3(.62,eye,1.22)
-	yaw=.42
-	pitch=-.06
+	hum("birds","res://audio/scopo/birds.wav",-17.)
+	hum("leaves","res://audio/scopo/leaves.wav",-23.)
+	hum("crawl","res://audio/holes/crawl.wav",-13.)
+	hum("pant","res://audio/scopo/pant0.wav",-9.,Vector3(0,1.6,0))
+	cam.position=way(.004)+Vector3(0,eye,0)
+	var d:=along(.004)
+	yaw=atan2(-d.x,-d.z)
+	pitch=-.04
+	last_a=turn_of(cam.position)
+	turn_=.004
 	controls_at=1.
 	title_out=4.4
 
-# ---------------------------------------------------------------- the room
+func _morning():
+	sun=kit.daylight(cam)
+	sun.rotation=Vector3(-.36,2.35,0)              # it has only just come up
+	sun.light_color=Color("ffdcae")
+	sun.light_energy=1.5
+	sun.directional_shadow_max_distance=42.
+	var e:=cam.environment
+	e.ambient_light_energy=.8
+	e.fog_light_color=Color("c3cdd0")
+	e.fog_density=.012
+	e.fog_sky_affect=.55
+	e.fog_sun_scatter=.18
+	e.adjustment_saturation=.94
+	cam.near=.03
 
-## A papered piece of wall. at: the middle of its foot, turn: which way it looks (0 is towards +z).
-func _papered(at:Vector3,turn:float,x0:float,x1:float,y0:float,y1:float,m:ShaderMaterial):
-	var p:=PlaneMesh.new()
-	p.orientation=PlaneMesh.FACE_Z
-	p.size=Vector2(x1-x0,y1-y0)
-	p.center_offset=Vector3((x0+x1)*.5,(y0+y1)*.5,0)
-	p.subdivide_width=int((x1-x0)/.06)
-	p.subdivide_depth=int((y1-y0)/.06)
-	p.custom_aabb=AABB(Vector3(x0,y0,-.1),Vector3(x1-x0,y1-y0,.4))
+func _ground():
+	kit.lawn(Rect2(-44,-40,88,80))
+	await breathe()
+	# the path: gravel, with a kerb of boards along both sides
+	var st:=SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in 97:
+		for s in [-1,1]:
+			var p:=way(i/96.,s*WIDE)
+			st.set_normal(Vector3.UP)
+			st.set_uv(Vector2(p.x,p.z))
+			st.add_vertex(p+Vector3(0,.022,0))
+	for i in 96:for v in [0,1,2,1,3,2]:st.add_index(i*2+v)
+	Forms.put(site,st.commit(),kit.mat("chips","a39a86","6f6858"))
+	Forms.put(site,_ring(1.),kit.mat("boards","5e4a36","3f3024"))
+	Forms.put(site,_ring(-1.),kit.mat("boards","5e4a36","3f3024"))
+	kit.box(site,way(0.)+Vector3(0,.012,-2.6),Vector3(1.7,.03,3.4),kit.mat("chips","a39a86","6f6858"))
+	await breathe()
+	for q in [Rect2(-18,-14,9,9),Rect2(9,-14,9,9),Rect2(-18,5,9,9),Rect2(9,5,9,9)]:
+		kit.blades(q,[],9.)
+		await breathe()
+
+func _ring(s:float)->ArrayMesh:
+	var st:=SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in 97:
+		for q in [[WIDE,-.02],[WIDE,.055],[WIDE+.05,.055],[WIDE+.05,-.02]]:st.add_vertex(way(i/96.,s*q[0])+Vector3(0,q[1],0))
+	for i in 96:
+		for k in 3:
+			var v:=i*4+k
+			for w in ([v,v+4,v+1,v+1,v+4,v+5] if s<0. else [v,v+1,v+4,v+1,v+5,v+4]):st.add_index(w)
+	st.generate_normals()
+	return st.commit()
+
+func _round_about():
+	# Hedge all the way round, and trees behind it: there is one way in.
+	for i in 22:
+		var a:=.030+.94*i/22.
+		var b:=.030+.94*(i+1)/22.
+		var p:=way(a,4.6)
+		var q:=way(b,4.6)
+		kit.hedge(p,q,1.75,.9)
+		kit.box(site,(p+q)*.5+Vector3(0,.88,0),Vector3(.80,1.74,p.distance_to(q)+.10),kit.plain("223210",1.),.10,Vector3(0,atan2((q-p).x,(q-p).z),0))
+		if i%4==3:await breathe()
+	for q in [[.07,7.6,0,1.5],[.16,8.4,1,1.7],[.24,7.4,2,1.4],[.33,8.6,3,1.6],[.42,7.6,0,1.7],[.52,8.8,2,1.6],[.60,7.6,1,1.5],[.69,8.6,3,1.7],[.77,7.4,0,1.4],[.86,8.2,2,1.6],[.94,7.8,1,1.5],[.205,3.0,1,1.1],[.40,3.1,0,1.0],[.76,3.1,2,1.05]]:
+		var p:=way(q[0],q[1])
+		kit.tree(p,q[2],q[3],.35 if q[2]==1 else 0.)
+		if q[1]<4.:solid.append(Rect2(p.x-.22,p.z-.22,.44,.44))
+		await breathe()
+	for u in [READER,FEEDER]:
+		var p:=way(u,WIDE+.75)
+		var d:=-out_(u)
+		kit.bench(p,atan2(d.x,d.z))
+		solid.append(Rect2(p.x-.62,p.z-.62,1.24,1.24))
+		await breathe()
+
+func _pond():
+	var st:=SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_normal(Vector3.UP)
+	st.add_vertex(Vector3(0,-.03,0))
+	for i in 65:st.add_vertex(way(i/64.,-3.1-.35*sin(i*.9)*sin(i*.37)*(0. if i in [0,64] else 1.))+Vector3(0,-.03,0))
+	for i in 64:for v in [0,i+1,i+2]:st.add_index(v)
+	var w:=StandardMaterial3D.new()
+	w.albedo_color=Color("1f2a22")
+	w.roughness=.06
+	w.metallic_specular=.6
+	var n:=NoiseTexture2D.new()
+	n.as_normal_map=true
+	n.seamless=true
+	n.bump_strength=2.
+	n.width=256
+	n.height=256
+	n.noise=FastNoiseLite.new()
+	n.noise.frequency=.02
+	w.normal_enabled=true
+	w.normal_texture=n
+	w.normal_scale=.16
+	w.uv1_triplanar=true
+	w.uv1_world_triplanar=true
+	w.uv1_scale=Vector3.ONE*.35
+	var water_:=Forms.put(site,st.commit(),w)
+	water_.position.y=.05
+	water_.set_meta("water",w)
+	await breathe()
+	# the bank
+	# It goes down to the water in one soft edge, wet at the foot, with rushes in it.
+	var edge_:=SurfaceTool.new()
+	edge_.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in 193:
+		var u:=i/192.
+		var off:=-3.02-.35*sin(u*57.6)*sin(u*23.7)*(0. if i in [0,192] else 1.)
+		var rough_:=.05*sin(i*2.3)+.04*sin(i*5.1)
+		for q in [[.62+rough_,.004,.0],[.34+rough_*.6,.075,.35],[.08,.050,.8],[-.22,-.06,1.]]:
+			edge_.set_color(Color(q[2],0,0))
+			edge_.add_vertex(way(u,off+q[0])+Vector3(0,q[1]+.012*sin(i*1.7),0))
+	for i in 192:
+		for k in 3:
+			var v:=i*4+k
+			for w_ in [v,v+1,v+4,v+1,v+5,v+4]:edge_.add_index(w_)
+	edge_.generate_normals()
+	Forms.put(site,edge_.commit(),kit.mat("chips","4d4a34","2c2a1c"))
+	await breathe()
+	var rush:Material=kit.plain("55632f",.85)
+	var old_:Material=kit.plain("7d7345",.9)
+	for i in 34:
+		var u:=fmod(i*.6180,1.)
+		if absf(u-NAPE)<.06:continue
+		var foot:=way(u,-3.05-.35*sin(u*57.6)*sin(u*23.7)-.12)
+		for k in 7:
+			var a:=k*2.4+i
+			var tall:=.32+.42*fmod(k*.37+i*.21,1.)
+			var at_:=foot+Vector3(cos(a),0,sin(a))*.05*(k%4)
+			kit.rod(site,[at_-Vector3(0,.05,0),at_+Vector3(cos(a)*.02,tall*.6,sin(a)*.02),at_+Vector3(cos(a)*.09,tall,sin(a)*.09)],.0032,rush if k%3 else old_,4)
+		if i%6==5:await breathe()
+	# where she stands: a rail
+	var iron:Material=kit.plain("23302c",.5,.5)
+	var top:=[]
+	var low:=[]
+	for i in 9:
+		var p:=way(NAPE-.045+.09*i/8.,-WIDE-.55)
+		top.append(p+Vector3(0,1.02,0))
+		low.append(p+Vector3(0,.55,0))
+		kit.rod(site,[p,p+Vector3(0,1.02,0)],.020,iron)
+	kit.rod(site,top,.024,iron)
+	kit.rod(site,low,.013,iron)
+	await breathe()
+	# Things that are allowed to have holes in them: what is left of the lotus.
+	for u in [.055,.062,.30,.315,.565,.575,.80,.888,.897]:
+		var p:=way(u,-WIDE-.55-1.1*fmod(u*37.,1.)*.4)
+		var pod:Node3D=kit.node(site,p,u*40.)
+		for q in [[.00,.0,.62,.062],[-.12,.35,.45,.050],[.13,-.4,.52,.054]]:
+			var head:Node3D=kit.node(pod,Vector3(q[0],.17+q[2],.02),q[1]*3.)
+			head.rotation=Vector3(.75,q[1],q[1])
+			kit.rod(pod,[Vector3(q[0]*.2,-.1,0),Vector3(q[0]*.6,.17+q[2]*.5,.0),head.position-head.basis.y*.045],.0045,kit.plain("5b4a30",.9))
+			kit.turned(head,[Vector2(.004,-.05),Vector2(q[3]*.55,-.035),Vector2(q[3]*.98,-.004),Vector2(q[3],.0),Vector2(q[3]*.96,.003)],kit.mat("bark","6a5334","43331f"))
+			_holed(head,Vector3(0,.003,0),Vector3(-PI*.5,0,0),q[3]*.97,"8a6d45",.0190)
+		await breathe()
+
+## A flat round thing with holes in it.
+func _holed(on:Node3D,at:Vector3,turn:Vector3,r:float,tone:String,cell:float):
+	var st:=SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in 28:
+		for a in [-1.,TAU*(i+1)/28.,TAU*i/28.]:
+			st.set_normal(Vector3(0,0,1))
+			st.add_vertex(Vector3.ZERO if a<0. else Vector3(cos(a),sin(a),0)*r)
 	var n:=MeshInstance3D.new()
-	n.mesh=p
-	n.material_override=m
-	n.position=at
-	n.rotation.y=turn
-	view.add_child(n)
-	return n
-
-func _walls():
-	var how:={"flat_":1. if soft else 0.}
-	for q in [[Vector3(0,0,-D),0.,W],[Vector3(-W,0,0),PI*.5,D],[Vector3(W,0,0),-PI*.5,D],[Vector3(0,0,D),PI,W]]:
-		var m:ShaderMaterial=holes_.stuff(Holes.WALL,how)
-		var n
-		if q[1]==PI:
-			# The door is in this one, and here x runs the other way.
-			var a:=-DOOR.x-.42
-			var b:=-DOOR.x+.42
-			for r in [[-W,a,.09,TALL],[b,W,.09,TALL],[a,b,2.10,TALL]]:n=_papered(q[0],q[1],r[0],r[1],r[2],r[3],m)
-		else:n=_papered(q[0],q[1],-q[2],q[2],.09,TALL,m)
-		sides.append({"n":n,"m":m,"to":n.global_transform.affine_inverse()})
-	await breathe()
-	north=sides[0].m
-	wetted=Image.create_empty(128,64,false,Image.FORMAT_R8)
-	wet_tex=ImageTexture.create_from_image(wetted)
-	columns.resize(10)
-	_wet_uniforms(north)
-	var trim:Material=kit.mat("paint","dcd7c6","808080",{"dirt":.25})
-	var white:Material=kit.mat("plaster","b9b4a4")
-	kit.box(site,Vector3(0,TALL+.05,0),Vector3(W*2.,.1,D*2.),white)
-	kit.box(site,Vector3(0,-.05,0),Vector3(W*2.,.1,D*2.),kit.mat("carpet","6d6250","5a503f"))
-	for s in [-1,1]:
-		kit.box(site,Vector3(s*(W-.009),.05,0),Vector3(.018,.10,D*2.),trim,.004)
-		kit.box(site,Vector3(0,.05,s*(D-.009)) if s<0 else Vector3(DOOR.x*.5-.21-W*.5,.05,D-.009),Vector3(W*2.,.10,.018) if s<0 else Vector3(W+DOOR.x-.42,.10,.018),trim,.004)
-	door=kit.door(site,"x",Vector3(DOOR.x,0,D+.03),.82,"d6d0bd","out")
-	kit.box(site,Vector3(DOOR.x,1.0,D+.30),Vector3(1.1,2.1,.05),kit.plain("0a0b0d",1.))
-	await breathe()
-	# The street, behind a blind that is down.
-	kit.window(site,"z",Vector3(-W,1.45,.75),1.0,1.05,trim,-1.,{"open":false})
-	kit.box(site,Vector3(-W+.055,1.47,.75),Vector3(.006,1.08,.98),kit.mat("cloth","a69a7e"))
-
-func _wet_uniforms(m:ShaderMaterial):
-	m.set_shader_parameter("wet",wet_tex)
-	m.set_shader_parameter("wet_at",Vector4(WETS.position.x-.15,WETS.position.y-.15,WETS.end.x+.15,WETS.end.y+.15))
-
-func _set_down(id:String,at:Vector3,turn:float,high:float,solid_:=true)->Node3D:
-	var n:Node3D=load("res://assets/ph/%s/%s_1k.gltf"%[id,id]).instantiate()
-	var hold:=Node3D.new()
-	view.add_child(hold)
-	hold.add_child(n)
-	var box:=AABB()
-	for m in n.find_children("*","MeshInstance3D",true,false):
-		var b:AABB=hold.global_transform.affine_inverse()*m.global_transform*m.get_aabb()
-		box=b if box.size==Vector3.ZERO else box.merge(b)
-	var k:=high/box.size.y
-	n.scale*=k
-	n.position=-Vector3(box.get_center().x,box.position.y,box.get_center().z)*k
-	hold.position=at
-	hold.rotation.y=turn
-	if solid_:
-		var c:=absf(cos(turn))
-		var s:=absf(sin(turn))
-		var w:=Vector2(box.size.x*c+box.size.z*s,box.size.x*s+box.size.z*c)*k
-		solid.append(Rect2(at.x-w.x*.5,at.z-w.y*.5,w.x,w.y))
-	return hold
-
-func _furniture():
-	_set_down("wooden_stool_01",STOOL,.4,.46)
-	chair=_set_down("Rockingchair_01",Vector3(1.32,0,.10),-2.1,1.02)
-	await breathe()
-	_set_down("vintage_wooden_drawer_01",Vector3(-1.62,0,-1.42),PI*.5,.78)
-	_set_down("wicker_basket_01",Vector3(-1.52,0,1.62),.3,.30)
-	await breathe()
-	# The lamp has no shade any more. One takes it off when one papers.
-	var foot:Node3D=kit.node(site,Vector3(-1.62,.78,-1.30))
-	kit.turned(foot,[Vector2(0,0),Vector2(.075,0),Vector2(.078,.012),Vector2(.028,.03),Vector2(.014,.10),Vector2(.020,.24),Vector2(.012,.30),Vector2(.017,.31),Vector2(.017,.36),Vector2(0,.36)],kit.mat("paint","7c5a44"))
-	var bulb:MeshInstance3D=kit.turned(foot,[Vector2(0,.36),Vector2(.013,.37),Vector2(.030,.42),Vector2(.026,.455),Vector2(0,.47)],Forms.stuff("ffe6bd",.4))
-	bulb.material_override=bulb.material_override.duplicate() if bulb.material_override else StandardMaterial3D.new()
-	bulb.material_override.emission_enabled=true
-	bulb.material_override.emission=Color("ffd39a")
-	bulb.material_override.emission_energy_multiplier=3.2
-	bulb.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	# Things that are allowed to have holes in them.
-	var pod:Node3D=kit.node(site,Vector3(-1.60,.78,-1.60))
-	kit.turned(pod,[Vector2(0,0),Vector2(.034,0),Vector2(.046,.05),Vector2(.034,.12),Vector2(.020,.15),Vector2(.026,.17)],kit.mat("paint","5e6b66"))
-	for q in [[.00,.0,.19,.050],[-.05,.35,.13,.040],[.05,-.4,.10,.043]]:
-		var head:Node3D=kit.node(pod,Vector3(q[0],.17+q[2],.02),q[1]*3.)
-		head.rotation=Vector3(.55,q[1],q[1])
-		kit.rod(pod,[Vector3(q[0]*.2,.10,0),Vector3(q[0]*.6,.17+q[2]*.5,.0),head.position-head.basis.y*.045],.0035,kit.plain("5b4a30",.9))
-		kit.turned(head,[Vector2(.004,-.05),Vector2(q[3]*.55,-.035),Vector2(q[3]*.98,-.004),Vector2(q[3],.0),Vector2(q[3]*.96,.003)],kit.mat("bark","6a5334","43331f"))
-		_holed(head,Vector3(0,.003,0),Vector3(-PI*.5,0,0),q[3]*.97,"8a6d45",.0165,.0054)
-	var board:Node3D=kit.node(site,Vector3(1.60,0,1.02),-PI*.5-.25)
-	board.rotation.x=-.18
-	kit.box(board,Vector3(0,.19,-.012),Vector3(.40,.38,.022),kit.mat("paint","a9803f"),.004)
-	_holed(board,Vector3(0,.19,.0),Vector3.ZERO,.0,"b98f4c",.030,.0085,Vector2(.385,.365))
-	for q in [["b8433a",-.06,.05],["3f6f8d",.06,.07],["d0a63a",.0,.02]]:
-		var peg:MeshInstance3D=kit.turned(site,[Vector2(0,0),Vector2(.008,0),Vector2(.008,.05),Vector2(.014,.052),Vector2(.012,.07),Vector2(0,.075)],kit.mat("paint",q[0]),Vector3(1.40+q[1],.012,1.02+q[2]*2.),Vector3(PI*.5,q[1]*30.,0))
-		peg.name="Peg"
-	await breathe()
-	# A roll of the new paper, and a dust sheet for the floor.
-	kit.rod(site,[Vector3(-.35,.035,-1.93),Vector3(.18,.035,-1.90)],.033,kit.mat("paint","cfd6d2"),16)
-	kit.lies(Vector3(-.2,.004,-1.35),.05,Vector2(2.9,1.25))
-
-## A flat thing with holes in it, round (r) or not.
-func _holed(on:Node3D,at:Vector3,turn:Vector3,r:float,tone:String,cell:float,wide:float,size:=Vector2.ZERO):
-	var p:=PlaneMesh.new()
-	p.orientation=PlaneMesh.FACE_Z
-	p.size=size if r<=0. else Vector2(r,r)*2.
-	var mesh:Mesh=p
-	if r>0.:
-		var st:=SurfaceTool.new()
-		st.begin(Mesh.PRIMITIVE_TRIANGLES)
-		for i in 28:
-			for a in [-1.,TAU*(i+1)/28.,TAU*i/28.]:
-				st.set_normal(Vector3(0,0,1))
-				st.add_vertex(Vector3.ZERO if a<0. else Vector3(cos(a),sin(a),0)*r)
-		mesh=st.commit()
-	var n:=MeshInstance3D.new()
-	n.mesh=mesh
-	n.material_override=holes_.stuff(Holes.WALL,{"printed":0.,"paper":Color(tone),"cell":cell,"wide":wide,"from_a":Vector4(0,0,9.,.1),"flat_":1. if soft else 0.})
+	n.mesh=st.commit()
+	n.material_override=holes_.stuff(Holes.WALL,{"printed":0.,"paper":Color(tone),"cell":cell,"from_a":Vector4(0,0,9.,.1),"flat_":1. if soft else 0.})
 	n.set_meta("stays",true)
 	on.add_child(n)
 	n.position=at
 	n.rotation=turn
 	holes_.all.erase(n.material_override)
 
-func _bucket():
-	var n:Node3D=kit.node(site,STOOL+Vector3(0,.46,0))
-	kit.turned(n,[Vector2(0,.004),Vector2(.092,.0),Vector2(.128,.215),Vector2(.134,.218),Vector2(.134,.226),Vector2(.122,.226),Vector2(.088,.012),Vector2(0,.012)],kit.mat("paint","56707f","404040",{"rough":.4}),Vector3.ZERO,Vector3.ZERO,28)
-	var water_:MeshInstance3D=kit.turned(n,[Vector2(0,.150),Vector2(.110,.150)],Forms.stuff("5c5a4c",.05),Vector3.ZERO,Vector3.ZERO,28)
-	water_.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	sponge=Node3D.new()
-	view.add_child(sponge)
-	kit.box(sponge,Vector3.ZERO,Vector3(.115,.075,.038),kit.mat("cloth","b8963f"),.010)
-	if not soft:_holed(sponge,Vector3(0,0,.0195),Vector3.ZERO,.0,"b8963f",.0085,.0026,Vector2(.098,.058))
-	lying_at=Transform3D(Basis(Vector3.RIGHT,-PI*.5+.12).rotated(Vector3.UP,.5),STOOL+Vector3(.01,.626,0))
-	sponge.global_transform=lying_at
+var spout:Vector3
+var jet:MeshInstance3D
+func _fountain():
+	var at:=way(FOUNTAIN,WIDE+.62)
+	var d:=-out_(FOUNTAIN)
+	var n:Node3D=kit.node(site,at,atan2(d.x,d.z))
+	var stone:Material=kit.mat("slabs","a39f94")
+	kit.turned(n,[Vector2(.23,0),Vector2(.23,.06),Vector2(.15,.10),Vector2(.13,.70),Vector2(.20,.78),Vector2(.27,.84),Vector2(.28,.90),Vector2(.25,.90),Vector2(.20,.845),Vector2(0,.83)],stone)
+	var iron:Material=kit.plain("b59a5a",.3,.9)
+	kit.rod(n,[Vector3(0,.88,-.23),Vector3(0,1.08,-.22),Vector3(0,1.13,-.14),Vector3(0,1.10,-.07)],.014,iron)
+	jet=kit.rod(n,[Vector3(0,1.095,-.065),Vector3(0,1.0,-.045),Vector3(0,.84,-.035)],.006,kit.plain("dfe8ea",.03))
+	jet.material_override=StandardMaterial3D.new()
+	jet.material_override.albedo_color=Color(.86,.93,.95,.45)
+	jet.material_override.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
+	jet.material_override.roughness=.03
+	jet.hide()
+	spout=n.to_global(Vector3(0,1.02,-.03))
+	solid.append(Rect2(at.x-.25,at.z-.25,.50,.50))
 
-## What is under the paper: how tall she was. And one more.
-func _marks():
-	var lead:Material=Forms.stuff("4a4845",.9)
-	for q in MARKS+[["",HIGH]]:
-		var up:=float(q[1])
-		var n:=MeshInstance3D.new()
-		var b:=BoxMesh.new()
-		b.size=Vector3(.115 if q[0]!="" else .19,.0022,.0006)
-		n.mesh=b
-		n.material_override=lead
-		n.position=Vector3(-1.30,up,-D+.0011)
-		n.rotation.z=.03*sin(up*37.)
-		n.set_meta("no_touch",true)
-		view.add_child(n)
-		n.hide()
-		marks_.append(n)
-		if q[0]=="":continue
-		var l:=Label3D.new()
-		l.text=q[0]
-		l.font=preload("res://assets/fonts/DroidSerif-Regular.ttf")
-		l.font_size=40
-		l.pixel_size=.00075
-		l.modulate=Color("4a4845")
-		l.outline_size=0
-		l.shaded=true
-		l.position=Vector3(-1.155,up+.012,-D+.0014)
-		l.rotation.z=.05*sin(up*51.)
-		view.add_child(l)
-		l.hide()
-		marks_.append(l)
-var marks_:=[]
+func _gate():
+	var p:=way(0.,3.35)
+	for s in [-1,1]:
+		kit.box(site,p+Vector3(s*1.02,.85,0),Vector3(.26,1.7,.26),kit.mat("brick","8c5444","5a4038"))
+		kit.box(site,p+Vector3(s*1.02,1.73,0),Vector3(.34,.07,.34),kit.mat("slabs","a8a49a"))
+		solid.append(Rect2(p.x+s*1.02-.16,p.z-.16,.32,.32))
+		kit.hedge(p+Vector3(s*1.2,0,0),way(.030 if s>0 else .970,4.6),1.75,.9)
+		var leaf:Node3D=kit.node(site,p+Vector3(s*.89,0,0))
+		var iron:Material=kit.plain("23302c",.5,.5)
+		for k in 7:kit.rod(leaf,[Vector3(-s*(.03+.135*k),.08,0),Vector3(-s*(.03+.135*k),1.32+.10*sin(k*.5),0)],.010,iron)
+		for y in [.16,1.18]:kit.rod(leaf,[Vector3(0,y,0),Vector3(-s*.86,y,0)],.016,iron)
+		if s<0:kit.rod(leaf,[Vector3(.80,.98,.03),Vector3(.88,.98,.03)],.012,kit.plain("b59a5a",.3,.9))
+		gate.append(leaf)
+	solid.append(Rect2(p.x-.9,p.z-.06,1.8,.12))
+func latch()->Vector3:return way(0.,3.35)+Vector3(-.05,.98,.05)
 
-# ---------------------------------------------------------------- who stands there
+# ---------------------------------------------------------------- who is out as early as he is
 
-func _somebody():
-	it=People.new()
-	view.add_child(it)
-	it.make("man_still",{"seed":41,"pale":1.})
+func _person(who:String,at:Vector3,yaw_:float,how:Dictionary):
+	var p=People.new()
+	view.add_child(p)
+	p.make(who,how)
+	p.position=at
+	p.rotation.y=yaw_
+	return p
+
+## Holes in somebody: where (up to two places on the body they were made after, with how far round; none: everywhere).
+func _pits(p,cell:float,spots:Array,tone:String,more:={}):
+	if soft:return
+	var m:ShaderMaterial=holes_.stuff(BODY,{"cell":cell,"tone":Color(tone),"eye_share":0.,"bead_share":.30})
+	for i in spots.size():m.set_shader_parameter(["spot_a","spot_b"][i],spots[i])
+	for k in more:m.set_shader_parameter(k,more[k])
+	for n in p.find_children("*","MeshInstance3D",true,false):
+		var kind:=str(n.mesh.surface_get_material(0).resource_name) if n.mesh.surface_get_material(0) else str(n.name)
+		if kind.begins_with("skin"):n.material_overlay=m
+	skins[p]=m
+
+func _people():
+	# With the newspaper.
+	var p:=way(READER,WIDE+.75)
+	var d:=-out_(READER)
+	var y_:=atan2(d.x,d.z)
+	reader=Folk.new(_person("man_shirt",p,y_,{"seed":3,"top":"#6d7a68","second":"#dfe0d4","weave":1,"bottom":"#5a5348","hair":"#77716a","grey":.7,"skin":"#d0a68b"}),"read",{"seat":p-d*.04+Vector3(0,.555,0),"yaw":y_,"slow":.3,"over":1.6},things)
+	_pits(reader.p,.0100,[Vector4(0,1.57,.10,.16),Vector4(0,1.42,.05,.12)],"#d0a68b",{"eye_share":.30})
 	await breathe()
-	its_paper=holes_.stuff(Holes.PAPER)
-	its_face=holes_.stuff(Holes.PAPER,{"only":Vector4(-.12,-.20,.12,.16)})
-	for m in [its_paper,its_face]:_wet_uniforms(m)
+	# She feeds the ducks, and there are none.
+	p=way(FEEDER,WIDE+.75)
+	d=-out_(FEEDER)
+	y_=atan2(d.x,d.z)
+	feeder=Folk.new(_person("woman_old",p,y_,{"seed":11,"top":"#8a6f86","weave":3,"bottom":"#4e4a42","bottom_weave":1,"hair":"#8d8880","skin":"#d9b09a"}),"sit",{"seat":p-d*.04+Vector3(0,.555,0),"yaw":y_},things)
+	_pits(feeder.p,.0085,[],"#d9b09a")
+	await breathe()
+	# He looks at the water, with his back to the path. His hair is short: one sees his neck.
+	p=way(NAPE,-WIDE-.16)
+	d=-out_(NAPE)
+	looker=Folk.new(_person("man_jog",p,atan2(d.x,d.z),{"seed":5,"top":"#3f5f78","bottom":"#2a2d33","hair":"#2a1a12","skin":"#dcb196","restless":0.}),"stand",{"rooted":true},things)
+	looker.p.turning=false
+	_pits(looker.p,.0090,[Vector4(0,1.47,-.06,.17)],"#dcb196")
+	folk=[reader,feeder,looker]
+	await breathe()
+	await _the_runner()
+	if not soft:
+		await breathe()
+		await _the_neck()
+
+func _the_runner():
+	its_turn=.50
+	it=_person("man_tee",way(its_turn,.55),0.,{"seed":41,"top":"#c9c4b4","bottom":"#23262b","bottom_weave":0,"skin":"#a87a60"})
+	it.pose="stand"
+	# He is the only one here with a face. With eyes.
+	face_=preload("res://assets/holes/face.glb").instantiate()
+	view.add_child(face_)
+	face_at=it.bones.get_bone_global_rest(it._id.Head).affine_inverse()*FACE-Vector3(0,.07,.09)
+	flesh=holes_.stuff(Holes.FLESH,{"cell":.0105,"least":0.,"eye_share":.16,"bead_share":.34,"skin":preload("res://assets/holes/skin.jpg"),"pores":preload("res://assets/people/real/skin_n.png")})
+	for m in face_.find_children("*","MeshInstance3D",true,false):
+		m.set_meta("no_touch",true)
+		m.extra_cull_margin=.3
+		var n:=str(m.name)
+		if n.begins_with("skin"):m.material_override=flesh
+		elif n.begins_with("eye"):
+			m.material_override=ShaderMaterial.new()
+			m.material_override.shader=preload("res://scripts/rooms/holes_eye.gdshader")
+			m.material_override.set_shader_parameter("eye",preload("res://assets/holes/eyes.jpg"))
+		else:
+			var h:=StandardMaterial3D.new()
+			h.albedo_texture=load("res://assets/holes/%s.png"%("brows" if n.begins_with("brow") else "lashes"))
+			h.albedo_color=Color(.35,.28,.24)
+			h.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA_DEPTH_PRE_PASS
+			h.cull_mode=BaseMaterial3D.CULL_DISABLED
+			h.roughness=.7
+			m.material_override=h
+			m.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	for m in it.find_children("*","MeshInstance3D",true,false):
 		var kind:=str(m.mesh.surface_get_material(0).resource_name) if m.mesh.surface_get_material(0) else str(m.name)
 		if kind in ["hair","braid"]:m.hide()
-		elif kind.begins_with("skin"):
-			m.material_override=its_face
-			its_face_mesh=m
-		else:m.material_override=its_paper
-	# What comes out of its face
+		elif kind.begins_with("skin"):m.material_override.set_shader_parameter("cut",1.)
+	await breathe()
+	if not soft:await _what_lives_in_him()
+const FACE:=Vector3(0,1.592,.096)
+
+## What sits in the back of that neck. The holes there are painted by where a point was on the first body; here is where it is on this one.
+func _the_neck():
+	var mesh:MeshInstance3D
+	for n in looker.p.find_children("*","MeshInstance3D",true,false):
+		if n.material_overlay==skins[looker.p]:mesh=n
+	var a:Array=mesh.mesh.surface_get_arrays(0)
+	var v:PackedVector3Array=a[Mesh.ARRAY_VERTEX]
+	var uv:PackedVector2Array=a[Mesh.ARRAY_TEX_UV]
+	var uv2:PackedVector2Array=a[Mesh.ARRAY_TEX_UV2]
+	var back:=[]
+	for i in v.size():
+		if absf(uv[i].x)<.075 and uv[i].y>1.38 and uv[i].y<1.56 and uv2[i].x<-.005:back.append(i)
+		if i%4000==0:await breathe()
+	var spots:=[]
+	for q in holes_.middles(Vector2(-.055,1.405),Vector2(.055,1.525),.0090,1):
+		var sum:=Vector3.ZERO
+		var w:=0.
+		for i in back:
+			var d:float=uv[i].distance_squared_to(Vector2(q[0],q[1]))
+			if d>.0004:continue
+			var k:=1./(d+1e-7)
+			sum+=v[i]*k
+			w+=k
+		if w>0.:
+			sum/=w
+			spots.append([-sum.x,sum.y,q[2],q[3]])
+	await breathe()
+	var look_:=Transform3D(Basis(Vector3(-1,0,0),Vector3.UP,Vector3(0,0,-1)),Vector3.ZERO)
+	var skin_:Dictionary=Holes.measured(v,a[Mesh.ARRAY_INDEX],look_.affine_inverse(),Rect2(-.08,1.36,.16,.22),.003)
+	await breathe()
+	spots=spots.filter(func(q):return Holes.height(skin_,Vector2(q[0],q[1]))>-1. and Holes.leans(skin_,Vector2(q[0],q[1])).z>.35)
+	if spots.size()<12:
+		push_warning("f041: no holes in the neck")
+		return
+	nape_on=Node3D.new()
+	view.add_child(nape_on)
+	nape_on.set_meta("look",look_)
 	var places:=[]
-	var front:Dictionary=await _front()
-	await breathe()
-	for q in holes_.middles(Vector2(-.066,-.105)+Vector2(ITS.x,1.62),Vector2(.066,.085)+Vector2(ITS.x,1.62)):
-		var p:=Vector2(q[0]-ITS.x,q[1]-1.62)
-		var cell_:=Vector2i((p/.008).round())
-		if not front.has(cell_):continue
-		var out:=Vector3(p.x/.080*.55,(p.y+.01)/.125*.35,1.).normalized()
+	for q in spots:
+		if q[3]<.70:continue
+		var c:=Vector2(q[0],q[1])
+		var out:Vector3=(Holes.leans(skin_,c)+Vector3(0,.0,.3)).normalized()
 		var side_:=Vector3.UP.cross(out).normalized()
-		var r:float=q[2]*.74
-		places.append([Transform3D(Basis(side_*r,out.cross(side_)*r,out*(.045+.050*q[3])),Vector3(p.x,p.y,front[cell_]-.003)),q[3]])
-	for m in it.find_children("*","MeshInstance3D",true,false):m.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	for m in [its_paper,its_face]:m.set_shader_parameter("hidden",.94)
+		places.append([Transform3D(Basis(side_*q[2]*.62,out.cross(side_)*q[2]*.62,out*(.030+.030*fmod(q[3]*7.,1.))),Vector3(c.x,c.y,Holes.height(skin_,c)-.0015)),(1.-q[3])/.3])
+	nape_worms=holes_.grubs(nape_on,places)
+	var free:=[]
+	for i in spots.size():if spots[i][3]<.62:free.append(i)
+	var routes:=[]
+	var births:=[]
+	for i in mini(5,free.size()/4):routes.append([free[i*3],free[free.size()-1-i*2],.2+.5*i,.0065])
+	for i in mini(8,free.size()/3):births.append([free[(i*3+1)%free.size()],.6+.38*i])
+	nape_brood=Holes.Brood.new()
+	nape_brood.set_up(nape_on,holes_,skin_,spots,Vector2.ZERO,routes,births)
+	nape_brood.popped=func(i):wet("wet%d"%[1,2,4,0][i%4],nape_on.global_transform*Vector3(0,1.47,.06),-10.,1.2+.1*(i%3))
+
+## Which hole each of them comes out of, and which it goes into.
+func _what_lives_in_him():
+	var skin_:={"rect":Rect2(-.0855,-.171,.171,.288),"step":.0015,"w":RELIEF.get_width(),"h":RELIEF.get_height(),"z":RELIEF.get_data().to_float32_array()}
+	var free:=func(p:Vector2)->bool:
+		for q in [[Vector2(-.032,0),Vector2(.025,.018)],[Vector2(.032,0),Vector2(.025,.018)],[Vector2(0,-.073),Vector2(.036,.019)]]:if ((p-q[0])/q[1]).length()<1.:return false
+		return Holes.leans(skin_,p).z>.52
+	var spots:Array=holes_.middles(Vector2(-.066,-.118),Vector2(.066,.082),.0105,2).filter(func(q):return q[2]>.0014 and free.call(Vector2(q[0],q[1])))
+	var big:=[]
+	for i in spots.size():if spots[i][2]>.0027:big.append(i)
+	var rng:=RandomNumberGenerator.new()
+	rng.seed=7
 	await breathe()
-	its_worms=holes_.grubs(view,places)
-	its_worms.hide()
-	_its(0.)
+	# The beads are the ends of these. In and out, in and out.
+	var places:=[]
+	for i in big:
+		var q:Array=spots[i]
+		if q[3]<1.-.34:continue
+		var p:=Vector2(q[0],q[1])
+		var out:Vector3=(Holes.leans(skin_,p)+Vector3(0,0,.35)).normalized()
+		var side_:=Vector3.UP.cross(out).normalized()
+		var r:float=q[2]*.62
+		places.append([Transform3D(Basis(side_*r,out.cross(side_)*r,out*rng.randf_range(.028,.062)),Vector3(p.x,p.y,Holes.height(skin_,p)-.0015)),(1.-q[3])/.34])
+	its_worms=holes_.grubs(face_,places)
 	await breathe()
-
-## Where its face is, as the eye sees it from in front: for every 8 mm how far out the skin lies.
-func _front()->Dictionary:
-	var out:={}
-	var to_:Transform3D=(it.bones.get_bone_global_rest(it._id.Head)*Transform3D(Basis(),Vector3(0,.07,.09))).affine_inverse()
-	# And how far its chest stands out of the wall: that is where his hand and the sponge come to lie.
-	var most:=0.
-	for m in it.find_children("*","MeshInstance3D",true,false):
-		if m==its_face_mesh or not m.visible:continue
-		await breathe()
-		for v in m.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:if absf(v.x)<.14 and absf(v.y-CHEST.y)<.09:most=maxf(most,v.z)
-	chest_out=ITS.z+D+most
-	CHEST.z=-D+chest_out+.012
+	var some:=big.filter(func(i):return spots[i][3]<.62 and spots[i][3]>.16)
+	some.sort_custom(func(a,b):return fmod(spots[a][3]*97.,1.)<fmod(spots[b][3]*97.,1.))
+	# The first one where he cannot miss it: out beside the nose, and away over the cheek.
+	var near_:=func(p:Vector2)->int:
+		var best:int=some[0]
+		for i in some:if Vector2(spots[i][0],spots[i][1]).distance_to(p)<Vector2(spots[best][0],spots[best][1]).distance_to(p):best=i
+		some.erase(best)
+		return best
+	var routes:=[[near_.call(Vector2(.020,-.028)),near_.call(Vector2(.048,-.050)),2.3,.0062],[near_.call(Vector2(-.012,.040)),near_.call(Vector2(-.038,.030)),3.1,.0055],[near_.call(Vector2(-.040,-.040)),near_.call(Vector2(-.030,-.092)),3.6,.0066]]
+	for i in 9:routes.append([near_.call(Vector2(rng.randf_range(-.05,.05),rng.randf_range(-.10,.07))),near_.call(Vector2(rng.randf_range(-.05,.05),rng.randf_range(-.10,.07))),4.0+.36*i,rng.randf_range(.0048,.0066)])
+	var births:=[]
+	for q in [[.034,-.034,4.3],[.0,.052,5.2],[-.036,-.050,5.75],[.030,.040,6.2],[-.026,.050,6.55],[.044,-.075,6.8],[.012,-.104,7.0],[-.050,-.022,7.15],[-.012,.070,7.3],[.024,-.060,7.4]]:births.append([near_.call(Vector2(q[0],q[1])),q[2]])
 	await breathe()
-	var n_:=0
-	for v in its_face_mesh.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
-		n_+=1
-		if n_%2500==0:await breathe()
-		var p:Vector3=to_*v
-		if absf(p.x)>.10 or absf(p.y)>.14 or p.z<-.09:continue
-		var c:=Vector2i((Vector2(p.x,p.y)/.008).round())
-		for x in [-1,0,1]:
-			for y in [-1,0,1]:
-				var q:=c+Vector2i(x,y)
-				if not out.has(q) or x==0 and y==0 and p.z>out[q]:out[q]=p.z
-	return out
+	its_brood=Holes.Brood.new()
+	its_brood.set_up(face_,holes_,skin_,spots,Vector2.ZERO,routes,births)
+	its_brood.popped=func(i):
+		wet("wet%d"%[1,2,4,0][i%4],face_.global_position,-6. if i==0 else -10.,1.25+.1*(i%3))
+	await breathe()
+	var runs:=[]
+	for q in [[.046,-.020,.040,2.7,.0011],[-.030,.030,.022,3.3,.0008],[-.044,-.030,.050,3.7,.0013],[.022,.048,.030,4.1,.0010],[.010,-.098,.034,4.4,.0012],[-.014,.058,.035,4.9,.0009],[.036,-.058,.045,5.2,.0012],[-.024,-.100,.030,5.6,.0012],[.050,.020,.030,6.0,.0010]]:runs.append([near_.call(Vector2(q[0],q[1])),q[2],q[3],q[4]])
+	its_ooze=holes_.ooze(face_,skin_,spots,Vector2.ZERO,runs)
 
-func _its_eyes()->Transform3D:
-	var b:Transform3D=it.bones.global_transform*it.bones.get_bone_global_pose(it._id.Head)
-	return Transform3D(b.basis.orthonormalized(),it.head())
-
-func _its(dt:float):
-	if it==null or not it.visible:return
-	if it.global_position.distance_to(stands)>.0004 or absf(angle_difference(it.rotation.y,turned_))>.01:it.planted.clear()     # nobody sees it walk
-	it.global_position=stands
-	it.rotation.y=turned_
-	it.step(dt,false)
-	var f:=_its_eyes()
-	its_face.set_shader_parameter("frame",f.affine_inverse())
-	its_face.set_shader_parameter("off",Vector2(ITS.x,1.62))
-	its_face.set_shader_parameter("him",f.affine_inverse()*cam.global_position+Vector3(ITS.x,1.62,0))
-	var g:=Transform3D(Basis(Vector3.UP,turned_),stands)
-	its_paper.set_shader_parameter("frame",g.affine_inverse())
-	its_paper.set_shader_parameter("off",Vector2(ITS.x,0.))
-	its_paper.set_shader_parameter("him",g.affine_inverse()*cam.global_position+Vector3(ITS.x,0,0))
-	its_worms.global_transform=f
-
-func _begin():
-	hum("air","res://audio/night/fridge.wav",-40.)
-	hum("crawl","res://audio/holes/crawl.wav",-9.)
-	hum("inside","res://audio/dive/hum.wav",-25.)
-	loops.air.k=1.
-	_foley("timber",Vector3(1.2,.3,.1),-26)
+# ---------------------------------------------------------------- how it goes
 
 func here()->String:return "bedroom"
-func ground_at(_p:Vector3)->String:return "carpet"
+func ground_at(p:Vector3)->String:
+	var u:=turn_of(p)
+	return "gravel" if absf((p-way(u)).dot(out_(u)))<WIDE+.05 or p.z<-B-WIDE else "grass"
 func hushed()->bool:return false
+func open_air()->float:return 1.
 
 func to(what:String):
 	phase=what
 	since=t
-	log_lines.append([snappedf(t,.1),what])
 
+## True once, and only when this phase is at_ seconds old.
 func once(id:String,at_:=0.)->bool:
 	if done_.has(id) or t-since<at_:return false
 	done_[id]=true
@@ -423,212 +555,233 @@ func cue(what:String,seconds:=2.2):
 func wet(n:String,p:Vector3,db:float,pace:=1.):_at(load("res://audio/holes/"+n+".wav"),p,db,pace*randf_range(.94,1.06))
 
 func _ticks(p:Vector3,db:float):
-	if soft or t-last_tick<.035:return
+	if t-last_tick<.035:return
 	last_tick=t
-	wet("tick%d"%(randi()%6),p,db)
-
-# ---------------------------------------------------------------- the frame
+	wet("tick%d"%(randi()%6),p+Vector3(randf_range(-.1,.1),randf_range(-.1,.1),randf_range(-.1,.1)),db+randf_range(-4.,0.),1.)
 
 func _frame(dt:float):
 	if exiting>=0:return
 	shock.before()
-	_expose(1.12,dt)
+	_expose(lerpf(.80,.92,grey),dt)
 	_moves()
 	if phase=="end":_end(dt)
 	elif not job.is_empty():work(dt)
+	elif phase=="hand":
+		holds_still()
 	else:walk(dt)
 	if closed:return
+	_counts()
 	match phase:
-		"wet":_wipe(dt)
+		"round":_rounds()
 		"hand":_his_hand(dt)
-		"marks":_reads()
-		"watched":_watched(dt)
-	_paper_hangs(dt)
-	_rocking(dt)
-	for i in 2:
-		var was:float=opened_[i]
-		opened_[i]=move_toward(was,opened_to[i],dt*[.16,1.55][i])
-		if not soft and opened_[i]>was and opened_[i]<4.:
-			if randf()<dt*(9. if i==0 else 26.):
-				var a:=randf()*TAU
-				_ticks(Vector3(first_.x,first_.y,-D)+Vector3(cos(a),sin(a),0)*opened_[i]*.6,-15. if i==0 else -11.)
-	eyes_=move_toward(eyes_,eyes_to,dt*.55)
-	_look_out(dt)
+		"away":_runs_for_it(dt)
+	_weather(dt)
+	_others(dt)
+	if phase!="end":_he_comes(dt)
 	_its(dt)
-	lamp.light_energy=lerpf(lamp.light_energy,lamp_to,1.-exp(-dt*5.))*(1.+(.0 if soft else .012*sin(t*31.)))
+	_neck_lives(dt)
 	hand(dt)
 	if phase=="hand":_mark_hand()
+	holes_.each("now",t)
 	_offers()
-	level("air",1.,dt)
-	level("crawl",0. if soft else clampf(eyes_*.8+opened_[1]*.10,0.,1.)*(0. if phase=="end" and done_.has("hush") else 1.),dt,4.)
-	level("inside",clampf(eyes_,0.,1.),dt,2.)
+	level("birds",1.-smoothstep(.15,.7,grey),dt,1.)
+	level("leaves",1.,dt)
+	level("crawl",0. if soft else smoothstep(.55,1.,grey)*(0. if done_.has("hush") else 1.),dt,2.)
+	loops.pant.p.position=it.head()
+	loops.pant.at=it.head()
+	level("pant",.9 if it.velocity>1. and not soft and phase=="away" else (.25 if it.velocity>1. else 0.),dt,4.)
 	shock.frame(dt)
 
-## Every wall, every hole: how far it is open, and where it looks.
-func _look_out(_dt:float):
-	var at:=cam.global_position
-	if it!=null and gaze>0.:at=at.lerp(stands+Vector3(0,1.62,0),gaze)
-	for s in sides:
-		var m:ShaderMaterial=s.m
-		m.set_shader_parameter("him",(s.to as Transform3D)*at)
-		m.set_shader_parameter("eyes",eyes_ if not soft else 0.)
-		if s.m==north:m.set_shader_parameter("from_a",Vector4(first_.x,first_.y,opened_[0],.14))
-		# It comes out of that wall and goes round the room.
-		var c:Vector3=(s.to as Transform3D)*Vector3(ITS.x,1.35,-D)
-		m.set_shader_parameter("from_b",Vector4(c.x,c.y,maxf(0.,opened_[1]-absf(c.z)*.75) if not soft else 0.,.45))
-	holes_.each("now",t)
+func holds_still():
+	going=0.
+	cam.position.y=lerpf(cam.position.y,eye,.1)
+	cam.rotation=Vector3(pitch,yaw,0)
 
-func _rocking(dt:float):
-	# The chair has been left moving. Nobody asks by whom.
-	var a:=.05*exp(-t*.055)*sin(t*2.5)
-	if t-rocks<9.:a+=.05*exp(-(t-rocks)*.4)*sin((t-rocks)*2.5)
-	chair.rotation.x=a
-	if t<30. and absf(a)>.004 and signf(cos(t*2.5))!=signf(cos((t-dt)*2.5)):_foley("creak",chair.position,-31)
+## Forwards counts, back takes it off again: nobody gets round by standing at the gate.
+func _counts():
+	var a:=turn_of(cam.position)
+	var d:=a-last_a
+	if d>.5:d-=1.
+	if d<-.5:d+=1.
+	last_a=a
+	turn_=maxf(turn_+d,-.2)
 
-# ---------------------------------------------------------------- the wall is wet
+func _weather(dt:float):
+	grey_to=0. if soft else [0.,.30,.62][lap()]
+	if phase in ["hand","away","end"]:grey_to=1.
+	grey=move_toward(grey,grey_to,dt*.10)
+	var e:=cam.environment
+	e.fog_density=lerpf(.012,.050,grey)
+	e.fog_light_color=Color("c3cdd0").lerp(Color("8f9a98"),grey)
+	e.fog_sky_affect=lerpf(.55,1.,grey)
+	e.ambient_light_energy=lerpf(.80,.62,grey)
+	sun.light_energy=lerpf(1.5,.45,grey)
 
-func _take_sponge():
-	reach_for(1,lying_at.origin+Vector3(0,.012,0),Vector3(STOOL.x+.10,eye-.34,STOOL.z+.52),{"hold":.75,"rise":-.10,"with":sponge,"look":lying_at.origin,
-		"shape":{"hold":["pads",.036],"x":Vector3(1,0,.3),"y":Vector3(.1,.9,.35),"ease":.4},
-		"follow":func(u):
-			var k:=smoothstep(.10,.70,u)
-			sponge.position=lying_at.origin+Vector3(.02,.24,.05)*k
-			return sponge.position+Vector3(0,.012,0),
-		"on":func():
-			wet("wet0",lying_at.origin,-13.)
-			_later(.5,func():wet("wet3",lying_at.origin,-17.)),
-		"off":func():
-			has_sponge=true
-			to("wet")})
+## How much of it there is in each of them. It never grows while he can see it grow: it goes by the round he is on.
+func _others(dt:float):
+	for f in folk:f.frame(dt,cam.position,shock.seen(f.p.global_position+Vector3.UP,.5))
+	if soft:return
+	var n:=lap()
+	var far:=func(f)->bool:return cam.position.distance_to(f.p.global_position)>7.
+	for q in [[reader,[0.,.34,1.]],[feeder,[0.,.30,.85]],[looker,[0.,.45,1.]]]:
+		var m:ShaderMaterial=skins[q[0].p]
+		if far.call(q[0]):m.set_shader_parameter("least",q[1][n] if phase=="round" else 1.)
+	skins[looker.p].set_shader_parameter("beads",1. if n>1 else 0.)
+	skins[feeder.p].set_shader_parameter("beads",1. if n>1 else 0.)
+	skins[reader.p].set_shader_parameter("him_w",cam.global_position)
 
-## Where he looks on the wall, if his arm is long enough for it.
-func _aimed()->Vector3:
-	var way:=-cam.global_basis.z
-	if way.z>-.2:return Vector3.INF
-	var p:=cam.global_position+way*((-D-cam.global_position.z)/way.z)
-	if cam.global_position.z>-D+1.02 or p.x<-W+.1 or p.x>W-.25 or p.y<.75 or p.y>2.05:return Vector3.INF
-	return p
+func _rounds():
+	if once("three",1.6):say("Three times round. Then home.",2.4)
+	var u:=fposmod(turn_,1.)
+	if turn_>.045 and once("june"):say("June hates those.",2.)
+	if turn_>1. and once("one_"):say("One.",1.2)
+	if turn_>2. and once("two_"):say("Two.",1.2)
+	if soft:
+		if turn_>2.97:
+			say("Three.",1.4)
+			to("home")
+		return
+	# The second time: there is something on his neck.
+	if turn_>1.+NAPE-.022 and once("see_neck"):shock.look(looker.p.global_position+Vector3(0,1.47,0),1.1)
+	if turn_>1.+NAPE+.03 and once("rash"):say("...Must be the pollen.",2.2)
+	# The third time he puts down his paper.
+	if turn_>2.+READER-.050 and once("paper"):
+		reader.notice()
+		foley("cloth",reader.p.head(),-12)
+	if turn_>2.+READER-.028 and once("see_him"):
+		skins[reader.p].set_shader_parameter("eyes",1.)
+		shock.hush()
+		shock.look(reader.p.head(),1.3)
+		wet("open",reader.p.head(),-9.)
+	if turn_>2.+READER+.03 and once("dont"):say("Don't look. Keep running.",2.)
+	if turn_>2.30 and once("itch"):say("My hand. It itches.",2.2)
 
-## The wall has somebody standing in front of it. The sponge finds that out.
-func _bulge(p:Vector3)->float:
-	if it==null:return .0
-	var x:=(p.x-ITS.x)/.215
-	var y:=clampf((p.y-1.52)/.18,0.,1.)
-	return chest_out*sqrt(maxf(0.,1.-x*x))*(1.-y*.55)
+## After that: everybody who sat is standing.
+func _runs_for_it(dt:float):
+	var u:=t-since
+	if once("morning",.5):
+		shock.look(it.head(),1.5)
+		say("...Morning?",1.6)
+	if u>.4 and once("up_"):
+		for f in [feeder,reader]:
+			var v:=FEEDER if f==feeder else .93
+			var d:=way(v-.03,-.2)-way(v,WIDE*.75)
+			f.stand_at(way(v,WIDE*.75),atan2(d.x,d.z))
+	if nape_brood!=null and nape_at<0. and turn_>2.+NAPE-.055:
+		nape_at=t
+		shock.look(looker.p.global_position+Vector3(0,1.47,0),1.2)
+	# He runs a little faster than one can. He does not get there: that is for the gate.
+	var gap:=(turn_-its_turn)*78.
+	its_pace=clampf(2.6+(gap-2.6)*.55,2.4,4.6) if u>2.1 else 0.
+	if u>2.1 and once("comes"):
+		cue("somebody runs behind you")
+		wet("wet3",it.head(),-6.)
+	if u>3.5 and gap<1.25 or u>60.:_caught()
 
-func _wipe(dt:float):
-	if not has_sponge:return
-	var p:=_aimed()
-	var want:=0. if p==Vector3.INF else 1.
-	on_wall=move_toward(on_wall,want,dt*3.2)
-	if want>0.:
-		if on_wall<.15:wiping=p
-		wiping=wiping.lerp(p,1.-exp(-dt*9.))
-	var out:=_bulge(wiping)
-	var rub:=Vector3(cos(t*6.4),sin(t*6.4)*.8,0)*.022*on_wall if rubbed>.01 else Vector3.ZERO
-	var touch_:=Vector3(wiping.x,wiping.y,-D+.022+out)+rub
-	# His palm on the back of it, fingers up and a little inwards.
-	var tips:=Vector3(-.30,.95,-.08).normalized()
-	var back:=Vector3(0,0,1.).slide(tips).normalized()
-	var flat_:=Transform3D(Basis(back.cross(-tips),back,-tips),touch_+Vector3(0,-.005,.043))
-	var carry_tips:=Vector3(-.34,.36,-.87).normalized()
-	var carry_back:=Vector3(.45,.85,.2).slide(carry_tips).normalized()
-	var bob:=Vector3(sin(tread)*.006,absf(cos(tread))*.006,0)*clampf(going,0.,1.)
-	var carry:=cam.global_transform*Transform3D(Basis(carry_back.cross(-carry_tips),carry_back,-carry_tips),Vector3(.20,-.235,-.40)+bob)
-	var k:=smoothstep(0.,1.,on_wall)
-	var h:=Transform3D(carry.basis.get_rotation_quaternion().slerp(flat_.basis.get_rotation_quaternion(),k),carry.origin.lerp(flat_.origin,k))
-	holds[1]={"cam":cam.global_transform.affine_inverse()*h,"raise":1.,"fingers":lerpf(.55,.22,k),"thumb":lerpf(.5,.25,k),"spread":.12,"grip":0.}
-	sponge.global_transform=h*Transform3D(Basis(Vector3.RIGHT,-PI*.5),Vector3(0,-.040,-.012))
-	rubbed=lerpf(rubbed,clampf(wiping.distance_to(last_wipe)/maxf(dt,.001)*1.4,0.,1.) if on_wall>.9 else 0.,1.-exp(-dt*6.))
-	last_wipe=wiping
-	if on_wall>.9:_paint(touch_,dt)
+func _caught():
+	job={}
+	holds.clear()
+	stands=it.global_position
+	from_=[cam.position,yaw,pitch,stands]
+	to("end")
 
-func _paint(p:Vector3,dt:float):
-	var area:=WETS.grow(.15)
-	var c:=Vector2((p.x-area.position.x)/area.size.x*128.,(p.y-area.position.y)/area.size.y*64.)
-	for y in range(maxi(0,int(c.y)-5),mini(64,int(c.y)+6)):
-		for x in range(maxi(0,int(c.x)-5),mini(128,int(c.x)+6)):
-			var d:=Vector2((x-c.x)*area.size.x/128.,(y-c.y)*area.size.y/64.).length()
-			var v:=wetted.get_pixel(x,y).r
-			wetted.set_pixel(x,y,Color(minf(1.,v+dt*9.*clampf(1.-d/.085,0.,1.)),0,0))
-	wet_tex.update(wetted)
-	var i:=int((p.x-WETS.position.x)/WETS.size.x*10.)
-	if i>=0 and i<10:columns[i]=minf(1.,columns[i]+dt*(1.6+1.6*rubbed))
-	if t-drops_at>.42 and rubbed>.12:
-		drops_at=t
-		wet("wet%d"%(1+randi()%4),p,-20.+4.*rubbed)
-	var done:=_wetted()
-	if done>.34 and once("holes"):
-		# The dots under his hand, once he has gone on.
-		first_=Vector2(p.x,p.y)
-		opened_to[0]=.20
-		if not soft:_later(1.5,func():say("...Woodworm.",2.2))
-	if it!=null and _bulge(p)>.12 and once("soft_place"):
-		wet("wet0",p,-9.,.7)
-		shock.look(CHEST,.7)
-		_later(.5,func():say("It's come away from the wall here.",2.6))
-	if done>=.86 and (it==null or done_.has("soft_place")) and once("wet_enough"):_drop_sponge()
+## The one who runs the other way. In the end he runs this way.
+func _he_comes(dt:float):
+	if phase=="away" or phase=="gate":
+		if its_pace>0.:
+			its_turn+=its_pace*dt/78.
+			it.walk_to(way(its_turn+.02,.1 if phase=="away" else 0.),its_pace)
+		else:it.walk_to(it.global_position,.5)
+	elif phase=="hand":
+		# He has come nearer while nobody looked, and stands.
+		if hand_at>0. and t-hand_at>1. and once("behind"):
+			its_turn=2.+FOUNTAIN-.115
+			it.global_position=way(its_turn,.1)
+			it.velocity=0.
+			it.there=true
+			it.play("Idle",0.)
+			it.watch=cam.position
+		var d:Vector3=cam.position-it.global_position
+		if done_.has("behind"):it.rotation.y=atan2(d.x,d.z)
+	else:
+		its_turn-=its_pace*dt/78.
+		it.walk_to(way(its_turn-.02,.55),its_pace)
+		var d:=cam.position.distance_to(it.global_position)
+		its_pace=lerpf(its_pace,2.6,dt)
+		if d<5. and not passing:
+			passing=true
+			met+=1
+			if met==1:say("Morning.",1.3)
+			if met==3 and not soft:say("He ought to see somebody about that.",2.4)
+			it.watch=cam.position
+		if d>8. and passing:
+			passing=false
+			it.watch=null
+			if not soft:flesh.set_shader_parameter("least",[0.,.0,.30,.42,.55,.62][mini(met+1,5)])
+		if passing:it.watch=cam.position
+	if phase!="hand" or not done_.has("behind"):it.step(dt)
+	else:it.step(dt,false)
 
-## Where somebody has stood in front of it, the wall has stayed dry.
-func _dry_shape():
-	var area:=WETS.grow(.15)
-	for y in 64:
-		for x in 128:
-			var p:=Vector3(area.position.x+(x+.5)*area.size.x/128.,area.position.y+(y+.5)*area.size.y/64.,0)
-			if _bulge(p)>.05 and p.y<1.50 or Vector2(p.x-ITS.x,(p.y-1.66)*.8).length()<.095:wetted.set_pixel(x,y,Color(0,0,0))
+func _its_eyes()->Transform3D:
+	var b:Transform3D=it.bones.global_transform*it.bones.get_bone_global_pose(it._id.Head)
+	return Transform3D(b.basis.orthonormalized(),it.head())
 
-func _wetted()->float:
-	var n:=0.
-	for c in columns:n+=smoothstep(.05,.40,c)
-	return n/columns.size()
+func _its(dt:float):
+	if phase=="end":
+		it.walk_to(stands,0.)                       # he has arrived: nothing turns him any more but this
+		it.there=true
+		it.velocity=0.
+		if it.clip!="Idle":it.play("Idle",.30)
+		if it.global_position.distance_to(stands)>.0004 or absf(angle_difference(it.rotation.y,turned_))>.01:it.planted.clear()
+		it.global_position=stands
+		it.rotation.y=turned_
+		it.step(dt,false)
+	face_.global_transform=_its_eyes()*Transform3D(Basis(),face_at)
+	var g_:=face_.global_transform.affine_inverse()
+	flesh.set_shader_parameter("frame",g_)
+	flesh.set_shader_parameter("him",g_*cam.global_position)
+	# He looks at him. Both eyes, and they stay on him whatever the head does.
+	for m in face_.find_children("eye*","MeshInstance3D",true,false):
+		var d:Vector3=(g_*cam.global_position-m.position).normalized()
+		d=Vector3(clampf(d.x/maxf(d.z,.25),-.55,.55),clampf(d.y/maxf(d.z,.25),-.35,.35),1.).normalized() if cam.position.distance_to(it.global_position)<9. else Vector3(0,0,1)
+		var jump:=Vector3(sin(floor(t*1.7)*12.9),sin(floor(t*1.7)*7.3),0.)*.010
+		m.basis=Basis.looking_at(-(d+jump).normalized(),Vector3.UP)
 
-func _dry()->int:
-	var best:=-1
-	for i in columns.size():if columns[i]<.40 and (best<0 or absf(WETS.position.x+(i+.5)*.204-cam.position.x)<absf(WETS.position.x+(best+.5)*.204-cam.position.x)):best=i
-	return best
+## The back of the neck, once he has to go past it.
+func _neck_lives(dt:float):
+	if nape_brood==null:return
+	var b:int=looker.p._id.neck_01
+	var s:Skeleton3D=looker.p.bones
+	nape_on.global_transform=s.global_transform*s.get_bone_global_pose(b)*s.get_bone_global_rest(b).affine_inverse()*(nape_on.get_meta("look") as Transform3D)
+	nape_on.visible=lap()>1
+	nape_worms.material_override.set_shader_parameter("out_",.55 if nape_at<0. else 1.)
+	if nape_at>=0.:
+		nape_brood.fall=nape_on.global_basis.inverse()*Vector3.DOWN
+		nape_brood.step(t-nape_at,dt)
 
-func _drop_sponge():
-	has_sponge=false
-	holds.erase(1)
-	var a:=sponge.global_transform
-	var floor_:=Transform3D(Basis(Vector3.RIGHT,-PI*.5).rotated(Vector3.UP,1.1),Vector3(clampf(a.origin.x-.10,-1.2,1.2),.021,-D+.38))
-	_move(.42,func(k):sponge.global_transform=Transform3D(a.basis.get_rotation_quaternion().slerp(floor_.basis.get_rotation_quaternion(),k),a.origin.lerp(floor_.origin,k)*Vector3(1,0,1)+Vector3(0,lerpf(a.origin.y,.021,k*k),0)))
-	_later(.42,func():wet("wet2",floor_.origin,-10.))
-	to("feel" if it!=null else "peel")
+func _face_him():
+	var d:=cam.position-stands
+	turned_=atan2(d.x,d.z)
 
-# ---------------------------------------------------------------- it is warm
+# ---------------------------------------------------------------- his own
 
-func _feel():
-	var at:=CHEST
-	reach_for(1,at,Vector3(CHEST.x-.20,eye-.05,-D+.86),{"hold":2.5,"rise":-.42,"look":CHEST+Vector3(0,.05,0),"shape":{"tips":Vector3(-.25,.97,0),"top":Vector3(0,0,1),"fingers":.14,"thumb":.16,"spread":.3},
-		"follow":func(u):return at+Vector3(0,0,.012*_swells(u)),
-		"on":func():
-			wet("wet4",at,-17.,.8)
-			_later(.55,func():shock.hush())
-			_later(.95,func():_at(load("res://audio/breath/in0.wav") if ResourceLoader.exists("res://audio/breath/in0.wav") else load("res://audio/holes/wet1.wav"),at+Vector3(0,.3,0),-15.,.72))
-			_later(1.25,func():say("...It's warm.",2.)),
-		"off":func():
-			to("hand")
-			hand_at=t+.5})
-
-func _swells(u:float)->float:return smoothstep(.85,1.7,u)*(1.-smoothstep(2.0,2.5,u))
-
-## The back of his own hand. There was a pattern on that wall, and he has leant on it.
+## The back of his hand, wet, and what is in it.
 func _his_hand(dt:float):
 	var u:=t-hand_at
 	if u<0.:return
-	var k:=smoothstep(0.,.55,u)*(1.-smoothstep(6.5,7.1,u))
+	var k:=smoothstep(0.,.55,u)*(1.-smoothstep(RUB+1.5,RUB+2.1,u))
 	var tips:=Vector3(-.36,.91,-.20).normalized()
 	var back:=Vector3(.10,.16,1.).slide(tips).normalized()
 	var shake:=Vector3(sin(t*23.),sin(t*19.+1.),0)*.0012*smoothstep(1.6,3.4,u)
-	holds[1]={"cam":Transform3D(Basis(back.cross(-tips),back,-tips),Vector3(.045,-.055,lerpf(-.40,-.245,smoothstep(.4,3.6,u)))+shake),"raise":k,"fingers":lerpf(.10,.26,smoothstep(2.2,4.2,u)),"thumb":.2,"spread":.22,"grip":0.}
-	pitch=lerpf(pitch,-.10,1.-exp(-dt*2.))
+	holds[1]={"cam":Transform3D(Basis(back.cross(-tips),back,-tips),Vector3(.045,-.055,lerpf(-.40,-.215,smoothstep(.4,3.4,u)))+shake),"raise":k,"fingers":lerpf(.10,.26,smoothstep(2.2,4.2,u)),"thumb":.2,"spread":.22,"grip":0.}
+	pitch=lerpf(pitch,-.16,1.-exp(-dt*2.))
 	if u>1.1 and once("skin"):wet("tick0",cam.position,-16.)
 	if u>1.4 and u<4.6 and randf()<dt*7.:_ticks(cam.position-cam.global_basis.z*.25,-15.)
 	if u>1.9 and once("no"):say("No...",1.4)
-	if u>5.0:
+	if u>4.9 and once("off_"):say("Get off. Get off.",1.8)
+	if u>RUB:
 		# He rubs it off with the other one.
-		var v:=u-5.0
+		var v:=u-RUB
 		var there:=smoothstep(0.,.35,v)*(1.-smoothstep(1.35,1.8,v))
 		var t2:=Vector3(.86,.42,-.28).normalized()
 		var b2:=Vector3(.0,.15,1.).slide(t2).normalized()
@@ -636,167 +789,73 @@ func _his_hand(dt:float):
 		if once("rub"):
 			breathe_out()
 			for i in 4:_later(.25+.24*i,func():_foley("cloth",cam.position-cam.global_basis.z*.25,-20))
-	if u>7.2:
+	if u>RUB+2.2:
 		holds.erase(1)
 		holds.erase(-1)
 		in_hand.set_shader_parameter("from_a",Vector4(0,0,0,.02))
-		say("It's come off on me. That's all.",2.4)
-		to("peel")
+		say("It's off. It's off.",2.)
+		its_turn=turn_-.115
+		to("away")
 
 func breathe_out():
 	if ResourceLoader.exists("res://audio/breath/out0.wav"):_at(load("res://audio/breath/out0.wav"),cam.position,-12.)
 
 func _mark_hand():
-	if soft or not felt.has(1) and hand_at<0.:return
+	if soft or hand_at<0.:return
 	var arm=arms[1].arm if "arm" in arms[1] else null
 	if arm==null:return
 	if in_hand==null:
-		in_hand=holes_.stuff(Holes.SKIN,{"cell":.0118,"wide":.0036,"only":Vector4(-.055,-.055,.055,.115),"inside":Color(.16,.05,.045),"lid":Color(.50,.31,.25),"skin":Color(.60,.40,.31)})
+		in_hand=holes_.stuff(Holes.SKIN,{"cell":.0088,"only":Vector4(-.055,-.060,.055,.115),"inside":Color(.12,.045,.035),"bead_share":.30,"eye_share":0.})
 		for n in arm.find_children("*","MeshInstance3D",true,false):if str(n.name).begins_with("Hand"):n.material_overlay=in_hand
 	var h:Transform3D=cam.global_transform*(holds[1].cam as Transform3D) if holds.has(1) else arm.global_transform
 	var f:=Transform3D(Basis(h.basis.x,-h.basis.z,h.basis.y),h.origin).affine_inverse()
 	var u:=t-hand_at
 	in_hand.set_shader_parameter("frame",f)
 	in_hand.set_shader_parameter("him",f*cam.global_position)
-	in_hand.set_shader_parameter("crawl",smoothstep(.7,1.6,u)*(1.-smoothstep(5.6,6.0,u)))
-	in_hand.set_shader_parameter("from_a",Vector4(.012,-.02,.15*smoothstep(1.3,3.5,u)*(1.-smoothstep(5.5,6.0,u)),.03))
-	in_hand.set_shader_parameter("eyes",smoothstep(3.1,4.3,u))
+	var over:=1.-smoothstep(RUB+.5,RUB+1.0,u)
+	in_hand.set_shader_parameter("crawl",smoothstep(.7,1.6,u)*over)
+	in_hand.set_shader_parameter("from_a",Vector4(.012,-.02,.17*smoothstep(1.3,3.5,u)*over,.03))
+	in_hand.set_shader_parameter("beads",smoothstep(2.8,4.4,u))
+	if u<0. or hand_brood==null and u>RUB:return
+	if hand_brood==null:
+		if u<.1:return
+		_hand_lives(arm)
+	hand_on.global_transform=f.affine_inverse()
+	hand_on.visible=u<RUB+.55
+	hand_brood.step(u,get_process_delta_time())
+	hand_worm.material_override.set_shader_parameter("out_",smoothstep(3.2,5.4,u)*(1.-smoothstep(RUB+.1,RUB+.4,u)))
 
-# ---------------------------------------------------------------- the first strip
+## One comes out between his knuckles and goes up his sleeve. He sees it go.
+func _hand_lives(arm):
+	hand_on=Node3D.new()
+	view.add_child(hand_on)
+	var rect:=Rect2(-.045,-.085,.090,.135)
+	var skin_:={}
+	for n in arm.find_children("*","MeshInstance3D",true,false):
+		if not str(n.name).begins_with("Hand"):continue
+		var a:Array=n.mesh.surface_get_arrays(0)
+		skin_=Holes.measured(a[Mesh.ARRAY_VERTEX],a[Mesh.ARRAY_INDEX],Transform3D(Basis(Vector3(1,0,0),Vector3(0,0,1),Vector3(0,-1,0)),Vector3.ZERO)*arm.global_transform.affine_inverse()*n.global_transform,rect,.002)
+	var z:PackedFloat32Array=skin_.z
+	for y in range(skin_.h-2,-1,-1):for x in skin_.w:if z[y*skin_.w+x]<-1.:z[y*skin_.w+x]=z[(y+1)*skin_.w+x]
+	skin_.z=z
+	var spots:Array=holes_.middles(rect.position,rect.end,.0088,2).filter(func(q):return q[2]>.0012 and Holes.height(skin_,Vector2(q[0],q[1]))>-.5)
+	var near_:=func(p:Vector2)->int:
+		var best:=0
+		for i in spots.size():if spots[i][2]>.0021 and Vector2(spots[i][0],spots[i][1]).distance_to(p)<Vector2(spots[best][0],spots[best][1]).distance_to(p):best=i
+		return best
+	hand_brood=Holes.Brood.new()
+	hand_brood.set_up(hand_on,holes_,skin_,spots,Vector2.ZERO,[[near_.call(Vector2(.004,.030)),near_.call(Vector2(.0,-.080)),2.9,.0066],[near_.call(Vector2(-.020,.012)),near_.call(Vector2(.016,-.020)),3.7,.0052],[near_.call(Vector2(.022,.018)),near_.call(Vector2(-.012,-.030)),4.4,.0056]],[])
+	var places:=[]
+	for q in spots:
+		if q[3]<.80 or q[2]<.0021:continue
+		var p:=Vector2(q[0],q[1])
+		var out:Vector3=Holes.leans(skin_,p)
+		if out.z<.6 or p.y<-.045:continue
+		var side_:=Vector3.UP.cross(out).normalized()
+		places.append([Transform3D(Basis(side_*q[2]*.60,out.cross(side_)*q[2]*.60,out*.026),Vector3(p.x,p.y,Holes.height(skin_,p)-.001)),(1.-q[3])/.2])
+	hand_worm=holes_.grubs(hand_on,places)
 
-func _ribbon_mesh()->ArrayMesh:
-	# Down from where it still sticks: up, over a small bend, and down to his hand.
-	var top:=STRIP.end.y
-	var line:=STRIP.position.y
-	var r:=.034
-	var total:=top-line
-	# e: how far the loose end has come down. Half of that is off the wall.
-	var y:=maxf(line,top-(ribbon_end+PI*r)*.5) if ribbon_end>0. else top
-	var st:=SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var free_:=top-y
-	var pts:=[]
-	for i in 29:
-		var s:=free_*i/28.
-		var a:=minf(s/r,PI)
-		var p:=Vector3(0,y+r*sin(a)-(maxf(0.,s-PI*r)),r-r*cos(a))
-		var n:=Vector3(0,-sin(a),cos(a))
-		if a>=PI:p.z+=.02*sin((s-PI*r)*7.+t*1.3)
-		pts.append([p,n,y+s])
-	for i in 29:
-		for j in 7:
-			var x:=STRIP.position.x+STRIP.size.x*j/6.
-			st.set_uv(Vector2(x,pts[i][2]))
-			st.set_normal(pts[i][1])
-			st.add_vertex(Vector3(x,pts[i][0].y,-D+.002+pts[i][0].z*(1.+.25*sin(j*1.3))))
-	for i in 28:
-		for j in 6:
-			var q:=i*7+j
-			for v in [q,q+7,q+1,q+1,q+7,q+8]:st.add_index(v)
-	north.set_shader_parameter("gone",Vector4(STRIP.position.x,y,STRIP.end.x,top+.006) if ribbon_end>0. else Vector4.ZERO)
-	for n in marks_:n.visible=n.position.y>y+.012
-	return st.commit()
-
-func _peel():
-	ribbon=MeshInstance3D.new()
-	var m:=StandardMaterial3D.new()
-	m.albedo_color=Color("6a6250")
-	m.cull_mode=BaseMaterial3D.CULL_DISABLED
-	m.roughness=.95
-	ribbon.material_override=m
-	ribbon.set_meta("no_touch",true)
-	view.add_child(ribbon)
-	var x:=STRIP.end.x-.10
-	var top:=STRIP.end.y
-	var goes:=func(u:float)->float:return 1.30*(.16*smoothstep(.15,.7,u)+.40*smoothstep(.9,1.7,u)+.44*smoothstep(2.0,2.75,u))
-	reach_for(-1,Vector3(x,top-.015,-D+.045),Vector3(-1.12,eye,-D+.74),{"hold":2.95,"rise":.03,"look":Vector3(-1.22,1.80,-D),
-		"shape":{"hold":["pads",.006],"x":Vector3(0,-.2,-1.),"y":Vector3(.15,.55,.8),"ease":.4},
-		"follow":func(u):
-			ribbon_end=goes.call(u)
-			return Vector3(x,top-.015-ribbon_end,-D+.045+.075*smoothstep(.1,.6,u)),
-		"watch":func(u):return Vector3(-1.22,1.82,-D).lerp(Vector3(-1.24,1.30,-D),smoothstep(1.6,2.7,u)),
-		"on":func():
-			for q in [[.15,.8],[.9,.9],[2.0,1.05]]:_later(q[0],func():_foley("paper",Vector3(x,1.7,-D),-6)),
-		"off":func():
-			falling_=t
-			_foley("paper",Vector3(x,.5,-D+.1),-10)
-			to("marks")})
-
-func _paper_hangs(_dt:float):
-	if ribbon==null:return
-	if falling_<0.:
-		ribbon.mesh=_ribbon_mesh()
-		return
-	var u:=t-falling_
-	if u<.9:
-		# The rest of it comes with its own weight.
-		ribbon.position=Vector3(.02*sin(u*7.),-.55*u*u*2.2,.03+.26*u)
-		var y:=lerpf(STRIP.end.y-(1.30+PI*.034)*.5,STRIP.position.y,smoothstep(0.,.25,u))
-		north.set_shader_parameter("gone",Vector4(STRIP.position.x,y,STRIP.end.x,STRIP.end.y+.006))
-		for n in marks_:n.visible=n.position.y>y+.012
-	elif ribbon.visible and once("down"):
-		ribbon.hide()
-		kit.lies(Vector3(-1.18,.012,-1.72),.35,Vector2(.46,.60))
-
-func _reads():
-	if once("low",.05):shock.look(Vector3(-1.24,1.16,-D),2.4)
-	if once("june",.7):say("Four. Five. Six. Seven.",2.4)
-	if t-since>2.9 and once("up"):shock.look(Vector3(-1.30,HIGH,-D),1.3)
-	if once("whose",3.7):say("...Who's that one?",2.2)
-	if t-since>5.4:
-		if it!=null:
-			it.hide()
-			_dry_shape()
-			wet_tex.update(wetted)
-			lamp_to=.34
-		else:lamp_to=.22
-		opened_to[1]=9.
-		eyes_to=1.
-		if not soft:
-			wet("open",Vector3(ITS.x,1.4,-D),0.)
-			shock.look(Vector3(ITS.x-.1,1.5,-D),1.7)
-		else:_foley("timber",Vector3(1.2,1.,-D),-14)
-		cue("the walls tick" if not soft else "the lamp goes down")
-		to("watched")
-
-# ---------------------------------------------------------------- they look at him, and then they do not
-
-func _watched(dt:float):
-	var u:=t-since
-	if soft:
-		if once("softly",2.2):say("I'll do the rest by day.",2.4)
-		return
-	if once("out",1.9):say("No. No, no, no.",1.8)
-	if once("behind",2.5):
-		# Between him and the door, against paper that looks the same.
-		stands=Vector3(clampf(lerpf(cam.position.x,DOOR.x,.45),-1.,1.),0,D-.42)
-		if cam.position.z>.2:stands=Vector3(-1.05,0,D-.42)
-		it.show()
-		for m in it.find_children("*","MeshInstance3D",true,false):m.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-		for m in [its_paper,its_face]:m.set_shader_parameter("hidden",.0)
-		_face_him()
-	if u<2.5:return
-	gaze=move_toward(gaze,1. if u>3.1 else 0.,dt*2.6)
-	if gaze>.5 and once("look_there"):
-		shock.hush()
-		wet("wet1",cam.position-cam.global_basis.z*.6,-19.,.8)
-	_face_him()
-	var d:=Vector2(stands.x-cam.position.x,stands.z-cam.position.z)
-	# It comes on while he looks at the wall, and stands when he looks at it.
-	var seen_:bool=shock.seen(stands+Vector3(0,1.45,0),.86)
-	if not seen_ and d.length()>.80 and u>3.8:
-		var step_:=d.normalized()*minf(dt*.55,d.length()-.80)
-		stands-=Vector3(step_.x,0,step_.y)
-	if seen_:seen_for+=dt
-	if (seen_for>.55 or u>9.5) and job.is_empty():
-		from_=[cam.position,yaw,pitch,stands]
-		eyes_to=1.
-		to("end")
-var seen_for:=0.
-
-func _face_him():
-	var d:=cam.position-stands
-	turned_=atan2(d.x,d.z)
+# ---------------------------------------------------------------- face to face
 
 func _end(dt:float):
 	var u:=t-since
@@ -806,41 +865,41 @@ func _end(dt:float):
 	var b:Vector3=from_[3]
 	var way:=((b-a)*Vector3(1,0,1)).normalized()
 	# It has come as near as it wants to before he has turned round.
-	var near:=lerpf(minf(((b-a)*Vector3(1,0,1)).length(),1.15),.62,smoothstep(.2,1.6,u))
-	near=lerpf(near,.335,smoothstep(1.9,4.3,u))
+	var near:=lerpf(minf(((b-a)*Vector3(1,0,1)).length(),1.15),.66,smoothstep(.2,1.6,u))
+	near=lerpf(near,.40,smoothstep(1.9,4.2,u))
+	near=lerpf(near,.335,smoothstep(5.0,8.2,u))
 	cam.position=a+Vector3(0,.004*sin(t*2.6),0)
 	stands=Vector3(a.x,0,a.z)+way*near
 	_face_him()
 	it.watch=cam.position
-	it.lean=Vector3(.10*smoothstep(1.9,4.3,u),0,0)
-	it.nod=Vector3(-.05*smoothstep(1.9,4.3,u),0,.16*smoothstep(1.2,2.6,u))
+	it.lean=Vector3(.10*smoothstep(1.9,4.8,u),0,0)
+	it.nod=Vector3(-.05*smoothstep(1.9,4.3,u)+.012*sin(t*1.3),0,.13*smoothstep(1.2,3.4,u)+.02*sin(t*.9))
 	_its(0.)
-	var d:Vector3=it.head()-cam.position
+	var d:Vector3=face_.global_transform*Vector3(0,-.030,.03)-cam.position
 	var k:=smoothstep(0.,.45,u)
 	yaw=lerp_angle(from_[1],atan2(-d.x,-d.z),k)
 	pitch=lerpf(from_[2],atan2(d.y,Vector2(d.x,d.z).length()),k)
 	cam.rotation=Vector3(pitch,yaw,.01*sin(t*1.7))
-	cam.fov=lerpf(63.,52.,smoothstep(1.4,4.6,u))
-	shade.position=Vector3(-.10,.10,.02)
-	shade.omni_range=1.5
-	shade.light_color=Color("ffe2b8")
-	shade.light_energy=.060*smoothstep(.2,1.2,u)
-	lamp_to=.26
-	# The dots go in. Then something is in there, and it looks. Then it wants to come out.
-	its_face.set_shader_parameter("from_a",Vector4(ITS.x+.01,1.60,.26*smoothstep(.75,2.3,u),.07))
-	its_paper.set_shader_parameter("from_a",Vector4(ITS.x,1.45,1.1*smoothstep(1.4,3.4,u),.3))
-	its_face.set_shader_parameter("crawl",smoothstep(.4,1.0,u))
-	its_face.set_shader_parameter("eyes",smoothstep(1.9,3.0,u))
-	its_paper.set_shader_parameter("eyes",smoothstep(2.4,3.4,u))
-	var press_:=smoothstep(3.2,4.4,u)
-	its_face.set_shader_parameter("strain",press_*(.8+.2*sin(t*8.)))
-	if u>.75 and u<4.2 and randf()<dt*20.:_ticks(it.head(),-9.)
-	if once("deep",.8):wet("open",it.head(),-3.)
-	for q in [[1.9,0],[2.8,3],[3.4,1]]:if once("slip%d"%q[1],q[0]):wet("wet%d"%q[1],it.head(),-9.,.8)
-	var out:=.42*smoothstep(3.45,HIT-.1,u)+.58*smoothstep(HIT,HIT+.16,u)
-	its_worms.visible=out>.001
-	its_worms.material_override.set_shader_parameter("out_",out)
-	if once("hush",4.35):shock.hush()
+	cam.fov=lerpf(63.,47.,smoothstep(1.2,4.6,u))
+	shade.position=Vector3(-.14,.10,.02)
+	shade.omni_range=1.6
+	shade.light_color=Color("fff0dc")
+	shade.light_energy=.10*smoothstep(.2,1.2,u)
+	# They were there all the time. They open. One small thing comes out of one, and goes into another. Then it runs out of them. Then they all come.
+	flesh.set_shader_parameter("least",lerpf(.55,1.,smoothstep(.75,3.4,u)))
+	flesh.set_shader_parameter("beads",smoothstep(1.5,3.6,u))
+	flesh.set_shader_parameter("crawl",smoothstep(3.2,4.4,u)*.8)
+	flesh.set_shader_parameter("eyes",smoothstep(5.4,7.6,u))
+	flesh.set_shader_parameter("strain",smoothstep(6.4,8.2,u)*(.8+.2*sin(t*8.)))
+	its_brood.fall=face_.global_basis.inverse()*Vector3.DOWN
+	its_brood.step(u,dt)
+	its_ooze.material_override.set_shader_parameter("run",u)
+	if u>.75 and randf()<dt*lerpf(4.,24.,smoothstep(2.,7.,u)):_ticks(it.head(),lerpf(-17.,-8.,smoothstep(1.5,7.,u)))
+	if once("deep",.8):wet("open",it.head(),-6.)
+	for q in [[2.7,0,-12.],[3.7,3,-10.],[4.6,1,-9.],[6.0,2,-8.],[6.9,0,-7.]]:if once("slip%d"%int(q[0]*10),q[0]):wet("wet%d"%q[1],it.head(),q[2],.8)
+	its_worms.material_override.set_shader_parameter("out_",smoothstep(3.3,7.0,u))
+	its_worms.material_override.set_shader_parameter("all_",smoothstep(HIT,HIT+.16,u))
+	if once("hush",HIT-.8):shock.hush()
 	if u>HIT:
 		var v:=u-HIT
 		if once("hit",HIT):
@@ -866,55 +925,91 @@ func _over():
 # ---------------------------------------------------------------- what he can do
 
 func _offers():
-	var is_:=""
-	if job.is_empty():
-		match phase:
-			"sponge":if _near(lying_at.origin,1.15,.5):is_="Take the sponge"
-			"feel":if _near(CHEST,1.15,.6):is_="Feel it"
-			"peel":if _near(Vector3(-1.2,1.55,-D),1.35,.55):is_="Pull it off"
-			"watched":if soft and _near(DOOR+Vector3(0,1.1,0),1.1,.5):is_="Leave it"
-	offer(is_)
+	if not job.is_empty() or scare>=0. or exiting>=0.:return
+	match phase:
+		"round":if not soft and turn_>2.28 and _near(spout,1.95,.45):offer("Wash your hands")
+		"away","home":if _near(latch(),1.45,.35):offer("Open the gate")
 
 func _press(key:int):
-	if key!=KEY_E or offered=="" or not job.is_empty() or phase=="end":return
+	if key!=KEY_E or offered=="" or not job.is_empty():return
 	match offered:
-		"Take the sponge":_take_sponge()
-		"Feel it":_feel()
-		"Pull it off":_peel()
-		"Leave it":
-			to("gone")
-			lamp_to=0.
-			shock.strike("soft",0.,true)
-			_move(1.4,func(k):veil.modulate.a=k,.5)
-			_later(2.4,_over)
-	offered=""
+		"Wash your hands":_wash()
+		"Open the gate":_opens()
+
+func _wash():
+	jet.show()
+	_at(load("res://audio/night/sloshing.wav"),spout,-16.)
+	var d:=-out_(FOUNTAIN)
+	reach_for(1,spout,spout*Vector3(1,0,1)+d*.52+Vector3(0,eye-.14,0),{"hold":1.5,"rise":-.42,"look":spout-Vector3(0,.05,0),"shape":{"tips":-d,"top":Vector3.UP,"fingers":.22,"thumb":.2,"spread":.12},
+		"follow":func(u):return spout+Vector3(sin(u*7.)*.02,0,cos(u*5.)*.012),
+		"off":func():
+			to("hand")
+			_later(.6,func():jet.hide())
+			hand_at=t+.3})
+
+func _opens():
+	var p:=latch()
+	if soft:
+		reach_for(1,p,p*Vector3(1,0,1)+Vector3(0,eye-.05,.62),{"hold":.7,"look":p,"on":func():foley("latch" if ResourceLoader.exists("res://audio/foley/latch0.wav") else "cloth",p,-9.),
+			"off":func():
+				to("gone")
+				shock.strike("soft",0.,true)
+				_move(1.6,func(k):
+					gate[0].rotation.y=-1.2*k
+					veil.modulate.a=k)
+				_later(2.0,_over)})
+		return
+	to("gate")
+	its_pace=3.4
+	reach_for(1,p,p*Vector3(1,0,1)+Vector3(0,eye-.05,.62),{"hold":1.3,"look":p,"follow":func(u):return p+Vector3(0,.012*sin(u*31.)*smoothstep(.15,.4,u),0),
+		"on":func():
+			house_sound("cant_open",p,-5.)
+			say("Come on. Come on.",1.4),
+		"off":func():
+			shock.hush()
+			# He is there.
+			stands=cam.position*Vector3(1,0,1)+Vector3(.15,0,1.25)
+			from_=[cam.position,yaw,pitch,stands]
+			to("end")})
+
+func _collide(prev:Vector3,to:Vector2)->Vector2:
+	to=super._collide(prev,to)
+	for f in folk+[{"p":it}]:
+		var c:Vector3=f.p.global_position
+		var d:=to-Vector2(c.x,c.z)
+		if d.length()<.42 and phase!="end":to=Vector2(c.x,c.z)+d.normalized()*.42
+	# Not into the pond, and not into the hedge.
+	var u:=turn_of(Vector3(to.x,0,to.y))
+	var m:=way(u)
+	var n:=out_(u)
+	var off:=(Vector3(to.x,0,to.y)-m).dot(n)
+	var most:=3.9 if u>.022 and u<.978 else 2.95
+	if off<-WIDE-.35 or off>most:
+		var q:=m+n*clampf(off,-WIDE-.35,most)
+		to=Vector2(q.x,q.z)
+	return to
 
 func task()->Dictionary:
-	if phase=="wet" and has_sponge and _wetted()<.9:return {"words":"Wet the paper. Look where the sponge should go.","bar":_wetted()/.86}
+	if phase=="round" and turn_<2.28:return {"words":"Run round the pond. Shift to run.","bar":clampf(turn_/3.,0.,1.)}
 	return {}
 
 func goal()->Dictionary:
 	match phase:
-		"sponge":return {"at":lying_at.origin,"say":"The sponge. It only comes off wet."}
-		"wet":
-			var i:=_dry()
-			if i<0 and it!=null and not done_.has("soft_place"):return {"at":Vector3(ITS.x,1.35,-D+.1),"light":.15}
-			return {"at":Vector3(WETS.position.x+(i+.5)*.204,1.38,-D),"say":"The wall. All the way along.","light":.2} if i>=0 else {}
-		"feel":return {"at":CHEST,"say":"What is that?","light":.15}
-		"peel":return {"at":Vector3(-1.2,1.6,-D),"say":"The loose corner, by the lamp.","light":.3}
-		"watched" when soft or t-since>3.:return {"at":DOOR+Vector3(0,1.1,0),"say":"Out."}
+		"round":
+			if not soft and turn_>2.28:return {"at":spout,"say":"The drinking fountain. Wash it off.","light":.1}
+			return {"at":way(turn_+.06)+Vector3(0,1.2,0),"say":"Along the path."}
+		"away" when t-since>1.6:return {"at":way(turn_+.05)+Vector3(0,1.3,0) if turn_<2.94 else latch(),"say":"The gate. All the way round."}
+		"home":return {"at":latch(),"say":"The gate. Home."}
 	return {}
 
 func _loose_things():
 	loose=preload("res://scripts/rooms/loose.gd").new().build(self)
 	loose.rects(solid,1.0)
 	loose.fence(bounds.grow(.25))
-	loose.put("ball",Vector3(-.55,.12,1.55))
-	loose.put("block",Vector3(1.55,.05,-.75),.4,"8f4f3c")
-	loose.put("book",Vector3(-1.45,.05,.35),.6)
+	loose.put("ball",way(.24,.7)+Vector3(0,.12,0))
 
-## The street. Nobody else is at home.
+## A road, a good way off.
 func _life()->Array:
-	return [{"s":["res://audio/place/car_pass.wav"],"at":[Vector3(-14,0.6,8),Vector3(-10,0.6,-9)],"every":[22.0,50.0],"db":-18.0,"pace":0.06,"if":func():return phase in ["sponge","wet"]}]
+	return [{"s":["res://audio/place/car_pass.wav"],"at":[Vector3(-24,0.6,-24),Vector3(22,0.6,-26)],"every":[22.0,50.0],"db":-26.0,"pace":0.06,"if":func():return phase=="round" and grey<.4}]
 
 func _frights()->Dictionary:return {}

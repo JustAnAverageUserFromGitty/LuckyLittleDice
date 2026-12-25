@@ -22,6 +22,7 @@ func _init(room):
 	r=room
 	rng.seed=94
 	r.view.add_child(root)
+	preload("res://scripts/rooms/people.gd").real(preload("res://scripts/rooms/audience.gdshader"))
 	var last:=-1
 	for y in r.ROWS:
 		for x in r.ACROSS:
