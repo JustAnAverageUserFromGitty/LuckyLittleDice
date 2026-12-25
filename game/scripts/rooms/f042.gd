@@ -878,7 +878,7 @@ func _catch_him():
 
 func _is_caught():
 	var u:float=t-falls.at
-	veil.modulate.a=smoothstep(.72,.80,u)*(1.-smoothstep(2.9,4.1,u))
+	veil.modulate.a=smoothstep(.72,.80,u)*(1.-smoothstep(2.9,3.7,u))
 	if u>.86 and not falls.has("moved"):
 		falls.moved=true
 		legs.show(false)

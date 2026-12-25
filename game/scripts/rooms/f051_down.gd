@@ -218,7 +218,7 @@ func goal()->Dictionary:
 	var g:Dictionary=gates[1]
 	if g.kind=="shut" and bars_at<0. and r.at_>.60 and r.at_<.80 and not r.soft and g.a>1.:return {"at":edge(g.a)+Vector3(0,place.LOW+.6,0),"say":"Shut it.","light":0.,"now":true}
 	if done or r.at_<.36 or r.at_>.66:return {}
-	return {"at":Vector3(.62,place.LOW+1.15,place.HALF-.06),"say":"Get it open.","light":.25,"wait":2.,"via":r._on(.10) if r.at_<.47 else null} if r.at_>=.47 else {}
+	return {"at":Vector3(.62,place.LOW+1.15,place.HALF-.06),"say":"Get it open.","light":.25,"wait":2.} if r.at_>=.47 else {}
 
 func _stand()->Vector3:return Vector3(.80,r.eye+place.LOW,place.HALF-.50)
 func _bar(x:float,h:float)->Dictionary:return {"aim":Vector3(x,place.LOW+h,place.HALF),"hold":["wrap",.0085],"x":Vector3.DOWN,"grip":1.}

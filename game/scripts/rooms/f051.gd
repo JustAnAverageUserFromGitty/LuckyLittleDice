@@ -288,9 +288,12 @@ func _behind(dt:float):
 	else:
 		# As fast as one walks fast. He keeps his distance, and the distance gets less with every floor. While somebody's hands are busy he only walks.
 		var keeps:=lerpf(.62,.40,clampf((8.-number)/7.,0.,1.))
+		# Whoever is caught again and again is not frightened any more, only stuck. Every time leaves more room than the time before.
+		var mercy:=clampf(caught_n/5.,0.,1.)
+		keeps=lerpf(keeps,.95,mercy)
 		if not job.is_empty() and gap<keeps:pace=.045
 		elif gap>keeps:pace=clampf(.10+(gap-keeps)*.95,.10,.52)
-		else:pace=(.075 if going>1. else .092)*(1. if caught_n==0 else .8)
+		else:pace=(.075 if going>1. else .092)*lerpf(1.,.12,mercy)
 		if down.broke>0.:pace=maxf(pace,.17) if gap>.30 else pace
 	if down.bars_at<0. or down.broke>0.:w=maxf(w+pace*dt,at_-1.35)
 	# His hands are full: he is let finish what he has begun.
@@ -435,7 +438,7 @@ func _starts_again():
 		ran_out+=1
 		ran=0
 		number=1
-	else:number=mini(8,number+1)
+	elif caught_n<3:number=mini(8,number+1)
 	stage="count" if stage_was!="first" else "first"
 	place.set_number(number)
 	for d in place.doors:

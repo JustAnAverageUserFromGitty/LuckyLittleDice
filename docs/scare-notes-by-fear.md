@@ -127,3 +127,18 @@ https://gamestudies.org/2301/articles/evans · https://blog.playstation.com/2018
 - In the game: the card says when, and nothing comes.
 
 https://frictionalgames.blogspot.de/2017/05/thoughts-on-five-nights-at-freddys.html · https://www.gamesradar.com/the-perfect-horror-game-torn-apart-and-reassembled
+
+## Small holes (F041)
+
+Research, 25 December 2026. It is disgust more than fear: pupils get smaller (Emory University), not wider. Holes on skin are worse than holes on things, a common idea is that they look like illness, and what does it is many small dark spots close together with strong contrast. Between 10 and 18 of 100 people know it. Few games are built on it, and some let the player switch the holes off.
+The Surinam toad is the model for the end: the skin moves first, then heads look out of the pockets, then they crawl free.
+- In the game: from things that may have holes to things that may not. First empty, then with an eye, then something comes out. The gentle version has flat triangles and no holes.
+
+https://news.emory.edu/stories/2018/01/aversion-holes-driven-disgust-not-fear-study-finds · https://www.nationalgeographic.com/science/article/trypophobia-fear-of-holes-study-spd · https://doi.org/10.1038/s41598-024-55149-8 · https://www.pbs.org/wgbh/nova/nature/surinam-toads.html
+
+## What never ends, second round (F051)
+
+25 December 2026, after a playtester found it a puzzle. **SCP-087**: only stairs, always down, and one face that is a little nearer every time; it works because the way on is always clear. **Frictional (Amnesia)**: fear dies while one solves something; keep the hands busy with things that need no thought. **The Exit 8** is a game of finding mistakes, and that is what was wrong here.
+- In the game: no more finding what is different. Down, a gate, one simple job, and it is nearer.
+
+https://www.dreadcentral.com/editorials/480179/the-endless-stairwell-unrelenting-tension-from-elegant-simplicity/ · https://gamedeveloper.com/design/the-mechanics-of-tension · https://www.denofgeek.com/games/amnesia-horror-history-interview/

@@ -17,12 +17,38 @@ One question for every room: what is he afraid of, what does he rely on in there
 | F095, his house | Spectrophobia, fear of mirrors and reflections | A mirror does what he does | One of them doesn't | A tap from behind the glass, somebody at his shoulder only in there, a picture that cracks with him in it. **New:** his reflection turns round and shows him its back (before: it was late, which his shadow in F002 also is) |
 | TRYPANO, hospital | Trypanophobia, fear of needles and injections | They are for somebody else | Every point in the building turns to him | A tray falls, a syringe rolls up to him, a point before his eye, drops that get faster, a trolley, a glove |
 | F042, greenhouse | Arachnophobia, fear of spiders | If he touches no thread, nobody knows he is here | Somebody has tied the door with them, and he has to pull them off | One on a thread before his face, one up his sleeve, one across the floor, and a dry leaf |
+| F041, nursery | Trypophobia, fear of small holes | Dots on paper are flat | They are deep, there is an eye in every one, and somebody has stood against that wall, papered over like it, since before he came in | None. The room itself goes from what may have holes (sponge, peg board, seed pod) to what may not |
 | F071, archive | Claustrophobia, fear of tight spaces | There is a way out at the end of the aisle | Somebody turns the wheel. Then the shelves lie on it, and the only way is under them | The ceiling settles, the shelves lean in, a lock turns |
-| F051, stairs | Apeirophobia, fear of what never ends | Stairs have a last step | Three steps from the door, every time, and somebody has been counting. **New end:** behind the door the stairs go on, full of men in his coat, each with a hand on the shoulder of the next. He is one of them | His own steps, a flight above him two seconds later, and then one that he never took. A ball that never lands and comes back from above, doors shutting floor by floor |
+| F051, stairs | Apeirophobia, fear of what never ends | Stairs have a last step | He counts down from 9. Every floor has a gate and a small job for his hands, and what comes down behind him is nearer on every floor. The end is still the line of men in his coat | His own steps a flight above him, before the chase. Things on the landings that nobody mentions |
 | F014, shaft | Bathophobia, fear of depths | The rope has an end, and the counter tells the truth | It does tell the truth | None, on purpose: the user keeps this one as it is |
 | F013, road sign | Acrophobia, fear of heights | A step, a rail, a rope, one hook | They let go, one after another, and somebody else is on the same wire | **New:** a nut that rolls over the edge and lands two seconds later, a grating that drops a finger's breadth, a crow that leaves past his face |
 | F094, theatre | Phobophobia, fear of being afraid | The card says when it will happen | Nothing happens, again and again, and every time a few more seats are taken | **New:** the empty house draws in its breath and holds it, a seat behind him goes down and folds up when he has looked long enough, the red lamps count three, two, and stop |
 | ROUTE9, January 9 | No phobia: the end of the story. "The day he never wrote down" | He could have gone after her | He goes, and he is too late | None |
+
+## What comes for him, and how it ends
+
+25 December 2026. The user's rules: "they all must end in a jumpscare or in a scary ending", "make sure that the jumpscare land or they are looking at the jumpscare properly", and the level is M008, F002 and SCOPO. A big moment now waits until he looks at it (`shock.seen`, `shock.look`).
+
+**Level** is Claude's own judgement from pictures and tests. Nobody has played these versions yet, so it is not a result.
+
+| Room | What he is doing there | What comes | The last thing he sees | Level |
+|---|---|---|---|---|
+| M008, SCOPO, F002 | The rope; the way home; counting shadows | The deep; the street; the sixth shadow | The user's three best. SCOPO: they break the windows and the door open, dark. F002: somebody else's torch | **The bar** |
+| F041 | Taking old paper off a wall | Somebody made of that paper | A face full of holes, an eye in each, and what crawls out | Reaches it |
+| F051 | Out, down nine floors | A man, always one flight behind | A hand on his shoulder, and they all turn round | Reaches it |
+| F032 | Clearing up June's dolls | All of them, up his legs and onto his chest | The ladder full of dolls, arms up | Reaches it |
+| F031 | The last shift in a shop | The mannequin that learned to move | A face that presses through the dust sheet. Caught: held by the shoulders, face to face | Reaches it |
+| F001 | Fetching water in the dark | Two lights at the height of eyes | What had the eyes | Close |
+| MARCO | Finding the way out by calling | The clown that answers | It stands behind the door he opens | Close |
+| F042 | Shutting the greenhouse before the rain | Legs on the threads | A spider on the lens | Close |
+| F071 | One file from the last shelf | Whoever turns the wheel | All lamps go out, one breath in the dark, the little lamp comes back on somebody in the way out, and the shelves shut on him | Close |
+| TRYPANO | Waiting for somebody else's appointment | The one with the needle | The point, before it arrives. Nothing ever touches him: that is the brief | Close |
+| F095 | Going to bed, past every mirror | The one that is not him | It comes at him from behind the glass, and the picture cuts before it is there | Not yet: too much looking for the right mirror |
+| F065 | Answering a knock | What knocked | It bends over him in the dark | Not yet: long and quiet before that |
+| F013 | Changing a road sign | Whoever is on the same wire | Somebody hooks on to him and steps off. It holds one | Close: a strong end, but for a long time only the place frightens |
+| F094 | Being told when it will happen | Nothing, until he stops believing it | The whole house at once | Not yet: only the end is strong |
+| F014 | Down the shaft | Nothing. The counter | The phone, as the user wants it | Kept as it is |
+| ROUTE9 | The day he never wrote down | Nobody. It is the end of the story, not a phobia | He is too late | Not a fear room |
 
 ## What was wrong
 
@@ -64,6 +90,7 @@ Asked for by the user on 24 December 2026: "review [make] sure there is no overl
 | F031 | `figure`, `shelves` | hollow plastic, and a motor that screams |
 | F032 | `china` | porcelain |
 | F042 | `swarm`, `pane` | hundreds of dry legs; a pane of the roof, and thunder |
+| F041 | `holes` | ten wet sounds at once, a weight under them, and a hundred small mouths drawing in breath (`tools/holes_sound.py`) |
 | F051 | `iron` | the handrail, struck, all the way down |
 | F065 | `wall` | his own knock, too big |
 | F071 | `press` | steel that is being pushed, and what pushes it |

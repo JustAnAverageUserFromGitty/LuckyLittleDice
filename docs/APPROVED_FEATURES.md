@@ -1,5 +1,17 @@
 # Approved features and creative decisions
 
+## Every fear ends scary, scares that land, small holes · Asked for 2026-12-25
+
+- **Rule:** "a rule from now and look at other phobias they all must end in a jumpscare or in a scary ending". The depths (F014) keep their phone ending, which the user had asked for before.
+- **Rule:** "make sure that the jumpscare land or they are looking at the jumpscare properly". From a playtester who missed one.
+- **The level** every fear has to reach: "everything has to be megaphobia, fear of shadows, faer of being watched level of scare".
+- **Being watched** ends with everybody trying to break in: "the final frame is the windows and the door opening and the entire thing goes dark".
+- **What never ends** is no puzzle any more: "you have to go down constantly doing simple tasks while something is behind you chasing you".
+- **Dolls:** many more of them, and a jumpscare where the little room turns out to be the real one.
+- **A new fear: small holes** (trypophobia). Disgust rather than a jumpscare: "make people face little small holes or all have small eyes or something coming out of those small holes", and "dones't have to be just human faces".
+- **The user's ideas are directions:** "you can change the concept or expand it", or reject it and say why.
+- **Proposed, not approved:** all new lines, prompts and jobs, the story of the nursery (F041) with its pencil marks, its place in the story after the greenhouse, and Pip's line for it.
+
 ## Nothing twice, and more details · Asked for 2026-12-24, late
 
 - The user: "add more make it better", and then "review amke sure there is no overlap and add more deatils".

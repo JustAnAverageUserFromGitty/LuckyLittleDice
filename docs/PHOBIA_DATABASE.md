@@ -27,6 +27,8 @@ A fear is complete only when it meets all eight points in [MASTER_PLAN.md](MASTE
 
 **Tested prototype, 24 December 2026, night:** TRYPANO has more, thinner and really pointed needles that take their time, asked for by the user ([log](DEVELOPMENT_LOG.md)). Proposed until played.
 
+**Tested prototype, 25 December 2026:** a new fear, **F041 Trypophobia, fear of small holes**, asked for by the user (`f041_play`, normal and gentle). F051 is a chase down nine floors now, F032 has dolls that climb on him, and every fear but F014 and ROUTE9 ends in a hit. [What comes, how it ends, which rooms are strong enough](core/Claude-which-fear.md#what-comes-for-him-and-how-it-ends).
+
 **Tested prototype, 24 December 2026, late:** no two fears share a scare or a hit any more, asked for by the user. [Whose is what](core/Claude-which-fear.md#nothing-twice). MARCO, the arcade, is Coulrophobia, "Fear of clowns", now (Proposed); Automatonophobia is F031 alone. F034, Clown unease, stays an idea and would need another fear if MARCO keeps this one.
 
 **Tested prototype, 24 December 2026:** the scares in between of TRYPANO, F095, F002, F051, F071, MARCO and F032 now come out of the fear itself, asked for by the user. [Which fear has what](core/Claude-moving-like-a-game.md). The new ones are Proposed.
@@ -138,7 +140,7 @@ GPT's proposed build order is F001, F015, F031, F051, F021. This is not the stor
 
 | ID | Title | Fear | Ch. | 3D place | Dice change | Size | 3D | Dice | User |
 |---|---|---|---:|---|---|---|---|---|---|
-| F041 | Something Underneath | Trypophobia | 4 | Wallpapered nursery | Group adjacent pips into a safe outline by choosing which one to cover. | M | Proposed | Proposed | — |
+| F041 | Something Underneath | Trypophobia | 4 | Wallpapered nursery | Group adjacent pips into a safe outline by choosing which one to cover. | M | Tested prototype (3D room; dice rule Proposed) | The fear: asked for by the user 2026-12-25. The room: Proposed | — |
 | F042 | Tension Map | Spider fear* | 4 | Greenhouse doorway | Release linked holds starting from the least connected seat to earn a free move. | M | Tested prototype | Proposed | — |
 | F043 | Porch Light | Flying insect unease* | 1 | Screened porch | Move a lure between scoring groups to keep a marked face clear. | M | Proposed | Proposed | — |
 | F044 | Below the Soil | Burrowing unease* | 4 | Raised garden beds | Predict which seat a traveling bump will lift and reinforce it to double its pips. | M | Proposed | Proposed | — |
