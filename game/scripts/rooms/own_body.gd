@@ -64,7 +64,11 @@ func frame(room,dt:float):
 	var stairs:bool=room.has_method("boot_floor")
 	if stairs:position.y=room.cam.position.y-room.eye+room.tempo.squat      # the slope he goes along; each boot has its own step
 	var at:Vector3=(room.cam.position-position+way*Vector3(0,0,.085))/size
-	var will:={"phase":room.tread/PI-.75,"hands":{},"hang":true,"walks":Vector3(room.cam.position.x,0,room.cam.position.z)/size}
+	# His knees shake while the soles stay where they are.
+	if "shaky" in room and room.shaky>.05:
+		var s_:float=smoothstep(.15,1.,room.shaky)*(.35 if room.mild else 1.)*(.6+.4*sin(room.t*3.1)*sin(room.t*1.7))
+		at+=way*Vector3(.0075*sin(room.t*55.),0,.0060*sin(room.t*47.+1.))*s_
+	var will:={"phase":room.tread/PI-.75,"hands":{},"hang":true,"own":true,"walks":Vector3(room.cam.position.x,0,room.cam.position.z)/size}
 	if "square" in room:will["square"]=room.square
 	if stairs:will["floor"]=func(p:Vector3)->float:return (room.boot_floor(p*size+position)-position.y)/size
 	# Low down he sits back on his heels with his back up, or he would never see his own knees.

@@ -3,7 +3,8 @@ extends "res://scripts/rooms/house.gd"
 ## guests come somebody has to walk over it, look at it and sign that it is safe. He is that somebody. (The user, 25 December 2026: the glass
 ## bridge instead of the lamps over Route 9; he wakes up; he is the one who tests it.) The old room is in the history of this file.
 ## Nobody else is up here. What is frightening is what he stands on, and that his work is to look down.
-##   the look      while he looks down the bottom goes away from him, and nothing near him moves (gorge.gd deep()). The rail, or looking up, brings it back
+##   the look      while he looks down through the glass the bottom goes away from him a little, and nothing near him moves (gorge.gd deep()). Only through glass
+##   his legs      the longer he looks down, the slower he goes and the more his knees shake, until they give way. Then he needs the rail (the user, 25 December)
 ##   the lesson    a hammer cannot break it; then cracks run under his boots, and it is only the attraction's show. After that a crack means nothing
 ##   the turn      in the mist somebody seems to walk behind him. It is panes falling out of their frames, one after the other, towards him
 ##   the end       he is over, he signs, and the sheet is full of days on which he signed. The same alarm, the same bed, the same look down at his boots
@@ -17,7 +18,8 @@ const RAIL_X:=2.375
 const LEDGE:=2.10                             # where he stands when there is no glass: on the steel, close to the rail
 const ON_LEDGE:=1.96
 const AWAY:=Vector3(0,0,-88)                  # where the hut stands the second time
-const DEEP:=2.3                               # how much further away the bottom gets while he looks
+const DEEP:=.75                               # how much further away the bottom gets while he looks through the glass
+const DEEP_LAST:=2.3                          # and the last time, when it is the floor of his hut
 const SHOW:=[18,24]                           # panes with the attraction in them
 var place
 var camp
@@ -134,6 +136,7 @@ func pane_()->int:return place.at_pane(cam.position.z)
 # ---------------------------------------------------------------- what there is to do
 
 func goal()->Dictionary:
+	if weak and held.is_empty():return {"at":Vector3(RAIL_X*(1. if cam.position.x>=0. else -1.),Gorge.RAIL,cam.position.z-.3),"now":true,"name":"The rail"}
 	match phase:
 		"hut":return {"at":_h(Hut.LIST),"say":"The list first."} if not read_ else {"at":_h(Hut.DOOR+Vector3(0,1.1,0)),"say":"Before seven, then."}
 		"path":return {"at":Vector3(0,1.,-1.),"say":"There it is."}
@@ -154,6 +157,7 @@ func _next_gap()->int:
 	return -1
 
 func task()->Dictionary:
+	if weak and square<.3:return {"words":"Get to the rail" if held.is_empty() else "Look up","bar":1.-shaky,"always":true}
 	if phase=="bridge":
 		var i:=_mark()
 		if i>=0:return {"words":"Look down","bar":looked,"always":true}
@@ -170,7 +174,7 @@ func _offers():
 	match phase:
 		"wake":if ringing and rises<0. and t-since>(3.4 if not second else 2.6):offer("Turn it off")
 		"hut":
-			if not read_ and _near(_h(Hut.LIST),1.35,.45):offer("Read it")
+			if _near(_h(Hut.LIST),1.35,.45 if not read_ else .8):offer("Read it" if not read_ else "Read it again")
 			elif opened<0. and _near(_h(Hut.DOOR+Vector3(-.3,1.,0)),1.25,.50):offer("Open the door")
 		"bridge":if hit_at<0. and cam.position.z<-15.9 and cam.position.z>-18.6 and _sees(Vector3(2.09,.6,-17.6),.35) and cam.position.x>.2:offer("Take the hammer")
 		"over":if signed<0. and _near(Hut.POST,1.35,.45):offer("Sign it")
@@ -179,7 +183,7 @@ func _press(key:int):
 	if key!=KEY_E or offered=="" or not job.is_empty():return
 	match offered:
 		"Turn it off":rises=t
-		"Read it":_read()
+		"Read it","Read it again":_read()
 		"Open the door":_open()
 		"Take the hammer":_hammer()
 		"Sign it":_sign()
@@ -264,9 +268,11 @@ func _waking(dt:float):
 
 func _read():
 	var on:=func():
-		read_=true
 		_at(load("res://audio/place/paper0.wav"),_h(Hut.LIST),-15.)
-	reach_for(1,_h(Hut.LIST+Vector3(.108,.012,.06)),_h(Vector3(-.41,1.30,-1.45)),{"hold":7.2,"look":_h(Hut.LIST+Vector3(0,0,.012)),"face":-.4,"rise":-.12,"on":on,"off":func():say("Before anybody else is awake."),
+		hold_up(Hut.ORDERS,true)
+	reach_for(1,_h(Hut.LIST+Vector3(.108,.012,.06)),_h(Vector3(-.41,1.30,-1.45)),{"hold":.5,"look":_h(Hut.LIST+Vector3(0,0,.012)),"face":-.4,"rise":-.12,"on":on,"off":func():
+		if not read_:say("Before anybody else is awake.")
+		read_=true,
 		"shape":{"hold":["edge",.03],"x":Vector3.RIGHT,"y":Vector3.UP}})
 
 func _open():
@@ -444,6 +450,44 @@ func _collide(prev:Vector3,to_:Vector2)->Vector2:
 func _edge()->float:
 	return 1. if place.gone(pane_()) else 0.
 
+## Whether what he looks at lies behind glass: the middle of his view goes through a pane that is still there. 0 past the rail, on the boards, or in a gap.
+func _through_glass()->float:
+	if second and phase=="wake":return 1.
+	var d:=-cam.global_basis.z
+	if d.y>-.15 or cam.position.y<.2:return 0.
+	var p:=cam.position+d*(cam.position.y/-d.y)
+	if p.z>-.15 or absf(p.x)>Gorge.WIDE*.5 or place.at_pane(p.z)<0 or place.gone(place.at_pane(p.z)):return 0.
+	return 1.
+
+## His legs. 0 they carry him, 1 they don't. Looking down does it; looking up helps, a hand on the rail helps most.
+var shaky:=0.
+var weak:=false
+var weak_n:=0
+func _legs(dt:float,over:float,down:float,safe:float):
+	if phase in ["wake","hut","path","fall","black","end","signed"]:
+		shaky=move_toward(shaky,0.,dt*.5)
+		weak=false
+	else:
+		var most:=.40 if phase=="run" or mild else 1.          # with the glass going behind him his legs do what they have to
+		if over*down>.35 and safe<.5:shaky=move_toward(shaky,maxf(shaky,most),dt/9.*over*down)
+		else:shaky=move_toward(shaky,0.,dt/(3.4 if safe>.5 else 8.))
+		if phase=="run":shaky=minf(shaky,maxf(.40,shaky-dt*.6))
+		if not weak and shaky>.97 and swing.is_empty():
+			weak=true
+			weak_n+=1
+			boot_v+=.22
+			say(["My legs. They won't.","Not again. The rail.","Hold on to something."][mini(weak_n-1,2)])
+		if weak and (shaky<.40 or phase=="run"):
+			weak=false
+			if safe>.5 and once("better"):say("Don't look. Just walk.")
+		if shaky>.45 and once("knees"):say("Why are my knees doing that?")
+	tempo.give=move_toward(tempo.give,.30 if weak and safe<.5 else (.12 if weak else .035*shaky),dt*(.55 if weak else .25))
+	if shaky>.1 and not soft:
+		var s:=smoothstep(.1,1.,shaky)*(.6+.4*sin(t*3.1)*sin(t*1.7))
+		cam.position.y+=.0032*s*sin(t*51.)
+		cam.rotation.z+=.0030*s*sin(t*43.)+.010*s*sin(t*2.3)
+		cam.rotation.x+=.0022*s*sin(t*57.+1.)
+
 ## What the height does. The longer he looks, the further away the bottom is; nothing near him moves.
 func _height(dt:float):
 	var over:=smoothstep(.6,-1.5,cam.position.z) if phase!="over" else 0.
@@ -452,11 +496,12 @@ func _height(dt:float):
 	var down:=smoothstep(.42,.95,-pitch)
 	var safe:=.0
 	for s in held:safe=maxf(safe,held[s].w)
-	var want:=over*down*(1.-.55*safe)*(.45 if soft else 1.)
+	_legs(dt,over,down,safe)
+	var want:=over*down*(1.-.55*safe)*(.45 if soft else 1.)*_through_glass()
 	if phase=="fall":want=pull
 	pull=move_toward(pull,want,dt*(.125 if want>pull else .34))
 	place.deep(DEEP*pull*pull*(3.-2.*pull))
-	level("heart",smoothstep(.25,1.,pull) if phase!="run" else .8,dt,3.)
+	level("heart",maxf(smoothstep(.25,1.,pull),shaky) if phase!="run" else .8,dt,3.)
 	if phase in ["bridge","steps","run"] and not soft:
 		# People sway more up here than they know, and it is towards the edge.
 		var s:=.010+.055*pull
@@ -778,7 +823,7 @@ func _again():
 func _no_floor(v:float,dt:float):
 	# That was not a board. He looks at his boots.
 	pull=move_toward(pull,1.,dt*(.40 if not soft else .2)) if v>1.1 else 0.
-	place.deep(DEEP*pull*pull*(3.-2.*pull))
+	place.deep(DEEP_LAST*pull*pull*(3.-2.*pull))
 	level("heart",smoothstep(0.,1.,pull),dt,3.)
 	cam.position=_h(UP[-1][1])+Vector3(.014*sin(t*1.3),.006*sin(t*2.),0)
 	yaw=UP[-1][2]+.02*sin(t*.9)
@@ -943,7 +988,9 @@ func _frame(dt:float):
 			if not swing.is_empty():_swinging(dt)
 			elif not job.is_empty():work(dt)
 			else:
-				speed=lerpf(speed,1.55 if _edge()<.5 else .95,1.-exp(-dt*6.))
+				var can:=1.55 if _edge()<.5 else .95
+				can*=.27 if weak else lerpf(1.,.50 if phase!="run" else .85,smoothstep(.1,.95,shaky))
+				speed=lerpf(speed,can,1.-exp(-dt*6.))
 				walk(dt)
 				if look_at_floor>t:
 					pitch=lerpf(pitch,-.98,1.-exp(-dt*11.))

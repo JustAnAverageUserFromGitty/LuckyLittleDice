@@ -51,6 +51,7 @@ var _short := 0.
 var _hips := 0.                   # how far the hips have turned away from where he faces
 const APART := .086               # half of the space between his feet: two lines, side by side
 const TOES := .025                # and they point where he goes
+const SPLAY := .36                # the shoes themselves are modelled turned out by 21 degrees (tests/shoe_axis.gd): taken back here, or straight feet look like \ /
 static func sideways(speed: Vector3, yaw: float) -> float:      # 0 straight on or straight back, 1 to the side
 	return absf((Basis(Vector3.UP,-yaw)*speed).normalized().x) if speed.length_squared()>.0001 else 0.
 static func shorter(side: float) -> float: return lerpf(1.,.52,side*side)
@@ -174,7 +175,7 @@ func _stride(dt: float, ground: Vector3, pace: float, will: Dictionary) -> void:
 		# Slantwise the one that comes up would end in line with the other: it always lands on its own side of it.
 		var hips := Basis(Vector3.UP,body_yaw)
 		var gap: float = ((hips.inverse()*(f.to-other.at)).x)*(i*2-1)
-		if gap<.09 and gap>-.12: f.to += hips*Vector3((.09-gap)*(i*2-1),0,0)       # further than that and he has been put somewhere else
+		if gap<.12 and gap>-.60: f.to += hips*Vector3((.12-gap)*(i*2-1),0,0)       # further than that and he has been put somewhere else
 		f.to_yaw = body_yaw-_hips*.30-(i*2-1)*TOES
 	# Thrown from the hip: slow off the floor, fastest as it passes the other, and set down.
 	var k := smoothstep(0.,1.,f.u)
@@ -255,11 +256,13 @@ func step(dt: float, eye: Vector3, yaw: float, pitch: float, will := {}) -> void
 	if absf(to_side)>1.95: to_side -= signf(to_side)*PI                       # going back he turns them the other way
 	var toward := clampf(to_side*.60,-1.,1.)*lerpf(.92,1.08,smoothstep(1.4,2.8,pace))*smoothstep(.25,.7,pace)
 	toward *= 1.-float(will.get("square",0.))                                 # along a ledge: his front stays to the rail
+	var own: bool = will.get("own",false)                                     # seen from his own eyes: hips and feet stay the way he looks, | | and never \ /
+	if own: toward = 0.
 	_hips = lerpf(_hips,toward,1.-exp(-dt*7.))
 	var aim := yaw+_hips
 	var lag := angle_difference(body_yaw,aim)
-	if absf(lag)>lerpf(.42,.06,going):
-		body_yaw = lerp_angle(body_yaw,aim,1.-exp(-dt*lerpf(3.6,8.,going)))
+	if absf(lag)>lerpf(.16 if own else .42,.02 if own else .06,going):
+		body_yaw = lerp_angle(body_yaw,aim,1.-exp(-dt*lerpf(6. if own else 3.6,14. if own else 8.,going)))
 	_still = 0. if pace>.12 else _still+dt
 	if t>_favour_at:
 		_favour = -_favour
@@ -342,7 +345,7 @@ func _leg(i: int, into: Transform3D) -> void:
 	var second := Basis(Quaternion(b,(hip+line*far-knee).normalized()))
 	bend(s+"Thigh",parent.inverse()*first)
 	bend(s+"Shin",first.inverse()*second)
-	bend(s+"Foot",second.inverse()*foot*Basis(Vector3.RIGHT,tip))
+	bend(s+"Foot",second.inverse()*foot*Basis(Vector3.RIGHT,tip)*Basis(Vector3.UP,(i*2-1)*SPLAY))
 
 func shoulder(i: int) -> Vector3:
 	return _pose(["LeftArm","RightArm"][i]).origin

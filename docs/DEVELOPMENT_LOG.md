@@ -2,6 +2,17 @@
 
 Newest first. Add an entry after every session.
 
+## 2026-12-25, late night · Claude · Feet, papers, legs on the bridge, a new park story (branch feature/phobias-round-2)
+
+From the user after playing. **Not finished: usage limit reached.** Builds are NOT rebuilt.
+- **Feet.** The shoes were modelled turned out by 19 to 23 degrees, and sideways his hips turned too. Both gone: every way he walks, his soles point where he looks (2 degrees at most, was 33). `maker.gd` SPLAY and "own", `own_body.gd`. Test: `feet_down`, `shoe_axis`.
+- **Papers.** `read_sheet.gd`, `worker.gd hold_up(lines or picture)`: what he reads comes up big and sharp over the camera picture until E. Bridge list, June's note and the park sign use it.
+- **Bridge (F013).** The stretching view only through glass, and a third as strong. Looking down makes him slower and shakier until his knees give after about 9 s; then he needs the rail. Test: `legs_play`, `f013_play` play1 to play3 pass. play4 not run since.
+- **Small holes (F041): new story "One Lotus Pod"** (lines Proposed). June's note, he picks a pod, a fallen sign, the fountain, a man asks him to look at his neck, the pod opens, they all want it, he throws it, the gate, his own hand. Tests: `f041_play` play1, play2, play3, gentle pass. Strangers, room_files, speed not run.
+- **Test copies** deleted with the user's yes (about 340 GB). Test runs now use hard links for the shader cache.
+
+Known faults: at the gate the holes on his hand can hardly be seen (turned away from the camera). The runner jogs past while he looks at the neck and the pod. If he keeps the pod, the runner only gets him at the 60 s limit. The camera sits too high over the runner's face just before the hit.
+
 ## 2026-12-25, night · Claude · Spiders, small holes, needles, and what every fear has to do (branch feature/phobias-round-2)
 
 From the user, after playing and from playtesters. Three rules for all fears came with it: **a simple errand as the story, and other people who have it too**; **sounds as one would hear them there**; and, before anything is called done, **"does this look logical or something that would happen in real life"**. [Every fear against these rules](core/Claude-which-fear.md#an-errand-and-other-people-who-have-it-too).

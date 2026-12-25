@@ -267,6 +267,12 @@ func said() -> String:
 func offer(words: String) -> void:
 	offered = words
 
+## Something in front of his eyes has the keys for now (worker.gd: a sheet he reads).
+func _paper_has(_key: int) -> bool:
+	return false
+func _reads() -> bool:
+	return false
+
 ## Make something only a dark shape. No lamp in the room lights it, only `glimpse`.
 func shadow_only(thing: Node3D) -> void:
 	for part in thing.find_children("*","MeshInstance3D",true,false)+([thing] if thing is MeshInstance3D else []):
@@ -926,7 +932,7 @@ func _tell_keys(dt: float) -> void:
 		add_child(key_row)
 		key_row.lay()
 	keys_for += dt
-	key_row.modulate.a = smoothstep(0.0,.5,keys_for)*(1.0-smoothstep(7.2,8.0,keys_for))
+	key_row.modulate.a = smoothstep(0.0,.5,keys_for)*(1.0-smoothstep(7.2,8.0,keys_for))*(0.0 if _reads() else 1.0)
 	if keys_for>8.0 or exiting>=0 or scare>=0:
 		key_row.queue_free()
 		Look.told = true
@@ -967,6 +973,8 @@ func _input(e: InputEvent) -> void:
 		if key==KEY_H and finder != null:
 			finder.ask()
 		if key==KEY_E and loose != null and loose.press():
+			return
+		if _paper_has(key):
 			return
 		_press(key)
 	elif key == KEY_E and not click:

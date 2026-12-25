@@ -70,7 +70,35 @@ func _had()->float:
 	if job.has("on_at"):return t-job.on_at
 	return minf(t-job.at-job.go-.32,0.)
 
+## Something to read, big and sharp before his eyes (read_sheet.gd). His hand stays where it is until he puts it down.
+const Sheet:=preload("res://scripts/rooms/read_sheet.gd")
+var paper_:Sheet
+func hold_up(lines,board:=false):
+	if paper_!=null:paper_.queue_free()
+	paper_=Sheet.new(lines,board)
+	add_child(paper_)
+	move_child(paper_,speech.get_index())
+func _reads()->bool:return paper_!=null
+func _paper_has(key:int)->bool:
+	if paper_==null or not paper_.open:return false
+	if key==KEY_E and paper_.up>.6:
+		paper_.open=false
+		_at(load("res://audio/place/paper0.wav"),cam.position+Vector3(0,-.3,0),-17.)
+	return true
+
+## Once a frame while there is one. work() does it by itself.
+func reads(dt:float):
+	if paper_==null:return
+	if paper_.open and paper_.up>.6:offer("Put it down")
+	if not paper_.frame(dt):
+		paper_.queue_free()
+		paper_=null
+
 func work(dt:float):
+	if paper_!=null and paper_.open:
+		job.at+=dt
+		if job.has("on_at"):job.on_at+=dt
+	reads(dt)
 	var now:=job
 	var u:float=t-job.at
 	var go:float=job.go

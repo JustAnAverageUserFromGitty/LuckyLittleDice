@@ -16,6 +16,7 @@ var wind:=1.
 var winded:=false
 var squat:=0.                       # metres his eyes are lower
 var squat_v:=0.
+var give:=0.                        # metres his knees have given way by themselves (F013)
 var low:=false
 var wide:=0.                        # degrees the picture is wider while he runs
 var own_fov:=0.
@@ -53,7 +54,7 @@ func speed(dt:float,ahead:bool,slow:bool)->float:
 
 ## Down on his haunches and up again, with some weight in it.
 func bend(dt:float)->float:
-	var to:float=room.eye*.36 if low else 0.
+	var to:float=maxf(room.eye*.36 if low else 0.,give)
 	var left:=minf(dt,.05)
 	while left>.0001:
 		var h:=minf(left,.008)

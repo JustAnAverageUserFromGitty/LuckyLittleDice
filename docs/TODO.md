@@ -4,6 +4,9 @@ Current tasks and problems. The suggested owner is a proposal until the user agr
 
 ## Waiting for the user
 
+**Next, asked for by the user on 25 December (Claude):** 1. the four known faults of F041 (top of DEVELOPMENT_LOG). 2. Every fear its own way in from the table instead of the same breaking (holes opening in it, web over it ...): not begun. `crossing.gd`, `_way_in()`. 3. The next phobia: not begun, five proposals in docs/phobia-design-bible.md (F007, F046, F063, F039, F028). 4. Rebuild both builds, room_files for F041 and F013, f013_play play4.
+
+
 - **Tested prototype · The glass bridge, 25 December, evening** Restart the game, then F9 → "Fear of heights" with headphones, to the second morning. Decide: does the ground going away from you feel like height; did the steps in the mist fool you; is it all right that nobody is there; do the lines and the end stay.
 - **Tested prototype · People one can believe, 25 December, evening** F9 → F095 (the man in the mirror), F065 (the bed cover), F094 (the full theatre). Decide: do you believe them now, and may the father look like this everywhere.
 - **Idea, not built · Only the fears** A playtester wants to play the phobias without the dice. A page in the menu for that would need the user's yes.

@@ -10,6 +10,8 @@ const CLOCK:=Vector3(-.62,.55,1.42)
 const LIST:=Vector3(-.42,.925,-1.80)
 const POST:=Vector3(.62,1.02,-184.1)
 const ROWS:=12
+## What he reads when he holds it up. On the desk it is the same in few, big words.
+const ORDERS:=[["GLASS BRIDGE",19,true],["First crossing, before the guests",12,false],["",7,false],["Before 7.00. One person. Alone.",12,false],["",7,false],["1.  Hit pane 7 with the hammer.",13,false],["2.  Stand on the marks. Look down.",13,false],["3.  Walk to the other side.",13,false],["4.  Sign there that it is safe.",13,false],["",9,false],["We open when you have signed.",13,true]]
 var place
 var view:Node
 var root:=Node3D.new()
@@ -142,7 +144,7 @@ func _things(breathe:Callable):
 	await breathe.call()
 	model("modified_thermos",root,Vector3(-.92,.898,-1.84),Vector3(0,2.2,0))
 	sheet.todo=_clip(root,Transform3D(Basis(Vector3.UP,-.06),LIST))
-	_printed(sheet.todo.node,[["GLASS BRIDGE",.0125,true],["First crossing, before the guests",.0074,false],["",.004,false],["Before 7.00. One person. Alone.",.0074,false],["1   Hit pane 7 with the hammer.",.0080,false],["2   Stand on the marks. Look down.",.0080,false],["3   Walk to the other side.",.0080,false],["4   Sign there that it is safe.",.0080,false],["",.004,false],["We open when you have signed.",.0074,true]])
+	_printed(sheet.todo.node,[["GLASS BRIDGE",.0185,true],["First crossing",.0125,false],["",.006,false],["1  Hit pane 7",.0145,false],["2  Look down",.0145,false],["3  Walk across",.0145,false],["4  Sign",.0145,false],["",.005,false],["Before 7.00",.0145,true]])
 	await breathe.call()
 	for x in [-.9,.9]:
 		var g:MultiMeshInstance3D=place.loose_pane(root,Transform3D(Basis.from_scale(Vector3(1.796/4.0,1.,3.98/2.976)),Vector3(x,0,0)))
