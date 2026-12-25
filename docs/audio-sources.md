@@ -87,7 +87,7 @@ Nothing from outside. `tools/small_cuts.py` makes `shop/topple` and `shop/hand_d
 
 ## The harder hits, 2026-12-23
 
-Thirteen CC0 1.0 recordings from OpenGameArt, by Darsycho, pauliuw, CaveboyTup, WuxiaScrub, AntumDeluge, Zane Little Music, qubodup, NenadSimic and Independent.nu. Each page was opened and its licence read that day. [Every file, its page and where it is heard](../tools/sources/cc0_scares/SOURCES.md). Cut by `tools/scare_sound.py`, mixed with sounds the project already had.
+Sixteen CC0 1.0 recordings from OpenGameArt, by Darsycho, Venn Stone, Nocturnal_Vanguard, pauliuw, CaveboyTup, WuxiaScrub, AntumDeluge, Zane Little Music, qubodup, NenadSimic and Independent.nu. Each page was opened and its licence read that day. [Every file, its page and where it is heard](../tools/sources/cc0_scares/SOURCES.md). Cut by `tools/scare_sound.py` and, since 24 December one hit for every room, `tools/scare_sound_rooms.py`, mixed with sounds the project already had.
 
 ## Metal that gives way, 2026-12-24
 

@@ -830,7 +830,7 @@ func _visits(u:float,dt:float):
 		if here:legs.step(1,can+Vector3(-.10,.03,.24),.35,.05)
 		web("tin_over",can,-8.)
 		var from:Transform3D=place.can.global_transform
-		var lies:=Transform3D(Basis(Vector3.UP,-1.9)*Basis(Vector3.BACK,1.45),can+Vector3(.02,.085,.02))
+		var lies:=Transform3D(Basis(Vector3.UP,-1.9)*Basis(Vector3.BACK,1.45),can+Vector3(.02,.095,.02))
 		_move(.5,func(k):place.can.global_transform=from.interpolate_with(lies,k*k))
 	# and then it stands there
 	if once("here",10.9):
@@ -874,7 +874,7 @@ func _catch_him():
 	for i in 8:
 		legs.legs[i].foot=ahead+Vector3(legs.legs[i].side*.5,.45-.12*(i/2),0)
 		legs.step(i,cam.position-cam.global_basis.z*(.06+.03*(i%3))+cam.global_basis.x*legs.legs[i].side*(.03+.02*(i/2))+cam.global_basis.y*(.10-.06*(i/2)),.16,.02)
-	shock.strike("grab" if ResourceLoader.exists("res://audio/shock/grab.wav") else "shade")
+	shock.strike("swarm")
 
 func _is_caught():
 	var u:float=t-falls.at
@@ -1136,7 +1136,7 @@ func _strike():
 		var l:Dictionary=legs.legs[i]
 		l.knee=Vector3(l.side,-.45,.1)
 		legs.step(i,Vector3(l.side*(.10+.045*l.pair),1.80-.17*l.pair,-.42+.04*l.pair),.12+.02*l.pair,.02)
-	shock.strike("shade")
+	shock.strike("swarm")
 	_at(load("res://audio/scopo/slam0.wav"),Vector3(0,1.,.3),-2.)
 
 func _falling(dt:float):

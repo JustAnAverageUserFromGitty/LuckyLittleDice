@@ -1,7 +1,7 @@
 extends "res://scripts/rooms/frights/own.gd"
 ## Fear of mirrors. All of it is in the glass or on it, and never in the room.
 ##   taps    knuckles on glass, from the other side, behind his back. When he looks there is only what a hand has left
-##   late    he moves on, and the one in the glass doesn't. A second later it remembers
+##   back    he looks at himself, and the one in the glass turns round. He sees the back of his own head, which nobody ever does (Magritte painted that)
 ##   behind  he looks at himself, and there is somebody at his shoulder. Only in there
 ##   cracks  one of the pictures on the wall bursts, with him in it
 var glass:=""
@@ -11,7 +11,7 @@ var n:=0
 var burst:={}
 var man_ready:=""
 
-func names()->Array:return ["taps","late","behind","cracks"]
+func names()->Array:return ["taps","back","behind","cracks"]
 func loud()->Array:return ["behind","cracks"]
 func shown()->Array:return ["behind"]
 func _init(room):
@@ -31,10 +31,10 @@ func may(kind:String)->bool:
 				if far<1.3 or far>=near or d.glass.in_view() or off(d.glass.global_position)<70. or d.has("pressed"):continue
 				near=far
 				glass=q
-		"late","behind":
-			if (r.going>.45)!=(kind=="late"):return false
+		"back","behind":
+			if r.going>.45:return false
 			for q in _there():
-				if r.glasses[q].show=="him" and r.looking_into(q,2.3 if kind=="late" else 1.9,.74) and r.glasses[q].glass.visible_at(r.cam.position-Vector3(0,.2,0),-.04):glass=q
+				if r.glasses[q].show=="him" and r.looking_into(q,2.1 if kind=="back" else 1.9,.74) and r.glasses[q].glass.visible_at(r.cam.position-Vector3(0,.2,0),-.04):glass=q
 		"cracks":
 			var g=r.glasses.photos.glass
 			if burst.is_empty() and g.global_position.distance_to(r.cam.position)<4.5 and not g.in_view():glass="photos"
@@ -64,20 +64,26 @@ func _taps(u:float,_dt:float,first:bool):
 	if not d.has("pressed"):m.set_shader_parameter("print",(.85 if until==0. else .85*(1.-smoothstep(1.5,5.5,u-until))) if u>.6 else 0.)
 	if until>0. and u>until+5.6:f._over(0.)
 
-func _late(u:float,_dt:float,first:bool):
+const ROUND:=[.15,1.35,3.1]                      # it begins to turn, it has turned, it is over
+func _back(u:float,_dt:float,first:bool):
 	if first:
-		pose=r.pose_now()
-		pose.of=glass
-		pose.since=r.t
-	if u>1.55:
+		until=0.
+		pose={"of":glass,"since":r.t,"way":[-1.,1.].pick_random()}
+		at(ROUND[0],func():sound("foley/cloth4",r.glasses[glass].glass.global_position-r.glasses[glass].glass.global_basis.z*.5,-17.,.86))
+	# Until a blink, or until he has looked away.
+	if not pose.is_empty() and (u>ROUND[2] or u>ROUND[1] and not r.looking_into(glass,2.6,.60)):
+		if u>ROUND[2] and not calm():r.lens.material.set_shader_parameter("fault",.5)
 		pose={}
+		until=u
+	elif pose.is_empty() and u>until+.09:
+		r.lens.material.set_shader_parameter("fault",0.)
 		f._over(0.)
 
 ## f095.gd asks before every reflection: what does the one in this glass do now?
 func odd(which:String,now_:Dictionary)->Dictionary:
 	if pose.is_empty() or pose.of!=which:return now_
-	var k:=smoothstep(1.15,1.45,r.t-pose.since)
-	return {"eye":pose.eye.lerp(now_.eye,k),"yaw":lerp_angle(pose.yaw,now_.yaw,k),"pitch":lerpf(pose.pitch,now_.pitch,k),"hands":pose.hands if k<.5 else now_.hands}
+	var k:=smoothstep(ROUND[0],ROUND[1],r.t-pose.since)
+	return {"eye":now_.eye,"yaw":now_.yaw+PI*k*pose.way,"pitch":lerpf(now_.pitch,-.06,k),"hands":{} if k>.02 else now_.hands}
 
 func _behind(u:float,dt:float,first:bool):
 	var man=f.man
@@ -95,7 +101,7 @@ func _behind(u:float,dt:float,first:bool):
 		man.calm=0.
 		man.watch=null
 		man.nod=Vector3(.10,0,-.20*f.side)
-		f._shock().strike("shade",1.)
+		f._shock().strike("mirror",1.)
 	if u<.50:
 		man.lean=Vector3(.10+.16*smoothstep(0.,.3,u),0,0)
 		man.step(dt,false)

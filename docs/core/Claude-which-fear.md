@@ -9,19 +9,19 @@ One question for every room: what is he afraid of, what does he rely on in there
 | F001, workshop | Nyctophobia, fear of the dark | His torch. What it shows is safe | What it doesn't show may have moved. Two small lights at the height of a tall man's eyes shut when he points it at them | Steps that go on when he stops, something set down where he just stood, breath at one ear, a slam, a far scream. All of them only work because he cannot see |
 | F002, lamp shop | Sciophobia, fear of shadows | A shadow has somebody who throws it | There is a sixth outline, and nobody in the room to fit it. When it grows, it stands nearer to the lamp | His own is late, one crosses the wall with steps, one rises over his |
 | SCOPO, his street | Scopophobia, fear of being stared at or watched | People mind their own business | They stop, one after another, and turn to him. Then one of them comes. At home they stand on his grass and look in | None. Everybody in the street is the scare, and it follows how he walks |
-| MARCO, arcade | Automatonophobia, fear of mannequins | It stands still while he looks, and it answers when he calls | He cannot look at it and find the way out as well | A figure under a sheet that is nearer each time, a machine that starts by itself |
+| MARCO, arcade | Coulrophobia, fear of clowns | It stands still while he looks, and it answers when he calls | He cannot look at it and find the way out as well | **New:** five painted heads in a stall laugh and stop turned to him, a rubber horn right behind him, a red balloon that comes round a corner and bursts |
 | F031, clothes shop | Automatonophobia, fear of figures that look alive | It only copies what he shows it | It does it with him, then before him, and it has learned what he never meant to show | One breathes once, one loses a hand that points at him, one falls over behind him |
-| F065, bedroom wall | Phonophobia, fear of sounds | A knock is a knock, and it was his | It answers in his own rhythm, and it is not in the wall any more | The dog barks his knocks, they wander through the pipes, everything goes silent and then the door |
+| F065, bedroom wall | Phonophobia, fear of sounds | A knock is a knock, and it was his | It answers in his own rhythm, and it is not in the wall any more | The dog barks his knocks, they wander through the pipes, everything goes silent and then the door. **New, quiet:** the choir in the picture closes its mouths while he looks away |
 | M008, boat and dive | Megalophobia, fear of enormous things | His light, and the rope to the boat | What he took for the sea floor, or a wall, has an eye | None. The dive is a fixed way down, shaped with the user |
-| F032, attic | Pediophobia, fear of dolls | A doll stays where it was put | There are 35 of them. They change place whenever he does not look or the lamp is out, always nearer, and in the end he is the one who is put to bed | One shuts its eyes while he looks at it, one says ma-ma behind him, one lies on the floor that stood on the shelf, small porcelain feet that take a step more than he did |
-| F095, his house | Spectrophobia, fear of mirrors and reflections | A mirror does what he does | One of them doesn't | A tap from behind the glass, a reflection that is late, somebody at his shoulder only in there, a picture that cracks with him in it |
+| F032, attic | Pediophobia, fear of dolls | A doll stays where it was put | There are 35 of them. They change place whenever he does not look or the lamp is out, always nearer, and in the end he is the one who is put to bed | One shuts its eyes while he looks at it, one says ma-ma behind him, one lies on the floor that stood on a shelf. **New:** all of them behind him hold up their arms to be picked up. The bare steps are gone: porcelain has no feet that slap |
+| F095, his house | Spectrophobia, fear of mirrors and reflections | A mirror does what he does | One of them doesn't | A tap from behind the glass, somebody at his shoulder only in there, a picture that cracks with him in it. **New:** his reflection turns round and shows him its back (before: it was late, which his shadow in F002 also is) |
 | TRYPANO, hospital | Trypanophobia, fear of needles and injections | They are for somebody else | Every point in the building turns to him | A tray falls, a syringe rolls up to him, a point before his eye, drops that get faster, a trolley, a glove |
 | F042, greenhouse | Arachnophobia, fear of spiders | If he touches no thread, nobody knows he is here | Somebody has tied the door with them, and he has to pull them off | One on a thread before his face, one up his sleeve, one across the floor, and a dry leaf |
 | F071, archive | Claustrophobia, fear of tight spaces | There is a way out at the end of the aisle | Somebody turns the wheel. Then the shelves lie on it, and the only way is under them | The ceiling settles, the shelves lean in, a lock turns |
-| F051, stairs | Apeirophobia, fear of what never ends | Stairs have a last step | Three steps from the door, every time, and somebody has been counting | **New:** his own steps, a flight above him two seconds later, and then one that he never took. A ball that never lands and comes back from above, doors shutting floor by floor, a cry that goes further down and is then above him |
+| F051, stairs | Apeirophobia, fear of what never ends | Stairs have a last step | Three steps from the door, every time, and somebody has been counting. **New end:** behind the door the stairs go on, full of men in his coat, each with a hand on the shoulder of the next. He is one of them | His own steps, a flight above him two seconds later, and then one that he never took. A ball that never lands and comes back from above, doors shutting floor by floor |
 | F014, shaft | Bathophobia, fear of depths | The rope has an end, and the counter tells the truth | It does tell the truth | None, on purpose: the user keeps this one as it is |
 | F013, road sign | Acrophobia, fear of heights | A step, a rail, a rope, one hook | They let go, one after another, and somebody else is on the same wire | **New:** a nut that rolls over the edge and lands two seconds later, a grating that drops a finger's breadth, a crow that leaves past his face |
-| F094, theatre | Phobophobia, fear of being afraid | The card says when it will happen | Nothing happens, again and again, and every time a few more seats are taken | Steps, and somebody at the edge of what he sees. Both are only expectation |
+| F094, theatre | Phobophobia, fear of being afraid | The card says when it will happen | Nothing happens, again and again, and every time a few more seats are taken | **New:** the empty house draws in its breath and holds it, a seat behind him goes down and folds up when he has looked long enough, the red lamps count three, two, and stop |
 | ROUTE9, January 9 | No phobia: the end of the story. "The day he never wrote down" | He could have gone after her | He goes, and he is too late | None |
 
 ## What was wrong
@@ -31,12 +31,45 @@ One question for every room: what is he afraid of, what does he rely on in there
 | F051 | The title card said "Apeirophobia · Almost There": the name of the story, not the fear | "Fear of what never ends" |
 | MARCO | "Automatonophobia · Marco Polo" | "Fear of mannequins" |
 | F013 | No random moment of its own | Three, see above |
+| MARCO | The same phobia as F031, by the same name | Coulrophobia, "Fear of clowns". What hunts him in there was a clown from the first day |
 | F032 | A giant hand, a giant eye at the window and a roof that opened. One doll in the whole room | 35 dolls, and every scare is one of them. The hand, the eye and the roof are gone |
 | F051 | A sudden face and running bare feet, which could be in any room | Both gone. His own steps instead |
 
 Both new subtitles and the three moments in F013 are **Proposed**: the user has not seen them.
 
-**One thing to decide:** MARCO and F031 are both about figures that look alive. They play differently (one hunts and may not be lost sight of, the other learns from him). If every fear should have its own name, one of them needs another.
+**Decided for now, Proposed:** MARCO and F031 were both Automatonophobia. The user asked that nothing overlaps, so the arcade is now the fear of clowns, and F031 alone keeps the figures that look alive.
+
+## Nothing twice
+
+Asked for by the user on 24 December 2026: "review [make] sure there is no overlap and add more [details]". Every scare of every room was put in one list, with its trick and its sound. What was there twice is gone from one of the two rooms.
+
+| Was in | The same thing | Now |
+|---|---|---|
+| F002 and F095 | He moves, and his double moves too late | Only the shadow is late. The reflection turns its back |
+| MARCO and F031 | A figure is nearer when he looks again | F031 keeps its figures. The arcade has laughing heads, a horn and a balloon |
+| F032, F094 and F001 | Bare feet run up behind him | Only in the dark workshop |
+| F051, F094 and others | Somebody lunges at his face at the end | Only in the theatre, where he has been waiting for just that. The stairs end in a line of men |
+| Eight rooms | One and the same big hit | Every room has its own, made of what frightens in there |
+
+### Whose hit is whose
+
+`rooms/shock.gd`, table `OF`. A new room brings its own; it does not borrow one. Made by `tools/scare_sound_rooms.py` and `tools/scare_sound.py`.
+
+| Room | Hit | Made of |
+|---|---|---|
+| F002 | `shade` | a growl and a door |
+| SCOPO | `stare`, `maw_bite` | a blind that snaps up, and many voices drawing in their breath; teeth |
+| MARCO | `clown` | laughter, and tin that goes over |
+| F031 | `figure`, `shelves` | hollow plastic, and a motor that screams |
+| F032 | `china` | porcelain |
+| F042 | `swarm`, `glass` | hundreds of dry legs; panes |
+| F051 | `iron` | the handrail, struck, all the way down |
+| F065 | `wall` | his own knock, too big |
+| F071 | `press` | steel that is being pushed, and what pushes it |
+| F094 | `seats` | a whole house of seats folding up at once, and a scream it had held back |
+| F095 | `mirror`, `glass` | glass that rings, and a voice the wrong way round |
+| F013 | `gives` | a grating that drops |
+| TRYPANO | `needle` | steel on steel, very high |
 
 ## The three in F013
 

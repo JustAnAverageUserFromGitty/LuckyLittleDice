@@ -384,27 +384,20 @@ func own_taps(f,own,id:String):
 	await wait(1.5)
 	check(how_often("glass")==n and (f.log_[-1].has("looked") or r.glasses[own.glass].has("pressed")),"silent when he looks %s"%[f.log_[-1]])
 
-func own_late(f,own,id:String):
+func own_back(f,own,id:String):
 	await rested()
-	await front("bath",1.05)
-	var x:float=r.cam.position.x
-	var k:=[0.]
-	var g:Node3D=r.glasses.bath.glass
-	await begins(f,"late",9.,func():
-		k[0]+=.0333
-		r.going=.8
-		r.cam.position.x=x+.30*sin(k[0]*2.)
-		var d:Vector3=g.global_position-r.cam.position
-		r.yaw=atan2(-d.x,-d.z))
-	for i in 3:await process_frame
-	r.cam.position.x+=.32 if r.cam.position.x<x else -.32
-	await wait(.5)
+	await front("bath",.95)
+	await begins(f,"back",9.,func():r.going=0.)
 	var him=r.glasses[own.glass].him
-	var off_:float=absf(him.global_position.x-r.cam.position.x)
-	await shot("own_late_%s"%id)
-	check(off_>.12,"the one in there stands where he was: %.2f"%off_)
-	await wait(1.4)
-	check(absf(him.global_position.x-r.cam.position.x)<.06,"and then where he is: %.2f"%absf(him.global_position.x-r.cam.position.x))
+	var n:float=r.glasses[own.glass].glass.global_basis.z.angle_to(Vector3.BACK)
+	await wait(.75)
+	await shot("own_back_%s_0"%id)
+	await wait(1.)
+	await shot("own_back_%s_1"%id)
+	check(own.pose.size()>0 and absf(angle_difference(own.odd(own.glass,r.pose_now()).yaw,r.yaw))>3.,"it shows him its back")
+	while f.at>0.:await process_frame
+	await wait(.1)
+	check(own.pose.is_empty() and r.lens.material.get_shader_parameter("fault")==0.,"and then its face")
 
 func own_behind(f,_own,id:String):
 	await rested()
@@ -468,7 +461,7 @@ func own_echo(f,own,_id:String):
 	await begins(f,"echo")
 	await wait(2.2)
 	hold(KEY_W,false)
-	await wait(.3)
+	await wait(1.)                               # the step he was in the middle of still lands
 	var his:=heard.size()
 	var mine_:int=own.mine_.filter(func(q):return q>f.at-1.6).size()
 	check(mine_>=3,"he took %d steps"%mine_)
@@ -515,33 +508,126 @@ func own_over(f,_own,id:String):
 	await wait(1.6)
 	check(not r.crowd[1][0].visible and is_equal_approx(r.glow_to,1.),"nobody, and the lamp burns")
 
-func own_sheet(f,own,id:String):
+func _in_the_hall():
 	r.intro.skip() if r.intro.has_method("skip") else null
 	while not r.intro.ended or r.t<r.controls_at+.5:await process_frame
-	r.seeker.at=Vector2(-7.5,-1.)
+	r.seeker.at=Vector2(-7.5,-17.)
 	r.seeker.state="done"
-	await put(0.,-3.,0.)
-	await begins(f,"sheet",20.,func():r.yaw+=.03)
-	var n:Node3D=own.s.n
-	check(n.global_position.length()<30.,"it stands in the hall")
-	for turn in 2:
-		var p:Vector3=n.global_position
-		var d:Vector3=p-r.cam.position
-		r.yaw=atan2(-d.x,-d.z)
-		await wait(.4)
-		await shot("own_sheet_%s_%d"%[id,turn])
-		check(n.global_position.distance_to(p)<.01,"still while he looks")
-		r.yaw+=PI
-		await wait(.4)
-		print("     ",f.log_[-1]," now ",n.global_position.distance_to(r.cam.position))
-	for i in 3:
-		r.yaw+=PI
-		await wait(.5)
 
-func own_starts(f,own,_id:String):
-	await begins(f,"starts")
-	await wait(.5)
-	check(how_often("runs_down")==1 and own.r.arcade.glance>0.,"it plays, and they look")
+func own_laugh(f,own,id:String):
+	await _in_the_hall()
+	await put(4.2,-2.0,0.)
+	await faces(own._mid()-Vector3(0,.2,0))
+	await shot("own_laugh_%s_0"%id)
+	await begins(f,"laugh")
+	var least:=9.
+	var most:=-9.
+	while r.t-f.at<own.STOPS-.3:
+		least=minf(least,r.heads.yaw_[2])
+		most=maxf(most,r.heads.yaw_[2])
+		await process_frame
+	check(most-least>1.2 and how_often("laugh")==1,"they turn from side to side and laugh: %.2f"%(most-least))
+	await wait(1.4)
+	for i in 5:
+		var h:Node3D=r.heads.posts[i]
+		var to:Vector3=(r.cam.position-h.global_position)*Vector3(1,0,1)
+		check(h.global_basis.z.angle_to(to)<.35,"head %d is turned to him: %.2f"%[i,h.global_basis.z.angle_to(to)])
+	await shot("own_laugh_%s_1"%id)
+	r.cam.position=Vector3(7.3,r.cam.position.y,-3.0)
+	await faces(own._mid()-Vector3(0,.1,0))
+	await shot("own_laugh_%s_2"%id)
+
+func own_honk(f,own,_id:String):
+	await _in_the_hall()
+	await put(0.,-3.,0.)
+	await begins(f,"honk")
+	check(how_often("honk")==1,"once")
+	for q in heard.values():if q[1]=="honk":check(own.off(r.view.global_transform*q[2] if false else q[2])>100. and q[2].distance_to(r.cam.position)<1.5,"right behind him")
+
+func own_balloon(f,own,id:String):
+	await _in_the_hall()
+	await put(0.,-3.,0.)
+	await begins(f,"balloon",20.,func():r.yaw+=.03)
+	var p:Vector3=own.toy.position
+	check(p.distance_to(r.cam.position)>3.,"it comes from somewhere: %.1f m"%p.distance_to(r.cam.position))
+	await faces(p)
+	await wait(1.6)
+	await shot("own_balloon_%s_0"%id)
+	var near:=9.
+	var to:float=r.t+20.
+	while own.burst_at<0. and r.t<to:
+		near=minf(near,own.toy.position.distance_to(r.cam.position))
+		if near<1.35 and near>1.30:await shot("own_balloon_%s_1"%id)
+		await process_frame
+	check(own.burst_at>=0. and how_often("burst")==1,"it bursts, %.2f m from him"%near)
+	for i in 6:await process_frame
+	await shot("own_balloon_%s_2"%id)
+	await wait(1.8)
+	r.cam.position.z-=11.5
+	for i in 40:
+		r.yaw+=.12
+		await process_frame
+	check(not own.toy.visible,"and what is left of it is gone")
+
+func own_gasp(f,own,_id:String):
+	await put(0.,-.4,0.)
+	await begins(f,"gasp")
+	await wait(1.4)
+	var bus:=AudioServer.get_bus_index(r.sound_bus)
+	check(how_often("gasp")==2 and (own.calm() or AudioServer.get_bus_volume_db(bus)<-20.),"they draw in their breath, and nobody lets it out: %.0f dB"%AudioServer.get_bus_volume_db(bus))
+	await wait(1.6)
+	check(is_equal_approx(r.bulb_to,own.bulb_was),"the light is what it was")
+
+func own_sits(f,own,id:String):
+	r.phase="notice"
+	await put(0.,-.4,PI)
+	var was:int=r.taken()
+	await begins(f,"sits",9.,func():r.phase="notice")
+	var s:Vector2i=own.chosen
+	print("SEAT ",s," mine ",r.MINE)
+	check(r.taken()==was+1,"somebody sits down behind him, %s"%s)
+	await wait(1.)
+	await faces(r._seat_at(s)+Vector3(0,.55,0))
+	await shot("own_sits_%s_0"%id)
+	check(r.seats[s].down>.9,"the seat is down")
+	var to:float=r.t+4.
+	while not own.sat.is_empty() and r.t<to:await process_frame
+	await wait(.25)
+	await shot("own_sits_%s_1"%id)
+	check(own.sat.is_empty() and r.taken()==was,"and then nobody sits there")
+
+func own_lamps(f,own,id:String):
+	r.phase="notice"
+	await put(-1.2,-.4,0.)
+	await faces(Vector3(-4.,1.95,-1.9))
+	await begins(f,"lamps",9.,func():r.phase="notice")
+	await wait(1.)
+	await shot("own_lamps_%s"%id)
+	check(r.cues.all(func(q):return q.k>.8),"three of them are on")
+	await wait(4.4)
+	check(r.cues[0].to==0. and r.cues[1].to==0. and r.cues[2].to==1.,"two go out, and the last stays")
+	await wait(3.4)
+	check(r.cues.all(func(q):return q.to==0.),"until nobody waits for it any more")
+
+func own_up(f,own,id:String):
+	await _attic_lit()
+	await put(0.,-3.2,PI)
+	await begins(f,"up")
+	check(own.begging.size()>=5,"%d of them, behind him"%own.begging.size())
+	await wait(.4)
+	var i:int=own.begging[own.begging.size()/2]
+	check(r.crowd.who[i].up>.8,"they hold up their arms")
+	await faces(r.crowd.face(i))
+	await shot("own_up_%s_0"%id)
+	r.pitch=-.05
+	r.cam.position=Vector3(.05,r.cam.position.y,-1.35 if r.crowd.face(i).z>-2. else -4.9)
+	await faces(r.crowd.face(i))
+	await shot("own_up_%s_1"%id)
+	await wait(.6)
+	for q in 4:
+		await turns(PI*.5)
+		await wait(.8)
+	check(own.beg.is_empty() and r.crowd.who[i].up==0.,"and when he has looked away they hang again")
 
 func inside(z:=-2.):
 	while r.t<2.:await process_frame

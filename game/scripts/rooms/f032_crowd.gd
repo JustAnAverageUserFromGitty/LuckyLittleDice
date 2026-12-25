@@ -155,10 +155,21 @@ func _lay(i:int,body=null):
 	var b:Transform3D=body
 	d.body=b
 	_put("Dress",i,b)
-	_put("Arms",i,b)
+	_put("Arms",i,b*_reach(d))
 	_put("Legs",i,b if d.how==STAND else OFF if d.how==EDGE else b*Transform3D(Basis(Vector3.RIGHT,-PI*.5),Vector3(0,.110,.27)))
 	_put("Sits",i,b*Transform3D(Basis(),Vector3(0,.11,.05)) if d.how==EDGE else OFF)
 	_head(i)
+
+## Both arms at once, about the wire through her shoulders. up: 0 they hang, 1 she holds them out to be picked up.
+func _reach(d:Dictionary)->Transform3D:
+	var k:float=d.get("up",0.)
+	if k==0.:return Transform3D()
+	var hinge:=Vector3(0,.384,-.002)
+	var b:=Basis(Vector3.RIGHT,-1.72*k)
+	return Transform3D(b,hinge-b*hinge+Vector3(0,0,.012*k))
+func raise(i:int,k:float):
+	who[i].up=k
+	if who[i].how!=GONE:_put("Arms",i,who[i].body*_reach(who[i]))
 
 func _head(i:int):
 	var d:Dictionary=who[i]
@@ -256,6 +267,7 @@ func _goes(i:int):
 	var n:Dictionary=d.next
 	d.next={}
 	d.stride={}
+	d.up=0.
 	d.lean=0.
 	d.lie=0.
 	for k in n:if k!="at" and k!="quiet":d[k]=n[k]

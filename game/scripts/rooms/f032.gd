@@ -1101,7 +1101,7 @@ func _get_in():
 ## He was too slow, or walked into them. A doll that is up at night is put to bed.
 func _put_to_bed():
 	caught+=1
-	shock.strike("grab",-3.)
+	shock.strike("china",-2.)
 	veil.modulate.a=1.
 	to("bed")
 	speed=1.3
@@ -1651,4 +1651,4 @@ func _frame(dt:float):
 	level("wind",1.,dt)
 	shock.frame(dt)
 
-func _frights()->Dictionary:return {"kinds":["steps"],"own":preload("res://scripts/rooms/frights/porcelain.gd").new(self),"feet":"attic/step","loud":1,"may":func():return phase in ["chore","carry"] and act.is_empty() and job.is_empty() and bent.is_empty() and out_till<0.}
+func _frights()->Dictionary:return {"kinds":[],"own":preload("res://scripts/rooms/frights/porcelain.gd").new(self),"loud":1,"may":func():return phase in ["chore","carry"] and act.is_empty() and job.is_empty() and bent.is_empty() and out_till<0.}

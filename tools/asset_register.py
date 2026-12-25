@@ -25,6 +25,7 @@ RULES = [
     (r'assets/m032/.*\.wav', 'OWN', 'tools/make_gale_audio.py, tools/make_storm_flare_audio.py, from nothing'),
     (r'assets/m032/', 'OWN', 'tools/m032_stage.py, tools/m032_rig.py, docs/m032/README.md'),
     (r'assets/attic/', 'OWN', 'tools/build_doll.py'), (r'assets/cars/', 'OWN', 'tools/build_cars.py, from nothing'),
+    (r'assets/walls/', 'OWN', 'drawn by tools/wall_papers.py with the project fonts'),
     (r'assets/dressing/(june_chair|test_log)', 'OWN', 'tools/june_chair.py'), (r'assets/dressing/', 'OWN', 'tools/build_dressing.py'),
     (r'assets/email/', 'OWN', 'tools/scare_face.gd, a face calculated from nothing'), (r'assets/house/', 'OWN', 'tools/build_house.py'),
     (r'assets/photo/', 'OWN', 'tools/pip_photo.py and tools/pip_paint.py, rendered in Blender'),
@@ -62,9 +63,9 @@ RULES = [
     (r'audio/scopo/(scream|screech)[23]', 'CC0', "monster scream 1, nincamindza07, Freesound 844763, under the user's own scream, tools/found_sounds.py"),
     (r'audio/(pip_rattle|pip_unwind)', 'OWN', "the user's own recording 47"),
     (r'audio/cross_|audio/wipe/', 'OWN', 'tools/wipe_sound.py, tools/yeet_sound.py, tools/real_combos.py'),
-    (r'audio/shock/', 'OWN', "tools/scare_sound.py, shock_sound.py, slam_sound.py, bite_sound.py, real_takes.py from the user's recordings and CC0 ones (tools/sources/cc0_scares/SOURCES.md)"),
+    (r'audio/shock/', 'OWN', "tools/scare_sound.py, scare_sound_rooms.py, shock_sound.py, slam_sound.py, bite_sound.py, real_takes.py from the user's recordings and CC0 ones (tools/sources/cc0_scares/SOURCES.md)"),
     (r'audio/(farewell|friends|meow)/', 'OWN', "music written for the game, tools/farewell_piano.py, friend_music.py, cat_songs.py. The cat is calculated, docs/core/Cat-instrument.md"),
-    (r'audio/(archive|attic|breath|email|goodbye|hands|keys|killed|pip|place|scopo|shaft|table|theatre|trypano|web)/', 'OWN',
+    (r'audio/(arcade|archive|attic|breath|email|goodbye|hands|keys|killed|pip|place|scopo|shaft|table|theatre|trypano|web)/', 'OWN',
      "calculated by the project's own sound tools or cut from the user's own recordings, docs/audio-sources.md, docs/core/Claude-real-recordings.md"),
 ]
 # What the tools start from. It is in the public project folder, not in the game.

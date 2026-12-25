@@ -27,7 +27,15 @@ A floor holds. A shadow has somebody who throws it. If a scare would work just a
 
 https://en.wikipedia.org/wiki/Poppy_Playtime · https://dotesports.com/poppy-playtime/news/how-to-defeat-miss-delight-in-poppy-playtime-chapter-3-school-guide · https://www.appgamer.com/poppy-playtime/miss-delight · https://inverse.com/gaming/resident-evil-village-house-beneviento-dollhouse-re9 · https://www.nme.com/features/resident-evil-villages-house-beneviento-best-horror-sequences-2942972
 
-## Mannequins (F031, MARCO)
+## Clowns (MARCO)
+
+**The laughing clown stall of a fair**: heads with open mouths that turn from side to side, all in step, whoever is there. **Birthday Boy, Exhibit of Sorrows**: the colours stay bright and the music friendly, and only the face does not fit any more.
+- In the game: five painted heads laugh and turn. When he comes near they stop, all of them turned to him. A rubber horn right behind him, and nobody. A red balloon comes round a corner at the height of a hand, and bursts.
+- **Not taken**: blood, teeth, a knife. The painted smile is enough. No pointed hoods or hats.
+
+https://en.wikipedia.org/wiki/Carnival_game · https://news.xbox.com/en-us/2026/03/27/the-evil-clown-psychology-how-birthday-boy-bridges-generational-horror/ · https://adayofjoy.itch.io/exhibit-of-sorrows/devlog/375461/creating-horror-with-bright-and-cheerful-clowns
+
+## Mannequins (F031)
 
 Games about shop dummies nearly all use one rule: they move when he does not look, and he has to look away to get his work done. The good ones give him work that needs his eyes.
 - In the game: MARCO is that rule and nothing else. F031 turns it round: it learns by watching **him**.

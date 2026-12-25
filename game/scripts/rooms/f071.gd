@@ -664,7 +664,7 @@ func _fall(dt:float):
 		_later(.45,light.bind(2,true,false))
 		if soft:_at(load("res://audio/archive/stop.wav"),Vector3(0,.5,-4.4),-8.,.7)
 		else:
-			shock.strike("shelves",-2.)
+			shock.strike("press",-2.)
 			_later(1.1,shock.release)
 		for i in 4:loose.put("paper",Vector3(ear.randf_range(-.4,.4),1.2+.2*i,-5.05-.1*i))
 	if fell>9.:wreck.position.y=0.
@@ -710,7 +710,7 @@ func _back(u:float,dt:float):
 		tug_from=z
 		tug_x=cam.position.x
 		if soft:say("My foot's caught.",2.)
-		else:shock.strike("grab")
+		else:shock.strike("press")
 	if tugged>=0.:
 		tugged+=dt
 		# By the ankle. Back the way he came, once hard, and once more.
@@ -970,7 +970,7 @@ func _stuck(u:float,dt:float):
 	if u>12.1:
 		if once("face",12.1):
 			other.show()
-			shock.strike("shade",2.)
+			shock.strike("press",2.)
 		var k:=clampf((u-12.1)/.13,0.,1.)
 		other.position=Vector3(gap*.5+lerpf(.80,.21,k*k),-.15,cam.position.z)
 		other.lean=Vector3(.10+.22*k,0,.10)
@@ -1058,7 +1058,7 @@ func _end(u:float,_dt:float):
 		emergency.visible=true
 		done_.stood=behind.position.z
 	if done_.has("stood") and u<11.7:_snatch(u-10.3,_dt)
-	if once("wheels",11.25):shock.strike("shelves",2.,true)
+	if once("wheels",11.25):shock.strike("press",2.,true)
 	if u>11.25:behind.position.z=done_.stood-.47*pow(clampf((u-11.25)/.13,0.,1.),2.)
 	if once("em",7.4):
 		_at(load("res://audio/archive/relay.wav"),emergency.position,-6.,.8)

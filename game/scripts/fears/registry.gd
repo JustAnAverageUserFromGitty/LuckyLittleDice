@@ -10,7 +10,7 @@ const CATALOGUE := preload("res://phobias/catalogue.gd")
 const STUDIES := {"F095":"Mirror","F014":"Shaft","F051":"Stairs"}
 ## The finished 3D encounters by phobia, for the buttons at the top of the F9 panel, in the words of their title cards. M008 is the dive.
 const PHOBIAS := [["F001","Nyctophobia","Fear of the dark"],["M008","Megalophobia","Fear of enormous things"],["F014","Bathophobia","Fear of depths"],
-	["F051","Apeirophobia","Fear of what never ends"],["F095","Spectrophobia","Fear of mirrors and reflections"],["MARCO","Automatonophobia","Fear of mannequins"],
+	["F051","Apeirophobia","Fear of what never ends"],["F095","Spectrophobia","Fear of mirrors and reflections"],["MARCO","Coulrophobia","Fear of clowns"],
 	["F002","Sciophobia","Fear of shadows"],["F065","Phonophobia","Fear of sounds"],
 	["F071","Claustrophobia","Fear of tight spaces"],["F094","Phobophobia","Fear of being afraid"],
 	["SCOPO","Scopophobia","Fear of being stared at or watched"],["F042","Arachnophobia","Fear of spiders"],["F032","Pediophobia","Fear of dolls"],["F013","Acrophobia","Fear of heights"],["F031","Automatonophobia","Fear of figures that look alive"],["TRYPANO","Trypanophobia","Fear of needles and injections"]]

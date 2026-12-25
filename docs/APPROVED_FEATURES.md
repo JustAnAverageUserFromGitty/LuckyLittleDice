@@ -1,5 +1,11 @@
 # Approved features and creative decisions
 
+## Nothing twice, and more details · Asked for 2026-12-24, late
+
+- The user: "add more make it better", and then "review amke sure there is no overlap and add more deatils".
+- Built from that: every scare and every big hit belongs to one room only, nothing stands inside anything else, and four rooms have more to look at. [Whose is what](core/Claude-which-fear.md#nothing-twice)
+- **Proposed, not approved:** the arcade as the fear of clowns, the new end of the stairs, every word on the new posters, patterns and plans.
+
 ## Dolls, needles, shoes, and the fear by its name · Asked for 2026-12-24, evening
 
 - **No outside threat in a phobia.** The user's words: "apply this for all phobias, that fear must be in the game no external fear must be interacting no long fingers unless that is one of the phobias". Horror games built on that fear are studied first.

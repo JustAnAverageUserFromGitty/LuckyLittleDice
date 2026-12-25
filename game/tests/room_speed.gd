@@ -6,6 +6,8 @@ const SPOTS:={"SCOPO":[["house",Vector3(-16,1.66,6),Vector3(-13.5,1.4,3.1),"hous
 	"F032":[["shelf",Vector3(-.2,1.6,-1.6),Vector3(.3,.6,-5.),"puzzle"],["window",Vector3(-.4,1.6,-3.4),Vector3(.3,1.4,-6.2),"puzzle"],["back",Vector3(.2,1.6,-5.2),Vector3(-.4,.6,-1.),"puzzle"],["crowd",Vector3(.2,1.6,-5.2),Vector3(-.2,.4,-3.),"stand"]],
 	"MARCO":[["door",Vector3(0,1.6,-1.2),Vector3(0,1.4,-12),""],["aisle",Vector3(-4,1.6,-3),Vector3(-4,1.4,-15),""],["back",Vector3(0,1.6,-18),Vector3(0,1.4,-2),""]],
 	"F051":[["top",Vector3(0,1.6,-.6),Vector3(0,-6,-20),""],["low",Vector3(0,-1.,-4.),Vector3(0,-9,-24),""]],
+	"F031":[["passage",Vector3(-7.5,1.6,2.),Vector3(-3.,1.4,2.),""],["bench",Vector3(2.8,1.6,1.),Vector3(3.6,1.,-1.),""]],
+	"F065":[["bed",Vector3(-2.,1.6,2.6),Vector3(-4.2,1.2,3.6),""],["wall",Vector3(-2.2,1.6,3.),Vector3(-4.4,1.4,1.),""]],
 	"F094":[["seats",Vector3(0,1.62,1.),Vector3(0,1,-8),""],["stage",Vector3(0,1.62,-2.6),Vector3(0,1.2,2),""]]}
 var m
 var r
@@ -38,6 +40,10 @@ func run():
 	print("SIZE ",r.view.size)
 	await create_timer(1.).timeout
 	r.speed_spot({}) if r.has_method("speed_spot") else null
+	if not SPOTS.has(id):
+		print("FAIL no spots for ",id)            # or it would wait until its time is over
+		quit(1)
+		return
 	var spots:Array=SPOTS[id] if not SPOTS[id].is_empty() else r.SPOTS
 	for s in spots:
 		if r.has_method("speed_spot"):r.speed_spot({"at":s[1],"to":s[2],"stage":s[3]})

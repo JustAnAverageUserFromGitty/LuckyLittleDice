@@ -457,7 +457,7 @@ func _s_turned(_dt:float):
 		still("cello",1.,.25)
 		if loops.has("breath"):loops.breath.db=-13.
 		if loops.has("cello"):loops.cello.db=-21.
-		if not mild:shock.strike("grab",-6.)
+		if not mild:shock.strike("stare",-6.)
 		# First it opens, and he stands there. Then he sprints, from the first step on: no walking up (the user: that looks
 		# and sounds weird). He is far enough away for that.
 		hunt={"mode":"run","seen":cam.position,"lost":0.,"path":[],"next":0.,"wait":0.,"run":0.,"from":t+1.5}
@@ -1715,7 +1715,7 @@ func _caught():
 	s.look.rest="Idle"
 	s.face(atan2(cam.position.x-s.global_position.x,cam.position.z-s.global_position.z),4.)
 	for n in loops:still(n,0.,6.)
-	shock.strike("grab",-4.)
+	shock.strike("stare",-4.)
 
 ## He takes him by the shoulders. The face that had nothing in it opens, and goes on opening, and then it closes over him
 ## (the user, 2026-12-22). In the gentle version he only stands there, as close as one never lets anybody come, and looks.

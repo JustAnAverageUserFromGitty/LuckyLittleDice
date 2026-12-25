@@ -27,6 +27,8 @@ A fear is complete only when it meets all eight points in [MASTER_PLAN.md](MASTE
 
 **Tested prototype, 24 December 2026, night:** TRYPANO has more, thinner and really pointed needles that take their time, asked for by the user ([log](DEVELOPMENT_LOG.md)). Proposed until played.
 
+**Tested prototype, 24 December 2026, late:** no two fears share a scare or a hit any more, asked for by the user. [Whose is what](core/Claude-which-fear.md#nothing-twice). MARCO, the arcade, is Coulrophobia, "Fear of clowns", now (Proposed); Automatonophobia is F031 alone. F034, Clown unease, stays an idea and would need another fear if MARCO keeps this one.
+
 **Tested prototype, 24 December 2026:** the scares in between of TRYPANO, F095, F002, F051, F071, MARCO and F032 now come out of the fear itself, asked for by the user. [Which fear has what](core/Claude-moving-like-a-game.md). The new ones are Proposed.
 
 **Tested prototype, 23 December 2026:** M008, the boat: June, her mitten, after the jump, the ending. [Notes](core/Claude-boat-June.md).

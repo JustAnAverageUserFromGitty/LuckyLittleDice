@@ -107,6 +107,8 @@ func _build():
 	for s in [-1,1]:clerk.drop(s,0.)
 	clerk.step(.05,false)
 	await breathe()
+	preload("res://scripts/rooms/on_the_walls.gd").shop(self)
+	await breathe()
 	await _dolls()
 	for side in [1,-1]:
 		sets[side]=_things(side)
@@ -155,7 +157,7 @@ func _dolls():
 		coats.append(Clerk.coat(place.rail,Vector3(-.45+.30*i,1.66,0),PI*.5+.12*sin(i*2.),["#3c3a34","#5a4a3a","#2c333b","#4c4236"][i],"man_coat"))
 		await breathe()
 	for i in 5:
-		coats.append(Clerk.coat(view,Vector3(-3.94+.37*i,1.72,2.46),PI*.5+.10*sin(i*3.),["#4a3b30","#31363a","#6a6250","#2b2a2c","#54443a"][i],"man_coat"))
+		coats.append(Clerk.coat(view,Vector3(-3.94+.37*i,1.72,2.30),PI*.5+.10*sin(i*3.),["#4a3b30","#31363a","#6a6250","#2b2a2c","#54443a"][i],"man_coat"))
 		await breathe()
 
 ## Three boxes, three lids, two things to put in, and the roll of tape. His lie on his side of the bench, the clerk's on the other.
@@ -813,7 +815,7 @@ func _beside_him():
 
 func _there():
 	fixed.turn={"at":t,"yaw":yaw,"pitch":pitch}
-	shock.strike("grab",0.)
+	shock.strike("figure",0.)
 	snd("scream2",clerk.eyes(),-9.)
 	shade.light_energy=.10
 	_move(.5,func(k):shade.light_energy=.10*(1.-k*k),.35)
@@ -1106,7 +1108,7 @@ func _runs():
 	to("run")
 	speed=2.75
 	done_.erase("quiet")
-	shock.strike("shade",-1.)
+	shock.strike("figure",-1.)
 	snd("scream",clerk.eyes(),-3.)
 	bearing.startle(1.)
 	place.rail_x=0.
@@ -1162,7 +1164,7 @@ func _way_left(p:Vector3)->float:
 
 func _caught():
 	caught=true
-	shock.strike("grab",-2.)
+	shock.strike("figure",-2.)
 	_out(.12)
 
 func _heads(dt:float):

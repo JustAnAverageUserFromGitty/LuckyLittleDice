@@ -124,6 +124,7 @@ func run():
 	else:await wall()
 	var log_:Array=r.log_lines.duplicate() if is_instance_valid(r) else []
 	var struck:int=r.shock.struck
+	if args[0]=="F065":check(r.listening and str(r.hung[0].n.get_node("Print").material_override.albedo_texture.resource_path).ends_with("choir_shut.jpg"),"the choir has shut its mouths while he looked away")
 	print("LOG ",log_)
 	while is_instance_valid(r) and not r.closed:await process_frame
 	for i in 5:await process_frame

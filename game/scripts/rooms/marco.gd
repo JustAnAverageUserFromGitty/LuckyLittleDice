@@ -23,6 +23,8 @@ const BLOCKS := [
 var seeker := Seeker.new()
 var tasks := Objectives.new()
 var clown: Node3D
+var heads: Node3D                    # the stall with the painted heads (clown_heads.gd)
+const STALL := Rect2(8.38,-4.72,.70,2.44)
 var hurry := 0.0
 var machines := {}
 var way_out: OmniLight3D
@@ -54,7 +56,7 @@ func _init() -> void:
 	crossing_in = false  # the dice game turns out to be on his laptop
 
 func _title() -> Array:
-	return ["Automatonophobia","Fear of mannequins"]
+	return ["Coulrophobia","Fear of clowns"]
 
 func _words() -> Array:
 	return ["marco"]
@@ -62,6 +64,7 @@ func _words() -> Array:
 func _build() -> void:
 	echo_mode=game.menus.marco_echo_test
 	bounds = Rect2(-8.6,-18.6,17.2,18.2)
+	eye = 1.62                       # he is as tall here as everywhere
 	controls_at = Intro.END
 	title_in = Intro.END+.5
 	title_out = title_in+4.1
@@ -156,6 +159,14 @@ func _hall() -> void:
 	await breathe()
 	await arcade.build(self,BLOCKS)
 	await breathe()
+	await breathe()
+	heads=preload("res://scripts/rooms/clown_heads.gd").new()
+	view.add_child(heads)
+	heads.position=Vector3(8.98,0,STALL.get_center().y)
+	heads.rotation.y=-PI*.5
+	heads.build()
+	_box(Vector3(STALL.get_center().x,1.05,STALL.get_center().y),Vector3(STALL.size.x,2.1,STALL.size.y),"000000").hide()
+	await breathe()
 	for p in [Vector3(-4.2,2.9,-8),Vector3(4.2,2.9,-14.6)]:
 		_lamp(p,"e8b878",9,2.4)
 	_lamp(Vector3(0,2.8,-2),"8fa6c8",8,1.8)
@@ -172,7 +183,7 @@ func _machine(item: Dictionary) -> void:
 
 func _collide(prev: Vector3, to: Vector2) -> Vector2:
 	for p in [to,Vector2(to.x,prev.z),Vector2(prev.x,to.y)]:
-		if BLOCKS.any(func(r): return r.grow(.3).has_point(p)):continue
+		if BLOCKS.any(func(r): return r.grow(.3).has_point(p)) or STALL.grow(.28).has_point(p):continue
 		# The three machines, and whoever stands under a sheet.
 		if tasks.list.any(func(i): return absf(p.x-signf(i.at.x)*8.55)<.62 and absf(p.y-i.at.z)<.84):continue
 		var was:=Vector2(prev.x,prev.z)
@@ -327,6 +338,7 @@ func _frame(dt: float) -> void:
 	if game.mic.live:listening.step(game.mic,_me(),_noise)
 	observed=_in_view()
 	arcade.step(dt,cam.global_position,cam.is_position_in_frustum)
+	heads.step(dt)
 	seeker.update(dt,_me(),clampf(moved/maxf(dt,.0001)/RUN,0,1),observed)
 	_unasked()
 	clown.show()
@@ -454,6 +466,7 @@ func _press(key: int) -> void:
 
 func _started(id: String) -> void:
 	arcade.start(id)
+	heads.sweep(true)                    # they are on the same fuse
 	machines[id][0].material_override.emission = Color("7fe39a")
 	machines[id][0].material_override.albedo_color = Color("7fe39a")
 	machines[id][1].light_color = Color("8be6a6")
@@ -522,7 +535,7 @@ func _caught() -> void:
 		p.stop()
 	grip=preload("res://scripts/rooms/shock.gd").new(self)
 	if grip.calm():
-		grip.strike("grab")
+		grip.strike("clown")
 		_gone()
 		return
 	seized=0.
@@ -551,7 +564,7 @@ func _seize(dt:float) -> void:
 	clown.position+=cam.position+from*far+Vector3(0,-.02,0)-clown.head.global_position
 	near_lamp.position=cam.position+from*.08+Vector3(0,-.24,0)
 	near_lamp.light_energy=.34*smoothstep(.03,.16,seized)
-	if grip.struck==0 and seized>=HAS_HIM*.6:grip.strike("shade",2.,true)
+	if grip.struck==0 and seized>=HAS_HIM*.6:grip.strike("clown",2.,true)
 	lens.material.set_shader_parameter("fault",.35*smoothstep(.36,FACE_,seized))
 	grip.frame(dt)
 	if seized>=FACE_:
@@ -594,7 +607,7 @@ func _loose_things() -> void:
 	loose=preload("res://scripts/rooms/loose.gd").new().build(self)
 	loose.rects(BLOCKS,2.)
 	loose.fence(bounds.grow(.2))
-	for p in [["ball",Vector3(-1.2,.12,-3.4),"7c2f2a"],["ball",Vector3(5.8,.12,-9.),"35605c"],["ball",Vector3(-6.2,.12,-13.2),"8a7440"],["can",Vector3(1.6,.07,-6.2),""],["can",Vector3(-7.4,.07,-7.6),"47543e"],["bucket",Vector3(7.9,.14,-16.8),""],["carton",Vector3(-8.1,.15,-10.4),""],["carton",Vector3(8.1,.15,-4.2),""],["paper",Vector3(.4,.05,-10.),""]]:
+	for p in [["ball",Vector3(-1.2,.12,-3.4),"7c2f2a"],["ball",Vector3(6.95,.12,-8.5),"35605c"],["ball",Vector3(-5.9,.12,-13.9),"8a7440"],["can",Vector3(1.5,.07,-5.05),""],["can",Vector3(-7.4,.07,-7.6),"47543e"],["bucket",Vector3(7.9,.14,-16.8),""],["carton",Vector3(-8.1,.15,-10.4),""],["carton",Vector3(8.2,.15,-5.35),""],["paper",Vector3(.4,.05,-10.),""]]:
 		loose.put(p[0],p[1],.4,p[2])
 
 ## A hall as big as this one works in the wind.
@@ -604,5 +617,5 @@ func _life()->Array:
 		{"s":["res://audio/place/door0.wav","res://audio/place/door1.wav","res://audio/place/door2.wav"],"at":[Vector3(-12,1.4,-20),Vector3(12,1.4,-3)],"every":[24.0, 55.0],"db":-11.0,"pace":0.06},
 		{"s":["res://audio/place/pipe0.wav","res://audio/place/pipe1.wav","res://audio/place/pipe2.wav"],"at":[Vector3(8,3,-9),Vector3(-8,3,-15)],"every":[14.0, 33.0],"db":-12.0,"pace":0.06}]
 
-## Only what stands still while he looks (frights/figures.gd). He has to be able to trust what he hears of the mannequin.
-func _frights()->Dictionary:return {"kinds":[],"own":preload("res://scripts/rooms/frights/figures.gd").new(self),"spots":[Vector3(-7.9,0,-4),Vector3(7.9,0,-4),Vector3(-7.9,0,-11),Vector3(7.9,0,-11),Vector3(-4.3,0,-17.7),Vector3(4.3,0,-17.7),Vector3(0,0,-17.9),Vector3(-3.35,0,-7.3),Vector3(3.35,0,-7.3),Vector3(-5.8,0,-7.5),Vector3(5.8,0,-7.5),Vector3(0,0,-10.7),Vector3(-2.,0,-13.3),Vector3(2.,0,-13.3)],"may":func():return intro.ended and taken<0. and echo_until<t and seeker.state!="chase"}
+## Only what belongs to clowns and is not the one that hunts him (frights/clowns.gd). He has to be able to trust what he hears of that one.
+func _frights()->Dictionary:return {"kinds":[],"own":preload("res://scripts/rooms/frights/clowns.gd").new(self),"spots":[Vector3(-7.9,0,-4),Vector3(7.9,0,-4),Vector3(-7.9,0,-11),Vector3(7.9,0,-11),Vector3(-4.3,0,-17.7),Vector3(4.3,0,-17.7),Vector3(0,0,-17.9),Vector3(-3.35,0,-7.3),Vector3(3.35,0,-7.3),Vector3(-5.8,0,-7.5),Vector3(5.8,0,-7.5),Vector3(0,0,-10.7),Vector3(-2.,0,-13.3),Vector3(2.,0,-13.3)],"may":func():return intro.ended and taken<0. and echo_until<t and seeker.state!="chase"}

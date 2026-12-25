@@ -3,6 +3,7 @@ extends "res://scripts/rooms/house.gd"
 ## The player's rhythm is what the whole room is made of: `beat` holds it, and every knock after the first round is that one.
 ## What is knocking is never shown: only what it does to a wall, a bed and a cover. docs/core/Claude-new-fears.md
 const Shock:=preload("res://scripts/rooms/shock.gd")
+const Walls:=preload("res://scripts/rooms/on_the_walls.gd")
 const SPOT:=Vector3(-1.62,1.36,.315)        # where he knocks
 const BED:=Vector3(-3.25,.62,2.2)
 const HEAD:=Vector3(-4.35,.9,2.2)
@@ -28,6 +29,7 @@ var nagged:=0.
 var peel:=0.
 var ended:=false
 var log_lines:=[]
+var listening:=false
 var hung:=[]                                 # pictures on that wall: {n, a, v, down}
 
 func _way_in()->String:return "knocks"
@@ -72,6 +74,8 @@ func _build():
 	switch("lamp",true)
 	lights.lamp.on=1.
 	_throw(1.)
+	await breathe()
+	Walls.bedroom(self,-4.4,Vector3(-.72,0,.92),.84)
 	await breathe()
 	cover=_figure()
 	for q in [[-2.06,1.70,.26,.34,-.02],[-1.17,1.66,.22,.28,.03],[-1.63,1.93,.17,.21,-.01]]:_hang(q)
@@ -184,24 +188,30 @@ func _hang(q:Array):
 	var wood:=StandardMaterial3D.new()
 	wood.albedo_color=Color("4a3222")
 	wood.roughness=.5
-	var paper:=StandardMaterial3D.new()
-	paper.albedo_color=Color(["8d9aa0","b3a98c","7d8a74"][hung.size()])
-	paper.roughness=.35
+	var paper:=Walls.paper(["choir_open.jpg","bell.jpg","ear.jpg"][hung.size()])
 	var mount:=StandardMaterial3D.new()
 	mount.albedo_color=Color("d8d0bd")
-	for b in [[Vector3(0,-q[3]*.5,.006),Vector3(q[2]-.02,q[3]-.02,.008),mount],[Vector3(0,-q[3]*.5,.011),Vector3(q[2]*.62,q[3]*.60,.002),paper],
+	for b in [[Vector3(0,-q[3]*.5,.006),Vector3(q[2]-.02,q[3]-.02,.008),mount],[Vector3(0,-q[3]*.5,.0112),Vector3(q[2]*(.80 if hung.is_empty() else .70),q[3]*(.78 if hung.is_empty() else .70),0.),paper],
 		[Vector3(0,-.010,.012),Vector3(q[2],.022,.022),wood],[Vector3(0,-q[3]+.010,.012),Vector3(q[2],.022,.022),wood],
 		[Vector3(-q[2]*.5+.011,-q[3]*.5,.012),Vector3(.022,q[3],.022),wood],[Vector3(q[2]*.5-.011,-q[3]*.5,.012),Vector3(.022,q[3],.022),wood]]:
 		var m:=MeshInstance3D.new()
-		var box:=BoxMesh.new()
-		box.size=b[1]
-		m.mesh=box
+		if b[2]==paper:
+			m.mesh=QuadMesh.new()
+			m.mesh.size=Vector2(b[1].x,b[1].y)
+			m.name="Print"
+		else:
+			m.mesh=BoxMesh.new()
+			m.mesh.size=b[1]
 		m.material_override=b[2]
 		n.add_child(m)
 		m.position=b[0]
 	hung.append({"n":n,"a":q[4],"v":0.,"rest":q[4],"down":-1.,"tall":q[3],"drop":0.})
 
 func _pictures(dt:float):
+	# The choir on the wall sings until something has answered him twice. The next time he looks, they are listening.
+	if round_>=2 and not listening and (-cam.global_basis.z).angle_to(hung[0].n.global_position-cam.global_position)>1.1:
+		listening=true
+		hung[0].n.get_node("Print").material_override=Walls.paper("choir_shut.jpg")
 	for h in hung:
 		if h.down>=0.:
 			# off its nail: down the wall, on to one corner, and still

@@ -107,7 +107,7 @@ func build(cam:Camera3D):
 	await _rest()
 	await _street(cam)
 	solid=[Rect2(BENCH.x-.40,BENCH.z-.95,.80,1.90),Rect2(5.30,-3.,1.9,4.18),Rect2(.0,-3.,.42,4.0),Rect2(3.2,2.55,2.6,.45)]
-	solid+=[Rect2(-10.,-6.9,.42,3.0),Rect2(-4.3,2.32,2.15,.38)]
+	solid+=[Rect2(-10.,-6.9,.42,3.0),Rect2(-4.3,2.08,2.15,.60)]
 
 # ---------------------------------------------------------------- the front
 
@@ -266,8 +266,11 @@ func _store():
 			if r.randf()<.85:kit.box(n,Vector3(-9.79,y+.012+h*.5,z+w*.5),Vector3(.31,h,w),card,.004,Vector3(0,r.randf_range(-.06,.06),0))
 			z+=w+.03
 	# a rail with coats along the wall of the corridor. The first dummy of the row has room to fall over before it (frights/dolls.gd)
-	for x in [-4.2,-2.2]:kit.rod(n,[Vector3(x,0,2.46),Vector3(x,1.72,2.46)],.014,steel,8)
-	kit.rod(n,[Vector3(-4.2,1.72,2.46),Vector3(-2.2,1.72,2.46)],.014,steel,8)
+	for x in [-4.2,-2.2]:
+		kit.rod(n,[Vector3(x,.016,2.30),Vector3(x,1.72,2.30)],.014,steel,8)
+		kit.rod(n,[Vector3(x,.016,2.06),Vector3(x,.016,2.54)],.014,steel,8)      # it stands on two feet
+	kit.rod(n,[Vector3(-4.2,1.72,2.30),Vector3(-2.2,1.72,2.30)],.014,steel,8)
+	kit.rod(n,[Vector3(-4.2,.20,2.30),Vector3(-2.2,.20,2.30)],.009,steel,8)
 	for i in 6:
 		var p:Node3D=kit.node(n,Vector3(-1.1+.34*(i%3)-.2,0,2.42))
 		if i<3:kit.box(p,Vector3(0,.17,0),Vector3(.30,.34,.34),card,.004,Vector3(0,.1*sin(i*3.),0))

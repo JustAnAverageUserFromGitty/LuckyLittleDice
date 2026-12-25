@@ -28,13 +28,24 @@ var ears_at:=-1               # where that sits on the room's bus
 var deaf:=0.
 
 ## Read together with the room (core/room_files.json), never at the moment itself: a slow disk would hold the picture just then.
-const READ:=["shade","shade_b","shade_c","grab","grab_b","grab_c","wall","wall_b","wall_c","gives","gives_b","after0","after1","after2","heart_after","soft","under","rumble"]
+const READ:=["after0","after1","after2","heart_after","soft","under","rumble"]
 static var held:=[]
+## Every room has its own, made of what stands in it (tools/scare_sound_rooms.py). Until 24 December 2026 two of them were heard in eleven rooms.
+const OF:={"hall.gd":["wall"],"f002.gd":["shade"],"scopo.gd":["stare","maw_bite"],"marco.gd":["clown"],"f031.gd":["figure","wall","shelves"],"f065.gd":["wall"],
+	"f032.gd":["china"],"f095.gd":["mirror","glass"],"trypano.gd":["needle"],"f042.gd":["swarm","glass"],"f071.gd":["press"],"f051.gd":["iron"],"f013.gd":["gives"],"f094.gd":["seats"]}
+static var held_for:=""
+static var his:=[]
 
 func _init(r):
 	room=r
 	if held.is_empty():
 		for n in READ:held.append(load("res://audio/shock/"+n+".wav"))
+	var file:String=r.get_script().resource_path.get_file()
+	if held_for!=file:
+		held_for=file
+		his=[]
+		for n in OF.get(file,[]):
+			for v in ["","_b","_c"]:if ResourceLoader.exists("res://audio/shock/"+n+v+".wav"):his.append(load("res://audio/shock/"+n+v+".wav"))
 
 func calm()->bool:return room.mild or not room.game.menus.flashes_ok
 

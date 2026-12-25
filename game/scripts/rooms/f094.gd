@@ -97,6 +97,8 @@ func _build():
 	await breathe()
 	_props()
 	await breathe()
+	preload("res://scripts/rooms/on_the_walls.gd").theatre(self)
+	await breathe()
 	make_arms()
 	await breathe()
 	shock=Shock.new(self)
@@ -830,7 +832,7 @@ func _leave_(u:float,dt:float):
 	if u>HIT-.3 and jumper==null:_make_jumper()
 	if u>HIT:
 		if once("hit",HIT):
-			shock.strike("grab",2.,true)
+			shock.strike("seats",2.,true)
 			jumper.show()
 			spot.hide()
 			behind.show()
@@ -926,6 +928,6 @@ func _life()->Array:
 		{"s":["res://audio/place/car_pass.wav"],"at":[Vector3(12,1,-9)],"every":[24.0, 55.0],"db":-17.0,"pace":0.06},
 		{"s":["res://audio/place/door0.wav","res://audio/place/door1.wav","res://audio/place/door2.wav"],"at":[Vector3(0,1.4,17)],"every":[30.0, 66.0],"db":-10.0,"pace":0.06}]
 
-## Nothing here ever hits before its time. But his steps on the stage aren't the only ones, and not every seat is empty that looks it.
-func _frights()->Dictionary:return {"kinds":["steps","glimpse"],"loud":0,"who":"man_still","spots":[Vector3(-3.0,RISE*5,FRONT-BACK*5),Vector3(3.0,RISE*5,FRONT-BACK*5),Vector3(-3.0,RISE*2,FRONT-BACK*2),Vector3(3.0,RISE*3,FRONT-BACK*3)],
-	"may":func():return phase in ["card","wait","creak","notice","rope"]}
+## Nothing here ever hits before its time. But an audience knows when to hold its breath, and this one does. (Steps and a figure at the edge of
+## what he sees were here too. The steps belong to the dark, and the figure could be in any room.)
+func _frights()->Dictionary:return {"kinds":[],"own":preload("res://scripts/rooms/frights/stage.gd").new(self),"loud":1,"first":[10.,26.],"may":func():return phase in ["card","wait","creak","notice","rope"]}

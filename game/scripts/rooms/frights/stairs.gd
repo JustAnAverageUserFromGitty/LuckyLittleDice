@@ -55,7 +55,7 @@ func _doors(_u:float,_dt:float,first:bool):
 			at(when[i],func():sound("theatre/slam%d"%(i%3),r.cam.position+Vector3(0,-deep*.40,-deep*.8),[1.,1.,1.,0.,0.,0.][i]+(-3. if i==0 else 0.),.80+.02*i))
 		at(3.95,func():
 			if calm():return
-			f._shock().strike("wall",1.)
+			f._shock().strike("iron",1.)
 			r._at(load("res://audio/theatre/slam1.wav"),f._back(1.1)+Vector3(0,1.,0),8.,.82))
 	f._over(6.4)
 

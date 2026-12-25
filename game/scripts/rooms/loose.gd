@@ -140,6 +140,7 @@ func put(kind:String,at:Vector3,turn:=0.,tone:=""):
 	var b:=RigidBody3D.new()
 	var k:Array=KINDS[kind]
 	b.mass=k[0]
+	b.set_meta("put",at)
 	b.physics_material_override=PhysicsMaterial.new()
 	b.physics_material_override.bounce=k[1]
 	b.physics_material_override.friction=k[2]

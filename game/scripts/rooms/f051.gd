@@ -2,9 +2,9 @@ extends "res://scripts/rooms/alpha_room.gd"
 ## Only the first four flights are walked on; the rest are there to be seen, until the lamps are too far to make out.
 ## Four physical flights. Each crossing returns the player to the same
 ## relative point on the first flight, three steps from the original door.
-const Lunge:=preload("res://scripts/rooms/lunge.gd")
 const Kit:=preload("res://scripts/rooms/scopo_kit.gd")
 const People:=preload("res://scripts/rooms/people.gd")
+const Walls:=preload("res://scripts/rooms/on_the_walls.gd")
 const Shock:=preload("res://scripts/rooms/shock.gd")
 const DEEP:=11                               # flights one can see
 const COUNTED:=[5,34,100,170]                # groups of five on the walls of each flight, by how often he has been round
@@ -60,6 +60,7 @@ func _build():
 	var place:=Node3D.new()
 	view.add_child(place)
 	into=place
+	eye=1.62                                   # he is as tall here as everywhere
 	height=0. if soft else RISER*N
 	bounds=Rect2(-1.23,RESET_Z-RUN-1,2.46,RUN+1.87)
 	cam.position=Vector3(0,eye,-.08)
@@ -100,8 +101,21 @@ func _build():
 	man.turning=false
 	man.ground=step_at
 	man.hide()
+	if not soft:
+		await breathe()
+		me_=_another(4)
+		next_=_another(9)
 	redraw_marks()
 	say("Remember the marks under 04. Go down a flight.",5.)
+
+func _another(seed_:int):
+	var q=People.new()
+	view.add_child(q)
+	q.make("man_still",{"top":"#36424c","bottom":"#23262b","hair":"#231812","seed":seed_})
+	q.turning=false
+	q.play("Idle",0.)
+	q.hide()
+	return q
 
 func block(p:Vector3,s:Vector3,color:String,texture:="",lit:=0.,parent:Node=null)->MeshInstance3D:
 	var n:=super(p,s,color,texture,lit,parent if parent!=null else into)
@@ -216,6 +230,7 @@ func flight(j:int,bare:=false):
 	var a:=Vector3(-1.29,y-height+1.46,z-3.98)
 	block(a,Vector3(.39,.58,.07),"4c564b","iron")
 	if into!=beyond:plaques.append(sign_at(a+Vector3(0,0,.05),"04",.0034))
+	if into!=beyond and j<4:Walls.landing(into,y-height,z-4.02)
 	var tone:="e4b080" if j%2==0 else "a4c2bc"
 	if bare:
 		if into==beyond:block(Vector3(.4,y+2.72,z-2.48),Vector3(.42,.044,.09),tone,"",2.)
@@ -359,7 +374,7 @@ func _he_goes(dt:float):
 		man.planted.clear()
 		man.watch=_eyes_()
 		man.heed=1.
-		shock.strike("shade",1.)
+		shock.strike("iron",1.)
 	elif caught>0.:
 		caught+=dt
 		var k:=clampf(caught/.22,0.,1.)
@@ -423,7 +438,7 @@ func _all_of_them(dt:float):
 			_clear_horde()
 		elif w>5.1 and once("there"):
 			for j in 2:tube(j,true,false)
-			shock.strike("grab",2.)
+			shock.strike("iron",2.)
 		if w>5.1 and w<5.75 and not soft and not horde.is_empty():
 			var k:=clampf((w-5.1)/.35,0.,1.)
 			horde[0].position.z=lerpf(cam.position.z-.92,cam.position.z-.46,k*k)
@@ -449,7 +464,11 @@ func _make_horde():
 		horde.append(p)
 
 func _clear_horde():
-	for q in horde:q.queue_free()
+	# They are not gone. They are on the other side of the door.
+	for q in horde:
+		q.hide()
+		q.watch=null
+	queue_=horde
 	horde=[]
 	held_at={}
 	horde_state=3
@@ -489,39 +508,127 @@ func play(dt:float):
 		caption.text=""
 		offered=""
 
-## The door marked 04 opens on the stairs. Somebody is standing at the top of them, in the same coat.
+## The door marked 04 opens on the stairs. Somebody is standing at the top of them, in the same coat, with his hand on the shoulder of the next one,
+## who has his on the next. It goes down like that for as far as one can see. He puts out his own hand, as they all did. And then one is put on his.
+var queue_:=[]                                 # those on the stairs behind the door, from the nearest down
+var me_                                      # his own arm: he wears what they wear
+var next_                                    # whoever is behind him
+const APART:=.50
+const REACHES:=4.3                           # he puts his hand out
+const TOUCHES:=5.5
+const LANDS:=7.1                             # and there is one on his
+const DARK:=8.40
+## Where the feet are, over there. The stairs go down behind the landing.
+func _over_there(z:float)->float:
+	var along:=z-1.83
+	return 0. if along<0. else -height*(floorf(along/RUN)+minf(floorf(fmod(along,RUN)/TREAD)+1.,N)/N)
+
+func _stand_in_line():
+	var all:=[man]+queue_
+	for i in all.size():
+		var q=all[i]
+		q.show()
+		q.play("Idle",0.)
+		q.velocity=0.
+		q.turning=false
+		q.ground=Callable()
+		q.watch=null
+		q.nod=Vector3.ZERO
+		q.lean=Vector3(.05,0,0)
+		q.hands.clear()
+		q.planted.clear()
+		var z:=1.45+APART*i
+		var on:=fmod(z-1.83,RUN)
+		if on>0. and on<TREAD*N:z+=maxf(0.,.15-fmod(on,TREAD))      # his heels are on the step, not in the one behind it
+		q.position=Vector3(.02+.98*sin(i*.29),_over_there(z),z)          # in a bow, so that he sees them past the first
+		q.rotation.y=.29*.98/APART*cos(i*.29)*.55
+		# Both feet side by side from the first moment: as he stands of himself, one is so far back that it is in the step behind.
+		q.steps_.clear()
+		q._still=1.
+		for s in [1,-1]:
+			var h:Transform3D=q._home(s,q.global_rotation.y)
+			q.planted[s]={"at":h,"from":h,"yaw":q.global_rotation.y,"was":q.global_rotation.y,"to":q.global_rotation.y,"u":1.}
+	queue_=all
+	_lamp(Vector3(.6,.9,6.2),"ffb66f",5.5,.8)
+	_lamp(Vector3(-.3,-.8,11.),"ffb66f",5.5,.7)
+
+## Their right hand on the right shoulder of whoever stands before them. k: how far it has come.
+func _hand_on(q,to:Vector3,k:float,grip:=.42):
+	var ahead_:Vector3=q.global_basis.z.normalized()
+	var f:=(ahead_*.97+Vector3.DOWN*.16).normalized()           # the way the fingers point
+	var b:=(Vector3.UP-f*f.dot(Vector3.UP)).normalized()        # the back of the hand
+	q.hands[-1]={"at":Transform3D(Basis(b.cross(-f),b,-f),to),"w":k,"grip":grip,"pole":Vector3(-.42,-1.,-.12)}
+
+func _shoulder(q)->Vector3:
+	return q.bones.global_transform*q.bones.get_bone_global_pose(q._id["upperarm_r"]).origin
+
 func _opens(dt:float):
 	went+=dt
 	var u:=went
 	var k:=smoothstep(0.,.8,u)
-	cam.position=from_.origin.lerp(Vector3(0,eye,-.62),k)+Vector3(0,.003*sin(t*2.2),0)
+	# To the door, and then as far as the threshold.
+	var near:=smoothstep(2.3,4.2,u) if not soft else 0.
+	cam.position=from_.origin.lerp(Vector3(0,eye,-.62),k).lerp(Vector3(.13,eye+.02,.93),near)+Vector3(0,.003*sin(t*2.2)-.016*absf(sin(near*PI*2.)),0)
 	yaw=lerp_angle(from_.basis.get_euler().y,PI,k)
-	pitch=lerpf(from_.basis.get_euler().x,-.05,k)
+	pitch=lerpf(from_.basis.get_euler().x,-.05,k)-.10*near
 	cam.rotation=Vector3(pitch,yaw,0)
 	door.rotation.y=move_toward(door.rotation.y,-1.47,dt*lerpf(.6,1.5,smoothstep(.2,1.2,u)))
 	hatch.hide()
 	if soft:
 		if u>2.6:leave("completed")
 		return
-	if u<=4.3:man.step(dt,false)
 	if u>1.7 and u-dt<=1.7:say("...Those are my clothes.",2.2)
-	if u>2.9 and once("blink"):
-		shock.hush()
-		light_there.light_energy=0.
-		_at(load("res://audio/shock/lamp_out.wav"),Vector3(.2,2.4,2.6),-6.)
-	if u>3.3 and once("turned"):
-		# He has turned round.
-		light_there.light_energy=.9
-		man.rotation.y=PI
-		man.planted.clear()
-		man.watch=cam.position
-		man.heed=1.
-	if u>4.3 and u-dt<=4.3:shock.strike("shade",2.,true)
-	if u>4.3:Lunge.frame(man,cam,u-4.3,Vector3(.10,0,1.),2.07,dt)
-	if u-4.3>Lunge.SHUTS:
-		veil.modulate.a=Lunge.dark(u-4.3)
+	for stride_ in 3:if u>2.5+.55*stride_ and u-dt<=2.5+.55*stride_:_at(SOLES[stride_%SOLES.size()],cam.position-Vector3(0,1.5,0),-12.,.96)
+	if u>3.9 and once("quiet"):shock.hush()
+	# He turns to see who it is, and all of them do.
+	var round_:=smoothstep(LANDS+.42,LANDS+1.14,u)
+	var theirs:=smoothstep(LANDS+.10,LANDS+.62,u)
+	for i in queue_.size():
+		var q=queue_[i]
+		if i+1<queue_.size():_hand_on(q,_shoulder(queue_[i+1])+Vector3(-.005,.060,-.075),1.)
+		q.nod=Vector3(.06*theirs,-1.02*theirs,0)
+		q.lean=Vector3(.05,-.34*theirs,0)
+		q.step(dt,false)
+	# His arm. It is the only thing of himself that he sees, and it is the same coat.
+	if u>REACHES-.3:
+		if once("arm"):
+			me_.show()
+			for b_ in ["neck_01","Head"]:me_.bones.set_bone_pose_scale(me_._id[b_],Vector3.ONE*.001)      # the camera is where that is
+			_at(load("res://audio/foley/cloth2.wav"),cam.position+Vector3(-.2,-.3,.2),-11.)
+		me_.global_position=Vector3(cam.position.x+.01,cam.position.y-1.665,cam.position.z-.135)
+		me_.rotation.y=0.
+		me_.nod=Vector3(-.12,0,0)
+		me_.lean=Vector3(.30*smoothstep(REACHES,TOUCHES,u),-.10*smoothstep(REACHES,TOUCHES,u)*-1.,0)
+		var out:=smoothstep(REACHES,TOUCHES,u)
+		var to:Vector3=_shoulder(queue_[0])+Vector3(.040,.072+.05*sin(PI*out),-.070)
+		var rest:=cam.position+Vector3(-.20,-.46,.24)
+		_hand_on(me_,rest.lerp(to,out)+Vector3(0,0,.0),smoothstep(REACHES-.3,REACHES+.2,u),lerpf(.18,.42,smoothstep(.8,1.,out)))
+		me_.step(dt,false)
+	if u>TOUCHES and once("cloth"):_at(load("res://audio/foley/cloth5.wav"),queue_[0].position+Vector3(-.2,1.45,0),-7.)
+	if u>REACHES:
+		var down:=smoothstep(LANDS-.10,LANDS+.04,u)
+		next_.global_position=Vector3(cam.position.x+.02,0.,cam.position.z-.135-APART)
+		next_.rotation.y=0.
+		next_.lean=Vector3(.12,0,0)
+		var on:Vector3=_shoulder(me_)+Vector3(.012,.058,.028)
+		_hand_on(next_,on+Vector3(-.10,.10,-.34)*(1.-down),1.,lerpf(.15,.55,down))
+		next_.step(dt,false)                     # he has been standing there for a while
+	if u>LANDS-.10:
+		if once("lands"):
+			next_.show()
+			shock.strike("iron",2.,true)
+			_at(load("res://audio/foley/cloth8.wav"),cam.position+Vector3(-.15,-.1,-.05),0.)
+		# It has weight. He goes down under it, on that side, and looks.
+		var push:=smoothstep(LANDS,LANDS+.07,u)*(1.-.55*smoothstep(LANDS+.1,LANDS+.6,u))
+		cam.position+=Vector3(-.012,-.040,.02)*push
+		yaw=PI-1.12*round_
+		pitch=lerpf(-.15,-.50,round_)
+		cam.rotation=Vector3(pitch,yaw,-.075*push)
+	last_view=Vector2(pitch,yaw)
+	if u>DARK-.12:
+		veil.modulate.a=smoothstep(DARK-.12,DARK,u)
 		move_child(veil,-1)
-	if u>6.2:leave("completed")
+	if u>DARK+1.3:leave("completed")
 
 func _press(key:int):
 	if key!=KEY_E or offered=="" or opening or not held_at.is_empty():return
@@ -530,15 +637,7 @@ func _press(key:int):
 		from_=cam.global_transform
 		beyond.show()
 		light_there=_lamp(Vector3(.2,2.5,2.9),"ffb66f",5.,.9)
-		if not soft:
-			man.show()
-			man.play("Idle",0.)
-			man.position=Vector3(.10,0,1.45)
-			man.rotation.y=0.
-			man.lean=Vector3.ZERO
-			man.planted.clear()
-			man.watch=null
-			man.velocity=0.
+		if not soft:_stand_in_line()
 		else:man.hide()
 		shock.build(5.)
 		_foley("door_squeal2",door.position,-20)

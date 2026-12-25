@@ -128,7 +128,6 @@ func play_F051():
 	await frames(145)
 	assert(r.soft==mode.ends_with("_gentle"))
 	await snap("stairs")
-	var meshes:int=r.view.find_children("*","MeshInstance3D",true,false).size()
 	for i in 3:
 		r.yaw=0
 		r.cam.position.x=0
@@ -139,7 +138,7 @@ func play_F051():
 			if r.pending_mark and absf(r.cam.position.z-r.RESET_Z)<.1 and (i>0 or r.run_<0. and n>75):break
 		on(KEY_W,false)
 		await frames(2)
-		assert(r.pending_mark and absf(r.cam.position.z-r.RESET_Z)<.18)
+		assert(r.pending_mark and absf(r.cam.position.z-r.RESET_Z)<.35)                # he walks up to 2.95 m/s since 24 December
 		if i==0:
 			assert(r.ran)
 			for q in r.lamps_:assert(q.to==1.)
@@ -186,6 +185,7 @@ func play_F051():
 	r.yaw=PI
 	await frames(4)
 	if not r.soft:assert(r.shock.struck==2)
+	var meshes:int=r.view.find_children("*","MeshInstance3D",true,false).size()
 	var nodes:int=r.view.get_child_count()
 	for turn in 100:
 		r.cam.position.z=r.RESET_Z-r.RUN
