@@ -1848,7 +1848,7 @@ func _on_the_rungs(w:float):
 			crowd.look(i,cam.position)
 			crowd.shut(i,0.)
 		crowd.patter(14,.7,cam.position+Vector3(0,-.4,-.3),.4,-8.)
-	pitch=lerpf(pitch,.03,.2)
+	pitch=lerpf(-.16,.01,smoothstep(.2,.9,w))
 	cam.rotation.x=pitch
 	cam.position.z+=.11*smoothstep(.2,.8,w)
 	place.under.position=cam.position+Vector3(.05,.10,-.02)

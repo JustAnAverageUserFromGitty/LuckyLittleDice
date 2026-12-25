@@ -53,6 +53,7 @@ RULES = [
     (r'audio/place/nextdoor', 'CC0', "hospital waiting room, rthijs, Freesound 614805, with the user's own vent, tools/clean_sounds.py, "+FS),
     (r'audio/place/chair', 'CC0', 'Chair scrape, Freesound 325278, tools/found_sounds.py'),
     (r'audio/place/(house_air|pipe)', 'OWN', "the user's own recordings, tools/real_takes.py"),
+    (r'audio/holes/|audio/shock/holes', 'CC0', 'RPG Sound Pack by artisticdude, CC0, opengameart.org/content/rpg-sound-pack, cut by tools/holes_sound.py'),
     (r'audio/gantry/(nut|plate_|loose)|audio/shock/gives', 'OWN', 'tools/heights_sounds.py from CC0 recordings, tools/sources/cc0_metal/SOURCES.md'),
     (r'audio/gantry/', 'CC0', 'Freesound recordings cut by tools/gantry_sounds.py, tools/sources/cc0_freesound/SOURCES.md, '+FS),
     (r'audio/shop/(topple|hand_drops)', 'OWN', 'tools/small_cuts.py from shop/joint and shop sounds (CC0) and our own theatre/trunk and theatre/slam1'),
