@@ -107,7 +107,7 @@ func build(cam:Camera3D):
 	await _rest()
 	await _street(cam)
 	solid=[Rect2(BENCH.x-.40,BENCH.z-.95,.80,1.90),Rect2(5.30,-3.,1.9,4.18),Rect2(.0,-3.,.42,4.0),Rect2(3.2,2.55,2.6,.45)]
-	solid+=[Rect2(-10.,-6.9,.42,3.0),Rect2(-5.6,2.32,3.4,.38)]
+	solid+=[Rect2(-10.,-6.9,.42,3.0),Rect2(-4.3,2.32,2.15,.38)]
 
 # ---------------------------------------------------------------- the front
 
@@ -265,9 +265,9 @@ func _store():
 			var h:=r.randf_range(.18,.42)
 			if r.randf()<.85:kit.box(n,Vector3(-9.79,y+.012+h*.5,z+w*.5),Vector3(.31,h,w),card,.004,Vector3(0,r.randf_range(-.06,.06),0))
 			z+=w+.03
-	# a rail with coats along the wall of the corridor
-	for x in [-5.5,-2.3]:kit.rod(n,[Vector3(x,0,2.46),Vector3(x,1.72,2.46)],.014,steel,8)
-	kit.rod(n,[Vector3(-5.5,1.72,2.46),Vector3(-2.3,1.72,2.46)],.014,steel,8)
+	# a rail with coats along the wall of the corridor. The first dummy of the row has room to fall over before it (frights/dolls.gd)
+	for x in [-4.2,-2.2]:kit.rod(n,[Vector3(x,0,2.46),Vector3(x,1.72,2.46)],.014,steel,8)
+	kit.rod(n,[Vector3(-4.2,1.72,2.46),Vector3(-2.2,1.72,2.46)],.014,steel,8)
 	for i in 6:
 		var p:Node3D=kit.node(n,Vector3(-1.1+.34*(i%3)-.2,0,2.42))
 		if i<3:kit.box(p,Vector3(0,.17,0),Vector3(.30,.34,.34),card,.004,Vector3(0,.1*sin(i*3.),0))
@@ -323,7 +323,8 @@ func _lamps():
 		o.omni_range=6.5
 		o.omni_attenuation=1.2
 		o.shadow_enabled=true
-		o.light_size=.12
+		o.light_size=0.            # with a size, a figure near the wall throws a shadow in steps (f002.gd)
+		o.shadow_blur=1.8
 		_lamp("tubes",o,Vector3(q[1],2.66,q[2]),1.25,[g])
 	# over the bench, a green shade
 	var hang:Node3D=kit.node(view,Vector3(BENCH.x,2.02,BENCH.z))
@@ -337,7 +338,8 @@ func _lamps():
 	s.spot_attenuation=.9
 	s.spot_angle_attenuation=.8
 	s.shadow_enabled=true
-	s.light_size=.05
+	s.light_size=0.            # with a size, a figure near the wall throws a shadow in steps (f002.gd)
+	s.shadow_blur=1.8
 	s.rotation.x=-PI*.5
 	_lamp("bench",s,Vector3(BENCH.x,2.06,BENCH.z),2.1,[warm])
 	var d:=SpotLight3D.new()
@@ -349,11 +351,14 @@ func _lamps():
 	_lamp("desk",d,desk.position+Vector3(-.075,.375,-.12),.8,[_bulb(desk.position+Vector3(-.078,.372,-.122),Vector3(.036,.04,.036),"ffd9a0",1.6,.016)])
 	# two bulbs in the back, and the green one over the way out, which never goes off
 	for q in [[Vector3(-4.6,2.40,1.9),1.35],[Vector3(-9.2,2.40,-1.4),1.35]]:
+		kit.rod(view,[q[0]+Vector3(0,.026,0),q[0]+Vector3(0,.075,0)],.021,kit.plain("2c2620",.5),12)          # its socket, on the ceiling
+		kit.rod(view,[q[0]+Vector3(0,.070,0),q[0]+Vector3(0,.103,0)],.045,kit.plain("d8d2c4",.6),16)
 		var o:=OmniLight3D.new()
 		o.light_color=Color("ffc98c")
 		o.omni_range=5.2
 		o.shadow_enabled=true
-		o.light_size=.04
+		o.light_size=0.            # with a size, a figure near the wall throws a shadow in steps (f002.gd)
+		o.shadow_blur=1.8
 		_lamp("back",o,q[0]-Vector3(0,.06,0),q[1],[_bulb(q[0],Vector3(.05,.07,.05),"ffd9a0",3.,.022)])
 	var out:=OmniLight3D.new()
 	out.light_color=Color("5fe08c")

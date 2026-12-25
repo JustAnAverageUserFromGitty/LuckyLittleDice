@@ -6,7 +6,6 @@ func _init() -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://test_save.json"))  # a clean start, every time
 	root.add_child(main)
 	await create_timer(0.6).timeout
-	main.menus.scare_layer.visible = false
 	var t = main.tour
 	for st in t.steps:
 		if st[0].contains("letter") or st[0].contains("folder opened"):

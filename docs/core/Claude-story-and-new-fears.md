@@ -48,6 +48,8 @@ He sits at his desk with his headphones on. He takes them off, finds June's bed 
 
 ## Joint Custody, dolls (`rooms/f032.gd`, F032)
 
+**Replaced on 24 December, night, at the user's wish: 35 dolls instead of somebody who lifts the roof.** What happens now is in the [log](../DEVELOPMENT_LOG.md), why in the [notes](../scare-notes-by-fear.md). The chore and the puzzle below are the same, "The moment" is not.
+
 - **Chore:** he carries three of June's boxes to the attic and puts June's mother, a doll, to bed in the little house.
 - **Puzzle:** the little house and the attic are the same place. What he moves up here has moved in there. `f032_judge.gd` proves that every right arrangement is accepted and no wrong one.
 - **Wrong and never mentioned:** the little house already has each box, and there is somebody under a sheet beside the hatch after the second one.

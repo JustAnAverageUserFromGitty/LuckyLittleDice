@@ -33,6 +33,8 @@ func run():
 	r=m.meta.hall
 	while not r.visible:await process_frame
 	while r.t<1.5:await process_frame
+	if id=="F001":                               # his head is turned for him at first, and that stops a breath at his ear
+		while r.t<r.INTRO_END+.5:await process_frame
 	check(r.fright!=null,"the room has frights")
 	var f=r.fright
 	var may:Callable=f.how.may
@@ -460,6 +462,22 @@ func own_cry(f,_own,_id:String):
 	await wait(13.)
 	check(how_often("far")==5,"five times: %d"%how_often("far"))
 
+func own_echo(f,own,_id:String):
+	await put(.2,-.6,0.)
+	hold(KEY_W,true)
+	await begins(f,"echo")
+	await wait(2.2)
+	hold(KEY_W,false)
+	await wait(.3)
+	var his:=heard.size()
+	var mine_:int=own.mine_.filter(func(q):return q>f.at-1.6).size()
+	check(mine_>=3,"he took %d steps"%mine_)
+	var most:=0
+	while f.at>0. and own.n<1000:
+		most=own.n
+		await process_frame
+	check(most==mine_*2 and own.n==1000 and heard.size()>his,"each of them twice more, and one that he never took: %d of %d"%[most,mine_*2])
+
 func at_wall():
 	while r.phase=="slide" and r.t<8.:await process_frame
 	r.stand.position.x=r.NOTCH[2]
@@ -552,3 +570,295 @@ func own_locked(f,_own,_id:String):
 	await begins(f,"locked")
 	await wait(3.6)
 	check(how_often("close")==1 and how_often("latch")==1,"shut, and locked")
+
+# ---------------------------------------------------------------- spiders
+
+func green():
+	while r.t<5.:await process_frame
+	r.done_.face=true
+	r.falls={}
+func at_u(f,u:float):
+	while f.at>0. and r.t-f.at<u:await process_frame
+
+func own_leaf(f,own,id:String):
+	await green()
+	await put(0.,-2.6,0.)
+	await begins(f,"leaf")
+	await at_u(f,3.5)
+	var d:Vector3=own.leaf.position-r.cam.position
+	r.yaw=atan2(-d.x,-d.z)
+	r.pitch=atan2(d.y,Vector2(d.x,d.z).length())
+	await wait(.25)
+	await shot("own_leaf_%s_0"%id)
+	await wait(.7)
+	await shot("own_leaf_%s_1"%id)
+	while f.at>0. and own.leaf.rotation.x!=2.9:await process_frame
+	r.pitch=-1.
+	await wait(.3)
+	await shot("own_leaf_%s_2"%id)
+	check(own.leaf.visible and own.leaf.position.y<.9,"it lies there, and it is a leaf: %.2f"%own.leaf.position.y)
+
+func own_runs(f,own,id:String):
+	await green()
+	await put(0.,-1.6,0.,-.12)
+	await begins(f,"runs")
+	var far:=0.
+	var was:Vector2=own.one.at
+	var fast:=0.
+	var stood:=0.
+	var pics:=0
+	while f.at>0.:
+		await process_frame
+		var v:float=(own.one.at-was).length()*30.
+		was=own.one.at
+		fast=maxf(fast,v)
+		if v<.001:stood+=1./30.
+		far+=v/30.
+		if pics<3 and own.one.speed>.1 and far>[.28,.55,1.25][pics]:
+			await shot("own_runs_%s_%d"%[id,pics])
+			pics+=1
+	check(far>1.6 and fast<1. and stood>.4,"across the floor %.2f m, at most %.2f m a second, stood %.1f s"%[far,fast,stood])
+
+func own_sleeve(f,own,id:String):
+	await green()
+	r.has_can=true
+	await put(0.,-3.2,0.,-.55)
+	await wait(1.)
+	await begins(f,"sleeve")
+	for i in 5:
+		await at_u(f,[.30,.75,1.35,2.05,2.4][i])
+		await shot("own_sleeve_%s_%d"%[id,i])
+	check(own.his.all.visible or f.log_[-1].has("feels"),"it was on his hand")
+	while f.at>0. and own.his.all.visible:await process_frame
+	check(own.his.at.y>.10,"and went up his sleeve: %.2f"%own.his.at.y)
+	r.has_can=false
+
+func own_thread(f,own,id:String):
+	await green()
+	await put(0.,-2.2,0.,-.06)
+	await begins(f,"thread")
+	var near:=9.
+	for i in 6:
+		await at_u(f,[.24,.36,.62,1.3,1.95,2.25][i])
+		await shot("own_thread_%s_%d"%[id,i])
+		near=minf(near,(own.one.all.global_transform*own.one.body.origin).distance_to(r.cam.global_position))
+	check(near>.13 and near<.45,"in front of his face, never nearer than a hand: %.2f"%near)
+	# and it can't be walked through
+	while f.at>0. and r.t-f.at<3.5:await process_frame
+	check(not own.one.all.visible,"gone up again")
+
+# ---------------------------------------------------------------- figures in a shop
+
+func turns(to:float,frames:=14):
+	var was:float=r.yaw
+	for i in frames:
+		r.yaw=was+to*(i+1.)/frames
+		r.last_view.y=r.yaw
+		await process_frame
+func faces(p:Vector3,frames:=14):
+	var e:Vector3=p-r.cam.position
+	await turns(angle_difference(r.yaw,atan2(-e.x,-e.z)),frames)
+	r.pitch=atan2(e.y,Vector2(e.x,e.z).length())
+	await wait(.2)
+
+func own_breath(f,own,id:String):
+	var q:Dictionary=r.stock[1]
+	await put(q.p.position.x+.25,q.p.position.z-1.05,0.)
+	await faces(own._chest(q),2)
+	await begins(f,"breath")
+	var chest:int=q.p._id.spine_03
+	var low:=9.
+	var top:=-9.
+	while f.at>0.:
+		var y:Vector3=(own.d.p.bones.global_transform*own.d.p.bones.get_bone_global_pose(chest)).basis.get_euler()
+		low=minf(low,y.x)
+		top=maxf(top,y.x)
+		if r.t-f.at>1. and r.t-f.at<1.04:await shot("own_breath_%s"%id)
+		await process_frame
+	check(own.d.p.calm==0. and how_often("exhale")==1,"it breathed once: chest %.4f"%(top-low))
+	await wait(.3)
+	var was:Transform3D=own.d.p.bones.get_bone_global_pose(chest)
+	await wait(1.)
+	check(was.is_equal_approx(own.d.p.bones.get_bone_global_pose(chest)),"and never again")
+
+func own_part(f,own,id:String):
+	await put(-5.1,1.75,-PI*.5)
+	await begins(f,"part")
+	await wait(1.2)
+	check(own.part.visible and how_often("hand_drops")==1,"a hand drops")
+	await faces(own.part.position)
+	await shot("own_part_%s_0"%id)
+	var was:Vector3=own.part.position
+	await turns(PI)
+	await wait(1.3)
+	await faces(was)
+	await shot("own_part_%s_1"%id)
+	check(own.loose.get("turns",0)==1 and own.part.position.distance_to(was)>.1,"it points now")
+	await turns(PI)
+	await wait(1.4)
+	check(own.loose.is_empty() and not own.part.visible,"and is back on its arm")
+
+func own_topple(f,own,id:String):
+	for i in [0,3]:
+		f.at=-9.
+		var q:Dictionary=r.stock[i]
+		var way:Vector3=Vector3.RIGHT if i<3 else Vector3.BACK
+		var p:Vector3=q.p.position*Vector3(1,0,1)+way*2.5+(Vector3(0,0,-.75) if i<3 else Vector3(-.55,0,0))
+		var stood:Transform3D=q.p.global_transform
+		await put(p.x,p.z,atan2(-way.x,-way.z))
+		await begins(f,"topple",9.)
+		await at_u(f,.75)
+		if i==0:await turns(PI*.92,8)
+		while f.at>0. and own.fallen.get("down",-9.)<0.:await process_frame
+		var hit:float=r.t-f.at
+		await faces(own.fallen.was.origin+way*1.2,6)
+		await shot("own_topple_%s_%d"%[id,i])
+		check(own.fallen.d==q,"the nearest one")
+		check(own.way.is_equal_approx(way),"and along the passage, towards him: %s"%own.way)
+		check(hit>.5 and hit<1.9 and how_often("topple")>=1,"it falls for %.2f s"%hit)
+		var low:=9.
+		for b in q.p.bones.get_bone_count():low=minf(low,(q.p.bones.global_transform*q.p.bones.get_bone_global_pose(b)).origin.y)
+		check(low>-.02,"and lies on the floor, not in it: %.3f"%low)
+		while f.at>0.:await process_frame
+		await faces(q.p.head(),6)
+		await shot("own_topple_%s_%d_head"%[id,i])
+		await wait(.4)
+		await turns(PI)
+		await wait(1.3)
+		check(own.fallen.is_empty() and q.p.global_transform.is_equal_approx(stood),"when he looks again it stands there")
+
+# F032: June's dolls
+func _attic_lit():
+	if r.phase=="dark":
+		r.place.bulb.to=1.
+		r.to("chore")
+		await wait(.6)
+
+func own_winks(f,own,id:String):
+	await _attic_lit()
+	var i:=32
+	await put(.17,-4.75,0.)
+	await faces(r.crowd.face(i),4)
+	await begins(f,"winks")
+	check(own.who>=0,"one that he looks at: %d"%own.who)
+	var shut_:=false
+	i=own.who
+	while f.at>0.:
+		if r.crowd.who[i].shut>.9 and not shut_:
+			shut_=true
+			await shot("own_winks_%s"%id)
+		await process_frame
+	check(shut_ and r.crowd.who[i].shut<.1,"it shuts its eyes, and opens them")
+
+func own_mama(f,own,id:String):
+	await _attic_lit()
+	await put(-.2,-3.0,0.)
+	await begins(f,"mama")
+	check(how_often("mama")==1 and own.off(r.crowd.face(own.who))>90.,"behind him one of them says it")
+	await faces(r.crowd.face(own.who),8)
+	await wait(.2)
+	await shot("own_mama_%s"%id)
+	check(own.off(r.crowd.face(own.who))<8.,"there she stands")
+
+func own_shelf(f,own,id:String):
+	await _attic_lit()
+	for i in r.put_n+1 if r.put_n==0 else 0:
+		r._box(i).transform=Transform3D(Basis(Vector3.UP,r.Attic.PLACES[i][1]),r.Attic.PLACES[i][0])
+		r.put_n+=1
+	r._solids()
+	await put(-.1,-3.6,0.)
+	await begins(f,"shelf")
+	var i:int=own.who
+	await wait(.6)
+	await faces(r.crowd.who[i].p+Vector3(.2,.1,0),8)
+	await shot("own_shelf_%s"%id)
+	check(own.fallen==i and how_often("falls")==1 and r.crowd.who[i].lie!=0.,"one of them lies on the floor")
+	while f.at>0.:await process_frame
+	await wait(3.)
+	await turns(PI)
+	await wait(6.5)
+	check(own.fallen<0 and r.crowd.at_home(i),"and stands on her shelf again when he has looked away")
+
+# ---------------------------------------------------------------- sounds
+
+func own_dog(f,_own,_id:String):
+	await knocked()
+	await begins(f,"dog")
+	await wait(4.6)
+	var w:=times("bark")
+	check(w.size()==6 and absf((w[4]-w[3])-.36)<.07 and absf((w[2]-w[1])-.62)<.07,"it barks what he knocked: %s"%[w])
+func knocked():
+	r.round_=1
+	r.beat.assign([0.,.36,.98])
+	r.to("wall")
+	r.since=r.t-3.
+func own_pipes(f,_own,_id:String):
+	await knocked()
+	await begins(f,"pipes")
+	while f.at>0.:await process_frame
+	var w:=times("rung")
+	check(w.size()==9,"three times through the house: %d"%w.size())
+	check(f.log_[-1].has("over him"),"and the last time over his head")
+func own_nothing(f,_own,_id:String):
+	await knocked()
+	await begins(f,"nothing")
+	await wait(1.9)
+	check(AudioServer.get_bus_volume_db(AudioServer.get_bus_index(r.sound_bus))<-30.,"nothing can be heard")
+	await wait(.6)
+	check(how_often("slam")==1,"then it comes")
+
+# ---------------------------------------------------------------- heights
+
+## Up on the deck, his hook on the first wire, on his way out.
+func deck_():
+	r.phase="deck"
+	r.since=r.t
+	r.on=0
+	for q in ["three","first_truck","holds_it","whose"]:r.done_[q]=true
+	r.cam.position=Vector3(89.6,r.eye,-10.)
+	r.yaw=PI*.5
+	r.pitch=-.22
+	r.controls_at=0.
+	for i in 4:await process_frame
+
+func own_nut(f,own,id:String):
+	await deck_()
+	r.pitch=-.45
+	await begins(f,"nut")
+	await at_u(f,.7)
+	check(own.nut.visible and own.nut.position.y>.0 and own.nut.position.y<.03,"it rolls on the grating, %.3f"%own.nut.position.y)
+	await shot("own_nut_%s"%id)
+	await at_u(f,1.75)
+	check(own.nut.position.y<-.15 and own.nut.position.z<-10.37,"and over the edge")
+	await shot("own_nut2_%s"%id)
+	check(how_often("clink0")==0,"it has not landed yet")
+	await at_u(f,3.7)
+	check(not own.nut.visible and how_often("clink0")==1,"now it has")
+	var fell_:float=times("clink0")[0]-f.at if f.at>0. else 0.
+	check(fell_>3.3 and fell_<3.7,"after %.2f s"%fell_)
+
+func own_gives(f,own,id:String):
+	await deck_()
+	hold(KEY_W,true)
+	await wait(.6)
+	await begins(f,"gives")
+	await at_u(f,.2)
+	var gentle_:bool=own.calm()
+	check(own.low>.02 or gentle_,"the floor goes down, %.3f"%own.low)
+	await shot("own_gives_%s"%id)
+	hold(KEY_W,false)
+	await at_u(f,3.1)
+	check(own.low<.002,"and is where it was")
+
+func own_crow(f,own,id:String):
+	await deck_()
+	await begins(f,"crow")
+	var near:=9.
+	for i in 14:
+		near=minf(near,own.bird.global_position.distance_to(r.cam.global_position))
+		if i in [4,7,9,11,13]:await shot("own_crow%d_%s"%[i,id])
+		await process_frame
+	check(near>.30 and near<.85,"past his face, %.2f m"%near)
+	check(own.bird.position.y>-1.,"and out")
+	await at_u(f,2.)
+	check(not own.bird.visible,"gone")

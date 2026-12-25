@@ -14,7 +14,7 @@ const POT_TOP:=.88                         # the potting bench
 const VENTS:=[-2.5,-5.5]                   # z of the two roof windows, on the +x side
 const JUNES:=[["BO",-1.30],["TILLY",-1.86],["MAGS",-2.42],["BISCUIT",-2.98],["NIB",-3.54]]
 const BARREL:=Vector3(1.22,0,-7.02)
-const NOTE:=Vector3(-1.575,1.42,-.62)
+const NOTE:=Vector3(-1.655,1.42,-.62)
 var room
 var view:Node
 var kit

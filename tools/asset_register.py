@@ -54,6 +54,8 @@ RULES = [
     (r'audio/place/(house_air|pipe)', 'OWN', "the user's own recordings, tools/real_takes.py"),
     (r'audio/gantry/(nut|plate_|loose)|audio/shock/gives', 'OWN', 'tools/heights_sounds.py from CC0 recordings, tools/sources/cc0_metal/SOURCES.md'),
     (r'audio/gantry/', 'CC0', 'Freesound recordings cut by tools/gantry_sounds.py, tools/sources/cc0_freesound/SOURCES.md, '+FS),
+    (r'audio/shop/(topple|hand_drops)', 'OWN', 'tools/small_cuts.py from shop/joint and shop sounds (CC0) and our own theatre/trunk and theatre/slam1'),
+    (r'audio/place/bark', 'OWN', 'tools/small_cuts.py, one bark out of our own place/dog0 (tools/place_sound.py)'),
     (r'audio/shop/', 'CC0', 'Freesound recordings cut by tools/shop_sounds.py, tools/sources/cc0_freesound/SOURCES.md, '+FS),
     (r'audio/camera/', 'TERMS', "TV Static by DRAGON-STUDIO, Pixabay 323620, Pixabay Content License, asked for by the user (23 Dec 2026), mixed with a hiss and a motor of our own, tools/camera_static.py"),
     (r'audio/scopo/park', 'CC0', 'Greenwich park, ilmari_freesound, Freesound 703427, tools/found_sounds.py'),

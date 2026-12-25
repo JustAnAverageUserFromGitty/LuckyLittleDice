@@ -175,9 +175,9 @@ func _park():
 			kit.box(view,Vector3(c.x,.05,c.y+s*q.size.y*.5),Vector3(q.size.x,.16,.10),things.wood)
 	swing_set=things.swings(Vector3(-9.5,0,-79.2),0.,3)
 	things.frame(Vector3(-11.6,0,-90.4),0.)
-	kit.bench(Vector3(-2.6,.03,-81.5),PI*.5)
-	kit.bench(Vector3(2.6,.03,-86.5),-PI*.5)
-	kit.bench(Vector3(5.6,.03,-104.8),0.)
+	kit.bench(Vector3(-2.6,0,-81.5),PI*.5)
+	kit.bench(Vector3(2.6,0,-86.5),-PI*.5)
+	kit.bench(Vector3(5.6,0,-104.8),0.)
 	for q in [[13.,-76.,0,1.5],[18.,-92.,1,1.7],[-20.,-74.,2,1.4],[-19.,-98.,3,1.5],[-4.8,-107.,1,1.5],[11.,-107.5,2,1.6],[21.5,-104.,0,1.4]]:_tree(q[0],q[1],q[2],q[3])
 	for q in [Vector3(9.8,0,-8.+-9.5),Vector3(7.5,0,-94.)]:sprinklers.append(things.sprinkler(q))
 
@@ -451,13 +451,13 @@ func populate():
 	var c:=Vector3(9.6,0,-25.6)
 	things.blanket(c,.1)
 	await _breath()
-	var mother=add("woman_blouse","eat",c,0.,{"seat":c+Vector3(-.75,.125,-.35),"yaw":1.0,"late":0.,"when":-19.,"near":13.})
+	var mother=add("woman_blouse","eat",c,0.,things.seat(0,c,.1,0.,{"when":-19.,"near":13.}))
 	await _breath()
-	var father=add("man_tee","eat",c,0.,{"seat":c+Vector3(.72,.135,-.45),"yaw":-1.05,"late":2.1,"when":-19.,"near":13.},{"top":"#5a6f86","hair":"#5b4632"})
+	var father=add("man_tee","eat",c,0.,things.seat(1,c,.1,2.1,{"when":-19.,"near":13.}),{"top":"#5a6f86","hair":"#5b4632"})
 	await _breath()
-	var son=add("boy","eat",c,0.,{"seat":c+Vector3(-.62,.105,.62),"yaw":2.3,"late":3.3,"cross":true,"when":-19.,"near":13.})
+	var son=add("boy","eat",c,0.,things.seat(2,c,.1,3.3,{"cross":true,"when":-19.,"near":13.}))
 	await _breath()
-	var girl=add("girl","eat",c,0.,{"seat":c+Vector3(.60,.105,.66),"yaw":-2.3,"late":4.4,"cross":true,"when":-19.,"near":13.})
+	var girl=add("girl","eat",c,0.,things.seat(3,c,.1,4.4,{"when":-19.,"near":13.}))
 	mother.o.with=son.p
 	father.o.with=mother.p
 	son.o.with=girl.p
@@ -474,9 +474,10 @@ func populate():
 	await _breath()
 	add("man_still","mow",Vector3.ZERO,0.,{"route":[Vector3(9.,0,-40.5),Vector3(9.,0,-52.),Vector3(10.1,0,-52.),Vector3(10.1,0,-40.5)],"round":true,"when":-33.,"near":15.},{"top":"#a9b3a0","hair":"#6a5038","bottom":"#5a5f6b"})
 	await _breath()
-	add("woman_old","sweep",Vector3(-10.4,.0,-49.7),PI*.5,{"when":-38.,"near":13.},{"top":"#a98a5c","hair":"#b5b0a8"})
+	add("woman_old","sweep",Vector3(-10.22,.0,-49.7),PI*.5,{"when":-38.,"near":13.},{"top":"#a98a5c","hair":"#b5b0a8"})
 	await _breath()
-	add("man_jog","wash",Vector3(-9.1,.04,-6.38),PI,{"on":Vector3(-9.1,.925,-6.98),"when":-24.,"near":14.},{"top":"#c9b25a","bottom":"#4a5568","hair":"#241812","skin":"#8a5c40","shoes":"#4a4238"})
+	# at the bonnet. "top" is its shape round that spot, measured with tests/car_top.gd: his hands lie on it.
+	add("man_jog","wash",Vector3(-10.95,.04,-6.47),PI,{"on":Vector3(-10.95,0.9186,-6.93),"top":[0.1329,-0.0630,-.0979,-.0595,.0411],"when":-24.,"near":14.},{"top":"#c9b25a","bottom":"#4a5568","hair":"#241812","skin":"#8a5c40","shoes":"#4a4238"})
 	await _breath()
 	add("man_tee","phone",Vector3(7.4,.0,-45.),-2.2,{"when":-38.,"near":13.},{"top":"#3b3f4a","hair":"#171210","skin":"#c08d6c"})
 	await _breath()
@@ -504,15 +505,15 @@ func populate():
 	c=Vector3(8.2,0,-89.4)
 	things.blanket(c,-.35,"3f6b8a")
 	await _breath()
-	var m2=add("woman_old","eat",c,0.,{"seat":c+Vector3(-.75,.125,-.3),"yaw":1.1,"late":1.2,"when":-83.,"near":40.},{"top":"#b06a5c"})
+	var m2=add("woman_old","eat",c,0.,things.seat(0,c,-.35,1.2,{"when":-83.,"near":40.}),{"top":"#b06a5c"})
 	await _breath()
-	var f2=add("man_shirt","eat",c,0.,{"seat":c+Vector3(.70,.135,-.4),"yaw":-1.1,"late":3.6,"when":-83.,"near":40.},{"top":"#a8a08c","top_how":{}})
+	var f2=add("man_shirt","eat",c,0.,things.seat(1,c,-.35,3.6,{"when":-83.,"near":40.}),{"top":"#a8a08c","top_how":{}})
 	m2.o.with=f2.p
 	f2.o.with=m2.p
 	await _breath()
-	add("woman_blouse","sit",Vector3.ZERO,0.,{"seat":Vector3(-2.64,.585,-81.9),"yaw":PI*.5+.0,"floor":.03,"when":-83.,"near":40.,"late":.2},{"top":"#d8d2c0","hair":"#5a3a22"})
+	add("woman_blouse","sit",Vector3.ZERO,0.,{"seat":Vector3(-2.64,.555,-81.9),"yaw":PI*.5+.0,"when":-83.,"near":40.,"late":.2},{"top":"#d8d2c0","hair":"#5a3a22"})
 	await _breath()
-	add("man_still","read",Vector3.ZERO,0.,{"seat":Vector3(2.64,.585,-86.2),"yaw":-PI*.5,"floor":.03,"when":-83.,"near":40.,"late":2.4,"over":2.2},{"top":"#55606a","hair":"#a09a90","grey":.8})
+	add("man_still","read",Vector3.ZERO,0.,{"seat":Vector3(2.64,.555,-86.2),"yaw":-PI*.5,"when":-83.,"near":40.,"late":2.4,"over":2.2},{"top":"#55606a","hair":"#a09a90","grey":.8})
 	await _breath()
 	add("woman_dress","pram",Vector3(4.6,.0,-82.6),PI*.75,{"route":[Vector3(4.4,0,-79.),Vector3(4.7,0,-85.),Vector3(5.6,0,-85.2),Vector3(5.3,0,-79.)],"round":true,"speed":.7,"when":-83.,"near":40.,"late":1.7},{"top":"#9a4a4a","top_how":{},"hair":"#2a1a10","skin":"#caa080"})
 	await _breath()
@@ -552,9 +553,9 @@ func populate():
 		three.append(add(["man_jog","woman_blouse","man_tee"][i],"talk",Vector3(15.6+cos(an)*.72,0,-78.4+sin(an)*.72),atan2(-cos(an),-sin(an)),{"part":i%2,"when":-83.,"near":40.,"late":.6*i},{"top":["#394a63","#b85f4a","#d8d4c8"][i],"top_how":{},"hair":["#171210","#8a5a2c","#2c2018"][i]}))
 	for i in 3:three[i].o.with=three[(i+1)%3].p
 	await _breath()
-	add("woman_blouse","sit",Vector3.ZERO,0.,{"seat":Vector3(2.64,.585,-86.88),"yaw":-PI*.5,"floor":.03,"when":-83.,"near":40.,"late":2.9},{"top":"#a05a6a","top_how":{},"hair":"#1d1512","skin":"#7a5038"})
+	add("woman_blouse","sit",Vector3.ZERO,0.,{"seat":Vector3(2.64,.555,-86.88),"yaw":-PI*.5,"when":-83.,"near":40.,"late":2.9},{"top":"#a05a6a","top_how":{},"hair":"#1d1512","skin":"#7a5038"})
 	await _breath()
-	add("man_jog","sit",Vector3.ZERO,0.,{"seat":Vector3(-2.64,.585,-81.15),"yaw":PI*.5,"floor":.03,"when":-83.,"near":40.,"late":1.6},{"top":"#4a6a5a","hair":"#5a4a3a"})
+	add("man_jog","sit",Vector3.ZERO,0.,{"seat":Vector3(-2.64,.555,-81.15),"yaw":PI*.5,"when":-83.,"near":40.,"late":1.6},{"top":"#4a6a5a","hair":"#5a4a3a"})
 	await _breath()
 	add("woman_old","phone",Vector3(-5.2,0,-97.),.6,{"when":-83.,"near":40.,"late":2.},{"top":"#c0a080"})
 	await _breath()
@@ -562,8 +563,10 @@ func populate():
 	c=Vector3(12.6,0,-95.6)
 	things.blanket(c,.5,"9a5a4a")
 	var fam:=[]
-	for q in [["woman_dress",Vector3(-.75,.125,-.35),1.0,1.8,false,"#e0c8a0"],["man_tee",Vector3(.72,.135,-.45),-1.05,2.6,false,"#4a5a4a"],["girl",Vector3(.05,.105,.72),PI,3.2,true,"#d08a5a"]]:
-		fam.append(add(q[0],"eat",c,0.,{"seat":c+q[1],"yaw":q[2],"late":q[3],"cross":q[4],"when":-83.,"near":40.},{"top":q[5],"top_how":{}}))
+	for q in [["woman_dress",0,1.8,"#e0c8a0"],["man_tee",1,2.6,"#4a5a4a"],["girl",3,3.2,"#d08a5a"]]:
+		fam.append(add(q[0],"eat",c,0.,things.seat(q[1],c,.5,q[2],{"when":-83.,"near":40.}),{"top":q[3],"top_how":{}}))
+	fam[0].o.yaw+=.20       # her legs are out in front: beside the plate, not over it
+	fam[0].p.sit("floor",fam[0].o.seat,fam[0].o.yaw)
 	for i in 3:fam[i].o.with=fam[(i+1)%3].p
 	await _breath()
 	# the cyclist

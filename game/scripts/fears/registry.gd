@@ -8,12 +8,12 @@ const CATALOGUE := preload("res://phobias/catalogue.gd")
 # Rooms that were built before the naming rule.
 # Fears that have a gentler version. Without one, "gentler" leaves the fear out.
 const STUDIES := {"F095":"Mirror","F014":"Shaft","F051":"Stairs"}
-## The finished 3D encounters by phobia, for the buttons at the top of the F9 panel. M008 is the dive.
-const PHOBIAS := [["F001","Nyctophobia","One More Build"],["M008","Megalophobia","Out of Reach"],["F014","Bathophobia","Fear of depths"],
-	["F051","Apeirophobia","Almost There"],["F095","Spectrophobia","Next in the Mirror"],["MARCO","Automatonophobia","Marco Polo"],
-	["F002","Sciophobia","Borrowed Shade"],["F065","Phonophobia","Through the Wall"],
-	["F071","Claustrophobia","Room to Breathe"],["F094","Phobophobia","Before the Bell"],
-	["SCOPO","Scopophobia","Fear of being stared at"],["F042","Arachnophobia","Tension Map"],["F032","Pediophobia","Joint Custody"],["F013","Acrophobia","The Last Rung"],["F031","Automatonophobia","First Shift"],["TRYPANO","Trypanophobia","Fear of needles"]]
+## The finished 3D encounters by phobia, for the buttons at the top of the F9 panel, in the words of their title cards. M008 is the dive.
+const PHOBIAS := [["F001","Nyctophobia","Fear of the dark"],["M008","Megalophobia","Fear of enormous things"],["F014","Bathophobia","Fear of depths"],
+	["F051","Apeirophobia","Fear of what never ends"],["F095","Spectrophobia","Fear of mirrors and reflections"],["MARCO","Automatonophobia","Fear of mannequins"],
+	["F002","Sciophobia","Fear of shadows"],["F065","Phonophobia","Fear of sounds"],
+	["F071","Claustrophobia","Fear of tight spaces"],["F094","Phobophobia","Fear of being afraid"],
+	["SCOPO","Scopophobia","Fear of being stared at or watched"],["F042","Arachnophobia","Fear of spiders"],["F032","Pediophobia","Fear of dolls"],["F013","Acrophobia","Fear of heights"],["F031","Automatonophobia","Fear of figures that look alive"],["TRYPANO","Trypanophobia","Fear of needles and injections"]]
 const GENTLE := ["F001","F095","F014","F051","F002","F065","F071","F094","SCOPO","TRYPANO","F042","F032","F013","F031","ROUTE9"]
 const ROOMS := {"F001": "res://scripts/hall.gd", "MARCO": "res://scripts/rooms/marco.gd","SCOPO":"res://scripts/rooms/scopo.gd","TRYPANO":"res://scripts/rooms/trypano.gd"}
 # Room discovery is independent of permission to enter in a real run.

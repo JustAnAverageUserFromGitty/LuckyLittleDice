@@ -20,5 +20,5 @@ void fragment() {
 	ALBEDO = vec3(.78, .80, .82) * (1.0 - .93 * step(.9, COLOR.g));
 	METALLIC = .95;
 	ROUGHNESS = mix(.16, .24, inside);
-	EMISSION = vec3(.80, .86, .92) * (sky + low) * fall * .30 * lamp * (1.0 - step(.9, COLOR.g));
+	EMISSION = vec3(.80, .86, .92) * (sky + low + inside * .30 * (.35 + .65 * marks) * (.5 + .9 * smoothstep(-.4, .6, r.y))) * fall * .30 * lamp * (1.0 - step(.9, COLOR.g));
 }

@@ -50,5 +50,7 @@ void fragment() {
 	ALBEDO = vec3(.78, .80, .82) * (.07 + .93 * dark);
 	METALLIC = .95;
 	ROUGHNESS = mix(.18, .26, inside);
-	EMISSION = vec3(.80, .86, .92) * (sky + .10 * smoothstep(.0, -.6, r.y)) * fall * .30 * lamp * dark;
+	// the ground face catches the light by itself: in the dark every wall is full of points
+	float spark = inside * (.35 + .65 * smoothstep(.55, .95, abs(sin(dot(n, vec3(7.0, 11.0, 5.0)) * 2.0 + r.x * 6.0))));
+	EMISSION = vec3(.80, .86, .92) * (sky + spark * .9 + .10 * smoothstep(.0, -.6, r.y)) * fall * .30 * lamp * dark;
 }

@@ -57,6 +57,7 @@ func _init(person,what:String,how:={},t=null):
 		"wash":prop=things.kit.box(p.get_parent(),Vector3.ZERO,Vector3(.13,.05,.09),things.kit.plain("d9b03a",1.),.018)
 		"swing","seesaw":
 			p.pose="chair"
+			p.lay("chair")
 			p.turning=false
 	if kind in ["stand","sit","listen","talk"] and not o.get("window",false):fid=Fidgets.new(p,p.look.get("seed",0))
 	if o.has("route"):
@@ -227,20 +228,31 @@ func _water(d:float,_eye:Vector3):
 	extra.tick=extra.get("tick",0)+1
 	if extra.tick%2==1 or extra.tick<3:things.hose(p.global_transform*prop.transform,extra.hose,o.get("floor",0.),o.tap)
 
+## The bonnet under a point: where, and which way it faces.
+func _lies(at:Vector3)->Array:
+	var c:Vector3=o.on
+	var k:Array=o.top
+	var a:=at.x-c.x
+	var b:=at.z-c.z
+	return [Vector3(at.x,c.y+k[0]*a+k[1]*b+k[2]*a*a+k[3]*b*b+k[4]*a*b,at.z),Vector3(-k[0]-2.*k[2]*a-k[4]*b,1.,-k[1]-2.*k[3]*b-k[4]*a).normalized()]
+
+## A flat hand on it, fingers away from him. The palm is .024 under the wrist.
+func _flat(on:Array,over:float,turn:float)->Transform3D:
+	var f:Vector3=(p.global_basis.z.rotated(Vector3.UP,turn)).slide(on[1]).normalized()
+	return Transform3D(Basis((on[1] as Vector3).cross(-f),on[1],-f),on[0]+on[1]*(over+.024)-f*.07)
+
 func _wash(d:float,_eye:Vector3):
 	var c:Vector3=o.on
 	var a:=u*3.1
 	var live:=1.-gone_in
-	extra.at=(extra.get("at",c) as Vector3).lerp(c+p.global_basis*Vector3(.17*cos(a)+.12*sin(u*.37),0,.12*sin(a)),(1.-exp(-d*9.))*live)
-	prop.global_position=extra.at+Vector3(0,.026,0)
-	prop.rotation.y=.3*sin(a)
-	p.lean.x=.42*lerpf(1.,.55,gone_in)
+	extra.at=(extra.get("at",c) as Vector3).lerp(c+p.global_basis*Vector3(.15*cos(a)+.10*sin(u*.37)-.06,0,.07*sin(a)),(1.-exp(-d*9.))*live)
+	var under:=_lies(extra.at)
+	var turn:=.3*sin(a)
+	prop.global_transform=Transform3D(Basis(Quaternion(Vector3.UP,under[1]))*Basis(Vector3.UP,turn),under[0]+under[1]*.026)
+	p.bow=.76*lerpf(1.,.94,gone_in)
 	p.nod.x=.2*live
-	var f:Vector3=(p.global_basis.z*1.+Vector3(0,-.18,0)).normalized()
-	var b:=Vector3.UP.slide(f).normalized()
-	p.hands[-1]={"at":Transform3D(Basis(b.cross(-f),b,-f),extra.at+Vector3(0,.075,0)-f*.07),"grip":.28,"pole":Vector3(-.8,-.3,-.4)}
-	var rest_:Vector3=c+p.global_basis*Vector3(.42,.0,-.16)
-	p.hands[1]={"at":Transform3D(Basis(b.cross(-f),b,-f),rest_+Vector3(0,.024,0)-f*.07),"grip":.08,"pole":Vector3(.8,-.3,-.4)}
+	p.hands[-1]={"at":_flat(under,.051,.25*turn),"grip":.28,"pole":Vector3(-.8,-.3,-.4)}
+	p.hands[1]={"at":_flat(_lies(c+p.global_basis*Vector3(.29,.0,-.09)),0.,-.25),"grip":.08,"pole":Vector3(.8,-.3,-.4)}
 
 func _sit(_d:float,_eye:Vector3):
 	p.lean=Vector3(-.05+.02*sin(u*.2),0,0)

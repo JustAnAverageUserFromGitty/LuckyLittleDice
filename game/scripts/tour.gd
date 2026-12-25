@@ -56,7 +56,7 @@ func _ready() -> void:
 func _process(_d: float) -> void:
 	if active:
 		# Wait until Pip finishes whatever is happening (a question, the room, a speech).
-		next_btn.disabled = m.meta.blocking() or m.menus.scare_layer.visible
+		next_btn.disabled = m.meta.blocking()
 		bar.visible = not m.memory.active and not m.endings.active  # these use the bottom of the screen
 
 
@@ -198,7 +198,7 @@ func _make_steps() -> void:
 			func():
 				_fade_until_nib()
 				_run(36)],
-		["The one big scare: the next time the game opens, it loads the wrong save. (Loud.)",
+		["The next time the game opens, June's file opens by itself. Look at the last row.",
 			func():
 				m.quit_to_menu()
 				m.menus.play_scare()],

@@ -15,7 +15,7 @@ extends RefCounted
 ## A room asks for it with _frights(): {"may": Callable, "kinds": ["face","slam","ear"], "who": "man_still", "own": Needles.new(self)}.
 ##   "look": {...}   what "who" wears.   "dress": Callable(person)   every frame while somebody stands there.   "feet": "attic/step"   other feet than a man's
 ##   "spots": [Vector3, ...]   where feet can stand, for glimpse (or a Callable that says so).   "far": Vector3   where a scream would come from
-##   "loud": 0                 never more than this many loud ones
+##   "loud": 0                 never more than this many loud ones.   "first": [4., 14.]   when the first may come, for a room that is short
 ## Gentler version, or flashes off: nobody appears, and what is heard is soft (shock.gd).
 const People:=preload("res://scripts/rooms/people.gd")
 const Lunge:=preload("res://scripts/rooms/lunge.gd")
@@ -80,7 +80,7 @@ func _init(room,what:Dictionary):
 
 ## The room is seen from now on.
 func begin():
-	next=maxf(r.t,r.controls_at if r.controls_at<900. else 0.)+randf_range(15.,48.)
+	next=maxf(r.t,r.controls_at if r.controls_at<900. else 0.)+randf_range(how.get("first",[15.,48.])[0],how.get("first",[15.,48.])[1])
 	if man!=null:man.hide()
 	if mine!=null:mine.begin()
 

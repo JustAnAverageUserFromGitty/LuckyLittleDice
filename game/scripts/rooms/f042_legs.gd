@@ -14,6 +14,7 @@ var pole:=Vector3.UP
 var ground:=Callable()                     # the nearest place a foot can stand: ground(point) -> Vector3
 var landed:=Callable()                     # landed(leg, place)
 var walking:=false
+var fat:=1.                                # thicker than they are: one that is far away would only be a body
 var last:=Vector3.ZERO
 var going:=Vector3.ZERO
 var t:=0.
@@ -49,7 +50,8 @@ func _init(r):
 func show(on:bool):all.visible=on
 
 ## One part, from its joint at 0 along +z. Thicker where the muscle is, with hair lying toward the foot, and a few long spines.
-func _part(k:int)->ArrayMesh:
+## many, wide: less hair and broader, for one that is small in the picture (house_spider.gd).
+func _part(k:int,much:=1.,broad:=1.)->ArrayMesh:
 	var r:=RandomNumberGenerator.new()
 	r.seed=900+k
 	var st:=SurfaceTool.new()
@@ -74,14 +76,14 @@ func _part(k:int)->ArrayMesh:
 		for i in sides:
 			var q:=j*(sides+1)+i
 			for e in [q,q+sides+1,q+1,q+1,q+sides+1,q+sides+2]:st.add_index(e)
-	var many:int=[1300,380,1150,1250,620][k]
+	var many:int=int([1300,380,1150,1250,620][k]*much)
 	var made:={"n":(rings+1)*(sides+1)}
 	for i in many:
 		var u:=r.randf_range(.02,.99)
-		_hair(st,made,r,u,r.randf()*TAU,r.randf_range(.010,.026)*([1.1,1.1,1.1,.95,.7][k]),r.randf_range(.0004,.0008),r.randf_range(.5,1.3),width.call(u),long_,part)
+		_hair(st,made,r,u,r.randf()*TAU,r.randf_range(.010,.026)*([1.1,1.1,1.1,.95,.7][k]),r.randf_range(.0004,.0008)*broad,r.randf_range(.5,1.3),width.call(u),long_,part)
 	for i in [9,2,14,16,0][k]:
 		var u:=r.randf_range(.12,.95)
-		_hair(st,made,r,u,r.randf()*TAU,r.randf_range(.045,.085),r.randf_range(.0012,.0019),r.randf_range(.7,1.4),width.call(u),long_,part)
+		_hair(st,made,r,u,r.randf()*TAU,r.randf_range(.045,.085),r.randf_range(.0012,.0019)*broad,r.randf_range(.7,1.4),width.call(u),long_,part)
 	if k==4:
 		for s in [-1.,1.]:
 			for c in 5:_hair(st,made,r,.985,(0. if s>0. else PI)+c*.08,.024,.0022,2.4,.0045,long_,part)
@@ -207,7 +209,7 @@ func _lay(m:MeshInstance3D,a:Vector3,b:Vector3,up:Vector3,long_:float):
 	z/=far
 	var x:=up.cross(z)
 	x=x.normalized() if x.length()>.01 else Vector3.RIGHT.slide(z).normalized()
-	m.global_transform=Transform3D(Basis(x,z.cross(x),z*far/long_),a)
+	m.transform=Transform3D(Basis(x*fat,z.cross(x)*fat,z*far/long_),a)          # in the space of all of them, which may be small
 
 func shown(i:int,on:bool):
 	for m in nodes[i]:m.visible=on

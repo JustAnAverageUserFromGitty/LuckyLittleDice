@@ -226,7 +226,7 @@ func _waiting():
 	kit.letters(n,Vector3(4.868,2.145,-1.55),"NOW SERVING",.0011,"c9d2cc",-PI*.5,1.)
 	board_=kit.letters(n,Vector3(4.868,1.95,-1.55),"%03d"%game.score,.0040,"ff4a30",-PI*.5,1.)
 	kit.notices(n,Vector3(-2.9,1.55,-7.91),0.)
-	kit.exit_sign(n,Vector3(0,2.42,-7.88),0.)
+	kit.exit_sign(n,Vector3(0,2.42,-7.905),0.)
 	kit.wheelchair(n,Vector3(-3.7,0,-6.9),.7)
 	kit.wheelchair(n,Vector3(1.75,0,-6.7),-2.3)
 	await breathe()
@@ -265,7 +265,7 @@ func _corridor():
 	for q in [[-1,-10.6,"Radiology"],[1,-12.6,"Linen"],[-1,-15.2,"Ward 2"],[1,-17.4,"Ward 3"],[-1,-20.2,"Treatment"],[1,-22.2,"Store"]]:
 		kit.shut_door(n,Vector3(1.165 if q[0]>0 else LEFT+.085,0,q[1]),-q[0]*PI*.5,q[2])
 		i+=1
-	kit.exit_sign(n,Vector3(MIDDLE,2.62,-19.0),0.)
+	kit.exit_sign(n,Vector3(MIDDLE,2.62,-19.0),0.,"EXIT",HIGH)
 	kit.bed(n,Vector3(.72,0,-14.9),.03)
 	kit.wheelchair(n,Vector3(LEFT+.5,0,-18.0),2.6)
 	kit.chairs(n,Vector3(LEFT+.36,0,-23.2),PI*.5,3)
@@ -316,9 +316,9 @@ func _dark():
 			places[k].append(Transform3D(b*Basis(Vector3.BACK,rng.randf()*TAU)*Basis.from_scale(Vector3(1,1,(long-.03)/[.20,.30,.42][k])),base+dir*.03))
 			hubs.append(Transform3D(b*Basis(Vector3.RIGHT,PI*.5),base+dir*.022))
 			plates.append(Transform3D(Basis(),base+Vector3(0,0,s*.006)))
-		x+=rng.randf_range(.016,.052)
+		x+=rng.randf_range(.010,.031)
 	for k in 3:
-		if not places[k].is_empty():kit.many(n,Kit.needle([.20,.30,.42][k],[.0026,.0032,.0040][k]),kit.steel,places[k])
+		if not places[k].is_empty():kit.many(n,Kit.needle([.20,.30,.42][k],[.0021,.0026,.0032][k]),kit.steel,places[k])
 	var hub:=CylinderMesh.new()
 	hub.top_radius=.0055
 	hub.bottom_radius=.010
@@ -333,15 +333,15 @@ func _dark():
 	var more:=func(u:float):return lerpf(.38,1.,smoothstep(.0,5.,u))
 	var far:=X1-X0-.75
 	await breathe()
-	thousands+=await kit.field(n,Vector3(X0+.12,.10,MID-HALF+.001),Vector3(far,0,0),Vector3(0,2.26,0),.056,Vector2(.05,.29),m,more)
+	thousands+=await kit.field(n,Vector3(X0+.12,.10,MID-HALF+.001),Vector3(far,0,0),Vector3(0,2.26,0),.046,Vector2(.05,.29),m,more)
 	await breathe()
-	thousands+=await kit.field(n,Vector3(X0+.12+far,.10,MID+HALF-.001),Vector3(-far,0,0),Vector3(0,2.26,0),.056,Vector2(.05,.29),m,func(u):return more.call(far-u))
+	thousands+=await kit.field(n,Vector3(X0+.12+far,.10,MID+HALF-.001),Vector3(-far,0,0),Vector3(0,2.26,0),.046,Vector2(.05,.29),m,func(u):return more.call(far-u))
 	await breathe()
-	thousands+=await kit.field(n,Vector3(X0+.12,2.399,MID-HALF+.04),Vector3(far,0,0),Vector3(0,0,HALF*2.-.08),.056,Vector2(.10,.52),m,more)
+	thousands+=await kit.field(n,Vector3(X0+.12,2.399,MID-HALF+.04),Vector3(far,0,0),Vector3(0,0,HALF*2.-.08),.046,Vector2(.10,.52),m,more)
 	# round the way in, where his light finds the first of them
 	var way:=Rect2(MID+27.5-HALF-.06,0,HALF*2.+.12,2.42)
 	await breathe()
-	thousands+=await kit.field(n,Vector3(X0-.075,.12,-27.5),Vector3(0,0,2.2),Vector3(0,2.4,0),.066,Vector2(.05,.26),m,func(_u):return .85,[way])
+	thousands+=await kit.field(n,Vector3(X0-.075,.12,-27.5),Vector3(0,0,2.2),Vector3(0,2.4,0),.054,Vector2(.05,.26),m,func(_u):return .85,[way])
 	# The ones that move. aim: it looks for his eye, and he cannot move until it has gone. slide: out, and in again, never where he is.
 	for q in [[7.3,-1,1.66,"aim",.75],[13.1,1,1.69,"aim",.75],[16.9,-1,1.67,"aim",.75],[6.1,1,1.40,"slide",5.6],[8.5,1,1.58,"slide",6.4],[9.6,1,1.74,"slide",5.9],[10.6,-1,1.30,"slide",5.],[11.7,-1,1.62,"slide",6.1],[14.4,1,1.52,"slide",5.8],[15.5,-1,1.72,"slide",6.6],[17.9,1,1.66,"slide",6.],[5.4,1,1.15,"slide",6.1],[6.7,1,1.86,"slide",5.2],[8.1,-1,1.18,"slide",6.6],[9.1,-1,1.88,"slide",5.4],[10.1,1,1.12,"slide",6.],[11.2,1,1.84,"slide",5.7],[12.3,-1,1.20,"slide",6.8],[14.9,-1,1.16,"slide",6.3],[16.0,1,1.88,"slide",5.5],[17.4,-1,1.22,"slide",6.2]]:_mover(q)
 	for x_ in [8.95,11.0,14.9,18.45]:
@@ -381,28 +381,36 @@ func _mover(q:Array):
 	kit.rod(ball,[Vector3(0,0,0),Vector3(0,0,.12)],.013,kit.grey,14)
 	kit.rod(ball,[Vector3(0,.019,-.02),Vector3(0,.019,.11)],.005,kit.chrome,8)
 	var slide:Node3D=kit.node(ball,Vector3.ZERO)
-	var thick:=.0082 if q[3]=="aim" else .0040
+	var aims:bool=q[3]=="aim"
+	var thick:=.0066 if aims else .0032
+	# a head they all come out of, like the needles of a sewing machine
+	var wide:=.037 if aims else .021
+	kit.turned(ball,[Vector2(wide*.8,-.012),Vector2(wide,.004),Vector2(wide,.112),Vector2(wide*.94,.118),Vector2(.0135,.118)],kit.grey if aims else kit.chrome,Vector3.ZERO,Vector3(PI*.5,0,0),24)
 	kit.rod(slide,[Vector3(0,0,-.62),Vector3(0,0,.135)],.0085,kit.steel,12)
 	kit.turned(slide,[Vector2(.0085,0),Vector2(.0125,.004),Vector2(.0125,.012),Vector2(.0065,.036),Vector2(.005,.040)],kit.plain("b98a3c",.3),Vector3(0,0,.13),Vector3(PI*.5,0,0),16)
 	var long:float=.34 if q[3]=="slide" else .30
-	Forms_put(slide,Kit.needle(long,thick,3.1,28),Vector3(0,0,.165))
-	for i in 6:                              # its own ring of smaller ones, always behind the first
-		var a:=TAU*i/6.
-		Forms_put(slide,Kit.needle(long-.055-.02*(i%3),.0016,3.1,9),Vector3(cos(a)*(.019 if q[3]=="aim" else .014),sin(a)*(.019 if q[3]=="aim" else .014),.150))
+	# what is meant for him shines out of all the others
+	var bright:ShaderMaterial=kit.steel
+	if aims:
+		bright=kit.steel.duplicate()
+		bright.set_shader_parameter("lamp",2.3)
+	kit.Forms.put(slide,Kit.needle(long,thick,5.,30),bright,Vector3(0,0,.165))
+	var crown_:Node3D=kit.node(slide,Vector3(0,0,.150))        # its own rings of smaller ones, always behind the first
+	kit.Forms.put(crown_,Kit.crown(long,[[8,.0185,.0014,.055],[13,.0300,.0012,.105]] if aims else [[7,.0150,.0011,.050]]),bright,Vector3.ZERO)
 	var rest:=Vector3(-.35 if q[3]=="aim" else -.12,0,-s).normalized()
 	var d:=_pin(base,rest,.165+long)
-	d.merge({"kind":q[3],"how":q[4],"ball":ball,"slide":slide,"full":.165+long,"out":-.30,"rest":rest,"s":s,"done":false,"near":false,"way":0.,"order":movers.size()})
+	d.merge({"kind":q[3],"how":q[4],"ball":ball,"slide":slide,"full":.165+long,"out":-.30,"rest":rest,"s":s,"done":false,"near":false,"way":0.,"order":movers.size(),"crown":crown_})
 	ball.set_meta("moves",true)               # it gives way to his eye: judged by how near it really comes, in trypano_play
 	movers.append(d)
 
-## A ring set into walls and ceiling: thirty-four long needles, every one of them pointing at the place where his head will be.
+## A ring set into walls and ceiling: forty-seven long needles with five thin ones round each, every one of them pointing at the place where his head will be.
 ## They lie back until he is two steps away, and then they come, all at once, and leave him a hole a head and a hand wide.
 const HOLE:=.255
 func _hoop(x:float):
 	var n:Node3D=kit.node(view,Vector3(x,0,0))
 	var mid:=Vector3(0,1.61,_middle(x))
 	var h:={"x":x,"node":n,"pins":[],"k":0.,"to":0.}
-	var count:=34
+	var count:=47
 	for i in count:
 		var a:=lerpf(-.62,PI+.62,i/float(count-1))
 		var d:=Vector3(0,sin(a),cos(a))
@@ -422,7 +430,7 @@ func _hoop(x:float):
 		var slide:Node3D=kit.node(q,Vector3.ZERO)
 		kit.rod(slide,[Vector3(0,0,-long*.9),Vector3(0,0,long*.36)],.0042,kit.steel,10)
 		kit.turned(slide,[Vector2(.0042,0),Vector2(.0072,.003),Vector2(.0070,.010),Vector2(.0030,.026)],kit.plain("b98a3c" if i%2==0 else "4c7f68",.3),Vector3(0,0,long*.36),Vector3(PI*.5,0,0),12)
-		Forms_put(slide,Kit.needle(long*.62,.0036,3.1,14),Vector3(0,0,long*.38))
+		Forms_put(slide,Kit.crown(long*.62,[[5,.0052,.0010,.022]],.0028),Vector3(0,0,long*.38))
 		slide.position.z=-long*.80
 		h.pins.append({"slide":slide,"long":long,"late":.18*fposmod(i*.618,1.)})
 	kit.box(n,Vector3(-.02,2.392,MID),Vector3(.075,.014,HALF*2.),kit.chrome,.002)
@@ -487,11 +495,11 @@ func _ward():
 		kit.solid(n,Vector3(31.89,0,(q[0]+q[1])*.5),Vector3(.08,1,q[1]-q[0]))
 	kit.box(n,Vector3(31.89,2.13,Deep.DOOR.z),Vector3(.08,.14,.95),low_)
 	kit.wheelchair(n,Vector3(30.86,0,za+.62),PI*.5+.2)
-	kit.exit_sign(n,Vector3((BACK+32.)*.5,2.02,Deep.DOOR.z+.75),0.)
+	kit.exit_sign(n,Vector3((BACK+32.)*.5,2.02,Deep.DOOR.z+.75),0.,"EXIT",2.15)
 	await breathe()
-	thousands+=await kit.field(n,Vector3(BACK+.05,2.149,za+.05),Vector3(32.-BACK-.1,0,0),Vector3(0,0,zb-za-.1),.075,Vector2(.06,.30),skins.ward.m,Callable(),[Rect2((32.-BACK)*.5-.4,(zb-za)*.5-.7,.8,1.4),Rect2((32.-BACK)*.5-.3,0,.6,.35)],false)
-	kit.exit_sign(n,Vector3(24,2.42,-44.86),0.)
-	kit.exit_sign(n,Vector3(22.6,2.42,-33.),0.)
+	thousands+=await kit.field(n,Vector3(BACK+.05,2.149,za+.05),Vector3(32.-BACK-.1,0,0),Vector3(0,0,zb-za-.1),.066,Vector2(.06,.30),skins.ward.m,Callable(),[Rect2((32.-BACK)*.5-.4,(zb-za)*.5-.7,.8,1.4),Rect2((32.-BACK)*.5-.3,0,.6,.35)],false)
+	kit.exit_sign(n,Vector3(24,2.42,-44.905),0.)
+	kit.exit_sign(n,Vector3(22.6,2.42,-33.),0.,"EXIT",2.7)
 	kit.letters(n,Vector3(19.6,1.95,-28.6),"WARD 4",.0036,"35524c",PI*.5)
 	kit.chairs(n,Vector3(19.95,0,-31.4),PI*.5,6)
 	kit.desk(n,Vector3(27.0,0,-30.4),0.,3.4)
@@ -511,11 +519,11 @@ func _ward():
 	things.ward(n)
 	var lamps:=[[22.6,-26.6],[22.6,-31.],[22.8,-35.],[23.,-39.],[23.4,-43.],[27.4,-28.2],[27.9,-34.],[27.9,-39.]].map(func(q):return Rect2(q[0]-19.6-.36,q[1]+44.9-.66,.72,1.32))
 	await breathe()
-	thousands+=await kit.field(n,Vector3(19.6,2.699,-44.9),Vector3(9.8,0,0),Vector3(0,0,20.8),.092,Vector2(.12,.62),skins.ward.m,Callable(),lamps+[Rect2(2.7,11.7,.6,.4),Rect2(4.1,0,.6,.3)],false)
+	thousands+=await kit.field(n,Vector3(19.6,2.699,-44.9),Vector3(9.8,0,0),Vector3(0,0,20.8),.083,Vector2(.12,.62),skins.ward.m,Callable(),lamps+[Rect2(2.7,11.7,.6,.4),Rect2(4.1,0,.6,.3)],false)
 	await breathe()
-	thousands+=await kit.field(n,Vector3(19.572,1.80,-24.1),Vector3(0,0,-20.8),Vector3(0,.85,0),.092,Vector2(.08,.40),skins.ward.m,Callable(),[Rect2(0,0,0,0)]+LANES.map(func(z):return Rect2(-24.1-z-.95,0,1.9,.45))+[Rect2(-24.1-MID-.55,0,1.1,.4),Rect2(4.0,0,1.0,.4)],false)
+	thousands+=await kit.field(n,Vector3(19.572,1.80,-24.1),Vector3(0,0,-20.8),Vector3(0,.85,0),.080,Vector2(.08,.40),skins.ward.m,Callable(),[Rect2(0,0,0,0)]+LANES.map(func(z):return Rect2(-24.1-z-.95,0,1.9,.45))+[Rect2(-24.1-MID-.55,0,1.1,.4),Rect2(4.0,0,1.0,.4)],false)
 	await breathe()
-	thousands+=await kit.field(n,Vector3(29.428,1.80,-44.9),Vector3(0,0,20.8),Vector3(0,.85,0),.092,Vector2(.08,.40),skins.ward.m,Callable(),LANES.map(func(z):return Rect2(z+44.9-.95,0,1.9,.45)),false)
+	thousands+=await kit.field(n,Vector3(29.428,1.80,-44.9),Vector3(0,0,20.8),Vector3(0,.85,0),.080,Vector2(.08,.40),skins.ward.m,Callable(),LANES.map(func(z):return Rect2(z+44.9-.95,0,1.9,.45)),false)
 	await breathe()
 	await kit.bake_all([n],breathe)
 	await breathe()
@@ -613,7 +621,7 @@ func _people():
 	await breathe()
 	add.call("man_tee",{},"sit",{"at":Vector3(20.0,.50,-30.0),"yaw":PI*.5})
 	await breathe()
-	add.call("woman_old",{},"sit",{"at":Vector3(20.0,.50,-31.12),"yaw":PI*.5})
+	add.call("woman_old",{},"sit",{"at":Vector3(20.0,.50,-31.09),"yaw":PI*.5})
 	await breathe()
 	add.call("man_shirt",{},"sit",{"at":Vector3(20.0,.50,-32.80),"yaw":PI*.5,"mask":2})
 	await breathe()
@@ -654,7 +662,7 @@ func _people():
 	await breathe()
 	add.call("man_jog",{},"stand",{"at":Vector3(27.65,0,-25.75),"yaw":-1.35})
 	await breathe()
-	add.call("woman_dress",{},"sit",{"at":Vector3(20.0,.50,-31.68),"yaw":PI*.5})
+	add.call("woman_dress",{},"sit",{"at":Vector3(20.0,.50,-31.72),"yaw":PI*.5})
 	await breathe()
 	add.call("man_still",{"top":"#5d7f5a","bottom":"#5d7f5a","top_how":{}},"walk",{"route":[Vector3(20.6,0,-25.2),Vector3(25.3,0,-26.9)],"speed":1.05,"stop":3.4})
 	await _front()
@@ -670,7 +678,7 @@ func _exam():
 	kit.shut_door(n,Vector3(24,0,-45.07),PI,"",1.0)
 	kit.face(n,"x",-51.,21.4,26.6,1.,[],2.7,false)
 	kit.shut_door(n,Vector3(24,0,-50.93),0.,"",1.0)
-	kit.exit_sign(n,Vector3(24,2.40,-50.86),0.)
+	kit.exit_sign(n,Vector3(24,2.40,-50.905),0.)
 	# the chair: a seat, a back, a rest for the head, and straps that hang open
 	var q:Node3D=kit.node(n,Vector3(25.55,0,-48.1),-.5)
 	var hide_:Material=kit.plain("4d5f5a",.42)
@@ -696,7 +704,7 @@ func _exam():
 		[Vector3(26.5,.95,-45.072),Vector3(-5.,0,0),Vector3(0,1.7,0),[Rect2(1.85,0,1.3,1.4)]],[Vector3(21.5,2.699,-50.9),Vector3(5.,0,0),Vector3(0,0,5.8),[Rect2(2.1,2.6,.8,1.4),Rect2(3.0,2.7,.5,.6),Rect2(2.2,0,.6,.3)]],
 		[Vector3(21.5,.95,-50.928),Vector3(5.,0,0),Vector3(0,1.7,0),[Rect2(1.85,0,1.3,1.75)]]]:
 		await breathe()
-		thousands+=await kit.field(n,f[0],f[1],f[2],.076,Vector2(.08,.42),skins.exam.m,Callable(),f[3],false)
+		thousands+=await kit.field(n,f[0],f[1],f[2],.062,Vector2(.08,.42),skins.exam.m,Callable(),f[3],false)
 	await breathe()
 	await kit.bake_all([n],breathe)
 	kit.panel(Vector3(24,2.7,-47.6),0.,.0,false)
@@ -996,8 +1004,20 @@ func _s_needles(_dt:float):
 
 # ---------------------------------------------------------------- he can't move
 
-const COMES:=2.6                             # until it is there
-const STAYS:=2.3                             # and how long it is
+## It is the waiting that hurts, so it takes its time (the user, 2026-12-24: "more agonizing"). [when, how far from his eye], and then by ticks:
+## how many, how long each. The first comes, waits, lets a drop fall, comes on. The second goes back a little, as if that had been all.
+const COMING:=[[[.45,1.0],[1.2,.40],[1.8,.40],[2.65,.255],[2.9,.268],[3.15,.268]],[[.45,1.0],[1.4,.30],[1.85,.375],[2.55,.375],[3.35,.200],[3.65,.200]]]
+const TICKS:=[[5,.34],[4,.49]]
+const STAYS:=2.5                             # how long it is there. It turns, and the last of the way one can't say whether it still moves
+func _there(order:int)->float:return 2. if soft else COMING[order%2][-1][0]+TICKS[order%2][0]*TICKS[order%2][1]
+func _coming(order:int,u:float,least:float)->float:
+	var way:Array=COMING[order%2]
+	var tick:Array=TICKS[order%2]
+	if u<way[-1][0]:
+		for i in way.size()-1:
+			if u<way[i+1][0]:return lerpf(way[i][1],way[i+1][1],smoothstep(way[i][0],way[i+1][0],u) if i>0 else 1.-pow(1.-clampf((u-way[0][0])/(way[1][0]-way[0][0]),0.,1.),2.2))
+	var n:float=clampf((u-way[-1][0])/tick[1],0.,tick[0])
+	return lerpf(way[-1][1],least,(floorf(n)+smoothstep(0.,.30,n-floorf(n)))/tick[0] if n<tick[0] else 1.)
 
 func _hold(kind:String,m=null):
 	stun={"kind":kind,"m":m,"at":t,"yaw":yaw,"pitch":pitch,"from":cam.position}
@@ -1043,21 +1063,67 @@ func _held(dt:float):
 	pitch=lerpf(stun.pitch,to_pitch,k)+.004*sin(u*3.1)
 	_afraid(cam.rotation,Vector3(pitch,yaw,.006*sin(u*1.9)))
 	last_view=Vector2(pitch,yaw)
-	var come:=COMES if not soft else 2.
+	var come:=_there(m.order)
 	var stay:=STAYS if not soft else .9
 	if fast:
 		come=1.75
-		stay=1.7
+		stay=2.3
+	_torment(m,u,come,fast)
 	if fast and u>=come and not stun.has("hit"):
 		stun.hit=true
 		shock.strike("needle")
 		_later(.5,shock.release)
 	if u>come+stay and not stun.has("gone"):
 		stun.gone=true
+		still("breath",.95,3.)
+		if not soft:_at(load("res://audio/scopo/gasp.wav"),cam.position-cam.global_basis.z*.1,-11.,.95)
 		sound("stop",m.base,-11.,.85)
 	if u>come+stay+.75:_free_him()
 
+## What it does besides coming nearer. A drop hangs from the point and falls. Every little step has its click. At the end it turns, slowly,
+## until the point is foremost, and the small ones come up round it. And he holds his breath.
+var bead:Node3D
+func _torment(m:Dictionary,u:float,come:float,fast:bool):
+	if soft:return
+	var turned_:=smoothstep(come-.3,come+STAYS,u)
+	m.slide.rotation.z=PI*.85*turned_
+	m.crown.position.z=.150+.045*smoothstep(come-.2,come+1.3,u)
+	if u>come+.1 and not stun.has("held"):
+		stun.held=true
+		still("breath",0.,1.6)
+		for i in 4:_later(.28*i+.1,func():sound("../shock/pin%d"%i,m.base,-17.,1.5+.1*i))
+	if fast:return
+	var way:Array=COMING[int(m.order)%2]
+	var tick:Array=TICKS[int(m.order)%2]
+	var n:=clampi(int((u-way[-1][0])/tick[1])+1,0,tick[0]) if u>way[-1][0] else 0
+	if n>stun.get("ticks",0):
+		stun.ticks=n
+		sound("stop",m.tip,-15.+1.5*n,1.25+.09*n)
+	if bead==null:
+		bead=kit.node(view,Vector3.ZERO)
+		var ball_:=SphereMesh.new()
+		ball_.radius=.0032
+		ball_.height=.0074
+		ball_.radial_segments=16
+		ball_.rings=8
+		kit.Forms.put(bead,ball_,kit.glass("e6f0ee",.55),Vector3.ZERO)
+	var grows:float=(u-way[1][0]+.25)/(way[3 if int(m.order)%2 else 2][0]-way[1][0])
+	bead.visible=grows>0. and grows<1.6
+	if grows<=1.:
+		bead.scale=Vector3.ONE*smoothstep(0.,1.,grows)
+		bead.position=m.tip-Vector3(0,.0030*smoothstep(0.,1.,grows),0)
+		stun.fell=[u,bead.position]
+	else:
+		if not stun.has("drop"):
+			stun.drop=true
+			_later(.42,func():sound("../shaft/drip",cam.position+Vector3(0,-1.3,0),-9.,1.35))
+		bead.position=stun.fell[1]-Vector3(0,4.9*pow(u-float(stun.fell[0]),2.),0)
+
 func _free_him():
+	if bead:bead.hide()
+	if stun.get("m")!=null:
+		stun.m.slide.rotation.z=0.
+		stun.m.crown.position.z=.150
 	stun={}
 	seen.near_eye=0.
 	still("breath",.45,.3)
@@ -1067,11 +1133,11 @@ func _reach(m:Dictionary)->float:
 	if stun.is_empty() or stun.kind=="dark" or stun.m!=m or stun.has("gone"):return -1.
 	var u:float=t-stun.at
 	var least:=.30 if soft else NEAR
-	if stun.kind=="sudden":return -1. if u<1.75-.05 else maxf(least+.012-.010*smoothstep(1.8,3.2,u),lerpf(.9,least,clampf((u-1.70)/.06,0.,1.)))
+	if stun.kind=="sudden":return -1. if u<1.75-.05 else maxf(least+.012-.010*smoothstep(1.8,3.8,u),lerpf(.9,least,clampf((u-1.70)/.06,0.,1.)))
 	if u<.45:return -1.
-	# Quick at first, and slower the nearer it is. At the end one can't say whether it still moves.
-	var k:=clampf((u-.45)/((COMES if not soft else 2.)-.45),0.,1.)
-	return lerpf(1.0,least+.028,1.-pow(1.-k,2.4))-.028*smoothstep(COMES,COMES+STAYS,u)
+	if soft:return lerpf(1.0,least+.028,1.-pow(1.-clampf((u-.45)/1.55,0.,1.),2.4))-.028*smoothstep(2.6,4.9,u)
+	var there_:=_there(m.order)
+	return _coming(m.order,u,least+.028)-.028*smoothstep(there_,there_+STAYS,u)+.0012*sin(u*47.)*smoothstep(there_-.4,there_,u)
 
 func _s_door(_dt:float):
 	if cam.position.x>20.1:
@@ -1243,7 +1309,7 @@ func _lamp_begins():
 ## round it and stops it, and it is not enough (the user, 2026-12-22).
 const ON:=4.3
 const TURNS:=5.5
-const CUT:=12.95
+const CUT:=15.6
 func _s_lamp(dt:float):
 	var u:=t-at_
 	var a:Transform3D=done_.from
@@ -1261,6 +1327,11 @@ func _s_lamp(dt:float):
 	for i in 4:
 		if u>1.7+i*.55 and once("come%d"%i):steps.land(self,"tile",Vector3(24.05,.05,-47.2-i*.68),.9)
 	if u>2.2 and once("listen"):say("...Hello?",1.6)
+	if u>TURNS+1.3 and not soft and once("all"):               # and every one in the walls behind the nurse turns to him too
+		skins.exam.to=1.
+		skins.exam.rate=.22
+		skins.exam.grow=1.5
+		skins.exam.push=.10
 	var on:=clampf((u-ON)/.10,0.,1.)
 	if u>ON and once("lamp_on"):
 		sound("lamp",exam.head.position,-2.)
@@ -1314,19 +1385,26 @@ func _s_lamp(dt:float):
 		veil.modulate.a=1.
 		move_child(veil,-1)
 
-const GRAB:=8.9
+const GRAB:=10.6
 var bounce:OmniLight3D
-const SLIP:=12.05
+const SLIP:=14.5
 ## How far the point is from his eye. He stops it, he even gets it away from him a little, and then he can't any more.
 func _final(u:float)->float:
-	if u<GRAB:return lerpf(.62,.235,pow(clampf((u-TURNS-1.3)/(GRAB-TURNS-1.3),0.,1.),1.25))
+	if soft and u<GRAB:return lerpf(.62,.235,pow(clampf((u-TURNS-1.3)/(GRAB-TURNS-1.3),0.,1.),1.25))
+	if u<GRAB:                                             # it comes, and waits, and comes: three times
+		var d_:=.62
+		for q in [[0.,1.1,.18],[1.75,2.6,.115],[2.95,GRAB-TURNS-1.3,.09]]:d_-=q[2]*smoothstep(q[0],q[1],u-TURNS-1.3)
+		return d_
 	var d:=lerpf(.235,.315,smoothstep(GRAB+.10,GRAB+1.15,u))
 	d-=.075*smoothstep(GRAB+1.35,GRAB+2.0,u)
 	d+=.018*smoothstep(GRAB+2.05,GRAB+2.3,u)
-	d-=.070*smoothstep(GRAB+2.35,SLIP-.08,u)
-	d-=.085*smoothstep(SLIP,SLIP+.16,u)                     # the left hand comes off
-	d+=.012*smoothstep(SLIP+.18,SLIP+.45,u)
-	d-=.095*pow(clampf((u-CUT+.13)/.13,0.,1.),1.6)          # and then the other
+	d-=.062*smoothstep(GRAB+2.35,GRAB+2.95,u)
+	d+=.030*smoothstep(GRAB+3.0,GRAB+3.3,u)                 # once more he gets it away from him
+	d-=.078*smoothstep(GRAB+3.35,SLIP-.05,u)
+	d-=.060*smoothstep(SLIP,SLIP+.16,u)                     # the left hand comes off
+	d+=.010*smoothstep(SLIP+.18,SLIP+.45,u)
+	d-=.030*smoothstep(SLIP+.5,CUT-.13,u)
+	d-=.060*pow(clampf((u-CUT+.13)/.13,0.,1.),1.6)          # and then the other
 	return maxf(d,.24) if soft else maxf(d,.012)
 
 ## Both of his hands on it: the left round the needle where it leaves the glass, the right round the glass.
@@ -1382,7 +1460,7 @@ func _thousands(dt:float):
 		m.set_shader_parameter("body",.30 if soft else .25)
 		m.set_shader_parameter("seek",s.seek)
 		m.set_shader_parameter("emerge",s.out)
-		m.set_shader_parameter("lamp",dip if n=="row" and lit else (0. if n=="row" else .22))
+		m.set_shader_parameter("lamp",dip if n=="row" and lit else (0. if n=="row" else (.22 if stage!="lamp" else lerpf(.22,1.5,smoothstep(TURNS+1.3,GRAB+2.,t-at_)))))
 
 func _where()->String:
 	if wing.inside(cam.position):return "deep"
@@ -1489,7 +1567,7 @@ func _focus(dt:float):
 	gazing=focus_on
 	a.dof_blur_far_enabled=false
 	a.dof_blur_near_enabled=focus_on>.02
-	a.dof_blur_amount=maxf(.001,.30*focus_on)
+	a.dof_blur_amount=maxf(.001,.20*focus_on)
 	a.dof_blur_near_distance=.33
 	a.dof_blur_near_transition=.20
 
@@ -1615,6 +1693,7 @@ func _press(key:int):
 func _collide(prev:Vector3,to_:Vector2)->Vector2:
 	var p:=Vector2(prev.x,prev.z)
 	var r:=.13 if _narrow(prev) or prev.x>X0-.5 and prev.x<X1+.9 and absf(prev.z-MID)<.6 else .25
+	if r>.13 and not _free(p,r):r=.13                  # beside the gap, where he was slimmer a moment ago
 	for ax in 2:
 		var q:=p
 		q[ax]=to_[ax]
@@ -1672,7 +1751,7 @@ func goal()->Dictionary:
 		"door":return {"at":Vector3(19.5,1.1,MID),"say":"The door."}
 		"ward":return {"at":Vector3(23.4,1.4,-35),"say":"There's an exit sign, further in."}
 		"work":
-			if told_>0.:return {"at":Vector3(30.2,1.4,LANES[0]) if cam.position.x<29.6 else Deep.WAY[0],"say":"Through there, where the beds go. Let one pass first."}
+			if told_>0.:return {"at":Vector3(30.2,1.4,LANES[0]) if cam.position.x<29.6 else (Deep.WAY[0] if cam.position.x<30.5 else Vector3(34.2,1.5,-38.9)),"say":"Through there, where the beds go. Let one pass first."}
 			if tried_ward>0:return {"at":_doctor().p.head(),"say":"The doctor by the beds. Ask."}
 			return {"at":Vector3(24.,1.4,-45.),"say":"Wait for the beds to pass. Then the exit."}
 		"deep":return wing.goal()

@@ -272,6 +272,16 @@ func lawn(at:Rect2,y:=0.)->void:
 	m.size=at.size
 	Forms.put(view,m,mat("lawn","3c5a1c","6f8a34"),Vector3(at.get_center().x,y,at.get_center().y))
 
+## Something lies on the grass here: no blades come up through it. After blades().
+var _tufts:=[]
+func lies(at:Vector3,turn:float,size:Vector2):
+	var over:=Transform3D(Basis(Vector3.UP,turn),at).affine_inverse()
+	for n:MultiMeshInstance3D in _tufts:
+		for i in n.multimesh.instance_count:
+			var t_:=n.multimesh.get_instance_transform(i)
+			var p:Vector3=over*(t_.origin+n.position)
+			if absf(p.x)<size.x*.5+.13 and absf(p.z)<size.y*.5+.13:n.multimesh.set_instance_transform(i,Transform3D(Basis.from_scale(Vector3.ONE*.0001),t_.origin+Vector3(0,-.2,0)))
+
 ## Real blades where one walks past. In squares, so far ones cost nothing.
 func blades(area:Rect2,holes:Array=[],thick:=34.)->void:
 	if not _mats.has("tuft"):
@@ -313,6 +323,7 @@ func blades(area:Rect2,holes:Array=[],thick:=34.)->void:
 			if places.is_empty():continue
 			var n:=many(view,_mats["tuft"],_mats["blade"],places,ids,false)
 			n.position=Vector3(r.get_center().x,0,r.get_center().y)
+			_tufts.append(n)
 			n.visibility_range_end=24.
 			n.visibility_range_end_margin=4.
 			n.visibility_range_fade_mode=GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF

@@ -3,6 +3,7 @@ extends SceneTree
 const SPOTS:={"SCOPO":[["house",Vector3(-16,1.66,6),Vector3(-13.5,1.4,3.1),"house"],["street",Vector3(-9,1.66,5.5),Vector3(0,1.6,-40),"street"],
 	["picnic",Vector3(6.4,1.66,-20),Vector3(9.6,.6,-26),"street"],["gate",Vector3(0,1.66,-70),Vector3(-3,1,-95),"park"],["back",Vector3(2,1.66,-100),Vector3(0,1.4,-40),"alone"],["window",Vector3.ZERO,Vector3.ZERO,"window"]],
 	"TRYPANO":[],
+	"F032":[["shelf",Vector3(-.2,1.6,-1.6),Vector3(.3,.6,-5.),"puzzle"],["window",Vector3(-.4,1.6,-3.4),Vector3(.3,1.4,-6.2),"puzzle"],["back",Vector3(.2,1.6,-5.2),Vector3(-.4,.6,-1.),"puzzle"],["crowd",Vector3(.2,1.6,-5.2),Vector3(-.2,.4,-3.),"stand"]],
 	"MARCO":[["door",Vector3(0,1.6,-1.2),Vector3(0,1.4,-12),""],["aisle",Vector3(-4,1.6,-3),Vector3(-4,1.4,-15),""],["back",Vector3(0,1.6,-18),Vector3(0,1.4,-2),""]],
 	"F051":[["top",Vector3(0,1.6,-.6),Vector3(0,-6,-20),""],["low",Vector3(0,-1.,-4.),Vector3(0,-9,-24),""]],
 	"F094":[["seats",Vector3(0,1.62,1.),Vector3(0,1,-8),""],["stage",Vector3(0,1.62,-2.6),Vector3(0,1.2,2),""]]}
@@ -47,6 +48,10 @@ func run():
 			r.cam.look_at_from_position(s[1],s[2])
 			r.yaw=r.cam.rotation.y
 			r.pitch=r.cam.rotation.x
+			if id=="F032":
+				r.to(s[3])
+				r.place.bulb.to=1.
+				if s[3]=="stand":r._they_stand(3)
 		await create_timer(.9).timeout
 		var all:=[]
 		var gpu:=0.

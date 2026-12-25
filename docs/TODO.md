@@ -4,6 +4,14 @@ Current tasks and problems. The suggested owner is a proposal until the user agr
 
 ## Waiting for the user
 
+- **Tested prototype · Fear of dolls, new story, 24 December, night** Restart the game, then F9 → F032 with headphones, to the end; once more without shutting his eyes. Decide: are there enough dolls, does the jump at the window come at the right moment, do the new lines fit ("Put her back", "Up you go.", "Shut your eyes, as dolls do").
+- **Tested prototype · Needles and shoes, 24 December, night** Restart the game, then F9 → TRYPANO with headphones, to the end. Decide: does the needle take too long now (8 to 9 seconds, twice), are there enough of them, and look at everybody's shoes in the waiting room.
+- **Tested prototype · Cloth on seated people, 24 December, night** Restart the game, then F9 → TRYPANO, the waiting room, and F9 → SCOPO, the picnics, the bench, the swing. If any cloth or hand still hangs in the air: a picture is enough.
+- **Decide · two fears, one name** MARCO (arcade) and F031 (clothes shop) are both Automatonophobia, and the console shows "fear of mannequins" and "fear of figures that look alive". Should one of them become another fear?
+- **Decide · the long hand in F071** It stays in claustrophobia because the user asked for it there. Should it go as well?
+- **Tested prototype · [No dead ends, nothing floats](DEVELOPMENT_LOG.md), 24 December, night** If anything still hangs in the air or stops: the name of the room and a picture are enough.
+
+- **Tested prototype · [Spiders, mannequins, noises: their own scares](core/Claude-moving-like-a-game.md), 24 December, evening** Restart the game, then F9 → F042 (carry the can and wait, look at your hand), F031 (walk past the mannequins, look back twice), F065 (knock, then stand still) with headphones. Decide: does each scare belong to its fear, is the spider real enough, too often or too seldom.
 - **Tested prototype · [Moving like a game, scares that belong](core/Claude-moving-like-a-game.md), 24 December** Restart the game, then any 3D fear from F9: run (Shift), crouch (Ctrl), careful steps (right mouse button), set the mouse speed in the pause box. Then play the needles, the mirrors and the shadows with headphones. Decide: is the run fast enough, is nine seconds of breath right, do the new scares fit.
 - **Tested prototype · Heights and depths, 24 December** Restart the game, then F9 → F013 with headphones, to the end; and once more without reaching for the yellow ring. Then F014: look down at the rail and shake the mouse. Decide: do the four new moments belong to heights, are 50 degrees to the side enough, is anything too much.
 - **Tested · What you found on 24 December** Restart the game, then: the greenhouse (F042) to its end, a few rounds of wiping, and F9 → "Pip: the last three faces" (press it three times). Decide: the order of the three faces, their six lines, how June and Dad look on the boat (M008).

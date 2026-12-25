@@ -1385,7 +1385,7 @@ func _listen(dt:float):
 func goal()->Dictionary:
 	if not job.is_empty() or not rope_work.is_empty() or running or rising:return {}
 	match stage:
-		LOOK:return {"at":LINE+Vector3(0,1.1,0),"light":.2} if meet<0 else {}
+		LOOK:return {"at":Vector3(LINE.x,-.9,LINE.z),"light":.2,"off":Vector3(0,LINE.y+2.1,0)} if meet<0 else {}      # over the rail and down, not up at the sheave
 		BOLT,BOLT2:return {"at":TIN,"light":.2} if bolt_at<0. else {}
 		SOUND1,SOUND2,SOUND3:return {"at":WINCH+Vector3(0,.9,0),"light":.2} if not told.has("stop") else {}
 		WRITE1,WRITE2:return {"at":PAGE if written<page.length else WINCH+Vector3(0,.9,0),"light":.2}

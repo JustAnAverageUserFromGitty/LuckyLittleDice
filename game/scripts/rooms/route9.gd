@@ -217,7 +217,7 @@ func _desk():
 	var pic:=StandardMaterial3D.new()
 	pic.albedo_texture=ImageTexture.create_from_image(made)
 	pic.roughness=.95
-	for q in [[Vector3(4.985,1.62,-.62),.06],[Vector3(4.985,1.38,-.98),-.05]]:
+	for q in [[Vector3(4.996,1.62,-.62),.06],[Vector3(4.996,1.38,-.98),-.05]]:
 		var m:=MeshInstance3D.new()
 		m.mesh=QuadMesh.new()
 		m.mesh.size=Vector2(.30,.21)
@@ -437,6 +437,7 @@ func goal()->Dictionary:
 	match phase:
 		"house":
 			if not has_it and cam.position.x<.7 and cam.position.z<3.4 and cam.position.z>.3:return {"at":LOST,"say":"","light":.25,"off":Vector3(0,.2,0)}
+			if not door_.is_empty() and door_.to>.5 and absf(cam.position.x)<.7 and cam.position.z>1.:return {"at":Vector3(0,1.1,6.6),"light":.0}      # it stands open: out
 			return {"at":Vector3(0,1.1,3.9),"say":"The front door. That's where the cold comes from.","via":Vector3(1.0,1.1,.6) if cam.position.x>1. else Vector3(0,1.1,3.9)}
 		"yard":
 			if not _lost():return {}

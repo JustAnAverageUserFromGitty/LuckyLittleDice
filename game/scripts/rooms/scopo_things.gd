@@ -112,8 +112,13 @@ func frame(at:Vector3,turn:float,tone:="2f6b4a",second:="c8a878")->Node3D:
 	kit.solid(n,Vector3(0,0,2.),Vector3(.6,1,2.8))
 	return n
 
+## Where they sit round it, seen from the blanket, and which way: mother, father, the crossed legs, the legs out in front.
+const SEATS:=[[Vector3(-.86,.125,-.35),1.0],[Vector3(.86,.135,-.45),-1.05],[Vector3(-.62,.105,.62),2.3],[Vector3(.62,.105,.66),-1.75]]
+static func seat(i:int,at:Vector3,turn:float,late:float,more:={})->Dictionary:
+	return {"seat":at+(SEATS[i][0] as Vector3).rotated(Vector3.UP,turn),"yaw":SEATS[i][1]+turn,"late":late}.merged(more)
 func blanket(at:Vector3,turn:float,tone:="a83c36")->Node3D:
 	var n:Node3D=kit.node(kit.view,at,turn)
+	kit.lies(at,turn,Vector2(2.3,2.0))
 	var st:=SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var N:=18
@@ -135,14 +140,14 @@ func blanket(at:Vector3,turn:float,tone:="a83c36")->Node3D:
 	m.set_shader_parameter("pattern",1)
 	m.set_shader_parameter("grid",.10)
 	Forms.put(n,st.commit(),m)
-	# the basket and what is out of it
+	# The basket behind and between two of them, the plates and cups where nobody has a foot or a knee (SEATS).
 	var straw:Material=kit.mat("bark","a9824e","6f5128",{"scale":3.})
-	kit.turned(n,[Vector2(0,.03),Vector2(.17,.03),Vector2(.215,.24),Vector2(.20,.24),Vector2(.16,.06),Vector2(0,.06)],straw,Vector3(.1,0,-.05))
-	kit.rod(n,[Vector3(-.10,.24,-.05),Vector3(-.06,.40,-.05),Vector3(.1,.46,-.05),Vector3(.26,.40,-.05),Vector3(.30,.24,-.05)],.012,straw,8)
-	for q in [Vector3(-.32,.035,.22),Vector3(.48,.035,.30),Vector3(-.30,.035,-.42),Vector3(.45,.035,-.42)]:
+	kit.turned(n,[Vector2(0,.03),Vector2(.17,.03),Vector2(.215,.24),Vector2(.20,.24),Vector2(.16,.06),Vector2(0,.06)],straw,Vector3(0,0,-.74))
+	kit.rod(n,[Vector3(-.20,.24,-.74),Vector3(-.16,.40,-.74),Vector3(0,.46,-.74),Vector3(.16,.40,-.74),Vector3(.20,.24,-.74)],.012,straw,8)
+	for q in [Vector3(-.15,.035,.36),Vector3(.48,.035,.30),Vector3(-.42,.035,-.70),Vector3(.42,.035,-.72)]:
 		kit.turned(n,[Vector2(0,0),Vector2(.06,.0),Vector2(.11,.018),Vector2(.10,.018),Vector2(.05,.007),Vector2(0,.007)],kit.plain("eef0ee",.25),q)
 		kit.box(n,q+Vector3(.01,.032,0),Vector3(.09,.035,.08),kit.plain("d9b98a",.95),.012,Vector3(0,q.x*4.,0))
-	for q in [Vector3(-.10,.03,.40),Vector3(.26,.03,.42)]:kit.turned(n,[Vector2(0,0),Vector2(.027,0),Vector2(.034,.10),Vector2(.030,.10),Vector2(.025,.01),Vector2(0,.01)],kit.plain("c23a34" if q.x<0 else "3a6fa8",.3),q)
+	for q in [Vector3(.04,.03,.24),Vector3(.27,.03,.30)]:kit.turned(n,[Vector2(0,0),Vector2(.027,0),Vector2(.034,.10),Vector2(.030,.10),Vector2(.025,.01),Vector2(0,.01)],kit.plain("c23a34" if q.x<.1 else "3a6fa8",.3),q)
 	kit.solid(n,Vector3.ZERO,Vector3(2.4,1,2.1))
 	return n
 

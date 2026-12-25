@@ -56,7 +56,7 @@ func run():
 			print("%5.1f min  found %s" % [secs/60., c.data().facts[-1]])
 		if stuck > 120.0:
 			print("STUCK ", m.phase, " scene ", m.scene(), " asks ", m.meta.asking, " says ", m.bubble_lbl.text, " ", [m.morph.busy,m.arc.busy,m.meta.blocking(),m.memory.active,m.friends.busy,m.spiral.active,m.endings.active,m.meta.speaking], " more ", [m.album.visible,m.cups.open,m.dares.testing,m.offer.active,m.props.visiting,m.puppet.active,m.smack.active,m.tour.active,m.arc.admitting,m.events.active,m.menus.blocking()])
-			for p in ["mic_test","mic_panel","wipe_dialog","warning","title","settings_panel","pause_panel","ledger_panel","scare_layer","tapes_panel","opening","topics"]:
+			for p in ["mic_test","mic_panel","wipe_dialog","warning","title","settings_panel","pause_panel","ledger_panel","tapes_panel","opening","topics"]:
 				if m.menus.get(p) != null and m.menus.get(p).visible: print("  open: ", p)
 			bad += 1
 			break

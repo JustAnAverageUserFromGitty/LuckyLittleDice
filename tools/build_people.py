@@ -9,7 +9,7 @@ import bpy, sys, json, struct, math, random
 import numpy as np
 from mathutils import Vector, noise
 from mathutils.bvhtree import BVHTree
-args = sys.argv[sys.argv.index('--')+1:]; ROOT = args[0]; ONLY = args[1:]
+args = sys.argv[sys.argv.index('--')+1:]; ROOT = args[0]; ONLY = [a for a in args[1:] if not a.startswith('bodies=')]; BODIES = ''.join(a[7:] for a in args[1:] if a.startswith('bodies='))
 V = np.array
 def smooth(a, b, x): t = np.clip((x-a)/(b-a), 0, 1); return t*t*(3-2*t)
 def unit(v): return v/np.maximum(np.linalg.norm(v, axis=-1, keepdims=True), 1e-9)
@@ -505,6 +505,7 @@ def person(name, sex, spec, look, wear, style, seed):
     rnd = random.Random(seed); b = MALE if sex == 'm' else FEMALE; JB = b['J']; s0 = b['v'][:, 1].max()/MALE['v'][:, 1].max(); on_arm = b['W'][:, [i for i, n in enumerate(BONES) if n.split('_')[0] in ('upperarm', 'lowerarm', 'hand', 'index', 'middle', 'ring', 'pinky', 'thumb')]].sum(1)
     v, J, eyes, k = shape(b, spec); look = dict(look, size=k); v = faces(b, v, look, rnd); v, smooth_n = blank(b, v, J['Head'], k, look.get('form', .85), look.get('soft', .043), look.get('deep', .0065)); skin = Skin(v, b['f']); skin.n = smooth_n; tall = v[:, 1].max()/b['v'][:, 1].max()
     if 'belly' in spec: y = b['v'][:, 1]/s0; g = np.exp(-((y-1.06)/.13)**2)*smooth(-.06, .10, b['v'][:, 2])*(1-smooth(.2, .8, on_arm)); v = v+V([0, 0, 1.])*(g*spec['belly'])[:, None]+V([1., 0, 0])*(np.sign(v[:, 0])*g*spec['belly']*.4*smooth(0, .1, np.abs(v[:, 0])))[:, None]; skin = Skin(v, b['f']); skin.n = np.where((b['v'][:, 1] > 1.45*s0)[:, None], smooth_n, skin.n)
+    if BODIES: np.savez(f'{BODIES}/{name}.npz', v=v, W=b['W'], f=V([t for p in b['f'] for t in ([(p[0], p[1], p[2])]+([(p[0], p[2], p[3])] if len(p) == 4 else []))]), names=V(BONES), arm=on_arm); print('BODY', name); return      # tools/drape_people.py
     P = dict(b=b, v=v, J=J, skin=skin, eyes=eyes, k=tall, k_head=k); P['place'] = np.concatenate([b['v'], on_arm[:, None]], 1)
     A = lambda p: arm_t(p/s0)
     def bend(p):
@@ -557,7 +558,7 @@ def person(name, sex, spec, look, wear, style, seed):
         c = cloth(P, f, None, off, ease=5, soft=.6, drape=cap, fold=.0004, hem=.02, loose_fit=True); q = c['v']; q[:, 1] = np.where(q[:, 1] < .018, -.011, q[:, 1]); c['name'] = name_; parts.append(c); hidden[:] = np.maximum(hidden, f(P['place'])*(b['v'][:, 1] < .2))
     def under(top_, low):
         # What a skirt or a gown hangs over is not there: walking, the seat came out through the cloth. It stops a little above the hem, where one could look in.
-        y = b['v'][:, 1]; hidden[:] = np.maximum(hidden, np.where(on_arm < .3, np.minimum(y-(low+.05), top_+.06-y), -1.))
+        y = b['v'][:, 1]; hidden[:] = np.maximum(hidden, np.where(on_arm < .3, np.minimum(y-(low+.13), top_+.06-y), -1.))
     env = dict(top=top, bottom=bottom, shoes=shoes, under=under, hidden=hidden, A=A, split=False, P=P, J=J, parts=parts, tube=tube, s0=s0, tall=tall, Skin=Skin, seed=seed); wear(env)
     keep = [p for p in b['f'] if not all(hidden[i] > .022 for i in p)]; ids = sorted({i for p in keep for i in p}); at = {a: i for i, a in enumerate(ids)}; ids = V(ids); jaw = np.zeros_like(v); e = b['eyes'][0]; g = b['v']; y = g[:, 1]-e[1]
     def bare(faces, name_):
@@ -648,7 +649,7 @@ bun = dict(n=1300, len=lambda q: .13+.08*smooth(-.05, .05, q[2]), comb=(0, 0, -1
 def jeans_tee(e): e['bottom'](.045, .008, .06); e['top'](.62, .86, 1.425, .007, loose=.010, taper=.07); e['shoes']()
 def shirt(e): e['bottom'](.045, .010, .05); e['top'](1.88, .84, 1.425, .007, loose=.012, collar=1., taper=.08); e['shoes']()
 def blouse(e): e['bottom'](.06, .005, .11); e['top'](1.55, .87, 1.40, .006, vee=.03, loose=.008, taper=.22); e['shoes'](.06)
-def shorts(e): e['bottom'](.52, .012, .02); e['top'](.70, .84, 1.42, .008, loose=.012, taper=.04); e['shoes']()
+def shorts(e): e['bottom'](.52, .012, .02); y = e['P']['b']['v'][:, 1]/e['s0']; e['hidden'][:] = np.where(y < .80, e['hidden']-.11, e['hidden']); e['top'](.70, .84, 1.42, .008, loose=.012, taper=.04); e['shoes']()
 def scrubs(e): e['bottom'](.045, .014, .03); e['top'](.72, .80, 1.40, .009, vee=.075, loose=.018, taper=.03); e['shoes']()
 def dress(e):
     c = e['top'](.45, .98, 1.38, .006, loose=.004, taper=.25); y = 1.0*e['s0']*e['tall']; t = e['tube'](e['P'], y, .47*e['tall'], .008, flare=1.9, gather=.011, seed=e['seed']); t['name'] = 'skirt'; e['parts'].append(t); e['under'](1.0*e['s0'], .47); e['shoes'](.05)

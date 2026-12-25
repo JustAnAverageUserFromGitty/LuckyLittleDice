@@ -155,7 +155,7 @@ func _dolls():
 		coats.append(Clerk.coat(place.rail,Vector3(-.45+.30*i,1.66,0),PI*.5+.12*sin(i*2.),["#3c3a34","#5a4a3a","#2c333b","#4c4236"][i],"man_coat"))
 		await breathe()
 	for i in 5:
-		coats.append(Clerk.coat(view,Vector3(-5.1+.56*i,1.72,2.46),PI*.5+.10*sin(i*3.),["#4a3b30","#31363a","#6a6250","#2b2a2c","#54443a"][i],"man_coat"))
+		coats.append(Clerk.coat(view,Vector3(-3.94+.37*i,1.72,2.46),PI*.5+.10*sin(i*3.),["#4a3b30","#31363a","#6a6250","#2b2a2c","#54443a"][i],"man_coat"))
 		await breathe()
 
 ## Three boxes, three lids, two things to put in, and the roll of tape. His lie on his side of the bench, the clerk's on the other.
@@ -529,7 +529,10 @@ func goal()->Dictionary:
 			if cam.position.x<.4:return {"at":Vector3(-9.2,1.4,1.9) if cam.position.z<.8 else Vector3(1.2,1.4,1.9),"say":"The new one is at the bench."}
 			return {"at":_key_at(),"say":"It has to be wound."}
 		"work":
-			if acting.is_empty() and _step_name()!="" and _his_turn():return {"at":Shop.BENCH+Vector3(-.1,.05,0),"say":"Show it how."}
+			# Whatever he is waited for has its mark: whoever has walked off would never find out otherwise.
+			if done_.has("given"):return _bench("It pushed one across.") if acting.is_empty() and shaking<0. and not done_.has("shaken") else {}
+			if _lamp_loose():return ({"at":_loose_lamp(),"say":"That lamp again."} if cam.position.x<2.5 else _bench("")) if acting.is_empty() and t-since>2. else {}
+			if acting.is_empty() and _step_name()!="" and _his_turn():return _bench("Show it how.")
 		"dark":
 			if t-since>8.:return {"at":Shop.SWITCH,"say":"The switch is by the door."}
 		"among":return {"at":FREE+Vector3(0,1.5,0),"now":true,"name":"The free place"} if t-since>1.6 else {}
@@ -549,6 +552,14 @@ func _his_turn()->bool:
 	if parcel==1:return stage!=1 or done_.has("tap") and t-tapped>3.4
 	return false
 
+## His place is on the one side of the bench, the clerk's on the other. Whoever stands on the wrong one is led round.
+func _bench(words:String)->Dictionary:
+	if cam.position.x<2.5:return {"at":Shop.BENCH+Vector3(-.1,.05,0),"say":words}
+	return {"at":MINE+Vector3(.12,1.02,0),"say":"My side of the bench."}
+
+func _lamp_loose()->bool:return parcel==1 and stage==1 and done_.has("flicker") and not done_.has("tap")
+func _loose_lamp()->Vector3:return place.desk.position+Vector3(-.10,.435,-.10)
+
 func _key_at()->Vector3:return ITS+Vector3(.17,1.24,0)
 
 func _offers():
@@ -563,11 +574,11 @@ func _offers():
 				if _flat(_key_at())<1.05 and me.x>ITS.x+.15 and _sees(_key_at(),.55):offer("Wind it")
 			elif phase!="out" and me.z<-7.0 and me.x<-8. and _sees(Vector3(-9.2,.5,Shop.SHUTTER_Z),.25):offer("Under the shutter")
 		"work":
-			if _flat(MINE)>.85 or not _sees(Shop.BENCH+Vector3(-.1,0,0),.45):return
+			if _flat(MINE)>.85 or not _sees(Shop.BENCH+Vector3(-.1,0,0),.45) and not (_lamp_loose() and _sees(_loose_lamp(),.55)):return
 			if done_.has("given"):
 				if shaking<0. and not done_.has("shaken"):offer("Pick it up")
 				return
-			if parcel==1 and stage==1 and done_.has("flicker") and not done_.has("tap"):
+			if _lamp_loose():
 				offer("Tap it")
 				return
 			if parcel<2 and _his_turn():
@@ -1508,4 +1519,4 @@ func _frame(dt:float):
 		cam.environment.ambient_light_color=Color("8b8f86").lerp(Color("7f93b4"),night)
 	shock.frame(dt)
 
-func _frights()->Dictionary:return {}
+func _frights()->Dictionary:return {"kinds":[],"own":preload("res://scripts/rooms/frights/dolls.gd").new(self),"first":[4.,14.],"may":func():return phase in ["in","work","dark"] and acting.is_empty() and t-glance.get("at",-9.)>3.}

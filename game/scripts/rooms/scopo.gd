@@ -492,7 +492,8 @@ func _s_chase(dt:float):
 	if hunt.mode=="search" and once("lost"):_later(1.,func():say("Quiet. Stay quiet."))
 	var front:Dictionary=doors.filter(func(q):return q.name=="mine front")[0]
 	# Only when the door is really shut and he can see nothing of the street do they come.
-	if home_shut and _inside(town.stranger.global_position)=="mine":home_shut=false
+	# Broken open by the man, or he was caught in between: it is no longer shut, and he can shut it again.
+	if home_shut and (front.to>.5 or _inside(town.stranger.global_position)=="mine" or _inside(cam.position)!="mine" and front.open<=.05):home_shut=false
 	if home_shut and front.open<=0. and _inside(cam.position)=="mine":
 		to("home")
 		town.stranger.velocity=0.
@@ -687,17 +688,18 @@ func _pick_refuge():
 	refuge=best
 
 ## The next corner on the way to `to`: as far along as one can go in a straight line.
+const WIDE:=.262                              # as wide as he is (_collide), or the mark leads him into a corner
 func _via(to_:Vector3)->Vector3:
 	if t>route_at+.25 or route==Vector3.INF:
 		route_at=t
 		route=to_
 		var me:=Vector2(cam.position.x,cam.position.z)
 		var path:=grid.get_point_path(_cell(cam.position),_cell(to_),true)
-		if path.size()>3 and not _clear(me,path[-1],town.kit.solids+town.line,.12):
+		if path.size()>3 and not _clear(me,path[-1],town.kit.solids+town.line,WIDE):
 			var near_:Array=(town.kit.solids+town.line).filter(func(r):return r.grow(16.).has_point(me))
 			var last_:=2
 			for i in range(3,mini(path.size(),int(15./CELL)),2):
-				if _clear(me,path[i],near_,.16):last_=i
+				if _clear(me,path[i],near_,WIDE):last_=i
 			route=Vector3(path[last_].x,1.15,path[last_].y)
 	return route
 
@@ -723,7 +725,7 @@ func task()->Dictionary:
 	if siege!=null and siege.away:return {}         # nobody tells him that it is over, because it isn't
 	if siege!=null and siege.quiet and hunt.has("at_stop"):return {"words":"Don't make a sound."}
 	if hunt.has("at_stop") or d<6.:
-		return {"words":"Hold the door" if not hid.get("hold",false) else "Hold it!","key":"SHIFT","down":hid.get("hold",false),"bar":hid.air,"hot":clampf(hid.risk/BREATHS,0.,1.) if not hid.get("hold",false) else 0.}
+		return {"words":"Hold the door" if not hid.get("hold",false) else "Hold it!","key":"SHIFT","down":hid.get("hold",false),"bar":hid.air,"hot":clampf(hid.risk/_patience(),0.,1.) if not hid.get("hold",false) else 0.}
 	return {}
 
 func _hide_offer():
@@ -824,7 +826,8 @@ func _hidden(dt:float):
 		# One hand flat against the door, so that it stays shut.
 		var l:Node3D=h.leaves[0][0]
 		var side:=signf(l.to_local(h.eye).x)
-		var on:=l.to_global(Vector3(side*.026,1.16,.80 if h.kind=="shed" else -.40))
+		# In the shed on the one board beside the hole that stays: what he leans on may not be torn out from under his palm.
+		var on:=l.to_global(Vector3(side*.026,1.16,h.wreck.far+.082 if h.kind=="shed" else -.40))
 		if h.kind=="robe":on=l.to_global(Vector3(.020,1.24,-.42))
 		var k_:float=smoothstep(0.,1.,hid.brace) if h.kind=="shed" else 0.
 		if k_>.02:
@@ -919,7 +922,7 @@ func _sweep(dt:float):
 		_leaf(h,.035*absf(sin(e*17.))*exp(-e*4.5)*smoothstep(0.,.04,e))
 	if mine:
 		if u>1.5 and not hid.get("hold",false):hid.risk+=dt
-		if hid.risk>BREATHS and not mild:
+		if hid.risk>_patience() and not mild:
 			s.lean.x=0.
 			hunt.mode="drag"
 			hunt.erase("at_stop")
@@ -932,11 +935,14 @@ func _sweep(dt:float):
 		hunt.since=t
 		hunt.path=[]
 
+## Whoever has been dragged out twice, because he does not know how to hold on, is given longer every time. In the end the bar holds by itself.
+func _patience()->float:return BREATHS+2.2*maxi(hits-2,0)
+
 ## He tears at the door until he stops. What saves him is that he holds on.
 func _break_in(s,u:float,dt:float):
 	var over_:bool=siege.frame(s,u,dt,hid.get("hold",false))
 	if not siege.quiet and siege.force(u)>.3 and not hid.get("hold",false):hid.risk+=dt
-	if hid.risk>BREATHS:
+	if hid.risk>_patience():
 		siege.done(s)
 		shock.release()
 		hunt.mode="drag"
@@ -1229,6 +1235,23 @@ func _key(d:Dictionary):
 var unlocked:=false
 var maw                                      # maw.gd, on the man who runs. Not in the gentle version
 
+## On the threshold, and he wants it shut: in first, and then the door. Otherwise he shuts it and stands outside.
+var slip_until:=-9.
+func _slip_in(d:Dictionary):
+	slip_until=t+.5
+	var a:=Vector2(cam.position.x,cam.position.z)
+	var b:=Vector2(DOOR.x-1.02,DOOR.z)
+	_move(.30,func(k):
+		if scare>=0.:return
+		var p:=a.lerp(b,smoothstep(0.,1.,k))
+		cam.position.x=p.x
+		cam.position.z=p.y)
+	_later(.27,func():
+		if stage!="chase" or scare>=0. or _in_the_door(d):return
+		_move_door(d,false,2.4)
+		home_shut=true
+		_later(.55,func():_at(load("res://audio/night/cant_open.wav"),DOOR,-9.,1.1)))
+
 func _door_near(turned:=.35)->Dictionary:
 	var best:={}
 	var far:=2.1 if stage=="chase" else 1.55          # at a run he stops wherever he stops
@@ -1246,6 +1269,7 @@ func _door_offer():
 	if offered!="":return
 	var d:=_door_near()
 	if d.is_empty():return
+	if d.name=="mine front" and stage=="chase" and (home_shut or t<slip_until):return
 	if d.to<.5:offer("Open the door")
 	elif stage=="chase" or stage!="house":offer("Shut the door")
 
@@ -1266,8 +1290,12 @@ func _press(key:int):
 	if d.is_empty() or stage in ["window","end","wake"]:return
 	var open:bool=d.to<.5
 	if stage=="chase":
+		if d.name=="mine front" and (open and home_shut or t<slip_until):return      # in a panic one presses it five times: it stays shut
 		if open and _his_door(d) and not unlocked and _inside(cam.position)!="mine":
 			_key(d)
+			return
+		if not open and d.name=="mine front" and absf(cam.position.x-DOOR.x+.15)<.85 and absf(cam.position.z-DOOR.z)<1.2:
+			_slip_in(d)
 			return
 		if not open and _in_the_door(d):return
 		# No time for manners: a shoulder, or both hands behind it.
@@ -1339,6 +1367,8 @@ func _collide(prev:Vector3,to_:Vector2)->Vector2:
 	for d in doors:
 		var c:=Doors.beside(d,TURN,p)
 		if c!=p and _free(c,.2):p=c
+	# The door is shutting behind him: he does not walk back into it.
+	if home_shut and prev.x<DOOR.x-.2 and absf(p.y-DOOR.z)<1.:p.x=minf(p.x,maxf(DOOR.x-.62,minf(prev.x,DOOR.x-.2)))
 	return p
 
 func _free(q:Vector2,r:float)->bool:
@@ -1531,7 +1561,7 @@ func _hunt(dt:float):
 			hunt.run+=dt
 			# He is a man, not a machine: every so often he has to slow down.
 			var tired:=fposmod(hunt.run,17.)>13.
-			var v:float=(((4.22 if hunt.has("hid") else 4.05) if not tired else 3.1) if hunt.lost<.8 else 3.1)*(1.-.05*mini(hits,3))   # running flat out gets him home; dawdling doesn't
+			var v:float=(((4.22 if hunt.has("hid") else 4.05) if not tired else 3.1) if hunt.lost<.8 else 3.1)*(1.-.05*mini(hits,3)-.07*clampi(hits-3,0,4))   # running flat out gets him home; dawdling doesn't
 			# After the wrong shed he has no breath left to close the last metres on somebody who runs, or who is at the lock.
 			if hunt.has("hid") and far<16.:
 				if not job.is_empty():v=minf(v,2.5)
@@ -1763,11 +1793,14 @@ func _s_caught(dt:float):
 		if hunt.has("decoy"):_leaf(hunt.decoy,1.)
 		if not hid.is_empty():_leaf(hid.h,1. if hid.h.kind=="shed" else 0.)
 		hid={}
+		home_shut=false
+		slip_until=-9.
 		var had:bool=hunt.has("hid")
 		hunt={"mode":"run","seen":cam.position,"lost":0.,"path":[],"next":0.,"wait":0.,"run":0.,"sees":true}
 		if had:hunt.hid=true
 		# He gets a start: the man begins well behind him again.
-		_put_him(20.,30.)
+		var more:=4.*clampi(hits-3,0,4)              # whoever is caught again and again gets a longer start each time
+		_put_him(20.+more,30.+more)
 		still("birds",0.,1.)
 		still("wind",.4,1.)
 		still("breath",1.,1.)
@@ -1783,12 +1816,16 @@ func goal()->Dictionary:
 	match stage:
 		"house":
 			if _inside(cam.position)=="mine":return {"at":DOOR,"say":"The front door."}
-		"street":return {"at":Vector3(0,1.,Town.GATE),"say":"The playground's at the end of the street.","wait":2.}
+		"street":
+			if _inside(cam.position)=="mine":return {"at":DOOR,"say":"The front door."}
+			return {"at":Vector3(0,1.,Town.GATE),"say":"The playground's at the end of the street.","wait":2.}
 		"park":return {"at":Vector3(0,1.,-86.),"say":"Closer. I can't see her from here.","wait":1.6}
 		"alone":return {"at":town.stranger.global_position+Vector3(0,1.4,0),"say":"That man, at the end. Maybe he's seen her."}
 		"chase":
 			var d:Dictionary=doors.filter(func(q):return q.name=="mine front")[0]
+			if home_shut and _inside(cam.position)=="mine":return {}
 			if _inside(cam.position)=="mine" and d.to>.5:return {"at":DOOR,"say":"The door. Shut it!"}
+			if d.to>.5 and unlocked and _near(DOOR,2.4) and scare<0.:return {"at":Vector3(DOOR.x-1.3,1.1,DOOR.z),"say":"In!","now":true,"name":"In"}
 			if not hid.is_empty() or not job.is_empty() or t-at_<1.9:return {}
 			if not hunt.has("hid") and not mild:
 				if refuge.is_empty() or t>hunt.get("pick",0.):

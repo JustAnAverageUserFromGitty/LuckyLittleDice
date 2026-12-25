@@ -14,12 +14,14 @@ const BODY := preload("res://assets/night/maker.glb")
 const Hand := preload("res://scripts/rooms/hands.gd")
 const STAND := 1.6
 const ANKLE := .075
+const TOE := .185                    # from the ankle to where the sole ends in front
 const THIGH := .380
 const SHIN := .386
 var body: PackedScene = BODY      # or maker_blank.glb, the same man without a face
 var bones: Skeleton3D
 var rests := {}
 var hands := [Hand.new(),Hand.new()]
+var _under := [0.,0.]             # how high the floor is under each foot. will.floor(p) says so, on stairs
 var feet := []                    # {at, yaw, from, to, u, from_yaw, to_yaw}
 var body_yaw := 0.
 var t := 0.
@@ -251,7 +253,11 @@ func step(dt: float, eye: Vector3, yaw: float, pitch: float, will := {}) -> void
 	var eyes: Vector3 = _pose("Head")*rests["Head"].affine_inverse()*Vector3.ZERO
 	# A turned head carries the eyes round the neck; let the body give way rather than the eyes.
 	bones.set_bone_pose_position(hips,bones.get_bone_rest(hips).origin-eyes)
-	for i in 2: _leg(i,into)
+	var floor_: Callable = will.get("floor",Callable())
+	for i in 2:
+		var f: Dictionary = feet[i]
+		_under[i] = 0. if not floor_.is_valid() else (floor_.call(f.at) if f.u>=1. else lerpf(floor_.call(f.from),floor_.call(f.to),smoothstep(0.,1.,f.u)))
+		_leg(i,into)
 	for i in 2: _arm(i,dt,ride,going,will)
 	_face(dt,eye,yaw,pitch,head,will,turned)
 
@@ -260,7 +266,7 @@ func _leg(i: int, into: Transform3D) -> void:
 	var f: Dictionary = feet[i]
 	var lift := sin(PI*f.u)*(.028+.15*clampf(f.from.distance_to(f.to),0.,.5)) if f.u<1. else 0.
 	var hip := _pose(s+"Thigh").origin
-	var ground: Vector3 = into*f.at
+	var ground: Vector3 = into*(f.at+Vector3(0,_under[i],0))
 	var foot := Basis(Vector3.UP,angle_difference(body_yaw,f.yaw))
 	# The heel peels off before the toe, and lands before it.
 	var tip := 0.
@@ -272,6 +278,8 @@ func _leg(i: int, into: Transform3D) -> void:
 		var rise := minf(.11,over*1.25)
 		tip -= rise*4.2
 		ankle += Vector3.UP*rise+foot*Vector3(0,0,-rise*.35)
+	# The foot rolls over its ball: the ankle rises as far as the toe would otherwise go through the floor.
+	if tip<0.: ankle += Vector3.UP*maxf(0.,TOE*sin(-tip)-(ankle.y-ground.y-ANKLE))
 	var parent := _spun("Hips")
 	var line := ankle-hip
 	var far := clampf(line.length(),.2,THIGH+SHIN-.002)

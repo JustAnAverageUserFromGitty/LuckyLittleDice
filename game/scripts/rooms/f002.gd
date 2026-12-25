@@ -77,7 +77,8 @@ func _build():
 	shock=Shock.new(self)
 	# One lamp matters here, so it gets the whole shadow map.
 	view.positional_shadow_atlas_size=maxi(view.positional_shadow_atlas_size,4096)
-	view.set_positional_shadow_atlas_quadrant_subdiv(0,Viewport.SHADOW_ATLAS_QUADRANT_SUBDIV_1)
+	# Every quarter whole: Godot gives a lamp less when he has his back to it, and then the shadow before him had steps a finger wide.
+	for q in 4:view.set_positional_shadow_atlas_quadrant_subdiv(q,Viewport.SHADOW_ATLAS_QUADRANT_SUBDIV_1)
 	await breathe()
 	await _shop()
 	await breathe()
@@ -255,8 +256,8 @@ func _work_lamp():
 	sun.shadow_enabled=true
 	sun.shadow_bias=.03
 	sun.shadow_normal_bias=.6
-	sun.shadow_blur=1.1
-	sun.light_size=.004
+	sun.shadow_blur=1.7
+	sun.light_size=0.              # with a size, what hangs close to the wall gets no soft edge at all, only the squares of the shadow map
 	sun.light_specular=.3
 
 	# What the bench and the ceiling give back, so his hands can be seen at the lamp.
@@ -511,13 +512,19 @@ func _push():
 			_foley("drawer_open",stand.position+Vector3(0,.8,0),-24)
 			_later(.92,func():_foley("wood_tap",stand.position+Vector3(0,.8,0),-23))})
 
+## On the cross, or as good as on it. Whoever stands beside it for a while and does not know what is missing has it right as well.
+func _wide_enough()->float:return clampf(.36+.022*(t-since-12.),.36,.72)
+
 func _count(u:float,_dt:float):
 	if once("c1",1.4):say("There. Stool, lamp, chair, crate.",3.)
 	if once("c2",4.6):say("And one for whoever stands on the cross.",3.)
-	var on:=flat(cam.position,MARK)<.36
+	# Once on the cross, he may lean and shift a little while he looks up at the wall.
+	if flat(cam.position,MARK)<_wide_enough():done_.crossed=true
+	elif flat(cam.position,MARK)>.85:done_.erase("crossed")
+	var on:bool=done_.has("crossed")
 	if not on or not facing_wall():
 		done_.on=t
-	elif t-done_.get("on",t)>1.5 and u>3.:to("fits")
+	elif t-done_.get("on",t)>1.2 and u>3.:to("fits")
 
 func _fits(u:float,_dt:float):
 	if once("f1",.2):say("That's me.",2.)
@@ -758,7 +765,9 @@ func _press(key:int):
 func goal()->Dictionary:
 	match phase:
 		"slide":return {"at":Vector3(stand.position.x,1.1,LAMP_Z),"say":"The lamp slides. Behind me."} if notch<2 else {}
-		"count":return {"at":MARK,"say":"The cross on the floor. Then the wall."}
+		"count":
+			if done_.has("crossed") and not facing_wall():return {"at":Vector3(cam.position.x-.2,1.45,WALL_Z),"say":"The cross on the floor. Then the wall."}
+			return {"at":MARK,"say":"The cross on the floor. Then the wall."}
 		"with":return {"at":CORD_AT,"say":"The cord. It's in the middle."} if stage>=2 else {}
 		"again":return {"at":CORD_AT,"say":"The cord. It's in the middle.","light":.10,"wait":.4}
 	return {}

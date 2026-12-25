@@ -218,7 +218,7 @@ func _his_house():
 	kit.box(n,Vector3(5.11,1.5,.60),Vector3(.006,1.16,1.62),kit.glass("8fa6b8",.10))
 	kit.roof(n,-4.65,5.25,-2.85,4.15,2.72,1.9,snow_mat,skin,"x")
 	kit.box(n,Vector3(-1.9,3.9,-.4),Vector3(.62,2.6,.62),kit.mat("brick","6d4438","4a3530"))
-	heap(Vector3(-1.9,5.20,-.4),Vector3(.68,.30,.68),0.,true)
+	heap(Vector3(-1.9,5.165,-.4),Vector3(.68,.30,.68),0.,true)
 	# the step, swept by nobody, and a lamp that is off
 	kit.box(n,Vector3(0,-.06,4.72),Vector3(1.7,.10,1.15),kit.mat("slabs","77746c"))
 	kit.turned(n,[Vector2(.03,0),Vector2(.06,.02),Vector2(.075,.16),Vector2(.03,.20)],kit.glass("c9c4b4",.5),Vector3(.78,1.85,4.22))

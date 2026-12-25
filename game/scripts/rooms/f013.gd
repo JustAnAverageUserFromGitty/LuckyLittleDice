@@ -638,7 +638,7 @@ func _sways(dt:float):
 func _other(dt:float):
 	crew.lit(place.flash,cam,lamp_to)
 	crew.step(dt)
-	if ring_at>=0. and phase in ["deck","comes"]:
+	if ring_at>=0. and (phase in ["deck","comes"] or phase=="hide" and not done_.has("clicks_on")):
 		# From the ground up. Hands and feet, not fast, the way he did it himself.
 		var u:=t-ring_at
 		if crew.on_ground and not _sees(crew.at+Vector3(0,1,0),.62):crew.off()
@@ -652,17 +652,7 @@ func _other(dt:float):
 		if u>1.2 and once("calls"):say("It only holds one! Wait till I'm down!",3.2)
 		if ring_at>=0. and t-ring_at>11.6 and once("stops"):pass
 		var from:=maxf(ring_at+14.4,since+3.4)
-		if t>from and once("clicks_on"):
-			_click(Vector3(91.2,1.2,Z),-1.)
-			cue("a hook clicks shut")
-			place.wires[0].hum=1.
-			other_x=91.15
-			other_wire=0
-			other_to=91.15
-			shut_up=t+60.
-			crew.climb_on(other_x)
-			_drive(.4,-1.,118.)
-			fell.on_at=t
+		if t>from and once("clicks_on"):_clicks_on()
 		if fell.has("on_at"):
 			var v:float=t-fell.on_at
 			# In pulls, an arm's length at a time.
@@ -695,6 +685,20 @@ func _other(dt:float):
 		if v_>.3:w.hum=maxf(w.hum,.25)
 		crew.along(other_x,place.wire_at(other_wire,other_x))
 	else:level("slide",0.,dt)
+
+## He is up, and his hook is on the first wire.
+func _clicks_on():
+	done_["clicks_on"]=true
+	_click(Vector3(91.2,1.2,Z),-1.)
+	cue("a hook clicks shut")
+	place.wires[0].hum=1.
+	other_x=91.15
+	other_wire=0
+	other_to=91.15
+	shut_up=t+60.
+	crew.climb_on(other_x)
+	_drive(.4,-1.,118.)
+	fell.on_at=t
 
 # ---------------------------------------------------------------- behind the sign
 
@@ -760,10 +764,11 @@ func _hiding(dt:float):
 		if other_wire==0 or other_x>98.:
 			fell.late=true
 			other_wire=0 if other_x<98. else 0
-	var v:=u
-	if fell.has("on_at"):v=t-fell.on_at-10.
-	else:
-		fell.on_at=t-4.
+	# Whoever is quick stands in here before the other one is even up. Then he hears all of it from in here.
+	if not done_.has("clicks_on"):
+		if t>maxf(ring_at+14.4,since+2.6):_clicks_on()
+		return
+	if not fell.has("on_at"):fell.on_at=t-4.
 	# to the post at the opening
 	if other_wire==0:
 		other_to=lerpf(other_to,86.9,1.-exp(-dt*1.2))
@@ -1324,4 +1329,5 @@ func _lamp_falls(u:float):
 
 func phase_dark()->float:return .6 if phase in ["hide","hang","end"] else 0.
 
-func _frights()->Dictionary:return {}
+## Only while he goes about his work, and as long as nobody else is up here (frights/heights.gd).
+func _frights()->Dictionary:return {"kinds":[],"own":preload("res://scripts/rooms/frights/heights.gd").new(self),"loud":1,"first":[12.,30.],"may":func():return phase in ["deck","out"] and t-since>5.}

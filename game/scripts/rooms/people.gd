@@ -31,6 +31,7 @@ var heed:=1.
 var calm:=1.                                  # breathing and small movements. 0 is not a living thing
 var hands:={}
 var feet:={}
+var bow:=0.                                  # bends over something while standing, from the hips up. `lean` hardly shows in somebody who stands
 var lean:=Vector3.ZERO                        # extra turn of the spine: forward, twist, side
 var nod:=Vector3.ZERO                         # and of the head, on top of where they look
 var rate:=1.                                  # their own speed of living
@@ -130,7 +131,9 @@ static func _fit(hip:float,lib:PackedScene=null)->AnimationLibrary:
 	scene.free()
 	return out
 
+var made_of:=""        # whose .glb this is
 func make(who:String,how:={}):
+	made_of=who
 	look=how
 	odds.seed=hash(who)+how.get("seed",0)
 	rate=odds.randf_range(.93,1.07)
@@ -156,6 +159,8 @@ func make(who:String,how:={}):
 
 const EXTRA:={"man_tee":["m",.55,0.],"man_shirt":["m",.25,.8],"man_still":["m",.35,0.],"man_jog":["m",.8,0.],"man_coat":["m",.15,.35],"man_gown":["m",.7,1.],"woman_blouse":["f",0.,0.],"woman_dress":["f",0.,0.],"woman_scrubs":["f",0.,0.],"woman_old":["f",0.,1.],"boy":["m",0.,0.],"girl":["m",0.,0.],"june":["m",0.,0.],"dad":["m",.8,.25]}
 
+## What everybody has on their feet: 0 laced leather, 1 trainers, 2 loafers, 3 a strap over the foot (tools/build_shoes.py)
+const SHOES:={"man_tee":1,"man_jog":1,"woman_scrubs":1,"boy":1,"woman_blouse":2,"woman_old":2,"woman_dress":2,"girl":3}
 func _cloth(tone,weave:=0,how:={})->ShaderMaterial:
 	var m:=ShaderMaterial.new()
 	m.shader=CLOTH
@@ -200,12 +205,15 @@ func _dress(scene:Node,who:String):
 				for q in look.knit:k.set_shader_parameter(q,look.knit[q])
 				mat=k
 			"bottom":mat=_cloth(look.get("bottom","#33445c"),look.get("bottom_weave",2),look.get("bottom_how",{}))
-			"shoes":mat=_cloth(look.get("shoes","#3a2a20"),4)
+			"shoes":
+				var cut:int=SHOES.get(who,0)
+				mat=_cloth(look.get("shoes",["#3a2a20","#8b9096","#4a3426","#7a2f35"][cut]),5,{"cut":cut})
 			"coat","coat_tail":mat=_cloth(look.get("coat","#d9dcda"),1)
 			"skirt":mat=_cloth(look.get("top","#6e8494"),look.get("weave",0),look.get("top_how",{}))
 			_:mat=_cloth(look.get("top","#6e8494"),look.get("weave",0),look.get("top_how",{}))
 		m.material_override=mat
 		m.extra_cull_margin=.6
+		if m.get_blend_shape_count()>0:_drapes.append(m)
 
 func play(what:String,blend:=.35,speed:=1.):
 	if clip!=what:
@@ -321,6 +329,7 @@ func head()->Vector3:return bones.global_transform*bones.get_bone_global_pose(_i
 
 func step(dt:float,moving:=true):
 	t+=dt
+	if not _drapes.is_empty():_drape(dt)
 	stepped=false
 	if moving:_walk(dt)
 	# Bones a clip leaves alone have no track, so what was added last frame is taken off first.
@@ -367,7 +376,12 @@ func _turn(bone:String,r:Vector3):
 	bones.set_bone_pose_rotation(i,(bones.get_bone_pose_rotation(i)*(g.inverse()*Basis.from_euler(r)*g).get_rotation_quaternion()).normalized())
 
 ## Sit: at a place (world, where the hips are), looking along yaw. "chair": feet on the floor below. "floor": legs in front.
+## Thick trousers: so much further up is the lap on which their hands lie (tools: thigh to cloth, against bare or thin legs).
+const LAP_UP:={"man_shirt":.024,"man_still":.020,"man_tee":.018,"man_coat":.021,"dad":.022,"woman_scrubs":.006}
 func sit(kind:String,hips:Vector3,yaw:float,floor_y:=0.,how:={}):
+	# In a skirt on the ground: with the legs out in front, the knees low. Raised or crossed, no skirt would stay on them.
+	var long_:bool=kind=="floor" and _drapes.any(func(m):return "skirt" in str(m.name))
+	if long_:how={}
 	pose=kind
 	seat=hips
 	turning=false
@@ -377,19 +391,45 @@ func sit(kind:String,hips:Vector3,yaw:float,floor_y:=0.,how:={}):
 	global_position=Vector3(hips.x,floor_y,hips.z)
 	play("Idle",0.)
 	_still=1.
+	lay("cross" if how.get("cross",false) else ("floor" if kind=="floor" else ("bed" if hips.y-floor_y>.66 else "chair")))
 	var b:=Basis(Vector3.UP,yaw)
 	var k:float=look.get("size",1.)*bones.get_bone_global_rest(_id.pelvis).origin.y/.92
+	var sole:float=bones.get_bone_global_rest(_id.foot_l).origin.y*look.get("size",1.)      # ankle over floor: .10 in a grown person, .08 in a child
+	# On something high the thighs slope down, and the hands lie on them, not in the air above.
+	var part:=func(a,c)->float:return bones.get_bone_global_rest(_id[a]).origin.distance_to(bones.get_bone_global_rest(_id[c]).origin)*look.get("size",1.)
+	var leg:=Vector2(.395*k,sole-(hips.y-floor_y-.03*k))
+	var far:=minf(leg.length(),(part.call("thigh_l","calf_l")+part.call("calf_l","foot_l"))*.999)
+	var slope:=maxf(0.,atan2(-leg.y,leg.x)-acos(clampf((part.call("thigh_l","calf_l")**2+far*far-part.call("calf_l","foot_l")**2)/(2.*far*part.call("thigh_l","calf_l")),-1.,1.))+.02)
+	var down:=Basis(Vector3.RIGHT,slope)
 	for s in [1,-1]:
 		if kind=="floor":
 			var cross:bool=how.get("cross",false)
-			feet[s]={"at":Transform3D(b*Basis(Vector3.UP,s*(.9 if cross else .22))*Basis(Vector3.RIGHT,.0 if cross else -.35),Vector3(hips.x,floor_y+.075,hips.z)+b*Vector3(s*(-.06 if cross else .17),0,(.36 if cross else .62)*k)),"pole":Vector3(s*(1.3 if cross else .3),1.,.2)}
-			hands[s]={"at":Transform3D(b*Basis(Vector3.UP,PI-s*.25)*Basis(Vector3.RIGHT,-.35),hips+b*Vector3(s*(.23 if cross else .16),(.13 if cross else .24)*k,(.27 if cross else .30)*k)),"grip":.35,"pole":Vector3(.8*s,-.5,-.5)}
+			if long_:
+				feet[s]={"at":Transform3D(b*Basis(Vector3.UP,s*.16)*Basis(Vector3.RIGHT,-.95),Vector3(hips.x,floor_y+sole*.80,hips.z)+b*Vector3(s*.085,0,.80*k)),"pole":Vector3(s*.10,1.,.3)}
+				hands[s]={"at":Transform3D(b*Basis(Vector3.UP,PI+s*.18)*Basis(Vector3.RIGHT,.02),hips+b*Vector3(s*.12,.118*k,.27*k)),"grip":.30,"pole":Vector3(.8*s,-.5,-.5)}
+				continue
+			feet[s]={"at":Transform3D(b*Basis(Vector3.UP,s*(.9 if cross else .22))*Basis(Vector3.RIGHT,.0 if cross else -.35),Vector3(hips.x,floor_y+sole,hips.z)+b*Vector3(s*(-.06 if cross else .17),0,(.36 if cross else .62)*k)),"pole":Vector3(s*(1.3 if cross else .3),1.,.2)}
+			hands[s]={"at":Transform3D(b*Basis(Vector3.UP,PI-s*.25)*Basis(Vector3.RIGHT,-.35),hips+b*Vector3(s*(.23 if cross else .16),(.13 if cross else .24+LAP_UP.get(made_of,0.))*k,(.27 if cross else .30)*k)),"grip":.35,"pole":Vector3(.8*s,-.5,-.5)}
 		else:
-			feet[s]={"at":Transform3D(b*Basis(Vector3.UP,s*.16),Vector3(hips.x,floor_y+.075,hips.z)+b*Vector3(s*.12,0,.40*k)),"pole":Vector3(s*.16,.5,1.)}
-			hands[s]={"at":Transform3D(b*Basis(Vector3.UP,PI+s*.18)*Basis(Vector3.RIGHT,-.10),hips+b*Vector3(s*.13,.135*k,.27*k)),"grip":.30,"pole":Vector3(.8*s,-.5,-.5)}
+			feet[s]={"at":Transform3D(b*Basis(Vector3.UP,s*.16),Vector3(hips.x,floor_y+sole,hips.z)+b*Vector3(s*.12,0,.40*k)),"pole":Vector3(s*.16,.5,1.)}
+			hands[s]={"at":Transform3D(b*down*Basis(Vector3.UP,PI+s*.18)*Basis(Vector3.RIGHT,-.10),hips+b*(Vector3(s*.13,-.03*k,0)+down*Vector3(0,(.173+LAP_UP.get(made_of,0.))*k,.27*k))),"grip":.30,"pole":Vector3(.8*s,-.5,-.5)}
+
+## Shorts and skirts lie on the thighs and hang down from there (tools/drape_people.py) instead of standing round them.
+## how: "chair", "bed", "floor", "cross" or "" for standing. at_once: nobody saw him sit down.
+var _drapes:=[]
+var _lies:=""
+func lay(how:String,at_once:=true):
+	_lies=how
+	if at_once:_drape(9.)
+func _drape(dt:float):
+	for m in _drapes:
+		var want:int=m.find_blend_shape_by_name(_lies)
+		if want<0 and _lies!="":want=m.find_blend_shape_by_name("chair")
+		for i in m.get_blend_shape_count():m.set_blend_shape_value(i,move_toward(m.get_blend_shape_value(i),1. if i==want else 0.,dt*2.2))
 
 func rise():
 	pose="stand"
+	lay("",false)
 	turning=true
 	feet.clear()
 	hands.clear()
@@ -557,7 +597,7 @@ func _stand(dt:float):
 		_foot_work(dt)
 		w=bones.global_transform
 		_weight=lerpf(_weight,0.,_hop)
-		g=rest+Vector3(.020*_weight+_over,-.0022-.0015*absf(_weight)-.0065*_hop*clampf(_hurry,1.,2.5)-.085*brace,.004+.075*brace)
+		g=rest+Vector3(.020*_weight+_over,-.0022-.0015*absf(_weight)-.0065*_hop*clampf(_hurry,1.,2.5)-.085*brace,.004+.075*brace-.07*bow)
 	else:
 		g=w.affine_inverse()*seat
 	bones.set_bone_pose_position(_id.pelvis,bones.get_bone_pose_position(_id.pelvis).lerp(up.affine_inverse()*g,_still))
@@ -566,6 +606,8 @@ func _stand(dt:float):
 	_turn("spine_01",Vector3(0,0,-.030*_weight*_still))
 	if brace>0.:
 		for q in [["pelvis",.26],["spine_01",.17],["spine_02",.13],["spine_03",.08]]:_turn(q[0],Vector3(q[1]*brace*_still,0,0))
+	if bow>0.:
+		for q in [["pelvis",.34],["spine_01",.26],["spine_02",.24],["spine_03",.16]]:_turn(q[0],Vector3(q[1]*bow*_still,0,0))
 	# hips a little ahead of the feet, ribs over the leg that carries
 	_turn("pelvis",Vector3(0,_spin*.05,-_over*1.1)*_still)
 	_turn("spine_02",Vector3(.03*_hop,_spin*.05,_over*1.5)*_still)

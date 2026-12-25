@@ -25,6 +25,8 @@ A fear is complete only when it meets all eight points in [MASTER_PLAN.md](MASTE
 
 **In the story since 23 December 2026, by the user's decision:** F001, F002, SCOPO, MARCO, F031, F065, M008, F032, F095, TRYPANO, F042, F071, F051, F014, F013, F094, then January 9 (ROUTE9). Where a note below says "not in the campaign" or "F9 only", this line is newer. The rooms themselves still wait for the user's approval. [Order, times and tests](core/Claude-story-and-new-fears.md).
 
+**Tested prototype, 24 December 2026, night:** TRYPANO has more, thinner and really pointed needles that take their time, asked for by the user ([log](DEVELOPMENT_LOG.md)). Proposed until played.
+
 **Tested prototype, 24 December 2026:** the scares in between of TRYPANO, F095, F002, F051, F071, MARCO and F032 now come out of the fear itself, asked for by the user. [Which fear has what](core/Claude-moving-like-a-game.md). The new ones are Proposed.
 
 **Tested prototype, 23 December 2026:** M008, the boat: June, her mitten, after the jump, the ending. [Notes](core/Claude-boat-June.md).
@@ -42,6 +44,10 @@ A fear is complete only when it meets all eight points in [MASTER_PLAN.md](MASTE
 **Tested prototypes · F002 and F065** full F9 encounters, 2026-12-21, see [two new fears](core/Claude-new-fears.md). Not approved, not in the campaign. Test: `hall_fears_play.gd`.
 
 **24 December 2026, from the user and the playtesters:** F013 has no long hand any more, what he trusts gives way instead ([before and now](core/Claude-two-more-fears.md), Tested prototype, `f013_play`, not approved). With his head down nobody turns further than 50 degrees to the side, in F014 and every other 3D room (`neck_test`).
+
+**24 December 2026, evening:** F042, F031 and F065 have scares of their own ([ten, each with its reason](core/Claude-moving-like-a-game.md), Tested prototype, `fright_test`, not approved). F014, SCOPO, M008 and ROUTE9 have no random scares, only what happens in their story. F013 has three and F032 has three of its own since the same night.
+
+**24 December 2026, night:** the user asked for many more dolls and another story in F032, and that every phobia uses only its own fear, with notes from games that are about it: [notes](scare-notes-by-fear.md), [room by room](core/Claude-which-fear.md). F032 is a new room to play (Tested prototype, `f032_play`, not approved). F051 lost two scares that belonged to no fear in particular.
 
 **Prototype · F014** full F9 encounter with its own way in and out, see [Bathophobia](core/Bathophobia.md). Not approved, not in the campaign.
 

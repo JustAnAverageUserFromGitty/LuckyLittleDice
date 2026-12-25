@@ -7,11 +7,11 @@ extends Control
 ##   flights  the table is inside the table             shadows  five dice, six shadows
 ##   knocks   something knocks from behind the board    squeeze  the sides come in on the dice
 ##   flood    the table fills with water, and what is loose on it floats (the boat puts this one up itself)
-##   web      threads come down and lift it apart    lid      somebody takes the lid off, and plays with it
+##   web      threads come down and lift it apart    dolls    the lamp dips, and every time more of his friends are dolls
 ##   drop     the table comes off its hooks         copy     the dice learn from each other, and lose their faces
 ##   mirror   the other half is a reflection, and late  eyes     real eyes in the dots find you, and yours close
 ## Nothing flashes. With reduced motion the shaking is left out and the sounds are soft.
-const LONG:={"needles":4.0,"seats":4.7,"flights":4.6,"shadows":5.2,"knocks":4.8,"squeeze":4.4,"mirror":4.8,"eyes":6.5,"flood":60.,"web":4.9,"lid":4.8,"drop":4.7,"copy":4.8}
+const LONG:={"needles":4.0,"seats":4.7,"flights":4.6,"shadows":5.2,"knocks":4.8,"squeeze":4.4,"mirror":4.8,"eyes":6.5,"flood":60.,"web":4.9,"dolls":4.9,"drop":4.7,"copy":4.8}
 const OUT:=.9
 var h
 var kind:=""
@@ -836,96 +836,47 @@ func _web():
 		draw_circle(Vector2(320,-96.+66.*down),74.,Color(.02,.018,.022,ramp(3.05,3.3)))
 	dim(ramp(4.05,4.8) if not h.mild else ramp(3.,4.6))
 
-## Dolls: somebody takes the lid off. Two fingers choose a die, and put a little man in its place. Then the lid goes on.
-## From its tip on: narrow, round, thicker at both knuckles, and out of focus, because it is so near.
-func _finger(pts:Array,wide:float,c:Color):
-	const N:=26
-	var at:=[]
-	var thick:=[]
-	for i in N:
-		var u:=i/float(N-1)
-		var a:Vector2=(pts[0] as Vector2).lerp(pts[1],u)
-		var b:Vector2=(pts[1] as Vector2).lerp(pts[2],u)
-		var d:Vector2=(pts[2] as Vector2).lerp(pts[3],u)
-		at.append(a.lerp(b,u).lerp(b.lerp(d,u),u))
-		thick.append(wide*(.74+.36*u+.10*exp(-pow((u-.30)/.07,2.))+.13*exp(-pow((u-.62)/.08,2.))))
-	for w in [[7.,.12],[3.5,.25],[0.,1.]]:
-		var k:=Color(c.r,c.g,c.b,w[1])
-		var was_l:=Vector2.ZERO
-		var was_r:=Vector2.ZERO
-		for i in N:
-			var way:Vector2=(at[mini(i+1,N-1)]-at[maxi(i-1,0)]).normalized().orthogonal()*(thick[i]*.5+w[0])
-			if i>0:draw_colored_polygon(PackedVector2Array([was_l,at[i]+way,at[i]-way,was_r]),k)
-			was_l=at[i]+way
-			was_r=at[i]-way
-		var tip:Vector2=(at[0]-at[1]).normalized()
-		var cap:=PackedVector2Array()
-		for i in 9:cap.append(at[0]+tip.rotated(PI*.5-PI*i/8.)*(thick[0]*.5+w[0]))
-		draw_colored_polygon(cap,k)
-	# the light of the big room runs down one side of it, and there is a nail
-	for i in N-1:
-		var n0:=Vector2(-thick[i]*.46,0)
-		var n1:=Vector2(-thick[i+1]*.46,0)
-		for q in [[.98,.35,.09],[.98,.65,.11]]:draw_colored_polygon(PackedVector2Array([at[i]+n0*q[0],at[i+1]+n1*q[0],at[i+1]+n1*q[1],at[i]+n0*q[1]]),Color(1.,.78,.55,q[2]))
-	var on:Vector2=at[0].lerp(at[1],.9)
-	var up:Vector2=(at[2]-at[0]).normalized()
-	var nail:=PackedVector2Array()
-	for i in 20:nail.append(on+up*(thick[0]*.10+cos(TAU*i/20.)*thick[0]*.36)+up.orthogonal()*sin(TAU*i/20.)*thick[0]*.27)
-	draw_colored_polygon(nail,c.lerp(Color(.80,.62,.50),.42))
-	nail.append(nail[0])
-	draw_polyline(nail,Color(0,0,0,.30),1.2,true)
+## Dolls: the lamp dips, and where a friend was there is one of June's dolls with her eyes shut. They only change while it is dark, as in the
+## attic. When there are five of them they open their eyes, one after the other, and the last time it is dark they come nearer.
+## The pictures are photographs of the dolls in that room, tests/doll_cards.gd.
+const DIPS:=[.60,1.25,1.90,3.72]
+const WHO:=[[3],[0,2],[1,4]]                    # who is taken in which dip
+var cards:Texture2D
 
-func _lid():
-	var open_:=ramp(.45,1.45)
-	var shut_:=ramp(3.95,4.6)
-	if once("open",.45):snd("attic/opens",-9.,.8)
-	if once("slide",1.25):snd("attic/slide_big1",-15.,.9)
-	table(Color.WHITE.lerp(Color(.62,.58,.54),open_))
-	var which:=mini(3,dice.size()-1)
-	var r:Rect2=dice[which]
-	const IN:=2.05
-	if s>IN+.04:
-		draw_rect(r.grow(1.),_board_tone(r)*Color(.62,.58,.54))
-		draw_rect(r.grow(-1.),Color(0,0,0,.14))     # the print it left
-	for i in 36:                                 # the light of a much bigger room falls in from above
-		var y:=i/36.
-		draw_rect(Rect2(0,y*360.,640,10.1),Color(1.,.85,.58,.40*open_*pow(1.-y,1.7)*(1.-shut_)))
-	var home:=r.get_center()
-	var far:=home+Vector2(64,-300)
-	const OFF_:=2.75
-	const BACK:=3.40
-	var g:=far.lerp(home,ramp(1.35,IN))
-	if s>IN+.10:g=home.lerp(far,ramp(IN+.10,OFF_))
-	if s>OFF_:g=far.lerp(home,ramp(OFF_+.05,BACK))
-	if s>BACK+.10:g=home.lerp(far,ramp(BACK+.10,3.95))
-	var grip:=ramp(IN-.12,IN+.02)*(1.-ramp(OFF_-.1,OFF_)) if s<OFF_ else 1.-ramp(BACK-.02,BACK+.10)
-	if once("grip",IN):snd("attic/tick1",-10.,.7)
-	if once("down",BACK):snd("attic/thud0",-7.,1.2)
-	var man:=_man()
-	var here:=home+Vector2(0,r.size.y*.42)
-	# the hand's own shadow, wide and soft, on everything below it
-	var near:=1.-clampf((home.y-g.y)/300.,0.,1.)
-	draw_circle(g+Vector2(26,-20),70.,Color(0,0,0,.10*near))
-	draw_circle(g+Vector2(26,-20),48.,Color(0,0,0,.12*near))
-	if s<OFF_ and s>IN+.04:piece(r,Rect2(g-r.size*.5,r.size))
-	if s>OFF_:
-		var at:=g+Vector2(0,r.size.y*.42) if s<BACK else here
-		var kick:=sin(s*17.)*3.*(1.-ramp(BACK-.1,BACK)) if s<BACK else 0.
-		var pts:=PackedVector2Array()
-		for q in man:pts.append(at+Vector2(q.x*20.+kick*q.y,-(1.-q.y)*40.))
-		if s>=BACK:
-			for q in [[.0,.30]]:draw_colored_polygon(PackedVector2Array([here+Vector2(-7,-1),here+Vector2(7,-1),here+Vector2(20,16),here+Vector2(4,17)]),Color(0,0,0,q[1]))
-		draw_colored_polygon(pts,Color("1b2230"))
-	var gap:=11.*(1.-grip)+r.size.x*.34
-	var skin:=Color("3a241b")
-	if s>1.35 and s<3.95:
-		_finger([g+Vector2(-gap-56,-60),g+Vector2(-gap-96,-130),g+Vector2(-gap-10,-190),g+Vector2(60,-300)],40.,skin.darkened(.3))
-		_finger([g+Vector2(-gap-15,2),g+Vector2(-gap-58,-74),g+Vector2(-gap-34,-160),g+Vector2(54,-310)],44.,skin)
-		_finger([g+Vector2(gap+18,4),g+Vector2(gap+66,-46),g+Vector2(gap+84,-130),g+Vector2(150,-300)],52.,skin)
-	if once("shut",3.98):snd("attic/shuts",-5.,.8)
-	for i in 6:draw_rect(Rect2(0,-60.+430.*shut_+i*7.,640,7.1),Color(0,0,0,1.-i/6.))
-	draw_rect(Rect2(0,0,640,maxf(0.,-60.+430.*shut_)),Color.BLACK)
-	dim(ramp(4.5,4.75))
+func _doll(i:int,row:int,feet:Vector2,c:=Color.WHITE):
+	var tall:float=[84.,84.,230.][row]
+	var wide:float=[38.,38.,104.][row]
+	var pts:=PackedVector2Array()
+	for k in 20:pts.append(feet+Vector2(cos(TAU*k/20.)*wide*.40,-1.+sin(TAU*k/20.)*wide*.10))
+	draw_colored_polygon(pts,Color(0,0,0,.30))
+	draw_texture_rect_region(cards,Rect2((feet-Vector2(wide*.5,tall)).round(),Vector2(wide,tall)),Rect2(i%5*104,row*84,wide,tall),c)
+
+func _dolls():
+	if cards==null:cards=load("res://assets/attic/table_dolls.res")
+	var low:=Color.WHITE.lerp(Color(.66,.60,.54),ramp(.35,1.0))
+	table(low)
+	var dark:=0.
+	for i in DIPS.size():
+		if once("dip%d"%i,DIPS[i]):snd("attic/tick%d"%i,-9.,.55)
+		dark=maxf(dark,smoothstep(DIPS[i],DIPS[i]+.05,s)*(1.-smoothstep(DIPS[i]+.22,DIPS[i]+.34,s)))
+		if once("up%d"%i,DIPS[i]+.24):snd("attic/step%d"%i,-15.+i*2.,.9)
+	var near:bool=s>DIPS[3]+.12 and not h.mild
+	for k in WHO.size():
+		if s<DIPS[k]+.12:continue
+		for i in WHO[k]:
+			if i>=dice.size():continue
+			var r:Rect2=dice[i]
+			draw_rect(r.grow_individual(3.,14.,3.,8.),_board_tone(r)*low)      # with its shadow, and the word over it
+			if near:continue
+			var wakes:float=2.62+.20*[2,0,4,1,3][i]
+			if once("eye%d"%i,wakes) and not h.mild:snd("attic/tick%d"%(i%4),-17.,1.5+.1*i)
+			_doll(i,1 if s>wakes and not h.mild else 0,Vector2(r.get_center().x,r.end.y+3.),low)
+	if near:
+		draw_rect(FULL,Color(0,0,0,.62))
+		# from the outside in, so that the one in the middle stands in front
+		for i in [0,4,1,3,2]:_doll(i,2,Vector2(64.+128.*i,[318.,330.,344.,330.,318.][i]),Color(.80,.72,.64))
+	if once("mama",4.30):snd("attic/mama",-15.)
+	dim(maxf(dark*(.97 if not h.mild else .75),ramp(4.62,4.86)))
 
 ## Heights: the table hangs up there on two hooks. One gives. The dice slide off it, and it is a long time before one hears them land.
 func _drop():

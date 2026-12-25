@@ -531,7 +531,7 @@ func play(_dt:float):
 		LEANT:
 			if at_sink:offer("Wash it again")
 		GONE:
-			if _near(_rest_at().origin,1.25,.70):offer("Pick up the mirror")
+			if not _put_back() and _near(_rest_at().origin,1.25,.70):offer("Pick up the mirror")
 		FACELESS:
 			if looking_into("bath",1.3,.84) and t-since>2.2:offer("Touch your face")
 		HOUSE:
@@ -542,6 +542,9 @@ func play(_dt:float):
 				if not glasses[n].get("away",false) and not glasses[n].get("touched",false) and _before(n)<1.15 and looking_into(n,1.5,.74):
 					target=n
 					offer("Touch the glass")
+
+## He has looked into the hand mirror, and it lies there again. From then on it is about the one over the sink.
+func _put_back()->bool:return held_glass.to<=0. and held_glass.get("looked",0.)>2.
 
 func _near_rest()->bool:return Vector2(cam.position.x-_rest_at().origin.x,cam.position.z-_rest_at().origin.z).length()<1.5
 
@@ -600,7 +603,7 @@ func _hint():
 	hinted=t
 	match stage:
 		WALK:say("The bathroom's across the hall." if here()=="bedroom" else ("The light's on a cord, by the door." if lights.bath.to<.5 else "Cold water. That'll help."))
-		GONE:say("There's another one. By the towels.")
+		GONE:say("And the big one?" if _put_back() else "There's another one. By the towels.")
 		HOUSE:
 			for p in [["crack","There's one at the end of the hall."],["tv","The television."],["window","The window, then."],["hand","Who put that on the table?"],["cheval","The one in the bedroom."]]:
 				if not glasses[p[0]].told:
@@ -662,6 +665,10 @@ func _overrun(d:Dictionary,p:Dictionary,me:Vector3,dt:float)->Dictionary:
 			d.quick=t
 		elif going<.22 and t-d.get("quick",-9.)<.9 and d.get("pace",Vector3.ZERO).length()>.4 and d.glass.visible_at(cam.global_position-Vector3(0,.3,0),0.) and not d.told:
 			d.run={"at":t,"v":d.pace.limit_length(1.05),"off":Vector3.ZERO,"yaw":p.yaw}
+		elif d.seen>8. and going<.1 and not d.told and act=="" and d.glass.visible_at(cam.global_position-Vector3(0,.3,0),0.):
+			# Whoever only stands there and looks: then the one in the glass takes the step by himself.
+			var to_:Vector3=(d.glass.global_position-p.eye)*Vector3(1,0,1)
+			d.run={"at":t,"v":to_.normalized()*.62,"off":Vector3.ZERO,"yaw":p.yaw}
 		return same(p)
 	var u:float=t-d.run.at
 	var next:Vector3=d.run.off+d.run.v*dt*(1.-smoothstep(.55,1.05,u))
@@ -669,6 +676,7 @@ func _overrun(d:Dictionary,p:Dictionary,me:Vector3,dt:float)->Dictionary:
 	if u>3.4 and not d.told:_tell("cheval")
 	if u>2. and not d.glass.visible_at(p.eye+d.run.off,.1):
 		d.erase("run")
+		if not d.told:_tell("cheval")                     # it has happened, whether he watched the rest of it or not
 		return same(p)
 	return {"eye":p.eye+d.run.off,"yaw":lerp_angle(d.run.yaw,p.yaw,smoothstep(2.6,4.,u)),"pitch":p.pitch*.3,"will":{"look":me,"turn":smoothstep(1.25,2.1,u)}}
 
@@ -858,12 +866,16 @@ func goal()->Dictionary:
 	match stage:
 		WALK:return {"at":CORD,"say":"The light's on a cord, by the door."} if lights.bath.to<.5 else {"at":SINK,"say":"Cold water. That'll help."}
 		WASHED,LEANT,FACELESS:return {"at":SINK+Vector3(0,.3,0)}
-		GONE:return {"at":_rest_at().origin,"say":"There's another one. By the towels."}
+		GONE:
+			if _put_back():return {"at":SINK+Vector3(0,.3,0),"say":"And the big one?"}
+			return {"at":_rest_at().origin,"say":"There's another one. By the towels."}
 		HOUSE:
 			for n in ["crack","tv","window","hand","cheval"]:
 				if glasses.has(n) and not glasses[n].told:return {"at":glasses[n].glass.global_position,"wait":1.3}
 		CROWD:
 			if here()!="bedroom":return {"at":Vector3(-1.4,1.,.8),"say":"Something moved in the bedroom."}
+			# Whoever has looked for long enough is led to it. By now it is no secret any more which one it is.
+			if crowd_at>0. and awareness>=1. and t-crowd_at>(34. if tries<2 else 24.):return {"at":glasses[wrong].glass.global_position,"say":"One of them isn't me.","wait":.6}
 	return {}
 
 func _loose_things():

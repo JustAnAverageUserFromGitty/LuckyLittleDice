@@ -69,14 +69,19 @@ func sharps(n:Node3D,at:Vector3,turn:=0.):
 	kit.box(q,Vector3(0,.10,.0662),Vector3(.12,.09,.001),paper)
 	kit.letters(q,Vector3(0,.115,.068),"SHARPS",.00034,"a8241c")
 
-func extinguisher(n:Node3D,at:Vector3,turn:float):
+## off: how far behind its place the wall is. It hangs there on a bracket, out over the handrail, and its sign is on the wall.
+func extinguisher(n:Node3D,at:Vector3,turn:float,off:float):
 	var q:Node3D=kit.node(n,at,turn)
+	for y in [.56,.82]:
+		kit.box(q,Vector3(0,y,-off+.004),Vector3(.075,.055,.008),kit.grey,.002)
+		kit.box(q,Vector3(0,y,(.030-off)*.5),Vector3(.032,.026,off+.030),kit.grey,.002)
+		kit.turned(q,[Vector2(.0785,-.011),Vector2(.0805,-.011),Vector2(.0805,.011),Vector2(.0785,.011)],kit.grey,Vector3(0,y,.095),Vector3.ZERO,24)
 	kit.turned(q,[Vector2(0,0),Vector2(.072,.004),Vector2(.078,.02),Vector2(.078,.40),Vector2(.060,.455),Vector2(.022,.485),Vector2(.020,.51)],red,Vector3(0,.42,.095),Vector3.ZERO,20)
 	kit.box(q,Vector3(0,.945,.115),Vector3(.03,.03,.10),kit.black,.006)
 	kit.rod(q,[Vector3(.02,.93,.10),Vector3(.10,.90,.12),Vector3(.095,.62,.125)],.010,kit.black,6)
 	kit.box(q,Vector3(0,.66,.1735),Vector3(.075,.13,.002),paper)
-	kit.box(q,Vector3(0,1.45,.003),Vector3(.20,.20,.004),red)
-	kit.letters(q,Vector3(0,1.45,.007),"FIRE",.0008,"ffffff")
+	kit.box(q,Vector3(0,1.45,.003-off),Vector3(.20,.20,.006),red)
+	kit.letters(q,Vector3(0,1.45,.0105-off),"FIRE",.0011,"ffffff")
 	kit.solid(q,Vector3(0,0,.09),Vector3(.24,1,.20))
 
 ## Two boxes of a bin with a pedal.
@@ -314,7 +319,7 @@ func waiting(n:Node3D):
 	bin(n,Vector3(3.55,0,-7.62),0.)
 	plant(n,Vector3(-4.50,0,-.50))
 	plant(n,Vector3(4.50,0,-7.45))
-	extinguisher(n,Vector3(4.80,0,-.62),-PI*.5)
+	extinguisher(n,Vector3(4.80,0,-.62),-PI*.5,.13)
 	# what the one at the desk needs
 	kit.box(n,Vector3(4.92,1.45,-5.45),Vector3(.02,.62,.9),kit.plain("cfd3cb",.6))
 	for i in 12:kit.box(n,Vector3(4.905,1.62-(i/4)*.17,-5.76+(i%4)*.205),Vector3(.02,.14,.17),kit.plain(["d8cfae","c9d6dc","e4e0d6","d9b8a8"][(i*5)%4],.8),.002)
@@ -335,7 +340,7 @@ func corridor(n:Node3D,left:float,high:float):
 	kit.notices(n,Vector3(w+.02,1.62,-16.9),PI*.5)
 	leaflets(n,Vector3(E,1.62,-9.5),-PI*.5)
 	gloves(n,Vector3(E,1.55,-18.75),-PI*.5)
-	extinguisher(n,Vector3(w+.10,0,-13.9),PI*.5)
+	extinguisher(n,Vector3(w+.10,0,-13.9),PI*.5,.10)
 	linen(n,Vector3(.78,0,-11.0),PI*.5)
 	oxygen(n,Vector3(.93,0,-18.65),-PI*.5)
 	bin(n,Vector3(E-.21,0,-21.05),-PI*.5,"e0b01e")
@@ -356,7 +361,7 @@ func ward(n:Node3D):
 	kit.clock(n,Vector3(21.2,2.2,-24.085),PI)
 	linen(n,Vector3(28.85,0,-24.55),PI)
 	oxygen(n,Vector3(29.1,0,-25.35),-PI*.5)
-	extinguisher(n,Vector3(19.72,0,-24.6),PI*.5)
+	extinguisher(n,Vector3(19.72,0,-24.6),PI*.5,.15)
 	sanitizer(n,Vector3(W,1.25,-27.7),PI*.5)
 	sanitizer(n,Vector3(W,1.25,-34.2),PI*.5)
 	sanitizer(n,Vector3(E_,1.25,-37.75),-PI*.5)
@@ -379,7 +384,7 @@ func behind(n:Node3D):
 	line(n,"3f8fa8",[[32.2,-39.1],[39.7,-39.1],[39.7,-29.3],[49.3,-29.3],[49.3,-46.3],[27.4,-46.3]])
 	sanitizer(n,Vector3(33.6,1.25,-39.92),0.)
 	kit.notices(n,Vector3(35.0,1.6,-39.91),0.)
-	extinguisher(n,Vector3(40.82,0,-38.5),-PI*.5)
+	extinguisher(n,Vector3(40.82,0,-38.5),-PI*.5,.11)
 	linen(n,Vector3(39.18,0,-30.4),PI*.5)
 	plan(n,Vector3(40.92,1.6,-33.4),-PI*.5)
 	sanitizer(n,Vector3(43.0,1.25,-28.08),PI)

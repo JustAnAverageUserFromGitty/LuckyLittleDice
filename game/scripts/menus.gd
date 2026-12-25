@@ -52,7 +52,6 @@ var transcript_mode:=CheckButton.new()
 var ledger_panel: PanelContainer
 var ledger_text: RichTextLabel
 var ledger_btn: Button
-var scare_layer: Control
 var warning: Control
 var streamer := false  # hides personal things (computer name) from the screen
 var apps_ok := false  # the player allowed the game to react to open apps
@@ -84,7 +83,6 @@ func _ready() -> void:
 	_build_dev()
 	_build_ledger()
 	_build_tapes()
-	_build_scare()
 	_build_warning()
 
 
@@ -96,7 +94,7 @@ func blocking_menu() -> bool:
 
 
 func blocking() -> bool:
-	return mic_test.visible or (mic_panel != null and mic_panel.visible) or (wipe_dialog != null and wipe_dialog.visible) or warning.visible or title.visible or settings_panel.visible or pause_panel.visible or ledger_panel.visible or scare_layer.visible or m.meta.blocking() \
+	return mic_test.visible or (mic_panel != null and mic_panel.visible) or (wipe_dialog != null and wipe_dialog.visible) or warning.visible or title.visible or settings_panel.visible or pause_panel.visible or ledger_panel.visible or m.meta.blocking() \
 		or (tapes_panel != null and tapes_panel.visible) or (m.june_version != null and m.june_version.visible) or opening.visible or (topics != null and topics.visible)
 
 
@@ -1105,8 +1103,6 @@ func toggle_pause() -> void:
 	if ledger_panel.visible:
 		ledger_panel.visible = false
 		return
-	if scare_layer.visible:
-		return
 	# The Ledger only shows up once something has been lost or found.
 	ledger_btn.visible = not m.hz.ledger.is_empty() or not m.hz.notes.is_empty()
 	tapes_btn.visible = not m.tapes.found().is_empty() or m.hz.meta.has("devlog")
@@ -1208,7 +1204,7 @@ func _build_dev() -> void:
 	for spec in [["Dist +1", func(): m._distort(1.0)], ["Dist -1", func(): m._distort(-1.0)], ["Flash", func(): m._wrong_frame(false)],
 			["Fade", _dev_fade], ["Return", func(): m._do_return()], ["Glow -30", func(): m.glow -= 30.0],
 			["Sleepy", func(): m.sleepy[randi() % 5] = true], ["Note", _dev_note], ["Silence", func(): m._silence()],
-			["6th die", func(): m.sixth_die.visible = true], ["Big scare", play_scare], ["Heal", _dev_heal],
+			["6th die", func(): m.sixth_die.visible = true], ["June's file", play_scare], ["Heal", _dev_heal],
 			["Pip smack", _dev_smack], ["Lose x10", func(): m.hz.answers["lose_streak"] = 10],
 			["Pic 1s", _dev_pic.bind(1.0)], ["Pic blink", _dev_pic.bind(0.0)], ["Pic: " + _pic_kind, _dev_pic_cycle],
 			["Stare", func(): m.flashes.stare(4.0)], ["Cue", func(): m.sfx.play("chime", -9.0)],
@@ -1443,7 +1439,13 @@ func _phobias(v: Control) -> void:
 	grid.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	v.add_child(grid)
 	for row in preload("res://scripts/fears/registry.gd").PHOBIAS:
-		var b := _btn("%s:  %s" % [row[1], row[2]], play_phobia.bind(row[0]), true, 28)
+		var b := _btn("%s\n%s" % [row[1], row[2].to_lower()], play_phobia.bind(row[0]), true, 28)
+		b.add_theme_constant_override("line_spacing", -7)      # two lines in the height of one, so seven rows of them are there at once
+		for look in ["normal", "hover", "pressed", "focus"]:
+			var s := b.get_theme_stylebox(look).duplicate()
+			s.content_margin_top = 0
+			s.content_margin_bottom = 0
+			b.add_theme_stylebox_override(look, s)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		grid.add_child(b)
 
@@ -1915,21 +1917,10 @@ func open_ledger() -> void:
 	m.sfx.play("hold", -6.0)
 
 
-# ---------- The one loud scare ----------
-# The first time the game opens after Nib fades, the title screen loads the old JUN save
-# instead of yours, for one terrible second (docs/story.md, phase 4). It happens once per file.
-
-func _build_scare() -> void:
-	scare_layer = Control.new()
-	scare_layer.size = size
-	scare_layer.visible = false
-	scare_layer.z_index = 60
-	add_child(scare_layer)
-	var bg := ColorRect.new()
-	bg.color = Color("0b0709")
-	bg.size = size
-	scare_layer.add_child(bg)
-
+# ---------- Somebody opens June's file ----------
+# The first time the game opens after Nib fades, the title opens June's old save by itself: her row
+# says it is loading, nobody smiles, and it counts one run more than before. Once per file, no picture,
+# no loud sound: outside the 3D rooms nothing jumps at the player.
 
 ## Returns true if the scare played (the title then shows as normal afterwards).
 func maybe_scare() -> bool:
@@ -1947,36 +1938,25 @@ func maybe_scare() -> bool:
 
 func play_scare() -> void:
 	m.weird()
-	for c in scare_layer.get_children().slice(1):
-		c.queue_free()
-	var face := TextureRect.new()
-	face.texture = m.U.face(Color("f7a8c4"), 4, "normal", true, true, 2.0, 4812)
-	face.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	face.stretch_mode = TextureRect.STRETCH_SCALE
-	face.size = Vector2(300, 300)
-	face.position = Vector2(170, 4)
-	scare_layer.add_child(face)
-	var l := Label.new()
-	l.text = "Loading JUN...   run 4,813"
-	m.meta.G["jun_loaded"] = true
-	l.add_theme_color_override("font_color", Color("e8dcd8"))
-	l.position = Vector2(0, 318)
-	l.size = Vector2(640, 30)
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	scare_layer.add_child(l)
-	scare_layer.visible = true
-	m.sfx.music.stream_paused = true
-	m.sfx.play("scare", 4.0)
-	var shake := create_tween().set_loops(10)
-	shake.tween_property(face, "position", Vector2(166, 2), 0.03)
-	shake.tween_property(face, "position", Vector2(174, 6), 0.03)
-	await get_tree().create_timer(1.1).timeout
-	shake.kill()
-	scare_layer.visible = false
-	# Then the title is just there, as if nothing happened. Pip is not smiling.
-	m.sfx.music.stream_paused = false
+	if not title.visible:
+		show_title()
+	await get_tree().create_timer(1.2).timeout
+	if not title.visible:
+		return
+	var had := jun_btn.text.to_int()
+	jun_btn.text = "JUN        Loading..."
+	jun_btn.add_theme_color_override("font_color", m.INK)
 	title_pip.texture = m.pip_tex["normal"]
-	jun_t = 4.0
+	jun_t = 5.0
+	m.sfx.play("hold", -14.0)
+	m.sfx.music.stream_paused = true
+	await get_tree().create_timer(2.0).timeout
+	m.sfx.music.stream_paused = false
+	jun_btn.add_theme_color_override("font_color", Color("a8979f"))
+	if not m.meta.G.get("jun_loaded", false):
+		m.meta.G["jun_loaded"] = true
+		had += 1
+	jun_btn.text = "JUN        %s runs" % _commas(had)
 
 
 ## Runs the next meta event that hasn't happened yet (in story order), ignoring its run number.

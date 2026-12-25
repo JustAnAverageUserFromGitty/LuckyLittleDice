@@ -1,5 +1,14 @@
 # Approved features and creative decisions
 
+## Dolls, needles, shoes, and the fear by its name · Asked for 2026-12-24, evening
+
+- **No outside threat in a phobia.** The user's words: "apply this for all phobias, that fear must be in the game no external fear must be interacting no long fingers unless that is one of the phobias". Horror games built on that fear are studied first.
+- **The fear of dolls has many dolls and another story**, without the long hand. Which story is Claude's proposal and **not** approved yet.
+- **The needles**: "make the needle more aganozing and more sharper and more needles". No wound is shown. How long it takes and what it does is Claude's proposal.
+- **Shoes in the hospital look like shoes.** The user's words: "the hostpical shoes don't look realistic change it".
+- **Cloth lies on the body and hangs down from it.** The user's words: "the cloth is just levetating".
+- **The PHOBIAS buttons of the console say the fear** ("fear of ___").
+
 ## Scares belong to their fear, and he moves as in other games · Asked for 2026-12-24
 
 - **Every fear only frightens with things that belong to it.** The user's words: "make sure that all phobias are related with what they player is experiancing". The long fingers stay in claustrophobia, where the user asked for them, and nowhere else. Which new scares took the place of the old ones is Claude's proposal and **not** approved yet.

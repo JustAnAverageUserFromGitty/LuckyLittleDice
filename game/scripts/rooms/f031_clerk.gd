@@ -40,11 +40,34 @@ static func shell(p,tone:String,worn:=.5):
 		var up:=(b-a).normalized()
 		var x:=up.cross(Vector3.BACK).normalized() if absf(up.z)<.9 else up.cross(Vector3.RIGHT).normalized()
 		var r:float=q[3]
-		pin(p,q[0],Transform3D(Basis(x,up,x.cross(up)),a.lerp(b,q[2])),Forms.pipe(_ring(r),.0022,5),Forms.stuff("1c1814",.9))
+		var on:=Transform3D(Basis(x,up,x.cross(up)),a.lerp(b,q[2]))
+		pin(p,q[0],on,Forms.pipe(_around(p,on,r),.0022,5),Forms.stuff("1c1814",.9))
 
-static func _ring(r:float)->Array:
+## Round this neck, or this wrist: where the skin of just this one is. Nobody has the same, and a ring that is too wide floats beside it.
+static func _around(p,on:Transform3D,r:float)->Array:
+	var far:=[]
+	far.resize(18)
+	far.fill(0.)
+	var into:=on.affine_inverse()
+	var from:=on.origin
+	for m in p.find_children("*","MeshInstance3D",true,false):
+		var kind:=str(m.mesh.surface_get_material(0).resource_name) if m.mesh.surface_get_material(0) else str(m.name)
+		if not kind in ["skin","skin_l"]:continue
+		for v:Vector3 in m.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+			if absf(v.y-from.y)>.05 or absf(v.x-from.x)>.09:continue
+			var q:=into*v
+			if absf(q.y)>.009:continue
+			var w:=Vector2(q.x,q.z).length()
+			if w<r*1.35:
+				var i:=int(fposmod(atan2(q.z,q.x)/TAU+.5/18.,1.)*18.)%18
+				far[i]=maxf(far[i],w)
 	var out:=[]
-	for i in 19:out.append(Vector3(cos(i*TAU/18.)*r,0,sin(i*TAU/18.)*r))
+	for i in 19:
+		var k:=i%18
+		var w:float=far[k]
+		if w==0.:w=maxf(far[(k+1)%18],far[(k+17)%18])
+		if w==0.:w=r*.93
+		out.append(Vector3(cos(k*TAU/18.),0,sin(k*TAU/18.))*w)
 	return out
 
 ## Something fixed to a bone, given where it is on the resting body.

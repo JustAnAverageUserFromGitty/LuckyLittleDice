@@ -44,7 +44,7 @@ func build():
 	kit.face(n,"x",-45.07,26.67,29.5,-1.,[],2.7,true,true)
 	kit.face(n,"x",-47.2,26.6,50.6,1.)
 	for q in [[Vector3(37.2,0,-40),"x"],[Vector3(38.8,0,-32.6),"z"],[Vector3(44.4,0,-30.2),"x"],[Vector3(48.4,0,-40.),"z"]]:_frame(n,q[0],q[1])
-	for q in [[Vector3(35.0,2.42,-38.9),PI*.5],[Vector3(39.9,2.42,-34.8),0.],[Vector3(44.6,2.42,-29.1),PI*.5],[Vector3(49.5,2.42,-38.),0.],[Vector3(38.,2.42,-46.1),PI*.5]]:kit.exit_sign(n,q[0],q[1])
+	for q in [[Vector3(35.0,2.42,-38.9),PI*.5],[Vector3(39.9,2.42,-34.8),0.],[Vector3(44.6,2.42,-29.1),PI*.5],[Vector3(49.5,2.42,-38.),0.],[Vector3(38.,2.42,-46.1),PI*.5]]:kit.exit_sign(n,q[0],q[1],"EXIT",2.7)
 	await r.breathe()
 	# things that stand about
 	kit.bed(n,Vector3(40.45,0,-35.9),.02)
@@ -70,15 +70,15 @@ func build():
 		for s in [[35.,-38.9],[39.9,-34.8],[44.6,-29.1],[49.5,-38.],[38.,-46.1]]:
 			if h.has_point(Vector2(s[0],s[1])):holes.append(Rect2(s[0]-h.position.x-.3,s[1]-h.position.y-.3,.6,.6))
 		await r.breathe()
-		total+=await kit.field(n,Vector3(h.position.x+.08,2.699,h.position.y+.08),Vector3(h.size.x-.16,0,0),Vector3(0,0,h.size.y-.16),.092,Vector2(.10,.52),m,func(_u):return much,holes,false)
+		total+=await kit.field(n,Vector3(h.position.x+.08,2.699,h.position.y+.08),Vector3(h.size.x-.16,0,0),Vector3(0,0,h.size.y-.16),.083,Vector2(.10,.52),m,func(_u):return much,holes,false)
 	await r.breathe()
-	total+=await kit.field(n,Vector3(50.528,1.15,-47.1),Vector3(0,0,16.8),Vector3(0,1.5,0),.10,Vector2(.05,.30),m,func(u):return lerpf(1.,.25,u/16.8),[Rect2(12.5,0,2.,.3)],false)
+	total+=await kit.field(n,Vector3(50.528,1.15,-47.1),Vector3(0,0,16.8),Vector3(0,1.5,0),.086,Vector2(.05,.30),m,func(u):return lerpf(1.,.25,u/16.8),[Rect2(12.5,0,2.,.3)],false)
 	await r.breathe()
-	total+=await kit.field(n,Vector3(48.472,1.15,-30.3),Vector3(0,0,-14.6),Vector3(0,1.5,0),.10,Vector2(.05,.30),m,func(u):return lerpf(.25,1.,u/14.6),[Rect2(9.05,0,1.3,1.1)],false)
+	total+=await kit.field(n,Vector3(48.472,1.15,-30.3),Vector3(0,0,-14.6),Vector3(0,1.5,0),.086,Vector2(.05,.30),m,func(u):return lerpf(.25,1.,u/14.6),[Rect2(9.05,0,1.3,1.1)],false)
 	await r.breathe()
-	total+=await kit.field(n,Vector3(48.3,1.85,-45.072),Vector3(-21.5,0,0),Vector3(0,.82,0),.092,Vector2(.06,.34),m,Callable(),[],false)
+	total+=await kit.field(n,Vector3(48.3,1.85,-45.072),Vector3(-21.5,0,0),Vector3(0,.82,0),.080,Vector2(.06,.34),m,Callable(),[],false)
 	await r.breathe()
-	total+=await kit.field(n,Vector3(26.7,1.85,-47.128),Vector3(23.8,0,0),Vector3(0,.82,0),.092,Vector2(.06,.34),m,Callable(),[],false)
+	total+=await kit.field(n,Vector3(26.7,1.85,-47.128),Vector3(23.8,0,0),Vector3(0,.82,0),.080,Vector2(.06,.34),m,Callable(),[],false)
 	r.thousands+=total
 	await r.breathe()
 	await kit.bake_all([n],r.breathe)
@@ -216,7 +216,7 @@ func _treatment(n:Node3D):
 	for s in [-1,1]:kit.box(d,Vector3(0,-.05,s*.31),Vector3(.40,.14,.008),tin)
 	kit.box(d,Vector3(-.196,-.05,0),Vector3(.008,.14,.62),tin)
 	kit.rod(d,[Vector3(.207,.05,-.10),Vector3(.238,.05,-.10),Vector3(.238,.05,.10),Vector3(.207,.05,.10)],.007,kit.chrome,8)
-	r.thousands+=await kit.field(d,Vector3(-.18,-.114,.29),Vector3(.36,0,0),Vector3(0,0,-.58),.026,Vector2(.05,.17),r.skins.drawer.m,Callable(),[],false)
+	r.thousands+=await kit.field(d,Vector3(-.18,-.114,.29),Vector3(.36,0,0),Vector3(0,0,-.58),.021,Vector2(.05,.17),r.skins.drawer.m,Callable(),[],false)
 	drawer={"node":d,"home":d.position,"out":0.,"open":false}
 
 ## Beds, and a curtain with a lamp behind it. Somebody sits there, until one goes round to look.
@@ -326,7 +326,7 @@ func frame(dt:float):
 	if not inside(e):
 		_tv(dt,false)
 		return
-	while leg<WAY.size()-1 and Vector2(WAY[leg].x-e.x,WAY[leg].z-e.z).length()<2.1:leg+=1
+	while leg<WAY.size()-1 and Vector2(WAY[leg].x-e.x,WAY[leg].z-e.z).length()<(2.1 if leg<WAY.size()-2 else 1.15):leg+=1      # right up to the last corner, or the mark points through the wall
 	for s in people:
 		if not s.p.visible:continue
 		var far:float=s.p.global_position.distance_to(e)

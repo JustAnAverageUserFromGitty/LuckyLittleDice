@@ -1,10 +1,12 @@
 extends "res://scripts/rooms/house.gd"
 ## F032, Joint Custody. He carries June's boxes up to the attic and puts her mother to bed in the dollhouse, whose top floor is this attic.
-## What he arranges in the small one is arranged behind him in the big one, and the house he stands in belongs to somebody too.
-## From Astra's card (docs/phobia-design-bible.md) and the rules in docs/scare-notes-fears-to-fathom.md: a chore, wrong things nobody
-## mentions, one still sighting, nothing where a scare was due, one loud one, hiding where he himself has put the screen, a short way out.
+## What he arranges in the small one is arranged behind him in the big one, and where June's dolls stand in the small one they stand behind him.
+## Thirty-five of them are there from the first minute (f032_crowd.gd). Later their places are empty. Nobody ever sees one of them walk, but for
+## one place: in the little house. It is about dolls from the first box to the last hand on the lid, and nothing else comes into it.
+## Rules: docs/scare-notes-by-fear.md (what the games about dolls do) and docs/scare-notes-fears-to-fathom.md: a chore, wrong things nobody
+## mentions, nothing where a scare was due, one loud one, hiding where he himself has put the screen, a short way out.
 const Attic:=preload("res://scripts/rooms/f032_attic.gd")
-const Outside:=preload("res://scripts/rooms/f032_outside.gd")
+const Crowd:=preload("res://scripts/rooms/f032_crowd.gd")
 const Shock:=preload("res://scripts/rooms/shock.gd")
 const Forms:=preload("res://scripts/rooms/forms.gd")
 const STAND:=Vector3(.67,1.27,-3.30)            # his head when he leans over June's house
@@ -16,7 +18,7 @@ const LIE:=Vector3(1.00,.94,-5.60)
 const TUNE:=[4,5,6,5,4,2,3,4,2,1,-1,-1,2,3,4,5,4,3,2,1,-1,0,-1,-1]
 const PATH:=[Vector2(.62,-4.16),Vector2(.24,-4.02),Vector2(.12,-3.72),Vector2(.26,-3.40)]   # how she comes to him
 var place
-var out_
+var crowd                                       # June's dolls
 var shock
 var phase:="dark"
 var since:=0.
@@ -46,13 +48,17 @@ var card:Node3D
 var rock:=0.
 var rock_v:=0.
 var seen_house:=-9.
-# the house is opened
 var falls:={}
-var roof:=0.
-var roof_to:=0.
-var roof_v:=0.
+# they come
+var gloom:=0.                                   # 1: the lamp is out, and there is only the window
+var out_till:=-1.
+var faced:=0.                                   # how long he has seen them stand round him
 var chest_from:=[]
-var tilt:=0.
+var shut_:=false                                # his eyes
+var lashes:=0.
+var asleep:=0.
+var awake:=0.                                   # how long he has lain there with them open
+var tracks:=[]                                  # [who, from, to]
 # she comes
 var steps_n:=0
 var step_at:=0.
@@ -67,7 +73,7 @@ var beat:=.0
 var fingers_:=[]
 var ended:=false
 
-func _way_in()->String:return "lid"
+func _way_in()->String:return "dolls"
 func _title()->Array:return ["Pediophobia","Fear of dolls"]
 
 func _build():
@@ -95,8 +101,8 @@ func _build():
 	cam.far=120.
 	place=Attic.new(self)
 	await place.build()
-	out_=Outside.new(self)
-	out_.landed=_finger_down
+	crowd=Crowd.new(self)
+	await crowd.build()
 	shock=Shock.new(self)
 	await breathe()
 	for part in [_people,_card_on_box,_grips]:
@@ -123,9 +129,8 @@ func _people():
 		her_doll=place.doll(her)
 		lady=place.doll(view)
 		place.shut(lady,1.)
-	place.quilt(place.little,1.)
-	sheets.flat=place.quilt(view,0.)
-	sheets.lump=place.quilt(view,1.)
+	place.quilt(place.little)
+	sheets.flat=place.quilt(view)
 	sheets.on=place.sheet("on",place.real.chair)
 	sheets.off=place.sheet("off",place.real.chair)
 	sheets.stand=place.sheet("stand",view)
@@ -179,9 +184,9 @@ func _acoustics(bus:int):
 	bus_echo.damping=.52
 	bus_echo.wet=.09
 
-func hushed()->bool:return phase in ["eye","down"] or phase=="bed" and t-since>5.
+func hushed()->bool:return phase in ["sill","down"] or phase=="bed" and t-since>5.
 func ground_at(_p:Vector3)->String:return "wood"
-func pumping()->float:return smoothstep(1.7,2.5,going) if phase in ["opens","run"] else 0.
+func pumping()->float:return smoothstep(1.7,2.5,going) if phase in ["stand","run"] else 0.
 
 func to(what:String):
 	phase=what
@@ -197,19 +202,96 @@ func attic(n:String,p:Vector3,db:float,pace:=1.):_at(load("res://audio/attic/"+n
 func _sees(p:Vector3,wide:=.80)->bool:return (p-cam.position).normalized().dot(-cam.global_basis.z)>wide
 func _near(p:Vector3,far:=1.15,wide:=.72)->bool:return Vector2(p.x-cam.position.x,p.z-cam.position.z).length()<far and _sees(p,wide)
 
-func _solids():
+func _solids(drawers:=true):
 	if not has_meta("still"):set_meta("still",solid.duplicate())
 	solid=get_meta("still").duplicate()
 	solid.append(Attic.HATCH.grow(-.02))
 	var c:=_shape("chest",parts.chest[0],parts.chest[1])[0] as PackedVector2Array
 	for x in slides:if x.id=="chest":c=_shape("chest",x.to[0],x.to[1])[0]
-	solid.append(_around(c))
+	if drawers:solid.append(_around(c))
 	if unfolded>.5:
 		for q in Attic.lines(parts.screen[0],parts.screen[1]):solid.append(_around(PackedVector2Array(q)).grow(-.06))
 	else:solid.append(Rect2(-1.6,-2.98,.46,.52))
 	for i in 3:
 		var at:Vector3=place.real["box%d"%i].position
 		if i!=box:solid.append(Rect2(at.x-.24,at.z-.24,.48,.48))
+
+## The floor as squares of 8 cm: 1 where somebody as wide as he is can stand between these things.
+const SQUARE:=.08
+static func floor_(things:Array,inside:Rect2)->PackedByteArray:
+	var n:=Vector2i(inside.size/SQUARE)+Vector2i.ONE
+	var free:=PackedByteArray()
+	free.resize(n.x*n.y)
+	free.fill(1)
+	for q in things:
+		var a:=(((q as Rect2).position-Vector2(.23,.23)-inside.position)/SQUARE).ceil().max(Vector2.ZERO)
+		var b:=(((q as Rect2).end+Vector2(.23,.23)-inside.position)/SQUARE).floor().min(Vector2(n-Vector2i.ONE))
+		for y in range(int(a.y),int(b.y)+1):for x in range(int(a.x),int(b.x)+1):free[y*n.x+x]=0
+	return free
+
+## Can he get from one place to the other on it?
+static func gets_through(free:PackedByteArray,inside:Rect2,from:Vector2,to_:Vector2)->bool:
+	var w:=int(inside.size.x/SQUARE)+1
+	var f:=((from-inside.position)/SQUARE).round()
+	var e:=Vector2i(((to_-inside.position)/SQUARE).round())
+	# where he stands may be a little too narrow already: he starts from the nearest square that is not
+	var start:=-1
+	var best:=.60/SQUARE
+	for y in range(maxi(0,int(f.y)-8),mini(free.size()/w,int(f.y)+9)):for x in range(maxi(0,int(f.x)-8),mini(w,int(f.x)+9)):
+		if free[y*w+x]==1 and Vector2(x,y).distance_to(f)<best:
+			best=Vector2(x,y).distance_to(f)
+			start=y*w+x
+	if start<0:return false
+	var open:=PackedInt32Array([start])
+	free[start]=0
+	var down:=w if e.y>f.y else -w                # towards it first
+	while not open.is_empty():
+		var i:=open[-1]
+		open.remove_at(open.size()-1)
+		var x:=i%w
+		if absi(x-e.x)<2 and absi(i/w-e.y)<2:return true
+		if i-down>=0 and i-down<free.size() and free[i-down]==1:
+			free[i-down]=0
+			open.append(i-down)
+		if x>0 and free[i-1]==1:
+			free[i-1]=0
+			open.append(i-1)
+		if x<w-1 and free[i+1]==1:
+			free[i+1]=0
+			open.append(i+1)
+		if i+down>=0 and i+down<free.size() and free[i+down]==1:
+			free[i+down]=0
+			open.append(i+down)
+	return false
+
+## The place nearest to this one where her drawers leave him a way: to the hatch when he runs, to the window before that.
+## One place in five shut him in, tests/f032_ways.gd. Takes a few pictures to answer, so that none of them is late.
+func aside(at:Vector2,turn:float)->Vector2:
+	var runs:=phase=="run"
+	var end_:=Vector2(DOOR_.x,-1.52) if runs else Vector2(.2,-5.3)
+	var inside:=Rect2(bounds.position.x,-4.2,bounds.size.x,bounds.end.y+4.2) if runs else bounds
+	_solids(false)
+	var bare:=floor_(solid,inside)
+	_solids()
+	var ways:=func(p:Vector2)->bool:
+		var free:=bare.duplicate()
+		var only:=floor_([_around(_shape("chest",p,turn)[0])],inside)
+		for i in free.size():free[i]&=only[i]
+		return gets_through(free,inside,FEET,end_)
+	if ways.call(at):return at
+	var h:=Attic.HATCH.grow(.05)
+	var hole:=_rect(h.position.x,h.position.y-.55,h.end.x,h.end.y)
+	var since_:=Time.get_ticks_usec()
+	for ring in range(1,13):
+		for i in ring*6:
+			var p:=at+Vector2.from_angle(TAU*i/(ring*6))*ring*.12
+			if not _fits("chest",p,turn):continue
+			if runs and not Geometry2D.intersect_polygons(_shape("chest",p,turn)[0],hole).is_empty():continue
+			if ways.call(p):return p
+			if Time.get_ticks_usec()-since_>2500:
+				await get_tree().process_frame
+				since_=Time.get_ticks_usec()
+	return at
 
 func _around(p:PackedVector2Array)->Rect2:
 	var r:=Rect2(p[0],Vector2.ZERO)
@@ -224,24 +306,35 @@ func goal()->Dictionary:
 		"dark":return {"at":CHAIN_AT,"say":"There's a chain.","light":.4,"wait":7.}
 		"chore":
 			if box>=0:return {"at":(Attic.PLACES[box][0] as Vector3)+Vector3(0,.3,0),"say":"By the window. Under the slope."}
+			if _on_box():return {"at":SITS_AT+Vector3(0,.25,0),"say":"She was on the shelf."}
 			if put_n<3:return {"at":(Attic.SPOTS[put_n][0] as Vector3)+Vector3(0,.3,0),"say":"Three boxes. Then bed."}
 			return {"at":her.global_position,"say":"She's tied to the lid."}
+		"puzzle" when not bent.is_empty():return _which_piece()
 		"carry","puzzle":return {"at":Attic.HOUSE+Vector3(0,.1,-.4),"say":"In the little one." if phase=="carry" else "Not like that. June would notice."} if bent.is_empty() else {}
 		"window":return {"at":Vector3(.4,1.6,-6.2),"say":"I left that open."}
-		"opens":return {"at":Vector3(.95,.7,-4.75),"now":true,"name":"Behind the screen"} if t-since>2.2 else {}
+		"stand":return {"at":Vector3(.95,.7,-4.75),"now":true,"name":"Behind the screen"} if t-since>.5 else {}
 		"run":
 			if free_way:return {"at":Vector3(DOOR_.x,.3,DOOR_.y),"now":true,"name":"Down"}
 			if not done_.has("stuck") and bent.is_empty():return {"at":Vector3(DOOR_.x,.8,DOOR_.y),"now":true,"name":"Down"}
-			return {"at":Attic.HOUSE+Vector3(0,.1,-.4),"now":true,"name":"June's house"} if bent.is_empty() else {}
+			return {"at":Attic.HOUSE+Vector3(0,.1,-.4),"now":true,"name":"June's house"} if bent.is_empty() else _which_piece()
 		"leave":return {"at":Vector3(DOOR_.x,.3,DOOR_.y),"say":"Bed."}
 	return {}
+
+## He leans over the small house and has nothing in his fingers. If his eyes go anywhere but there, the one that has to be moved gets a little light.
+func _which_piece()->Dictionary:
+	if bent.out>=0. or not grip.is_empty() or t-bent.at<.9:return {}
+	var id:="chest"
+	if phase!="run":
+		var j:=judge(parts.screen,_shape("chest",parts.chest[0],parts.chest[1])[0])
+		if not done_.has("unfold") or not j.shy or j.out:id="screen"
+	return {"at":place.to_small(Vector3(parts[id][0].x,.7,parts[id][0].y)),"say":"Not like that. June would notice.","now":phase=="run","name":"The drawers" if phase=="run" else "","light":.10,"off":Vector3(0,.12,0),"wait":1.2}
 
 func task()->Dictionary:
 	if not grip.is_empty() and grip.down<0.:
 		if phase=="run":return {"words":"Off the hatch"}
 		if t-grip.at>.7:return {"words":"Turn it","key":"R"}
-	elif not bent.is_empty() and bent.out<0. and phase=="puzzle" and tries>0 and t-bent.at>2.:return {"words":"Straighten up","key":"S"}
-	if phase=="bed" and t-since>3. and t-since<12.:return {"words":"Lie still"}
+	elif not bent.is_empty() and bent.out<0. and (phase=="chore" and t-bent.at>1.6 or phase=="puzzle" and tries>0 and t-bent.at>2.):return {"words":"Straighten up","key":"S"}
+	if phase=="bed" and falls.is_empty() and not has_meta("shut_at"):return {"words":"Lie still"} if t-since<7.6 or shut_ else {"words":"Shut your eyes, as dolls do","key":"E"}
 	return {}
 
 func _offers():
@@ -262,6 +355,8 @@ func _offers():
 			if box>=0:
 				var p:Vector3=Attic.PLACES[box][0]
 				if _near(p+Vector3(0,.3,0),1.35,.45):offer("Put it down")
+			elif _on_box():
+				if _near(SITS_AT+Vector3(0,.2,0),1.30,.55):offer("Put her back")
 			elif put_n<3:
 				if _near((Attic.SPOTS[put_n][0] as Vector3)+Vector3(0,.3,0),1.30,.55):offer("Take June's box")
 			elif _near(her.global_position,1.35,.6):offer("Take her")
@@ -269,12 +364,13 @@ func _offers():
 		"carry":if at_house:offer("Put her to bed")
 		"puzzle":if at_house:offer("Look inside")
 		"window":if _near(Vector3(.3,1.55,-6.2),1.05,.55):offer("Open it")
-		"opens":if t-since>2.2 and _near(Vector3(1.05,.62,-4.75),1.15,.35):offer("Get in behind the screen")
+		"stand":if t-since>.5 and _near(Vector3(1.05,.62,-4.75),1.15,.35):offer("Get in behind the screen")
 		"run":
 			if free_way:
 				if _near(Vector3(DOOR_.x,.1,DOOR_.y-.2),1.15,.45):offer("Climb down")
 			elif at_house:offer("Move the drawers")
 			elif _near(Vector3(DOOR_.x,.7,DOOR_.y),1.25,.5) and not done_.has("stuck"):offer("Push")
+		"bed":if t-since>7.6 and not has_meta("shut_at"):offer("Shut your eyes" if not shut_ else "Open them")
 		"leave":if _near(Vector3(DOOR_.x,.1,DOOR_.y-.2),1.15,.45):offer("Climb down")
 
 func _press(key:int):
@@ -302,6 +398,9 @@ func _press(key:int):
 		"Get in behind the screen":_get_in()
 		"Push":_push()
 		"Climb down":_climb()
+		"Put her back":_put_back()
+		"Shut your eyes":shut_=true
+		"Open them":shut_=false
 
 # ---------------------------------------------------------------- the chain and June's boxes
 
@@ -321,7 +420,10 @@ func _box(i:int)->Node3D:return place.real["box%d"%i]
 func _carried()->Transform3D:
 	var flat_:=Basis(Vector3.UP,yaw)
 	var sway_:=Vector3(.010*sin(tread),.012*sin(2.*tread),0)*gait
-	return Transform3D(flat_*Basis(Vector3.UP,-PI*.5)*Basis(Vector3.BACK,-.10),cam.position+flat_*(Vector3(.028,-.535,-.49)+sway_))
+	var at:=cam.position+flat_*(Vector3(.028,-.535,-.49)+sway_)
+	# close to his chest where dolls stand on a shelf before him
+	at.z=clampf(at.z,minf(-5.80,cam.position.z-.27),maxf(-.62,cam.position.z+.27))
+	return Transform3D(flat_*Basis(Vector3.UP,-PI*.5)*Basis(Vector3.BACK,-.10),at)
 
 func _lift(i:int):
 	var b:Transform3D=_box(i).global_transform
@@ -350,8 +452,63 @@ func _set_box():
 
 ## What is different, each time.
 func _after_box():
-	if put_n==1:say("Two.",1.4)
-	if put_n==2 and not mild:done_.may_stand=true
+	if put_n==1:
+		say("Two.",1.4)
+		if not mild:crowd.send(SITS,SITS_AT,PI,Crowd.EDGE)
+	if mild:return
+	if put_n==2:done_.may_stand=true
+	# those three have done with their tea
+	if put_n>=2:for i in [27,28,29]:crowd.send(i,Crowd.HOME[i][0],PI*.5+.2*(i-28),Crowd.FLOOR,{"at":cam.position})
+
+const SITS:=8                                   # the one from the shelf that has sat down on his next box
+const SITS_AT:=Vector3(.62,.343,-.555)
+func _on_box()->bool:return not mild and phase=="chore" and put_n==1 and crowd.who[SITS].how==Crowd.EDGE and (crowd.who[SITS].p as Vector3).distance_to(SITS_AT)<.05
+
+## He takes her round the waist and puts her on her shelf again. She is made so that her eyes fall shut when she lies, and that she says something.
+func _put_back():
+	crowd.who[SITS].held=true
+	act={"what":"back","at":t,"long":4.3,"from":cam.position,"yaw":yaw,"pitch":pitch}
+	_later(1.0,func():foley("cloth",SITS_AT,-19.,1.2))
+	_later(1.72,func():
+		attic("mama",crowd.face(SITS),-9.)
+		cue("ma-ma",1.6))
+	_later(2.86,func():attic("step1",Crowd.HOME[SITS][0],-14.))
+
+func _puts_back(u:float):
+	var d:Dictionary=crowd.who[SITS]
+	var s:float=d.size
+	var home_:Vector3=Crowd.HOME[SITS][0]
+	var k0:=smoothstep(0.,.8,u)
+	var k1:=smoothstep(1.3,2.5,u)
+	var out:=smoothstep(3.35,4.2,u)
+	var at:=(act.from as Vector3).lerp(Vector3(.60,1.20,-1.02),k0).lerp(Vector3(.50,1.48,-.86),k1).lerp(Vector3(.46,eye,-1.02),out)
+	cam.position=at+Vector3(0,.003*sin(t*1.8),0)
+	# from the box to his chest, and up
+	var p:=SITS_AT.lerp(Vector3(.60,.98,-.64),smoothstep(1.15,1.85,u)).lerp(home_+Vector3(0,.05,0),smoothstep(1.75,2.6,u)).lerp(home_,smoothstep(2.55,2.86,u))
+	var back:=-.95*sin(PI*smoothstep(1.25,2.55,u))
+	var turn:=lerp_angle(PI,Crowd.HOME[SITS][1],smoothstep(1.8,2.6,u))
+	d.p=p
+	crowd._lay(SITS,Transform3D((Basis(Vector3.UP,turn)*Basis(Vector3.RIGHT,back)).scaled(Vector3.ONE*s),p-Vector3(0,.068*s,0)))
+	crowd.shut(SITS,smoothstep(.42,.60,-back))
+	if back<-.6 and once("eyes_fall"):attic("tick1",crowd.face(SITS),-14.)
+	if u>2.3 and back>-.45 and once("eyes_open"):attic("eyes",crowd.face(SITS),-10.,1.3)
+	var body_:Transform3D=d.body
+	holds[1]={"aim":body_*Vector3(0,.285,.004),"raise":smoothstep(.35,.95,u)*(1.-smoothstep(3.02,3.6,u)),"grip":smoothstep(.92,1.12,u)*(1.-smoothstep(2.88,3.04,u)),
+		"hold":["wrap",.050],"x":-body_.basis.y.normalized(),"y":(cam.global_basis.x*.85+cam.global_basis.z*.45).normalized()}
+	var to_:Vector3=crowd.face(SITS)-Vector3(0,.05,0)-cam.position
+	yaw=lerp_angle(act.yaw,atan2(-to_.x,-to_.z),k0)
+	pitch=lerpf(lerpf(act.pitch,atan2(to_.y,Vector2(to_.x,to_.z).length()),k0),-.12,out)
+	cam.rotation=Vector3(pitch,yaw,-.012*k0*(1.-out))
+	last_view=Vector2(pitch,yaw)
+	if u>act.long:
+		d.held=false
+		d.yaw=Crowd.HOME[SITS][1]
+		d.next={}
+		crowd.shut(SITS,0.)
+		crowd._lay(SITS)
+		holds.erase(1)
+		act={}
+		say("Up you go.",1.6)
 
 func _boxes(dt:float):
 	var what:String=act.get("what","")
@@ -390,6 +547,7 @@ func _acts(dt:float):
 	var u:float=t-act.at
 	if act.what=="tuck":return _tucks(u,dt)
 	if act.what=="climb":return _climbs(u,dt)
+	if act.what=="back":return _puts_back(u)
 	var from_:Vector3=act.from
 	var stand:Vector3=act.stand
 	var go:=smoothstep(0.,.75,u)
@@ -424,6 +582,7 @@ func _take_her():
 		foley("cloth",p,-26.,1.3))
 	_later(1.9,func():
 		to("carry")
+		if not mild:crowd.gather([Vector2(-.95,-1.66),Vector2(-.64,-1.52),Vector2(-.33,-1.66),Vector2(-.02,-1.54)],{},[0,1,3,4])
 		say("In the little one, then.",2.4))
 
 ## Upright between his thumb and finger, by the waist, her face to him.
@@ -450,7 +609,7 @@ func _takes_her(u:float):
 
 func _bed_pose(what:String)->Transform3D:
 	match what:
-		"lies":return Transform3D(Basis(Vector3.RIGHT,-PI*.5+.30),Vector3(1.34,.60,-5.27))
+		"lies":return Transform3D(Basis(Vector3.RIGHT,-PI*.5+.22),Vector3(1.34,.700,-5.24))
 		"sits":return Transform3D(Basis(Vector3.UP,-PI*.5-.12)*Basis(Vector3.RIGHT,-.10),Vector3(1.30,.30,-5.72))
 		"door":return Transform3D(Basis(Vector3.UP,-.30)*Basis(Vector3.RIGHT,-.10),Vector3(1.30,.30,-5.72))
 	return Transform3D()
@@ -588,7 +747,8 @@ func _set_down():
 	_big(id)
 	if phase=="puzzle":
 		tries+=1
-		_later(1.0,func():if phase=="puzzle":_judge())
+		_later(.45,func():if phase=="puzzle":_gather_round())
+		_later(1.15,func():if phase=="puzzle":_judge())
 
 ## The same thing, behind him.
 func _big(id:String,wait:=.35):
@@ -618,7 +778,7 @@ func _slides(dt:float):
 func _shape(id:String,at:Vector2,turn:float)->Array:
 	if id=="chest":
 		var p:=PackedVector2Array()
-		for q in [Vector2(-.69,-.36),Vector2(.69,-.36),Vector2(.69,.40),Vector2(-.69,.40)]:
+		for q in [Vector2(-.69,-.36),Vector2(.69,-.36),Vector2(.69,.45),Vector2(-.69,.45)]:
 			var v:=Basis(Vector3.UP,turn)*Vector3(q.x,0,q.y)
 			p.append(at+Vector2(v.x,v.z))
 		return [p]
@@ -629,11 +789,13 @@ func _shape(id:String,at:Vector2,turn:float)->Array:
 	return out
 
 static func _rect(x0:float,z0:float,x1:float,z1:float)->PackedVector2Array:return PackedVector2Array([Vector2(x0,z0),Vector2(x1,z0),Vector2(x1,z1),Vector2(x0,z1)])
-var _things:=[_rect(.76,-6.32,1.70,-4.31),_rect(.90,-3.90,1.70,-2.71),_rect(-1.50,-4.72,-.50,-3.82),_rect(-1.30,-6.15,-.76,-4.98),_rect(.38,-3.46,.72,-3.14)]
+var _things:=[_rect(.76,-6.32,1.70,-4.31),_rect(.90,-3.90,1.70,-2.71),_rect(-1.50,-4.72,-.50,-3.82),_rect(-1.30,-6.15,-.76,-4.98),_rect(.38,-3.46,.72,-3.14),_rect(-1.42,-3.80,-.70,-2.93)]
+## On the shelf at the near end stand her small dolls, and June's things under it.
+func _near_end(id:String)->float:return -.46 if id=="screen" else (-.06 if phase=="run" else -.34)
 func _fits(id:String,at:Vector2,turn:float)->bool:
 	var wide:=1.62 if id=="chest" else 1.24
 	for s in _shape(id,at,turn):
-		for p in s:if absf(p.x)>wide or p.y>-.06 or p.y<(-6.30 if id=="screen" else -3.78):return false
+		for p in s:if absf(p.x)>wide or p.y>_near_end(id) or p.y<(-6.30 if id=="screen" else -3.78):return false
 		for q in _things:if not Geometry2D.intersect_polygons(s,q).is_empty():return false
 		var other:="chest" if id=="screen" else "screen"
 		if other=="screen" and not done_.has("unfold"):continue
@@ -664,6 +826,8 @@ func _judge(quiet:=false):
 	var j:=judge(parts.screen,_shape("chest",parts.chest[0],parts.chest[1])[0])
 	if not done_.has("unfold"):j.shy=false
 	if j.shy and j.door and j.out:return _right()
+	# Nobody stays in front of this for ever: after eight tries it is enough that she is hidden, after fourteen that the way down is free.
+	if done_.has("unfold") and j.out and not quiet and (tries>=8 and j.shy or tries>=14):return _right()
 	_pose("sits" if not j.shy else "door")
 	if quiet:return
 	var words:="I can still see her." if not j.shy else "That's the way down." if not j.out else "She can't see the door."
@@ -691,6 +855,7 @@ func _holding(dt:float):
 			if _fits(id,(p[0] as Vector2)+q,p[1]) or not _fits(id,p[0],p[1]):
 				p[0]=(p[0] as Vector2)+q
 				p[0]=(p[0] as Vector2).clamp(Vector2(-1.5,-6.),Vector2(1.5,-.4))
+				if q.length()>.0005 and not mild:crowd.shove(_shape(id,p[0],p[1]))
 				if q.length()>.002 and t-grip.get("heard",-9.)>.62:
 					grip.heard=t
 					attic("slide_small",_top_of(id),-19. if not heavy else -13.,odds.randf_range(.9,1.1)*(1. if id=="screen" else .75))
@@ -705,7 +870,8 @@ func _holding(dt:float):
 	var from_him:=cam.global_transform*Vector3(.26*side,-.36,.05)
 	if id=="screen":
 		var back:=(from_him-top_)
-		holds[side]={"pinch":Vector3.UP,"wrist":Vector3(back.x,0,back.z).normalized()*.8+Vector3(0,.55,0),"aim":top_-Vector3(0,.006,0),"raise":up,"grip":shut}
+		var wall:=smoothstep(-2.4,-.7,parts[id][0].y)              # over the gable, not through it
+		holds[side]={"pinch":Vector3.UP,"wrist":Vector3(back.x,0,back.z).normalized()*lerpf(.8,.30,wall)+Vector3(0,lerpf(.55,1.,wall),0),"aim":top_-Vector3(0,.006,0),"raise":up,"grip":shut}
 	else:
 		# over the top of it: fingers behind the edge, the thumb in front
 		var out:=Vector3(top_.x-from_him.x,0,top_.z-from_him.z).normalized()
@@ -721,7 +887,7 @@ func _right():
 	_pose("lies")
 	_later(.7,func():say("There.",1.8))
 	_later(1.4,func():beat=-1.)
-	for i in 3:_later(.4+.25*i,func():pass)
+	if not mild:_later(2.0,func():_lights_out(.7,crowd.all_home))
 
 func _delays():
 	var u:=t-since
@@ -735,13 +901,16 @@ func _delays():
 		var n:Node3D=place.real.screen
 		slides=slides.filter(func(x):return x.id!="screen")
 		place.set_piece(n,TRUE_[0],TRUE_[1])
+		slides=slides.filter(func(x):return x.id!="chest")
+		_solids()
+		parts.chest[0]=await aside(parts.chest[0],parts.chest[1])
+		place.set_piece(place.real.chest,parts.chest[0],parts.chest[1])
 		if not lady.is_empty():
 			lady.n.show()
 			lady.n.global_transform=_bed_pose("lies")
 			lady.head.rotation=Vector3(0,-1.12,0)
 			place.shut(lady,1.)
-			sheets.flat.hide()
-			sheets.lump.show()
+			for i in 5:crowd.shut(Crowd.ON_SILL+i,1.)
 		_solids()
 	if u>6.3 and once("big_rings"):
 		place.pull_(place.curtain,1.,1.6,t)
@@ -753,109 +922,173 @@ func _delays():
 
 func _open_curtain():
 	# by the hem of it, and along the rod
-	var hem:=func()->Vector3:return Vector3(-.50+lerpf(.20,1.,place.curtain.k)-.035,1.60,-6.235)
-	reach_for(1,hem.call(),Vector3(.12,1.60,-5.70),{"hold":30.,"rise":.02,"look":Vector3(.22,1.64,-6.3),"follow":func(u):
+	var hem:=func()->Vector3:return Vector3(-.60+lerpf(.244,1.22,place.curtain.k)-.035,1.60,-6.05)
+	reach_for(1,hem.call(),Vector3(.08,1.60,-5.56),{"hold":30.,"rise":.02,"look":Vector3(.22,1.64,-6.1),"follow":func(u):
 			if u<1.3:
 				var k:=1.-smoothstep(.12,1.15,u)
 				place.draw_(place.curtain,k)
 			return hem.call(),
-		"watch":func(u):return Vector3(.22,1.64,-6.3).lerp(Vector3(0,1.70,-6.4),smoothstep(.2,1.1,u)),
+		"watch":func(u):return Vector3(.22,1.64,-6.1).lerp(Vector3(.17,1.64,-6.2),smoothstep(.2,1.1,u)),
 		"shape":{"hold":["side",.005],"x":Vector3.BACK,"either":true},
 		"on":func():
 			attic("rings_big",Attic.ROUND+Vector3(0,.4,.2),-9.,1.25)
 			place.curtain.erase("run")})
-	to("eye")
-	if not mild:
-		out_.eye.show()
-		out_.lid_k=1.
-		out_.lid_to=1.
-		place.pane_m.albedo_color=Color(.02,.02,.025,.18)
+	to("sill")
 
-func _at_window(dt:float):
+## The five on the sill have their eyes shut. Then they haven't, one after the other. The middle one is the last.
+func _at_window(_dt:float):
 	var u:=t-since
 	if mild:
 		# somebody turns in from the road
 		place.moon.light_energy=9.+34.*sin(PI*clampf((u-2.0)/2.6,0.,1.))**2
 		place.moon.position.x=-1.1+5.*smoothstep(2.6,4.8,u)*(1.-smoothstep(5.4,6.4,u))-3.4*sin(PI*clampf((u-1.6)/1.6,0.,1.))
-		if u>2.9 and once("lamps"):_horn(0)
+		if u>2.9 and once("lamps"):_horn()
 		if u>4.6 and once("early"):
 			say("She's early.",2.4)
 			if not job.is_empty():job.hold=maxf(1.3,t-job.at-job.go-.32)
 		if u>5.6 and job.is_empty():to("leave")
 		return
-	if u>1.6 and once("quiet"):shock.hush(3.)
-	if u>4.45 and once("opens_"):
-		out_.lid_to=0.
-		out_.lid_v=-9.
-	if u>4.52 and once("struck"):
+	if u>2.0 and once("quiet"):shock.hush(3.4)
+	for q in [[3.0,30],[3.75,34],[4.2,31],[4.5,33]]:
+		if u>q[0] and once("opens%d"%q[1]):
+			crowd.shut(q[1],0.)
+			crowd.look(q[1],cam.position)
+			crowd.shut(q[1],0.)
+			_at(load("res://audio/attic/eyes.wav"),cam.position+(crowd.face(q[1])-cam.position)*.6,-6.,1.25)
+	if u>5.55 and once("struck"):
+		crowd.shut(32,0.)
 		shock.strike("china",0.,true)
 		job={}
-		falls={"at":t,"from":cam.position,"yaw":yaw,"pitch":pitch}
+		falls={"at":t,"from":cam.position,"yaw":yaw,"pitch":pitch,"her":crowd.who[32].body}
+		crowd.who[32].held=true
 		holds.clear()
 		place.bulb.v+=Vector2(1.6,.8)
-	if u>4.9:
-		var j:=t*11.
-		out_.glance=Vector2(clampf((cam.position.x)*.35,-.3,.3)+.05*signf(sin(j)),-.10+.04*signf(sin(j*.63)))
-	if u>6.1 and once("shuts_"):
-		out_.lid_to=1.
-		attic("eyes_big",Attic.ROUND,-4.)
-	if u>6.7 and once("eye_gone"):out_.eye.hide()
+
+## She comes off the sill, into his face. He goes back, she goes down, and the lamp goes out.
+func _flies(u:float):
+	var d:Dictionary=crowd.who[32]
+	if not d.get("held",false):return
+	var s:float=d.size
+	var how:=Basis(Vector3.UP,cam.rotation.y)*Basis(Vector3.RIGHT,.34)
+	var face_:=cam.position+cam.global_basis*Vector3(.012,-.02,-.185)
+	var b:Transform3D=(falls.her as Transform3D).interpolate_with(Transform3D(how.scaled(Vector3.ONE*s),face_-how*Vector3(0,.545,.05)*s),smoothstep(0.,.10,u))
+	if u<.17:falls.let=b
+	else:
+		var w:=u-.17
+		b=falls.let
+		b.basis=Basis(Vector3.RIGHT,2.4*w)*b.basis
+		b.origin+=Vector3(0,-4.9*w*w-.3*w,.25*w)
+		b.origin.y=maxf(b.origin.y,.10)
+	d.p=Vector3(b.origin.x,.5,b.origin.z)
+	crowd._lay(32,b)
+	# the lamp is behind him: what little it gives her comes back from his own shirt
+	place.under.position=cam.position+Vector3(.12,-.10,.10)
+	place.under.light_energy=.16*smoothstep(0.,.06,u)*(1.-smoothstep(.25,.4,u))
 
 func _staggers():
 	var u:float=t-falls.at
 	var from_:Vector3=falls.from
-	var at:=from_.lerp(Vector3(-.15,eye,-4.62),smoothstep(.0,.85,u))
+	var at:=from_.lerp(Vector3(-.12,eye,-4.66),smoothstep(.0,.85,u))
 	at.y=eye-.62*sin(PI*smoothstep(.1,1.5,u))**2+.02*sin(u*23.)*exp(-u*2.5)
 	cam.position=at
-	yaw=lerp_angle(falls.yaw,0.,smoothstep(0.,.5,u))
-	pitch=falls.pitch+.12*sin(PI*smoothstep(0.,1.4,u))
+	# they run past him in the dark, and he turns after them
+	var after:=smoothstep(1.05,2.2,u)
+	yaw=lerp_angle(lerp_angle(falls.yaw,0.,smoothstep(0.,.5,u)),PI-.06,after)
+	pitch=lerpf(falls.pitch+.12*sin(PI*smoothstep(0.,1.4,u)),-.24,after)
 	cam.rotation=Vector3(pitch,yaw,.16*sin(PI*smoothstep(0.,1.3,u)))
 	last_view=Vector2(pitch,yaw)
-	if u>.55 and once("hits_floor"):_at(load("res://audio/night/thud2.wav"),cam.position-Vector3(0,1.3,0),-7.)
-	if u>1.7:
+	_flies(u)
+	if u>.40 and once("goes_dark"):_lights_out(2.05,func():
+		crowd.who[32].held=false
+		_they_stand(0))
+	if u>.52 and once("hits_floor"):attic("falls",cam.position-Vector3(0,1.3,.4),-5.)
+	if u>.95 and once("feet"):crowd.patter(34,1.25,Vector3(-.2,0,-3.9),1.2,-13.)
+	if u>2.65:
 		falls={}
 		walked_at=-9.
 		shock.release()
 		speed=2.5
-		to("opens")
+		to("stand")
 
-# ---------------------------------------------------------------- the roof
+# ---------------------------------------------------------------- when nobody looks
 
-func _opens(dt:float):
-	var u:=t-since
-	if u>.5 and once("groans"):
-		attic("opens",Vector3(-1.2,2.2,-3.2),0.)
-		cue("the roof",2.)
-		place.great.show()
-		place.great_sun.visible=true
-	if u>1.2:
-		roof_to=-1.95
-		place.great_sun.light_energy=lerpf(place.great_sun.light_energy,36. if not soft else 20.,1.-exp(-dt*1.4))
-	if u>1.6 and once("dust1"):attic("dust",cam.position+Vector3(-.4,.4,0),-12.)
-	if u>9.6 and phase=="opens":_picked_up()
-
-func _roof(dt:float):
-	if roof==0. and roof_to==0.:return
-	roof_v+=((roof_to-roof)*(1.5 if roof_to<0. else 2.4)-roof_v*(1.8 if roof_to<0. else .9))*dt
-	roof+=roof_v*dt
-	if roof>=0. and roof_to==0.:
-		if once("roof_shut"):
-			attic("shuts",Vector3(-1.2,1.8,-3.2),2.)
-			attic("dust",cam.position+Vector3(-.4,.5,.3),-9.)
-			place.great.hide()
-			place.great_sun.visible=false
-			place.bulb.v+=Vector2(1.2,1.4)
-			_lamp_dips(.9)
-		roof=0.
-		roof_v=0.
-	place.lid.rotation.z=roof
-
-func _lamp_dips(seconds:float):
-	if soft or mild:return
+## The lamp goes out. What `then` does has happened when it is on again.
+func _lights_out(seconds:float,then:=Callable()):
+	if mild:
+		if then.is_valid():then.call()
+		return
+	if soft:seconds=maxf(seconds,1.3)
+	out_till=maxf(out_till,t+seconds)
 	place.bulb.to=0.
-	_later(seconds*.45,func():place.bulb.to=.5)
-	_later(seconds*.55,func():place.bulb.to=.08)
-	_later(seconds,func():place.bulb.to=1.)
+	attic("tick3",place.bulb.n.global_position-Vector3(0,.5,0),-22.,1.6)
+	if then.is_valid():_later(seconds*.55 if soft else minf(.24,seconds*.5),then)
+
+func _glim(dt:float):
+	if out_till>0. and t>out_till:
+		out_till=-1.
+		place.bulb.to=1.
+	gloom=move_toward(gloom,1. if out_till>0. else 0.,dt*(8. if not soft else 1.7))
+	cam.environment.ambient_light_energy=lerpf(.34,.17,place.bulb.k)*(1.-.88*gloom)
+	if not mild:
+		place.moon.light_energy=9.*(1.-.90*gloom)
+		place.below.light_energy=place.below.get_meta("full",1.7)*(1.-.85*gloom)
+
+const FEET:=Vector2(.30,-3.34)                  # where he stands when he leans over June's house
+## Every time he puts something down there are more of them, and nearer.
+func _gather_round():
+	if mild:return
+	var n:=mini(tries-1,3)
+	var places:=[]
+	var r_:float=[1.40,1.18,1.0,.86][n]
+	for row in 2:
+		var far:=r_+.33*row
+		var step_:=.31/far
+		for i in int(PI*.92/step_)+1:
+			var a:=PI*.54+step_*i
+			places.append(FEET+Vector2(cos(a),sin(a))*far)
+	_lights_out(.55,func():crowd.gather(crowd.room_for(places,[5,8,11,15][n],.3)))
+	crowd.patter(5+3*n,.5,Vector3(-.5,0,-3.),.9,-16.)
+
+func _rows(front:float)->Array:
+	var out:=[]
+	for j in 8:
+		for i in 8:out.append(Vector2(-1.02+.295*i+(.14 if j%2==1 else 0.)+.05*sin(i*7.+j*3.),front+.33*j+.05*cos(i*5.+j*11.)))
+	return out
+
+func _they_stand(n:int):crowd.gather(crowd.room_for(_rows([-3.62,-3.84,-4.00,-4.12][n]),30,[.95,.75,.60,.50][n]))
+
+## Between him and the hatch, all of them.
+func _stands():
+	var u:=t-since
+	for q in [[2.6,1],[5.0,2],[7.2,3]]:
+		if u>q[0] and once("near%d"%q[1]):
+			_lights_out(.6,func():if phase=="stand":_they_stand(q[1]))
+			crowd.patter(14,.55,Vector3(-.2,0,-3.6),1.,-13.)
+	if u>9.6 or u>1.2 and crowd.nearest_foot()[0]<.40 and out_till<0.:_put_to_bed()
+
+## What June's dolls do when he does not look, and when he comes too near one.
+func _june(dt:float):
+	if mild:return
+	crowd.watch=1. if phase!="dark" and (phase!="chore" or put_n>=3) else [.0,.35,.75,1.][put_n] if phase=="chore" else 0.
+	crowd.follow=1. if phase!="dark" and phase!="chore" else .5*crowd.watch
+	if phase=="puzzle" and bent.is_empty():
+		if _sees(Vector3(-.75,.45,-3.1),.62) and crowd.nearest_foot()[0]<1.7:faced+=dt
+		if faced>1.1:
+			faced=-9.
+			_lights_out(.8,crowd.all_home)
+			crowd.patter(16,.8,Vector3(-.4,0,-2.8),1.1,-14.)
+	else:faced=0.
+	if phase in ["carry","puzzle","window"] or phase=="run" and (free_way or not done_.has("springs")):
+		var near_:Array=crowd.nearest_foot()
+		if near_[0]<.47 and out_till<0. and bent.is_empty() and act.is_empty() and t>float(get_meta("shy",-9.))+2.:
+			set_meta("shy",t)
+			_lights_out(.6,func():
+				for i in crowd.who.size():
+					var d:Dictionary=crowd.who[i]
+					if d.how==Crowd.STAND and d.p.y<.1 and Vector2(d.p.x-cam.position.x,d.p.z-cam.position.z).length()<1.1:crowd.home(i))
+	crowd.frame(dt)
+
+# ---------------------------------------------------------------- one of them
 
 func _get_in():
 	to("bed")
@@ -864,10 +1097,9 @@ func _get_in():
 	foley("cloth",cam.position-Vector3(0,.8,0),-14.)
 	_later(.75,func():_at(steps.pick("res://audio/foley/bed"),Vector3(1.,.5,-5.),-11.,.9))
 	_later(1.05,func():foley("cloth",Vector3(1.,.6,-5.2),-15.))
-	_hand_comes()
 
-## He was too slow. It takes him for one that has fallen over, and puts him where the others sleep.
-func _picked_up():
+## He was too slow, or walked into them. A doll that is up at night is put to bed.
+func _put_to_bed():
 	caught+=1
 	shock.strike("grab",-3.)
 	veil.modulate.a=1.
@@ -877,64 +1109,81 @@ func _picked_up():
 	cam.position=LIE
 	yaw=PI*.5
 	pitch=.1
+	crowd.patter(22,1.1,Vector3(.6,.3,-5.),.8,-13.)
 	_at(steps.pick("res://audio/foley/bed"),Vector3(1.,.5,-5.),-9.,.8)
-	_move(1.6,func(k):veil.modulate.a=1.-smoothstep(.45,1.,k))
-	since=t-1.6
-	_hand_comes()
+	_later(.5,func():foley("cloth",LIE+Vector3(0,-.2,.4),-10.,.9))
+	_move(1.8,func(k):veil.modulate.a=1.-smoothstep(.55,1.,k))
+	since=t-1.4
 
-func _finger_down(f:int,p:Vector3):
-	if p.y<.12:
-		attic("thud%d"%(odds.randi()%3),p,-5. if f<4 else -9.,odds.randf_range(.92,1.08))
-		place.bulb.v+=Vector2(odds.randf_range(-.12,.12),odds.randf_range(-.12,.12))
-	elif p.y>1.3 and p.x>.2:attic("tick%d"%(odds.randi()%4),p,-4.,.52)
-	else:attic("tick%d"%(odds.randi()%4),p,-9.,.42)
+## All of them together can push the drawers. He hears it. The lamp comes on again when they are where they are to be.
+func _they_push(u:float):
+	if u<1.7:return
+	if once("push_from"):
+		var n:Node3D=place.real.chest
+		chest_from=[Vector2(n.position.x,n.position.z),n.rotation.y]
+		_lights_out(5.4,func():crowd.gather(crowd.room_for([Vector2(-1.08,-1.42),Vector2(-.80,-1.40),Vector2(-.50,-1.44),Vector2(-.20,-1.41),Vector2(.16,-1.30),Vector2(.18,-.98),Vector2(-.95,-1.72),Vector2(-.64,-1.74),Vector2(-.33,-1.73),Vector2(-.02,-1.66),Vector2(.30,-1.60),Vector2(-.78,-2.04),Vector2(-.47,-2.05),Vector2(-.16,-2.0),Vector2(.16,-1.94)],15,.8)))
+		crowd.patter(26,1.5,Vector3(-.3,0,-3.),1.1,-14.)
+	var k:=0.
+	for i in 4:
+		k+=.25*smoothstep(3.2+.80*i,3.72+.80*i,u)
+		if u>3.2+.80*i and once("heave%d"%i):
+			var p:=Vector3(place.real.chest.position.x,.3,place.real.chest.position.z)
+			attic("slide_big%d"%(i%3),p,-4.,1.12+.05*i)
+			crowd.patter(8,.4,p,.5,-15.)
+	if u<6.6:place.set_piece(place.real.chest,(chest_from[0] as Vector2).lerp(DOOR_,k),lerp_angle(chest_from[1],0.,k))
+	elif once("stands"):
+		attic("thud1",Vector3(DOOR_.x,0,DOOR_.y),-2.,.8)
+		parts.chest=[DOOR_,0.]
+		slides=slides.filter(func(x):return x.id!="chest")
+		place.set_piece(place.real.chest,DOOR_,0.)
+		_solids()
 
-func _hand_comes():
-	if done_.has("hand"):return
-	done_.hand=true
-	var c:Array=parts.chest
-	var n:Node3D=place.real.chest
-	var a:=Vector3(c[0].x,0,c[0].y)
-	var h:=Vector3(DOOR_.x,0,DOOR_.y)
-	chest_from=[Vector2(n.position.x,n.position.z),n.rotation.y]
-	var down:=Vector3(.62,-.78,0)
-	var back_:=Vector3(.78,.62,0)
-	var over_:=func(p:Vector3)->Array:return [p+Vector3(-.92,1.86,.0),{0:p+Vector3(.12,.89,.36),1:p+Vector3(.18,.89,.12),2:p+Vector3(.16,.89,-.12),3:p+Vector3(.08,.89,-.36),4:p+Vector3(-.34,.89,.34)}]
-	var x:Array=over_.call(a)
-	var y:Array=over_.call(h)
-	var top_:=Vector3(.47,1.525,-5.42)
-	var on_top:={0:top_+Vector3(.01,0,.42),1:top_+Vector3(-.02,0,.16),2:top_+Vector3(.02,0,-.13),3:top_+Vector3(-.01,0,-.40)}
-	var in_:=on_top.duplicate()
-	in_[0]=Vector3(.72,1.25,-5.44)
-	var in2:=on_top.duplicate()
-	in2[0]=Vector3(.70,1.05,-5.56)
-	var in3:=on_top.duplicate()
-	in3[0]=Vector3(.80,1.00,-5.59)
-	var all:=[
-		[0.,Vector3(-3.6,4.2,-3.2),down,back_,{},.9],
-		[1.5,Vector3(-1.75,2.05,-3.0),down,back_,{},.9],
-		[2.3,Vector3(-1.50,1.72,-2.9),down,back_,{0:Vector3(-.55,.05,-2.42),1:Vector3(-.40,.05,-2.72),2:Vector3(-.42,.05,-3.02),3:Vector3(-.58,.05,-3.30),4:Vector3(-1.12,.05,-2.36)},.8],
-		[2.9,Vector3(-1.50,1.70,-2.9),down,back_,{0:Vector3(-.55,.05,-2.42),1:Vector3(-.40,.05,-2.72),2:Vector3(-.42,.05,-3.02),3:Vector3(-.58,.05,-3.30),4:Vector3(-1.12,.05,-2.36)},.8],
-		[3.9,x[0],down,back_,x[1],.5],
-		[4.2,x[0],down,back_,x[1],.4],
-		[6.0,y[0],down,back_,y[1],.4],
-		[6.4,y[0],down,back_,y[1],.5],
-		[7.5,Vector3(-1.45,1.75,-4.55),down,back_,{0:Vector3(-.42,.05,-4.30),1:Vector3(-.26,.05,-4.62),2:Vector3(-.28,.05,-4.92),3:Vector3(-.45,.05,-5.22)},.8],
-		[8.0,Vector3(-1.45,1.72,-4.60),down,back_,{0:Vector3(-.42,.05,-4.30),1:Vector3(-.26,.05,-4.62),2:Vector3(-.28,.05,-4.92),3:Vector3(-.45,.05,-5.22)},.8],
-		[9.2,Vector3(-.62,2.62,-5.36),Vector3(.74,-.67,0),Vector3(.67,.74,0),on_top,.7],
-		[10.2,Vector3(-.60,2.60,-5.36),Vector3(.74,-.67,0),Vector3(.67,.74,0),on_top,.7],
-		[11.7,Vector3(-.50,2.58,-5.38),Vector3(.76,-.65,0),Vector3(.65,.76,0),in_,.7],
-		[12.8,Vector3(-.48,2.55,-5.40),Vector3(.76,-.65,0),Vector3(.65,.76,0),in2,.7],
-		[14.0,Vector3(-.44,2.53,-5.40),Vector3(.76,-.65,0),Vector3(.65,.76,0),in3,.7],
-		[15.9,Vector3(-.44,2.53,-5.40),Vector3(.76,-.65,0),Vector3(.65,.76,0),in3,.7],
-		[16.9,Vector3(-1.0,3.0,-5.1),down,back_,{},.8],
-		[18.2,Vector3(-3.8,4.6,-4.0),down,back_,{},.9]]
-	out_.play(all,t+.9)
+const BEDSIDE:=[[Vector3(1.03,.575,-4.52),9],[Vector3(1.32,.575,-4.56),3],[Vector3(.88,.575,-4.80),6],[Vector3(1.17,.575,-4.80),13],[Vector3(.88,.575,-5.10),0],[Vector3(1.14,.575,-5.06),30],[Vector3(.865,.575,-5.36),34]]
+func _on_bed(n:int):
+	for i in n:
+		var p:Vector3=BEDSIDE[i][0]
+		var d:Vector3=LIE-p
+		crowd.send(BEDSIDE[i][1],p,atan2(d.x,d.z),Crowd.STAND,{"at":LIE,"quiet":true})
+
+## A doll that lies has its eyes shut. As long as his are open they come and look why.
+func _asleep(u:float,dt:float):
+	lashes=move_toward(lashes,1. if shut_ else 0.,dt*(6. if not soft else 2.2))
+	if u>2.2:veil.modulate.a=smoothstep(0.,1.,lashes)
+	if has_meta("shut_at"):return
+	awake=0. if shut_ else awake+dt*float(u>7.6)
+	for i in 5:
+		if asleep<=0. and awake>.8+1.5*i and lashes<.1 and once("comes%d"%i):
+			_lights_out(.5,func():if not shut_:_on_bed([1,2,4,5,7][i]))
+			foley("cloth",Vector3(1.05,.6,-4.7+.1*i),-20.,1.3)
+			crowd.patter(3,.3,Vector3(1.,.5,-4.6),.3,-19.)
+	# somebody helps him, then
+	if awake>(9.2 if asleep<=0. else 3.4) and not shut_:
+		done_.helped=true
+		foley("cloth",LIE+Vector3(-.2,.1,0),-9.,1.3)
+		attic("tick2",LIE+Vector3(-.08,.05,.05),-5.,.9)
+		shut_=true
+	if lashes>.95:
+		asleep+=dt
+		if asleep>.35 and once("s_near"):crowd.patter(9,1.3,Vector3(.95,.6,-5.1),.28,-18.)
+		if asleep>.6 and once("s_seven"):_on_bed(7)
+		if asleep>1.9 and once("s_tick"):attic("tick0",LIE+Vector3(-.13,.03,-.05),-8.,.95)
+		if asleep>2.7 and once("s_mama"):
+			attic("mama",LIE+Vector3(-.30,.08,.05),-13.,.94)
+			cue("ma-ma, very near",1.6)
+		if asleep>4.4 and once("s_horn"):_horn()
+		if asleep>5.0 and once("s_away"):
+			crowd.all_home({"at":Vector3(.52,1.6,-4.4),"quiet":true})
+			crowd.patter(32,1.5,Vector3(.1,0,-3.8),1.2,-14.)
+			_later(.9,func():say("She's early.",2.))
+		if asleep>7.0:set_meta("shut_at",t-.7)
+	elif asleep>0. and asleep<5. and lashes<.4 and once("peeps"):
+		# he looks too soon
+		bearing.startle(.7)
+		attic("eyes",crowd.face(34),-5.,1.2)
 
 ## Lying behind the screen that he put there.
 func _in_bed(dt:float):
 	var u:=t-since
-	var h:float=t-out_.from
 	if not falls.is_empty() and falls.get("what","")=="in":
 		var a:Vector3=falls.from
 		var edge:=Vector3(.62,1.12,-4.62)
@@ -948,48 +1197,27 @@ func _in_bed(dt:float):
 			falls={}
 			last_view=Vector2(pitch,yaw)
 	elif not done_.has("beside") or t<done_.beside:
-		yaw=PI*.5+clampf(wrapf(yaw-PI*.5,-PI,PI),-1.45,.75)
-		pitch=clampf(pitch,-.35,.95)
+		yaw=PI*.5+clampf(wrapf(yaw-PI*.5,-PI,PI),-1.45,1.42)
+		pitch=clampf(pitch,-.45,.95)
 		cam.position=LIE+Vector3(0,.004*sin(t*1.7),0)
 		cam.rotation=Vector3(pitch,yaw,.10+.006*sin(t*.8))
 		last_view=Vector2(pitch,yaw)
-	# the chest goes where it is put
-	if h>4.2 and h<6.05:
-		var n:Node3D=place.real.chest
-		var k:=smoothstep(0.,1.,clampf((h-4.2)/1.8,0.,1.))
-		place.set_piece(n,(chest_from[0] as Vector2).lerp(DOOR_,k),lerp_angle(chest_from[1],0.,k))
-		if once("goes"):attic("slide_big0",n.position,-1.)
-	if h>6.0 and once("stands"):
-		attic("thud1",Vector3(DOOR_.x,0,DOOR_.y),0.,.7)
-		parts.chest=[DOOR_,0.]
-		place.set_piece(place.real.chest,DOOR_,0.)
-		_solids()
-	# somebody has come for it
-	if h>14.0 and once("horn1"):_horn(0)
-	if h>15.4 and once("horn2"):
-		_horn(1)
-		_later(1.6,func():say("...She's early.",2.4))
-	if h>17.6 and roof_to<0.:
-		roof_to=0.
-		attic("opens",Vector3(-1.2,2.4,-3.2),-5.,1.3)
-	place.great_sun.light_energy=(36. if not soft else 20.)*smoothstep(0.,-1.2,roof)
-	if h>18.3:out_.home.hide()
-	if done_.has("roof_shut"):
-		if not has_meta("shut_at"):set_meta("shut_at",t)
-		_beside(t-float(get_meta("shut_at")),dt)
+	_they_push(u)
+	_asleep(u,dt)
+	if has_meta("shut_at"):_beside(t-float(get_meta("shut_at")),dt)
 
-func _horn(i:int):
-	attic("horn",Vector3(-9,2.5,3.),4. if not mild else -4.,[1.,.985][i])
-	cue("a car horn, too big",1.6)
-	if out_.home.visible:out_.paw.stiff=1.4
+func _horn():
+	attic("car",Vector3(-7,-1.5,6.),-3. if not mild else -7.)
+	cue("a car horn, outside",1.6)
 
 ## It's over. There is a click by his ear.
-func _beside(u:float,dt:float):
+func _beside(u:float,_dt:float):
 	if u>2.3 and once("click"):
 		place.shut(lady,.45)
 		attic("eyes",lady.head.global_position,-1.)
 		_later(.09,func():place.shut(lady,0.,Vector2(-.25,0.)))
 		done_.beside=t+.55
+		_later(.42,func():shut_=false)
 		cue("a click, by his ear",1.8)
 	if not done_.has("beside") or t<done_.beside:return
 	if not has_meta("turn"):set_meta("turn",[t,yaw,pitch])
@@ -1003,7 +1231,7 @@ func _beside(u:float,dt:float):
 	pitch=lerpf(lerpf(a[2],atan2(d.y,Vector2(d.x,d.z).length()),k),-.12,smoothstep(3.1,4.2,w))
 	cam.rotation=Vector3(pitch,yaw,lerpf(.10,.42,k)*(1.-up))
 	last_view=Vector2(pitch,yaw)
-	if w>1.5 and once("gasp"):breathe()
+	if w>.05 and once("gasp"):bearing.startle(.6)
 	if w>3.0 and once("gets_up"):_at(steps.pick("res://audio/foley/bed"),Vector3(1.,.5,-5.),-9.)
 	if w>4.35:
 		to("run")
@@ -1054,8 +1282,9 @@ func _she_comes(dt:float):
 	var at_it:bool=not bent.is_empty() and bent.out<0. and t-bent.at>1.0
 	if at_it and once("springs"):
 		_at(steps.pick("res://audio/foley/bed"),Vector3(1.2,.5,-5.2),-10.,1.35)
-		step_at=t+1.5
+		step_at=t+1.7
 		_song(1.02)
+		_lights_out(.6,_off_the_shelves)
 	if not done_.has("springs"):return
 	# on her feet: in the small room he sees her come, in the big one he hears her
 	var walking:=at_it and not free_way and caught<9
@@ -1064,12 +1293,11 @@ func _she_comes(dt:float):
 		step_at=t+(pace_ if walking else .16)
 		var p:=_on_path(float(steps_n-1)/STEPS)
 		var from_:Vector3=lady.n.position if steps_n>1 else Vector3(p[0].x,0,p[0].y)
-		sheets.lump.hide()
-		sheets.flat.show()
 		attic("step%d"%(steps_n%4),Vector3(p[0].x,.02,p[0].y),-3.5 if walking else -8.,odds.randf_range(.95,1.05))
 		cue("small steps",.9)
 		set_meta("stride",[t,from_,Vector3(p[0].x,0,p[0].y),p[1]])
 		beat=lerpf(1.02,.34,float(steps_n)/STEPS)
+		if walking:_all_step()
 	if has_meta("stride"):
 		# as a child walks a doll: from one foot to the other, all of a piece
 		var q:Array=get_meta("stride")
@@ -1102,22 +1330,63 @@ func _has_him():
 	steps_n=0
 	pace_=1.15
 	step_at=t+4.2
-	_later(1.0,func():
-		place.bulb.to=0.)
-	_later(1.45,func():
-		lady.head.rotation=Vector3.ZERO
-		lady.n.global_transform=_bed_pose("lies")
-		place.bulb.to=1.)
+	_later(1.0,func():_lights_out(.6,func():
+			lady.head.rotation=Vector3.ZERO
+			lady.n.global_transform=_bed_pose("lies")
+			_off_the_shelves()))
+
+## Eleven of them come with her. Where each begins, and where it ends, round his feet: [from x, from z, angle, how far]
+const COMING:=[[-.86,-1.92,150.,.74],[-.58,-1.92,126.,.74],[-.30,-1.92,102.,.74],[-.02,-1.92,78.,.76],[-1.0,-1.60,144.,1.06],[-.72,-1.60,125.,1.06],[-.44,-1.60,107.,1.06],[-.16,-1.60,89.,1.06],[-.15,-5.2,218.,.74],[-.30,-5.5,226.,1.08],[.0,-5.5,249.,1.06]]
+func _off_the_shelves():
+	tracks.clear()
+	var from_:=[]
+	for q in COMING:from_.append(Vector2(q[0],q[1]))
+	var all:Array=crowd.gather(from_,{"at":Vector3(FEET.x,1.2,FEET.y)})
+	for i in all.size():
+		var q:Array=COMING[i]
+		var end:=FEET+Vector2(cos(deg_to_rad(q[2])),sin(deg_to_rad(q[2])))*float(q[3])
+		tracks.append([all[i],Vector3(q[0],0,q[1]),Vector3(end.x,0,end.y)])
+
+## Every other one, each time she does.
+func _all_step():
+	for j in tracks.size():
+		if (steps_n+j)%2==0 or steps_n>=STEPS:crowd.walk(tracks[j][0],(tracks[j][1] as Vector3).lerp(tracks[j][2],clampf(float(steps_n)/STEPS,0.,1.)))
+	crowd.patter(4,pace_*.7,Vector3(-.2,0,-2.9),.8,-17.+6.*float(steps_n)/STEPS)
+
+## A lane, from June's house to the hatch. They let him through.
+func _lane():
+	var way:=(Vector2(DOOR_.x,-1.60)-FEET).normalized()
+	var side:=Vector2(-way.y,way.x)*.56
+	var places:=[]
+	for far in [.10,.42,.74,1.06,1.38,1.66]:for k in [-1.,1.]:places.append(FEET+way*far+side*k)
+	for far in [.26,.58,.90,1.22,1.52]:for k in [-1.,1.]:places.append(FEET+way*far+side*k*1.55)
+	crowd.gather(crowd.room_for(places,22,.46))
+
+func _past(let:Array,past:Array):
+	past[0]=await aside(let[0],let[1])
+	parts.chest=past
+	_big("chest",.05)
+	if not has_meta("past_small"):parts.chest=let
 
 func _freed():
 	free_way=true
 	set_meta("freed",t)
 	grip.down=t
-	_big("chest",.05)
+	# The big ones go on until there is a way past them, the small ones follow while the lamp is out.
+	var let:Array=parts.chest.duplicate()
+	var past:=let.duplicate()
+	_past(let,past)
 	_later(.35,func():
 		if not bent.is_empty():
 			bent.to=PI-.62
 			_straighten())
+	_lights_out(.75,func():
+		if mild:_move(.6,func(k):parts.chest=[(let[0] as Vector2).lerp(past[0],smoothstep(0.,1.,k)),let[1]])
+		else:
+			set_meta("past_small",true)
+			parts.chest=past
+			crowd.shove(_shape("chest",past[0],past[1]))
+		_lane())
 	_later(1.5,func():say("Go. Go.",1.4))
 	step_at=t+1.2
 
@@ -1131,6 +1400,9 @@ func _running(dt:float):
 		pitch=lerpf(pitch,atan2(d.y,Vector2(d.x,d.z).length()),k)
 		cam.rotation=Vector3(pitch,yaw,.02)
 		if w>1.5:bent.erase("look")
+	if free_way and cam.position.z>-2.3 and once("behind_him") and not mild:
+		crowd.gather(crowd.room_for([Vector2(-.95,-2.62),Vector2(-.62,-2.55),Vector2(-.30,-2.62),Vector2(.02,-2.55),Vector2(-.78,-2.92),Vector2(-.45,-2.90),Vector2(-.12,-2.92),Vector2(.2,-2.86),Vector2(-.3,-3.2),Vector2(.02,-3.2)],12,.5))
+		crowd.patter(12,.8,Vector3(-.3,0,-2.8),.7,-13.)
 	if not free_way and not grip.is_empty():
 		var c:PackedVector2Array=_shape("chest",parts.chest[0],parts.chest[1])[0]
 		var h:=Attic.HATCH.grow(.05)              # and room to stand and turn round before it
@@ -1144,9 +1416,14 @@ func _climb():
 	act={"what":"climb","at":t,"long":99.,"from":cam.position,"yaw":yaw,"pitch":pitch}
 	holds.clear()
 	bounds=Rect2(-3,-8,6,9)
+	if not mild:
+		crowd.gather(crowd.room_for(RIM,11,.55),{"size":.7})
+		crowd.patter(18,1.6,Vector3(-.5,0,-1.7),.7,-13.)
 	if not lady.is_empty():
 		remove_meta("stride") if has_meta("stride") else null
 
+## Where they stand to look down after him
+const RIM:=[Vector2(-.90,-1.47),Vector2(-.22,-1.44),Vector2(-.10,-1.16),Vector2(-.10,-.88),Vector2(-.10,-.60),Vector2(-1.0,-1.78),Vector2(-.30,-1.76),Vector2(.02,-1.66),Vector2(-.02,-1.38),Vector2(-.86,-2.05),Vector2(-.12,-2.02)]
 ## The ladder stands at the near edge. He turns round, and goes down with his face to the room.
 func _climbs(u:float,dt:float):
 	var a:Vector3=act.from
@@ -1190,6 +1467,13 @@ func _climbs(u:float,dt:float):
 		var to_:Vector3=cam.position-lady.head.global_position
 		var bow_:=clampf(atan2(-to_.y,Vector2(to_.x,to_.z).length()),0.,.95)
 		lady.head.rotation.x=lerpf(lady.head.rotation.x,bow_*.86,1.-exp(-dt*(5. if fposmod(u,1.1)<.35 else .4)))
+		if u>2.9 and once("close_in"):
+			_lights_out(.45,func():crowd.gather(crowd.room_for(RIM,11,.25),{"size":.7,"quiet":true}))
+			crowd.patter(9,.5,Vector3(-.4,0,-1.6),.5,-15.)
+		for i in 7:
+			if u>1.5+.85*i and once("they_bow%d"%i):
+				for k in crowd.who.size():if crowd.who[k].p.y<.1 and crowd.who[k].how==Crowd.STAND:crowd.look(k,cam.position)
+				attic("tick%d"%(i%4),Vector3(-.3,.5,-1.5),-19.+i,.9)
 		if u>5.35 and once("nearer"):
 			lady.n.position=Vector3(DOOR_.x+.10,0,-1.385)
 			attic("step2",lady.n.position,-6.)
@@ -1207,7 +1491,8 @@ func _climbs(u:float,dt:float):
 		if k>=1. and once("lid_shut"):
 			for f in fingers_:f.hide()
 			_at(load("res://audio/night/wood_tap.wav"),place.hatch.position,-8.,.6)
-			place.below.light_energy=.8
+			place.below.set_meta("full",.40)
+			if mild:place.below.light_energy=.40
 	if u>lid_+4.2 and once("hand_"):holds.erase(1)     # the left one stays on the rail
 	if u>lid_+4.4:_what_he_holds(u-lid_-4.4)
 	veil.modulate.a=smoothstep(lid_+7.0,lid_+8.0,u)
@@ -1215,17 +1500,17 @@ func _climbs(u:float,dt:float):
 		ended=true
 		_finish("completed")
 
-## Two small hands on the edge of the hatch, made with the rest and hidden.
+## Small hands on the edge of the hatch, made with the rest and hidden. It takes six of them.
 func _grips():
 	var china:ShaderMaterial=place._skin(5)
-	for s in [-1.,1.]:
+	for k in 6:
 		for f in 4:
-			var z:float=-.300+s*.085+(f-1.5)*.0125
+			var z:float=[-.385,-.215,-.095,.060,.165,.330][k]+(f-1.5)*.0125
 			fingers_.append(Forms.put(place.hatch,Forms.pipe([Vector3(.700,.016,z*.98),Vector3(.728,.021,z),Vector3(.742,.010,z),Vector3(.741,-.010,z)],.0052,10),china))
 	for f in fingers_:f.hide()
-	# and the peg that was him
-	pocket=place.token(view,Color("3a4658"))
-	pocket.hide()
+	# and what is in his pocket: the peg that was him, or she
+	pocket=place.token(view,Color("3a4658")) if mild else her
+	if mild:pocket.hide()
 
 var pocket:Node3D
 func _what_he_holds(u:float):
@@ -1237,11 +1522,19 @@ func _what_he_holds(u:float):
 	pitch=lerpf(pitch,-.16,k)
 	cam.rotation.x=pitch
 	pocket.visible=u>.35
+	if not mild:
+		if once("lies_there"):
+			her_doll.head.rotation=Vector3.ZERO
+			place.shut(her_doll,1.)
+		if u>2.0 and once("opens_them"):
+			place.shut(her_doll,0.)
+			attic("eyes",cam.position+cam.global_basis*Vector3(.05,-.1,-.3),-9.,1.6)
 	var p:=cam.global_transform*how
 	var a=arms[1]
 	if a.arm.visible:p=a.arm.global_transform.orthonormalized()
 	var along:=-p.basis.z
-	pocket.global_transform=Transform3D(Basis(-p.basis.y.cross(along).normalized()*-1.,along,-p.basis.y).orthonormalized(),p.origin-p.basis.y*.032-along*.045)
+	var lies:=Basis(-p.basis.y.cross(along).normalized()*-1.,along,-p.basis.y).orthonormalized()
+	pocket.global_transform=Transform3D(lies,p.origin-p.basis.y*.032-along*.045) if mild else Transform3D(lies*Attic.K,p.origin-p.basis.y*.036-along*.045)
 
 # ---------------------------------------------------------------- the comb
 
@@ -1272,12 +1565,9 @@ func _peg_at(p:Vector3,turn:float):
 ## Things that are different when he looks again. Nobody says anything about them.
 func _wrong_things(dt:float):
 	if t>.4 and once("drawn"):
-		out_.eye.hide()
-		out_.home.hide()
-		place.great.hide()
-		for k in ["off","stand","lump"]:sheets[k].hide()
+		for k in ["off","stand"]:sheets[k].hide()
 		for f in fingers_:f.hide()
-		pocket.hide()
+		if mild:pocket.hide()
 	var looking:bool=not bent.is_empty()
 	# in the small one it's as it is in the big one, whenever he looks
 	if not _sees(Attic.HOUSE+Vector3(0,.1,-.4),.78) and not looking:
@@ -1309,13 +1599,13 @@ func _wrong_things(dt:float):
 		if _sees(p,.85) and cam.position.z<-2.6:done_.saw_her=true
 		var near_:=cam.position.distance_to(p)<2.15
 		if (near_ or done_.has("saw_her")) and not _sees(p,.45) or near_ and done_.has("saw_her") and once("blink"):
-			if near_ and _sees(p,.45):
-				_lamp_dips(.5)
-			_later(.06,func():
+			var goes:=func():
 				sheets.stand.hide()
 				sheets.on.show()
 				lady.n.show()
-				rock_v+=.25)
+				rock_v+=.25
+			if near_ and _sees(p,.45):_lights_out(.5,goes)
+			else:goes.call()
 	if phase=="chore" and put_n==3 and once("light_box"):say("That one weighs nothing.",2.6)
 
 func _frame(dt:float):
@@ -1330,7 +1620,12 @@ func _frame(dt:float):
 	elif not act.is_empty():_acts(dt)
 	elif not job.is_empty():work(dt)
 	elif not bent.is_empty():_bends(dt)
-	else:walk(dt)
+	else:
+		walk(dt)
+		if not mild:
+			var free_:Vector2=crowd.push(Vector2(cam.position.x,cam.position.z))
+			cam.position.x=free_.x
+			cam.position.z=free_.y
 	if closed:return
 	_boxes(dt)
 	if held_her and not act.get("what","") in ["her","tuck"]:
@@ -1340,21 +1635,20 @@ func _frame(dt:float):
 	_holding(dt)
 	match phase:
 		"right":_delays()
-		"eye":_at_window(dt)
-		"opens":_opens(dt)
+		"sill":_at_window(dt)
+		"stand":_stands()
 		"run":_running(dt)
 	_slides(dt)
 	for id in parts:place.set_piece(place.small[id],parts[id][0],parts[id][1])
-	_roof(dt)
 	_wrong_things(dt)
+	_glim(dt)
 	place.frame(dt,t)
-	cam.environment.ambient_light_energy=lerpf(.34,.17,place.bulb.k)
-	out_.frame(dt,t)
+	_june(dt)
 	_comb(dt)
 	hand(dt)
 	_offers()
 	level("air",1. if not hushed() else .4,dt)
-	level("wind",1.+1.6*smoothstep(0.,-1.,roof),dt)
+	level("wind",1.,dt)
 	shock.frame(dt)
 
-func _frights()->Dictionary:return {"kinds":["steps"],"feet":"attic/step","loud":0,"may":func():return phase in ["chore","carry"]}
+func _frights()->Dictionary:return {"kinds":["steps"],"own":preload("res://scripts/rooms/frights/porcelain.gd").new(self),"feet":"attic/step","loud":1,"may":func():return phase in ["chore","carry"] and act.is_empty() and job.is_empty() and bent.is_empty() and out_till<0.}

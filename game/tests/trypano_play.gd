@@ -55,7 +55,7 @@ func stopped():
 	var at:Vector3=r.cam.position
 	stops+=1
 	hold(KEY_W,true)
-	var marks:=[1.2,2.6,3.6,4.6] if kind!="sudden" else [1.4,1.9,2.6]
+	var marks:=([1.6,3.,4.2,5.4,7.1] if not r.soft else [1.2,1.9,2.6]) if kind!="sudden" else [1.4,1.9,3.8]
 	var from:float=r.stun.at
 	while alive() and not r.stun.is_empty():
 		if not marks.is_empty() and r.t-from>=marks[0]:
@@ -63,7 +63,7 @@ func stopped():
 			await shot("stop%d_%s"%[stops,kind])
 		if r.stun.is_empty():break
 		check(r.cam.position.distance_to(at)<(.11 if kind!="sudden" else .18),"he is held while it is there, moved %s"%r.cam.position.distance_to(at))      # his head jerks back; his feet stay
-		check(r.t-from<9.,"and let go again")
+		check(r.t-from<10.,"and let go again")
 		await process_frame
 	hold(KEY_W,false)
 	print("STOP ",kind," at ",snappedf(at.x,.1)," for ",snappedf(r.t-from,.1)," s, nearest ",snappedf(nearest,.001))
@@ -435,6 +435,6 @@ func exam(jump:bool):
 	await wait(1.6)
 	await shot("locked")
 	while r.stage=="exam":await process_frame
-	for q in [["listen",3.2],["lamp",4.7],["turning",6.4],["behind",7.6],["coming",8.6],["near",9.8],["needle",10.6],["close",11.6],["closest",12.4],["reaches",12.85]]:
+	for q in [["listen",3.2],["lamp",4.7],["turning",6.4],["behind",7.6],["coming",8.6],["near",9.8],["needle",11.2],["close",12.6],["closest",13.4],["away",13.9],["slips",14.75],["reaches",15.5]]:
 		while alive() and r.stage=="lamp" and r.t-r.at_<q[1]:await process_frame
 		await shot(q[0])

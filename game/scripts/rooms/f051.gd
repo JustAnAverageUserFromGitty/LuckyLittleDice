@@ -52,7 +52,7 @@ var soon:=[]                                 # [when, what]
 
 func _way_in()->String:return "flights"
 
-func _title()->Array:return ["Apeirophobia","Almost There"]
+func _title()->Array:return ["Apeirophobia","Fear of what never ends"]
 
 func _build():
 	setup("acb4b1",.042)
@@ -63,6 +63,7 @@ func _build():
 	height=0. if soft else RISER*N
 	bounds=Rect2(-1.23,RESET_Z-RUN-1,2.46,RUN+1.87)
 	cam.position=Vector3(0,eye,-.08)
+	own_body=true
 	pitch=-.22
 	chalk=1 if ear.randf()<.5 else -1
 	for j in DEEP:
@@ -112,6 +113,8 @@ func block(p:Vector3,s:Vector3,color:String,texture:="",lit:=0.,parent:Node=null
 func step_at(p:Vector3)->float:
 	var along:=maxf(-p.z,0.)
 	return -height*(floorf(along/RUN)+minf(floorf(fmod(along,RUN)/TREAD)+1.,N)/N) if p.z<0. else 0.
+
+func boot_floor(p:Vector3)->float:return step_at(p)
 
 func floor_at(z:float)->float:
 	var along:=maxf(-z,0.)
@@ -224,6 +227,7 @@ func flight(j:int,bare:=false):
 func _strip(p:Vector3,tone:String,lights:Array):
 	var n:=block(p,Vector3(.42,.044,.09),tone,"",2.,view)
 	n.material_override=n.material_override.duplicate()
+	for s in [-.15,.15]:block(p+Vector3(s,.095,0),Vector3(.010,.150,.010),"4a4a46","iron",0.,view)      # what it hangs from
 	lamps_.append({"l":lights,"m":n.material_override,"on":1.,"to":1.,"full":lights.map(func(q):return q.light_energy),"at":p})
 
 func _tubes(dt:float):
@@ -253,6 +257,7 @@ func _footfall():
 
 func repeat_flight():
 	cam.position.z+=RUN
+	if figure_below!=null:figure_below.shift(Vector3(0,height,RUN))
 	loops+=1
 	if loose!=null:loose.shift(Vector3(0,height,RUN),func(p):return p.z<-RUN*.8)
 	if not pending_mark and marks<3:
@@ -573,8 +578,8 @@ func _life()->Array:
 		{"s":["res://audio/place/pipe0.wav","res://audio/place/pipe1.wav","res://audio/place/pipe2.wav"],"at":[Vector3(1.2,1.6,-3),Vector3(-1.2,-4,-12)],"every":[10.0, 26.0],"db":-13.0,"pace":0.06},
 		{"s":["res://audio/place/gust.wav"],"at":[Vector3(0,16,0)],"every":[20.0, 44.0],"db":-12.0,"pace":0.06}]
 
-## Somebody in his own clothes, right there when he turns; steps that go on when he stops; and what only stairs without an end can do.
-func _frights()->Dictionary:return {"kinds":["face","steps","rush"],"own":preload("res://scripts/rooms/frights/stairs.gd").new(self),"who":"man_still","look":{"top":"#36424c","bottom":"#23262b","hair":"#231812","seed":4},"may":func():return caught<=0. and not man.visible and not opening and horde_state in [0,3]}
+## What only stairs without an end can do: his own steps come back from a flight above. (A face and running feet were here too. They could be in any room.)
+func _frights()->Dictionary:return {"kinds":[],"own":preload("res://scripts/rooms/frights/stairs.gd").new(self),"who":"man_still","look":{"top":"#36424c","bottom":"#23262b","hair":"#231812","seed":4},"may":func():return caught<=0. and not man.visible and not opening and horde_state in [0,3]}
 
 ## The box on the wall of every landing stands out as far as his shoulder.
 func _collide(prev:Vector3,to:Vector2)->Vector2:

@@ -54,7 +54,7 @@ func _init() -> void:
 	crossing_in = false  # the dice game turns out to be on his laptop
 
 func _title() -> Array:
-	return ["Automatonophobia","Marco Polo"]
+	return ["Automatonophobia","Fear of mannequins"]
 
 func _words() -> Array:
 	return ["marco"]

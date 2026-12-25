@@ -2,19 +2,31 @@ extends "res://scripts/rooms/frights/own.gd"
 ## Fear of what has no end. What falls never lands, and what goes away comes back from the other side.
 ##   falls  something bounces past him and down, and down, and is never heard to stop. Then it comes from above
 ##   doors  far below a door falls shut. Then the one above it. Then the one above that
+##   echo   his own steps, as he took them, a flight above him two seconds later, and a flight above that. When he stops, they go on until
+##          they have done all he did. Then the nearest takes one that he never took
 ##   cry    somebody screams down there, and further down somebody screams the same, and further down. The last one is above him
 var n:=0
+var mine_:=[]                                # when he set a foot down
+var strode:=-1
+var still:=0.
 
-func names()->Array:return ["falls","doors","cry"]
+func names()->Array:return ["falls","doors","cry","echo"]
 func loud()->Array:return ["doors"]
 func _init(room):
 	super(room)
 	read(["place/ball0","place/ball1","theatre/slam0","theatre/slam1","theatre/slam2","shock/far0","shock/far1","shock/far2","shock/far3"])
 func may(kind:String)->bool:
 	var z:float=r.cam.position.z
-	return z<-2.6 and z>-4.4 if kind=="falls" else r.eye>1.
+	return z<-2.6 and z>-4.4 if kind=="falls" else r.eye>1. and (kind!="echo" or r.going>.8)
 
 func _step(ahead_:float)->Vector3:return Vector3(.35,r.floor_at(r.cam.position.z-ahead_) if ahead_>0. else r.floor_at(r.cam.position.z)-ahead_*.48,r.cam.position.z-ahead_)
+
+## Every step he takes is remembered for as long as it can come back.
+func always(_dt:float):
+	if strode==r.stride:return
+	if strode>=0:mine_.append(r.t)
+	strode=r.stride
+	while mine_.size()>40:mine_.pop_front()
 
 func play(kind:String,u:float,dt:float):
 	due(u)
@@ -55,3 +67,28 @@ func _cry(_u:float,_dt:float,first:bool):
 			at(i*2.7,func():sound("shock/far%d"%n,r.cam.position+Vector3(0,-deep*.42,-deep*.8),[5.,3.,1.,-2.][i],1.-.015*i))
 		at(12.6,func():sound("shock/far%d"%n,r.cam.position+Vector3(0,7.,9.),0.,.94))
 	f._over(15.)
+
+## Two more of him on their way down, one and two flights behind.
+func _echo(u:float,dt:float,first:bool):
+	if first:
+		still=0.
+		n=0
+	still=0. if r.going>.3 else still+dt
+	var now:float=r.t
+	for s in mine_:
+		if u<12.:
+			for k in 2:
+				var when:float=s+2.1*(k+1)
+				if when<=now and when>now-dt and s>f.at-1.6:
+					n+=1
+					f._foot(_behind(5.5+6.5*k),[-3.,-9.][k])
+	# Everything he did has been done. One more.
+	if (still>4.9 or u>16.9) and n<1000:
+		n=1000
+		f._foot(_behind(2.6),1.)
+		f._over(0.)
+	f._over(19.)
+
+func _behind(far:float)->Vector3:
+	var z:float=r.cam.position.z+far
+	return Vector3(.15,r.cam.position.y-r.eye+(far*.5 if r.height>0. else .06),z)

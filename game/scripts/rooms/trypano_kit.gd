@@ -95,8 +95,13 @@ func panel(at:Vector3,turn:=0.,power:=1.,shadow:=true)->Dictionary:
 	panels.append(d)
 	return d
 
-func exit_sign(n:Node3D,at:Vector3,turn:float,words:="EXIT"):
+## ceiling: how high the ceiling is over the floor, for one that hangs free. Without it the sign sits against a wall.
+func exit_sign(n:Node3D,at:Vector3,turn:float,words:="EXIT",ceiling:=0.):
 	var q:=node(n,at,turn)
+	if ceiling>0.:
+		for s in [-1,1]:
+			rod(q,[Vector3(s*.15,.09,0),Vector3(s*.15,ceiling-at.y+.004,0)],.005,chrome,8)
+			box(q,Vector3(s*.15,ceiling-at.y-.004,0),Vector3(.045,.010,.045),white,.003)
 	box(q,Vector3.ZERO,Vector3(.42,.19,.05),white,.008)
 	var glow:=StandardMaterial3D.new()
 	glow.albedo_color=Color("0c4a2a")
@@ -287,7 +292,7 @@ func syringe(q:Node3D,at:Vector3,k:=1.,full:=.7)->Node3D:
 	box(n,Vector3(0,0,-.002),Vector3(.082,.016,.005),glass("dbe8e6",.5),.002)
 	for i in 9:box(n,Vector3(0,.0243,.018+i*.016),Vector3(.013 if i%2==0 else .008,.0006,.0012),black)
 	turned(n,[Vector2(.006,0),Vector2(.0075,.004),Vector2(.0045,.026),Vector2(.003,.030)],plain("3f7d5a",.4),Vector3(0,0,.186),lie,14)
-	Forms.put(n,needle(.20,.0021),steel,Vector3(0,0,.212))
+	Forms.put(n,needle(.20,.0018),steel,Vector3(0,0,.212))
 	n.scale=Vector3.ONE*k
 	return n
 const SYRINGE_TIP:=.412
@@ -295,7 +300,10 @@ const SYRINGE_TIP:=.412
 ## A hypodermic needle along +z from the origin: a tube, ground off at a slant, hollow. Vertex colour: r the ground face, g the bore.
 ## A hollow needle, cut off aslant. Six rings of points: the tube, the cut, the hole. From where the whole tube is thinner than a
 ## pixel only the tube is drawn, with every other side. There are fifty thousand of these.
-static func needle(long:float,r:float,slant:=3.1,n:=18)->ArrayMesh:
+## Ground as real ones are: a long slanted face, and two more at its end that meet in a point. The first point of every ring is the tip,
+## or a tube of seven sides would end in a little chisel instead (all fifty thousand did until 2026-12-24).
+const GRIND:=2.6
+static func needle(long:float,r:float,slant:=5.,n:=18)->ArrayMesh:
 	var at:=PackedVector3Array()
 	var way:=PackedVector3Array()
 	var tone:=PackedColorArray()
@@ -305,12 +313,15 @@ static func needle(long:float,r:float,slant:=3.1,n:=18)->ArrayMesh:
 	var up:=Vector3(slant,0,1).normalized()
 	for ring in 6:
 		for i in n:
-			var a:=TAU*i/n
+			var a:=PI+TAU*i/n
 			var d:=Vector3(cos(a),sin(a),0)
-			var end:=d*r+Vector3(0,0,long-slant*r*(1.+cos(a)))
+			var flat_:=slant*(1.+cos(a))
+			var edge:=GRIND*absf(sin(a)) if cos(a)<0. else 0.
+			var end:=d*r+Vector3(0,0,long-r*maxf(flat_,edge))
+			var cut:=up if flat_>=edge else Vector3(slant*.45,GRIND*signf(sin(a)),1.).normalized()
 			var hole:=d*inner+Vector3(0,0,long-slant*(r+inner*cos(a)))
 			at.append([d*r,end,end,hole,hole,hole-Vector3(0,0,r*5.)][ring])
-			way.append([d,d,up,up,-d,-d][ring])
+			way.append([d,d,cut,up,-d,-d][ring])
 			tone.append([Color(0,0,0),Color(0,0,0),Color(1,0,0),Color(1,0,0),Color(0,1,0),Color(0,1,0)][ring])
 	for part in 3:
 		for i in n:
@@ -330,6 +341,17 @@ static func needle(long:float,r:float,slant:=3.1,n:=18)->ArrayMesh:
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,a,[],{r:far})
 	return mesh
 
+## One long one with thinner ones round it, as one piece. rings: [how many, how far from the middle, how thick, how much shorter]
+static func crown(long:float,rings:Array,middle:=0.)->ArrayMesh:
+	var one:=SurfaceTool.new()
+	one.begin(Mesh.PRIMITIVE_TRIANGLES)
+	if middle>0.:one.append_from(needle(long,middle),0,Transform3D())
+	for q in rings:
+		for i in int(q[0]):
+			var a:=TAU*(i+.37*float(q[1])*100.)/float(q[0])
+			one.append_from(needle(long-float(q[3])-.016*(i*5%4),q[2],5.,9),0,Transform3D(Basis(Vector3.BACK,a+PI),Vector3(cos(a),sin(a),0)*float(q[1])))
+	return one.commit()
+
 ## Needles over a whole wall. The patch starts at `at` and runs along `u` and `v` (their length is its size), looking along u x v.
 ## gap: how far apart. long: shortest and longest. some(along u in metres)->0..1: how many of them. holes: Rect2 in (u,v) metres to leave free.
 ## Returns how many. They all share `m`, a material from field_skin().
@@ -340,7 +362,7 @@ func field(n:Node3D,at:Vector3,u:Vector3,v:Vector3,gap:float,long:Vector2,m:Shad
 	var b:=v.length()
 	var un:=u/a
 	var vn:=v/b
-	var mesh:=needle(FIELD_LONG,.0021,3.1,7)
+	var mesh:=needle(FIELD_LONG,.0017,5.,7)
 	var count:=0
 	for part in ceili(a/3.):                       # in pieces, so that what is behind him costs nothing
 		var places:=[]

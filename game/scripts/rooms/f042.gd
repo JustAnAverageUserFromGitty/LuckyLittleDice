@@ -82,6 +82,8 @@ func _build():
 	ground="concrete"
 	own_body=true
 	bounds=Rect2(-1.45,-7.9,2.9,7.72)
+	_lid()
+	lid.hide()
 	var env:=cam.environment
 	env.background_mode=Environment.BG_COLOR
 	env.background_color=Color("1b2430")
@@ -592,6 +594,12 @@ func _try_door():
 		"shape":_latch_grip(),
 		"on":func():
 			latch_k=1.
+			if not done_.has("tied"):
+				# He came straight here and never once looked away from it. He pulls, screws up his eyes, and then there they are.
+				_move(.46,func(k):
+					lid.visible=k<1.
+					lid.material.set_shader_parameter("open",1.-smoothstep(0.,.32,k)*(1.-smoothstep(.62,1.,k))))
+				_later(.21,_tie_up)
 			_move(1.5,func(k):door_a=.045*sin(PI*smoothstep(.1,.9,k))*(1.-.3*smoothstep(.5,.6,k)))
 			foley("rope_creak",LATCH,-13.,1.5)
 			_later(.35,func():
@@ -1250,7 +1258,7 @@ func _wrong_things():
 			legs.legs[0].up=Vector3.UP
 			legs.legs[0].bend=Vector3.ZERO
 			for i in range(1,8):legs.shown(i,true)
-		if _dry().is_empty() and place.vents.all(func(v):return v.to==0.) and door_to==0. and me.z<-2.8 and not _sees(LATCH,.6):_tie_up()
+		if _dry().is_empty() and place.vents.all(func(v):return v.to==0.) and door_to==0. and door_a<.02 and me.z<-1.5 and not _sees(LATCH,.6):_tie_up()
 		if done_.has("tied") and me.z>-1.7 and once("sees_door"):pass
 	# What he has watered.
 	for i in place.pots.size():
@@ -1342,4 +1350,4 @@ func _frame(dt:float):
 	level("tremble",clampf(most/.016,0.,1.)*(1. if phase in ["comes","run"] else .25)+(1.2 if close else 0.),dt,9.)
 	shock.frame(dt)
 
-func _frights()->Dictionary:return {}
+func _frights()->Dictionary:return {"kinds":[],"own":preload("res://scripts/rooms/frights/spiders.gd").new(self),"may":func():return phase in ["chore","ties"] and pouring.is_empty() and pull.is_empty()}

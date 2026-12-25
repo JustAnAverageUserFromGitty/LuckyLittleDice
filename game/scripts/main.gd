@@ -514,6 +514,17 @@ func _build_theme() -> void:
 	th.set_stylebox("panel", "PanelContainer", panel)
 	th.set_stylebox("panel", "TooltipPanel", _box(PANEL, INK, 2, 4))
 	th.set_color("font_color", "TooltipLabel", INK)
+	# Godot's own switch is white when it is on, and so is the knob of a slider, and white on this paper is nothing at all.
+	for q in [["checked", "CheckButton"], ["checked_mirrored", "CheckButton"], ["grabber", "HSlider"], ["grabber_highlight", "HSlider"]]:
+		var icon: Image = ThemeDB.get_default_theme().get_icon(q[0], q[1]).get_image()
+		if icon.is_compressed(): icon.decompress()
+		icon.convert(Image.FORMAT_RGBA8)
+		for y in icon.get_height():
+			for x in icon.get_width():
+				var c := icon.get_pixel(x, y)
+				var t := Color.WHITE.lerp(Color("e0527c"), c.get_luminance()) if q[1] == "CheckButton" else INK
+				icon.set_pixel(x, y, Color(t.r, t.g, t.b, c.a if q[1] == "CheckButton" else minf(1.0, c.a*1.6)))
+		th.set_icon(q[0], q[1], ImageTexture.create_from_image(icon))
 	theme = th
 
 

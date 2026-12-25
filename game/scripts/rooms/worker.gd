@@ -3,6 +3,7 @@ extends "res://scripts/rooms/alpha_room.gd"
 ##   reach_for(1, point, where_his_eyes_go, {...})   walk up, fold down, close the hand, do it, straighten
 ##   holds[side] = {aim, raise, grip, ...}           a grip that lasts while he looks around, set every frame
 ##   _move(seconds, func(k)), _later(seconds, func())  small animations. They stop while the room is paused.
+const Running:=preload("res://scripts/rooms/running_arms.gd")
 const HandModel:=preload("res://scripts/rooms/hands.gd")
 const ArmMotion:=preload("res://scripts/cinema/arm_motion.gd")
 const Acts:=preload("res://scripts/rooms/hand_acts.gd")
@@ -513,11 +514,8 @@ func arms_go()->float:return maxf(pumping(),smoothstep(1.75,2.35,going)*tempo.hu
 func _pump(arm,side:int):
 	var k:=arms_go()
 	if k<=.01:return
-	var w:=sin(tread+(.35 if side>0 else .35+PI))
-	var fwd:=.5+.5*w
-	var place:=Vector3(side*lerpf(.31,.175,fwd),lerpf(-.47,-.205,fwd),lerpf(-.13,-.40,fwd))
-	var how:=Basis(Vector3.RIGHT,lerpf(-.15,.72,fwd))*Basis(Vector3.UP,side*.22*fwd)*Basis(Vector3.BACK,-side*(1.22+.16*w))
-	arm.aim(k,place,how,.60+.10*cos(tread*2.+side),.52,.10,0.)
+	var q:=Running.pose(tread,side)
+	arm.aim(k,q[0],q[1],q[2],Running.THUMB,.04,0.)
 
 # Something thin, between the thumb and the first finger. Measured on the model (right hand, in the palm's space):
 # with these curls the two fingertips meet at MEET, and what they hold lies back over the first knuckle, at WEB.

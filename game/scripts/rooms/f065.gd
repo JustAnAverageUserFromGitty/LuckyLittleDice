@@ -584,3 +584,5 @@ func _life()->Array:
 	return [{"s":["res://audio/place/car_pass.wav"],"at":[Vector3(-14,0.6,8),Vector3(10,0.6,-9)],"every":[20.0, 46.0],"db":-16.0,"pace":0.06,"if":func():return phase=="quiet" or t<30.},
 		{"s":["res://audio/place/dog0.wav","res://audio/place/dog1.wav"],"at":[Vector3(-18,0.6,14)],"every":[30.0, 75.0],"db":-19.0,"pace":0.06,"if":func():return phase=="quiet" or t<30.},
 		{"s":["res://audio/place/gust.wav"],"at":[Vector3(-4,3,6)],"every":[22.0, 50.0],"db":-19.0,"pace":0.06}]
+
+func _frights()->Dictionary:return {"kinds":[],"own":preload("res://scripts/rooms/frights/noises.gd").new(self),"first":[5.,14.],"may":func():return phase in ["wall","lean_in","shape"] and t-since>1.6 and raps.is_empty()}

@@ -42,6 +42,28 @@ The question for each: what does this have to do with *this* fear? Before, all r
 | MARCO, mannequins | slam, glimpse, a moved thing | a figure under a sheet that is nearer each time, one that starts to move |
 | F032, dolls | steps in boots | small porcelain feet |
 | F094, F001 | | kept: steps, a glimpse, a slammed door belong to being afraid of fear and of the dark |
-| F013, F031, F042, F014, F065, SCOPO, M008, ROUTE9 | | have none of these random scares, or only their own |
+| F031, F042, F065 | | see the second round below |
+| F013, F014, SCOPO, M008, ROUTE9 | | have none of these random scares, or only their own |
+
+## Second round, 24 December, evening
+
+| Fear | New scare | What it has to do with this fear |
+|---|---|---|
+| F042, spiders | One falls down on its thread right in front of his face, hangs there with all its legs out, and climbs up again (loud) | They come from above, and one never sees them coming |
+| | One comes round his hand from below while he holds the can, stops on the back of it, and goes up his sleeve | Feeling something on your skin |
+| | One crosses the floor, stops in the middle, and runs on when he comes nearer | It is quick, and nobody knows where it will go |
+| | Something with many legs lets itself down beside him. It is a dry leaf on a thread | Whoever is afraid of them sees them everywhere |
+| F031, mannequins | One he has just gone past falls over behind him, as stiff as it is, and turns its face to him. When he has looked away it stands there again (loud) | They are things, and they don't behave like things |
+| | A hand drops off one of them. When he looks again it points at him, and then it is back on its arm | They are put together out of parts |
+| | One of them breathes in and out, once | They look alive |
+| F065, noises | The dog outside barks what he has knocked, and once more, slower | A sound that knows him |
+| | His knocks go through the pipes: down in the wall, across the ceiling, and the last time over his head | A sound that comes nearer, and nothing is there |
+| | Everything goes silent, even the air. Two seconds later the door slams behind him (loud) | Waiting for the noise is worse than the noise |
+
+Gentle version: of the spiders only the leaf comes, of the mannequins nobody falls over, and the noises are softer.
+
+What research says about spiders, and what we did with it: the movement frightens most, more than the look ([study with augmented reality, 2024](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC10915047/)), so ours runs in curves and stops where nobody expects it. The quick ones do about half a metre in a second ([Giant house spider](https://en.wikipedia.org/wiki/Giant_house_spider)). One that hangs on its thread hardly spins ([Queen Mary University](https://www.qmul.ac.uk/news/latest-news/2017/se/why-abseiling-spiders-dont-spin-out-of-control--new-research.html)). It is made from the joints, the hair and the gait of the big one in the same room, and it is larger than a real one.
+
+Running and crouching, seen on film: loose fists with the forearm under them, in every room, also in those where he had no arms before; on the endless stairs he now has a body, with a boot on every step. The torch no longer burns his own hands white.
 
 Code: `rooms/frights/` (one file for each fear, on `own.gd`), `rooms/tempo.gd`, `core/look.gd`, `core/key_row.gd`. Tests: `fright_test -- ROOM [just KIND] [gentle] [shots x]`, `move_test -- ROOM [shots]`.

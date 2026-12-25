@@ -40,9 +40,13 @@ func _init():
 		if row==Registry.PHOBIAS[0]:
 			await RenderingServer.frame_post_draw
 			root.get_texture().get_image().save_png("user://phobias.png")
-		var b:=button("%s:  %s"%[who,row[2]])
+		var b:=button("%s\n%s"%[who,row[2].to_lower()])
+		var up:Node=b                                            # the last ones are a turn of the wheel further down
+		while up and not up is ScrollContainer:up=up.get_parent()
+		if up:up.ensure_control_visible(b)
+		for i in 2:await process_frame
 		var area:=b.get_global_rect()
-		check(Rect2(0,0,640,360).encloses(area),who+" is on screen without scrolling: %s"%area)
+		check(Rect2(0,0,640,360).encloses(area),who+" can be brought on screen: %s"%area)
 		b.pressed.emit()
 		if row[0]=="MARCO":
 			check(m.menus.mic_panel.visible,"asks about the microphone first")
@@ -58,6 +62,7 @@ func _init():
 		check(not dive or (room.entry=="Shop" and room.scene in ["Shop","Opening"] and room.elapsed<4.),"the dive starts at its beginning: %s"%(room.scene+" %.1f"%room.elapsed if dive else ""))
 		var name:Array=room._title()
 		check(name.size()==2 and name[0].to_lower()==who.to_lower(),"the label matches the title: %s %s"%[who,name])
+		check(name[1]==row[2],"and says what it is the fear of, in the same words: %s, %s"%[row[2],name[1]])
 		m.menus.play_phobia("F095")
 		check((m.dive_room if dive else m.meta.hall)==room,"a second one can't open on top")
 		var made:=Time.get_ticks_msec()+60000          # a big street takes its time on a slow computer

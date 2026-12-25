@@ -2,7 +2,7 @@ extends "res://tests/f042_play.gd"
 ## The attic, with the real keys and prompts.
 ##   -s tests/f032_play.gd -- play [gentle] [shots] [speed] [caught] [slow]      the whole of it (needs a renderer)
 ## play1: only the boxes. play2: only June's house. play3: from the window on. Together they are the whole of it.
-##   -s tests/f032_play.gd -- look [place house doll outside]                    only pictures
+##   -s tests/f032_play.gd -- look [place house doll crowd]                    only pictures
 func pictures():
 	var every:=args.size()<2
 	args.append("shots")
@@ -19,6 +19,12 @@ func pictures():
 		await see("bed",Vector3(-.2,1.55,-4.3),Vector3(1.2,.6,-5.5))
 		await see("window",Vector3(0,1.62,-4.9),Vector3(0,1.6,-6.4))
 		await see("back",Vector3(-.2,1.62,-5.4),Vector3(-.3,1.1,0))
+		await see("shelf",Vector3(-.2,1.55,-1.6),Vector3(-.2,1.2,-.1))
+		await see("shelf_r",Vector3(.2,1.55,-1.3),Vector3(1.5,.7,-.3))
+		await see("tea",Vector3(-.1,1.35,-2.75),Vector3(-.95,.15,-3.32))
+		await see("cases",Vector3(-.5,1.2,-2.6),Vector3(-1.7,.6,-3.5))
+		await see("sill",Vector3(-.1,1.60,-5.35),Vector3(0,1.45,-6.4))
+		await see("ties",Vector3(-.1,1.62,-3.55),Vector3(.05,2.4,-4.42))
 		await see("hatch",Vector3(-.5,1.62,-1.9),Vector3(-.62,-.6,-.8))
 		await see("boxes",Vector3(.1,1.5,-1.5),Vector3(.7,.2,-.4))
 		await see("card",Vector3(.10,1.0,-.95),Vector3(.11,.33,-.40))
@@ -38,31 +44,56 @@ func pictures():
 		p.shut(r.lady,1.)
 		await see("shut",Vector3(-.02,.62,-4.55),Vector3(-.1,.545,-4.9))
 		r.lady.n.global_transform=r._bed_pose("lies")
-		r.sheets.flat.hide()
-		r.sheets.lump.show()
 		r.lady.head.rotation=Vector3(0,-1.12,0)
 		await see("abed",Vector3(.6,1.35,-5.3),Vector3(1.3,.6,-5.6))
 		p.shut(r.lady,0.)
 		await see("beside",r.LIE,r.lady.head.global_position)
-	if every or args.has("outside"):
-		r.out_.eye.show()
-		r.out_.lid_k=1.
-		await see("lid",Vector3(.12,1.60,-5.70),Vector3(0,1.7,-6.4),.4)
-		r.out_.lid_to=0.
-		await see("eye",Vector3(.12,1.60,-5.70),Vector3(0,1.7,-6.4),.8)
-		r.out_.eye.hide()
-		r.done_.unfold=true
-		r.parts.screen=r.TRUE_.duplicate()
-		p.set_piece(p.real.screen,r.TRUE_[0],r.TRUE_[1])
-		r.roof=-1.94
-		r.roof_to=-1.95
-		p.great.show()
-		p.great_sun.visible=true
-		r._hand_comes()
-		for u in [2.0,2.7,4.2,5.4,6.4,8.0,10.0,13.4]:
-			await until(func():return r.t-r.out_.from>u,30,"the hand")
-			await see("hand_%02d"%int(u),r.LIE,Vector3(-.3,1.9,-5.) if u>9. else Vector3(-.5,.9,-2.2),.05)
-			await see("hand_b%02d"%int(u),Vector3(.55,1.55,-1.3) if u<7. else Vector3(-.1,1.5,-3.4),Vector3(-.4,.9,-3.) if u<7. else Vector3(.4,1.2,-5.6),.05)
+	if every or args.has("crowd"):
+		var c=r.crowd
+		var all:=func():for k in c.who.size():if not c.who[k].next.is_empty():c._goes(k)
+		put(Vector3(-.12,1.62,-4.66),Vector3(-.3,.6,0))
+		r._they_stand(0)
+		all.call()
+		await see("rows",Vector3(-.12,1.62,-4.66),Vector3(-.25,.7,-1.))
+		await see("rows_near",Vector3(-.12,1.62,-4.66),Vector3(-.2,.35,-3.5))
+		await see("rows_small",r.STAND,Vector3(1.27,.82,-3.25),.4)
+		r._they_stand(3)
+		all.call()
+		await see("rows3",Vector3(-.12,1.62,-4.66),Vector3(-.25,.7,-1.))
+		c.all_home()
+		all.call()
+		r.tries=4
+		r._gather_round()
+		await wait(1.2)
+		all.call()
+		await see("round",r.BACK,Vector3(-.75,.45,-3.1),.3)
+		await see("round_small",r.STAND,Vector3(1.27,.82,-3.25),.4)
+		c.all_home()
+		r._lane()
+		await wait(1.2)
+		all.call()
+		await see("lane",r.BACK,Vector3(-.62,.5,-1.2),.3)
+		c.all_home()
+		all.call()
+		c.gather(r.RIM,{"size":.7})
+		all.call()
+		await see("rim",Vector3(-.62,.17,-.86),Vector3(-.5,.75,-2.),.3)
+		c.all_home()
+		all.call()
+		r._on_bed(7)
+		all.call()
+		await see("bedside",r.LIE,Vector3(1.0,.75,-4.5),.3)
+		await see("bedside2",r.LIE,Vector3(.6,.80,-4.9),.3)
+		var h:Transform3D=c.who[32].body
+		put(Vector3(.08,1.60,-5.56),Vector3(.17,1.64,-6.2))
+		r.place.draw_(r.place.curtain,0.)
+		await see("open",Vector3(.08,1.60,-5.56),Vector3(.17,1.64,-6.2),.3)
+		r.falls={"at":r.t,"from":r.cam.position,"yaw":r.yaw,"pitch":r.pitch,"her":h}
+		c.who[32].held=true
+		for k in [.05,.12,.17,.30,.45]:
+			r._flies(k)
+			await see("flies%02d"%int(k*100),r.cam.position,Vector3(.17,1.64,-6.2),.02)
+		r.falls={}
 	print("PASS pictures ",n_shot)
 	quit(0)
 
@@ -119,12 +150,22 @@ func chores():
 	await wait(.4)
 	await shot("light")
 	for i in 3:
-		await go(.10,-4.4)
-		await go(-.62,-3.0)
-		await go(-.66,-2.2)
+		await go(-.10,-4.4)
+		await go(-.38,-3.0)
+		await go(-.50,-2.2)
 		await go(-.35,-1.62)
 		var s:Vector3=r.Attic.SPOTS[i][0]
 		await go(s.x*.8,-1.10)
+		if i==1 and not r.mild:
+			await look(r.SITS_AT+Vector3(0,.3,0),.5)
+			check(r._on_box(),"one of them sits on it")
+			await shot("sits")
+			await press("Put her back")
+			for k in 7:
+				await wait(.5)
+				await shot("back%d"%k)
+			await rest()
+			check(r.crowd.at_home(r.SITS) and not r._on_box(),"and is on her shelf again")
 		await look(s+Vector3(0,.3,0),.4)
 		if r.offered=="":print("AT ",r.cam.position," ",r.yaw," ",r.pitch," act ",r.act," job ",r.job.is_empty()," box ",r.box," put ",r.put_n)
 		await press("Take June's box")
@@ -134,8 +175,9 @@ func chores():
 		check(r.box==i,"he has box %d"%i)
 		await shot("carry%d"%i)
 		await go(-.35,-1.62)
-		await go(-.68,-2.3)
-		await go(-.55,-3.2)
+		await go(-.50,-2.3)
+		await go(-.38,-3.0)
+		await go(-.10,-3.6)
 		if i==2:await shot("card")
 		await go(-.22,-4.9)
 		var p:Vector3=r.Attic.PLACES[i][0]
@@ -160,6 +202,7 @@ func chores():
 			await shot("stands")
 			check(r.sheets.stand.visible,"somebody stands there")
 	await go(-.30,-5.5)
+	if not r.mild:check(r.crowd.moved>=1,"they have been about")
 	await look(r.her.global_position,.4)
 	await shot("her")
 	await press("Take her")
@@ -250,54 +293,71 @@ func last():
 		await until(func():return r.phase=="leave",12,"she is early")
 		await shot("early")
 	else:
-		await wait(1.4)
-		await shot("black")
-		await until(func():return r.done_.has("struck"),8,"it looks in")
-		for k in 5:
-			await wait(.12)
-			await shot("eye%d"%k)
-		await until(func():return r.phase=="opens",8,"he is back on his feet")
-		await look(Vector3(-1.6,1.9,-3.4),.5)
+		await wait(.9)
+		await shot("asleep")
 		for k in 4:
-			await wait(.7)
-			await shot("roof%d"%k)
+			await until(func():return r.done_.has("opens%d"%[30,34,31,33][k]),6,"the next one's eyes")
+			await wait(.1)
+			await shot("eyes%d"%k)
+		await until(func():return r.done_.has("struck"),8,"she comes off the sill")
+		for k in 6:
+			await wait(.07)
+			await shot("jump%d"%k)
+		await until(func():return r.phase=="stand",8,"he is back on his feet")
+		await wait(.35)
+		await shot("stand")
+		check(r.crowd.nearest_foot()[1]>=0 and r.crowd.who.filter(func(d):return d.how==0 and d.p.y<.1).size()>=14,"they stand between him and the hatch")
 		if args.has("caught"):
-			await until(func():return r.phase=="bed",20,"picked up")
-			check(r.caught==1,"it picked him up")
+			await until(func():return r.phase=="bed",20,"put to bed")
+			check(r.caught==1,"they put him to bed")
 		else:
-			await go(-.1,-4.1)
-			await go(.50,-4.10)
+			await go(.35,-4.62)
 			await look(Vector3(1.05,.62,-4.75),.3)
+			await shot("stand2")
 			await press("Get in behind the screen")
-		await until(func():return r.t-r.out_.from>1.0 and r.falls.is_empty(),8,"lying")
-		await look(Vector3(-.6,.8,-2.2),.4)
-		for k in 9:
-			await wait(.75)
-			await shot("hand%02d"%k)
-		await look(Vector3(.3,1.75,-5.3),.6)
-		for k in 14:
-			await wait(.8)
-			if k==3:await look(Vector3(.6,1.10,-5.55),.4)
-			var b=r.out_.paw.bones
-			var e:Transform3D=b.global_transform*b.get_bone_global_pose(b.find_bone("index2"))
-			print("TIP ",snappedf(r.t-r.out_.from,.1)," ",e*Vector3(0,.057,0)," from his face ",(e*Vector3(0,.057,0)).distance_to(r.cam.position))
-			await shot("over%02d"%k)
+			await until(func():return r.phase=="bed" and r.falls.is_empty(),8,"lying")
+		await look(Vector3(-.2,.7,-3.2),.4)
+		for k in 5:
+			await wait(1.1)
+			await shot("push%d"%k)
+		await until(func():return r.done_.has("stands"),12,"the drawers are on the hatch")
+		await look(Vector3(1.0,.75,-4.5),.4)
+		await until(func():return r.offered=="Shut your eyes",12,"what dolls do")
+		if args.has("open"):
+			await until(func():return r.done_.has("helped"),20,"somebody shuts them for him")
+			await shot("helped")
+		else:
+			for k in 4:
+				await wait(1.2)
+				await shot("bed%d"%k)
+			key(KEY_E)
+			await wait(1.2)
+			check(r.veil.modulate.a>.95,"his eyes are shut")
+			await shot("shut")
+			key(KEY_E)
+			await wait(.7)
+			await shot("peep")
+			check(r.done_.has("peeps"),"and he looks too soon")
+			await wait(.6)
+			key(KEY_E)
 		await until(func():return r.done_.has("click"),16,"a click")
+		check(r.crowd.who.all(func(d):return d.how!=0 or d.p.y>.1 or not d.next.is_empty()),"they have gone back")
 		for k in 5:
 			await wait(.55)
 			await shot("beside%d"%k)
 		await until(func():return r.phase=="run",12,"up")
+		await wait(.4)
 		await shot("up")
 		if not args.has("straight"):
-			await go(-.35,-3.9)
-			await go(-.68,-2.4)
+			await go(-.10,-3.6)
+			await go(-.45,-2.4)
 			await go(-.45,-1.75)
 			await look(Vector3(-.62,.7,-.78),.3)
 			await press("Push")
 			await wait(1.3)
 			await shot("push")
 			await rest()
-		await go(-.25,-2.9) if not args.has("straight") else null
+			await go(-.25,-2.9)
 		await at_house()
 		await press("Move the drawers")
 		await until(func():return r.t-r.bent.at>1.0,4,"over it")
@@ -317,9 +377,10 @@ func last():
 				n+=1
 		check(r.free_way,"it is off the hatch, after %d of her steps"%r.steps_n)
 		await until(func():return r.bent.is_empty(),5,"up")
-		await shot("free")
-		await look(r.lady.n.position+Vector3(0,.4,0),.3)
-		await shot("behind_him")
+		await wait(.45)
+		await shot("lane")
+		await look(Vector3(-.62,.3,-1.),.3)
+		await shot("lane2")
 	await go(-.68,-2.6)
 	await go(-.55,-1.62)
 	await look(Vector3(-.62,.1,-.98),.3)

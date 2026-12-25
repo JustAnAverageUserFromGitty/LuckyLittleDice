@@ -226,9 +226,9 @@ Nib, **June's courage**, is always the last to fade. When Nib goes, Pip stops pr
 > "I know what this costs. Stay anyway? Please?"
 > "It's just us now. ...Roll?"
 
-**The one big scare** (once per file): the next time you open the game, the title screen loads the wrong save:
-> **Loading JUN...   run 4,813**
-…with a warped, too-real version of Pip's face, for one terrible second.
+**June's file** (once per save): the next time you open the game, there is one more file on the title screen. The music stops, Pip does not smile, and for two seconds it says:
+> **JUN        Loading...**
+Then it says 4,813 runs, one more than the Maker wrote down, and is gone. (Until 24 December 2026 a warped face came with a loud sound here. In 2D nothing jumps at the player, so it was taken out.)
 
 **June's room again** (*"This is where it all started. I think you should see it. All of it."*). The same objects now tell the Maker's side:
 - **Note:** *"'Stopped at 4,812. Mascot kept running. Leave it on.' ...That's the Maker's."*

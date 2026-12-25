@@ -332,6 +332,30 @@ var tempo := preload("res://scripts/rooms/tempo.gd").new(self)   # running, crou
 const NECK_STIFF := 21.0                   # how stiff his nape is, radians a second
 var turning_was := Vector2.ZERO            # how fast his head was going round, radians a second
 ## Moves and turns the player, as weight moves: gait.gd. Returns how far they went.
+## Nobody may ever be held where he can go nowhere: something that fell or shut where he stands, a corner in which he is
+## suddenly a little too wide. If not one of eight ways is open, he is moved to the nearest place from which there are some.
+var wedged := 0.0
+var way_out_of := Vector2.INF
+var wedges := []                           # where it happened: tests/stranger.gd asks
+func _open_ways(p: Vector2, first: Vector2, enough: int) -> int:
+	var n := 0
+	for k in 8:
+		var by := first.rotated(TAU*k/8.0)*.05
+		if bounds.has_point(p+by) and _collide(Vector3(p.x,cam.position.y,p.y),p+by).distance_to(p)>.02:
+			n += 1
+			if n>=enough: return n
+	return n
+
+func _work_free(p: Vector2, push: Vector2) -> void:
+	if _open_ways(p,-push.normalized(),1)>0: return
+	for ring in range(1,21):
+		for k in 16:
+			var q := p+Vector2.from_angle(TAU*k/16.0)*ring*.05
+			if bounds.has_point(q) and _open_ways(q,Vector2.RIGHT,6)>=6:
+				way_out_of = q
+				wedges.append([snappedf(t,.1),p,q])
+				return
+
 func walk(dt: float) -> float:
 	var keys := float(Input.is_key_pressed(KEY_LEFT))-float(Input.is_key_pressed(KEY_RIGHT))
 	bearing.turning = lerpf(bearing.turning,keys*2.32,1-exp(-dt*(11.0 if keys!=0.0 else 16.0)))
@@ -343,7 +367,15 @@ func walk(dt: float) -> float:
 	var prev := cam.position
 	var from := Vector2(prev.x,prev.z)
 	var to := _collide(prev,(from+delta).clamp(bounds.position,bounds.end))
+	if way_out_of.is_finite():
+		# out of where nothing can stand: nothing is in the way of that
+		to = from.move_toward(way_out_of,dt*.9)
+		if to.distance_to(way_out_of)<.004: way_out_of = Vector2.INF
 	var moved := to.distance_to(from)
+	wedged = wedged+dt if delta.length()>.004 and moved<delta.length()*.04 else maxf(0.0,wedged-dt*3.0)
+	if wedged>.4:
+		wedged = 0.0
+		_work_free(from,delta)
 	bearing.went(delta,to-from,dt)
 	cam.position = Vector3(to.x,prev.y,to.y)
 	travel += moved

@@ -2,6 +2,7 @@ extends "res://scripts/rooms/worker.gd"
 ## F094, Before the Bell. A theatre after hours, and a card that says something will jump out at the bell.
 ## Nothing does. Not the first time, not in the trunk, not behind the curtain, and not at the end. Every time nothing happens, a few more
 ## seats have been folded down. An empty seat in here folds itself up. docs/core/Claude-false-security.md
+const FOLDED:=-1.20                            # an empty seat stands up against its back, not in it
 const Shock:=preload("res://scripts/rooms/shock.gd")
 const Lunge:=preload("res://scripts/rooms/lunge.gd")
 const Forms:=preload("res://scripts/rooms/forms.gd")
@@ -157,13 +158,20 @@ func _shell():
 		Forms.put(view,Forms.pipe([Vector3(-4.2,4.02,z),Vector3(4.2,4.02,z)],.024),iron)
 		for k in 5:
 			var x:=-3.+k*1.5+.2*sin(k*3.+z)
+			# clamped to the bar, a fork down from the clamp, and the lamp tips between its two bolts
+			var fork:=Node3D.new()
+			view.add_child(fork)
+			fork.position=Vector3(x,3.80,z)
+			fork.rotation.y=.3*sin(k*2.)
+			Forms.put(fork,Forms.block(Vector3(.058,.082,.070),.010),iron,Vector3(0,.218,0))
+			Forms.put(fork,Forms.pipe([Vector3(0,.19,0),Vector3(0,.148,0)],.010,8),iron)
+			Forms.put(fork,Forms.pipe([Vector3(-.112,0,0),Vector3(-.112,.15,0),Vector3(.112,.15,0),Vector3(.112,0,0)],.008,6),iron)
+			Forms.put(fork,Forms.pipe([Vector3(-.124,0,0),Vector3(.124,0,0)],.013,8),iron)
 			var can:=Node3D.new()
-			view.add_child(can)
-			can.position=Vector3(x,3.80,z)
-			can.rotation=Vector3(-.75 if z>-2. else .75,.3*sin(k*2.),0)
-			Forms.put(can,Forms.pipe([Vector3(0,0,.16),Vector3(0,0,-.16)],.085,18),iron)
-			Forms.put(can,Forms.pipe([Vector3(0,0,-.16),Vector3(0,0,-.20)],.098,18),iron)
-			Forms.put(can,Forms.pipe([Vector3(-.11,0,0),Vector3(-.11,.16,.02),Vector3(.11,.16,.02),Vector3(.11,0,0)],.008,6),iron)
+			fork.add_child(can)
+			can.rotation.x=-.75 if z>-2. else .75
+			Forms.put(can,Forms.pipe([Vector3(0,0,.16),Vector3(0,0,-.17)],.085,18),iron)
+			Forms.put(can,Forms.pipe([Vector3(0,0,-.155),Vector3(0,0,-.20)],.098,18),iron)
 	# Three cue lamps in a box on the wall. They count down.
 	Forms.put(view,Forms.block(Vector3(.09,.62,.20),.014),iron,Vector3(-4.16,1.95,-1.9))
 	for i in 3:
@@ -223,7 +231,7 @@ func _seats():
 			Forms.put(n,pan_shell,wood,Vector3(0,-.022,.225))
 			Forms.put(n,hinge,iron)
 			seats[Vector2i(i,r)]={"node":n,"down":0.,"to":0.,"v":0.,"at":0.,"loud":true}
-			n.rotation.x=-1.36
+			n.rotation.x=FOLDED
 	for q in [[back_pad,red,pads],[back_shell,wood,shells],[post,iron,posts],[rest,wood,rests],[foot,iron,feet]]:
 		var mm:=MultiMesh.new()
 		mm.transform_format=MultiMesh.TRANSFORM_3D
@@ -286,7 +294,7 @@ func _springs(dt:float):
 				if absf(q.v)<2.:
 					q.hard=false
 					q.v=0.
-			q.node.rotation.x=lerpf(-1.36,.045,q.down)
+			q.node.rotation.x=lerpf(FOLDED,.045,q.down)
 			continue
 		q.v+=((q.to-q.down)*stiff-q.v*(8.5 if q.to>.5 else 9.5))*dt
 		q.down+=q.v*dt
@@ -296,7 +304,7 @@ func _springs(dt:float):
 		if absf(q.down-q.to)<.004 and absf(q.v)<.02:
 			q.down=q.to
 			q.v=0.
-		q.node.rotation.x=lerpf(-1.36,.045,q.down)
+		q.node.rotation.x=lerpf(FOLDED,.045,q.down)
 
 func _curtain():
 	var red:=_cloth("6e1c22",1.4)
@@ -349,7 +357,7 @@ func _props():
 	for k in 3:
 		var a:=TAU*k/3.+.4
 		Forms.put(g,Forms.pipe([Vector3(0,.16,0),Vector3(cos(a)*.24,.018,sin(a)*.24)],.010),iron)
-	Forms.put(g,Forms.pipe([Vector3(0,1.45,0),Vector3(0,1.53,0)],.022,14),Forms.stuff("a58a4c",.35,.8))
+	Forms.put(g,Forms.pipe([Vector3(0,1.45,0),Vector3(0,1.548,0)],.022,14),Forms.stuff("a58a4c",.35,.8))
 	bulb=Forms.stuff("ffe9b8",.2)
 	bulb.emission_enabled=true
 	bulb.emission=Color("ffc878")

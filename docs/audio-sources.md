@@ -81,6 +81,10 @@ Nothing downloaded. `tools/greenhouse_sound.py` makes `audio/web` and `tools/att
 
 Twenty-seven CC0 1.0 recordings from Freesound. Each page was opened and its licence read that day. [Every recording, its maker, its page and what was cut out of it](../tools/sources/cc0_freesound/SOURCES.md). `tools/gantry_sounds.py` cuts `audio/gantry`, `tools/shop_sounds.py` cuts `audio/shop`. Nothing in them is computed. The scream of the shop's clerk is a roll of packing tape at a third of its speed.
 
+## Cut out of sounds the game already had, 2026-12-24
+
+Nothing from outside. `tools/small_cuts.py` makes `shop/topple` and `shop/hand_drops` (the CC0 plastic joints of the shop above, under them our own `theatre/trunk` and `theatre/slam1`) and `place/bark` (one bark out of our own `place/dog0`).
+
 ## The harder hits, 2026-12-23
 
 Thirteen CC0 1.0 recordings from OpenGameArt, by Darsycho, pauliuw, CaveboyTup, WuxiaScrub, AntumDeluge, Zane Little Music, qubodup, NenadSimic and Independent.nu. Each page was opened and its licence read that day. [Every file, its page and where it is heard](../tools/sources/cc0_scares/SOURCES.md). Cut by `tools/scare_sound.py`, mixed with sounds the project already had.

@@ -8,4 +8,4 @@
 
 CC0 asks for no credit. It is given anyway. Downloaded 2026-12-23.
 
-The cars in `assets/cars` are made for this game by `tools/build_cars.py`.
+The shoes are made for this game by `tools/build_shoes.py`, the way cloth lies on the seated by `tools/drape_people.py`. The cars in `assets/cars` are made for this game by `tools/build_cars.py`.

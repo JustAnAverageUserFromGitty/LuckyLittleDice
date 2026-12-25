@@ -1,6 +1,6 @@
 extends "res://scripts/rooms/f042_glasshouse.gd"
 ## The father's attic (F032, Joint Custody), at night, and June's dollhouse in it, whose top floor is this attic. Both are the same boards,
-## the same furniture and the same light: one is an eighth of the other. A third one, eight times as big, stands round the whole house.
+## the same furniture, the same light and the same dolls (f032_crowd.gd): one is an eighth of the other.
 ## The gable with the round window is at z -6.4, the hatch near z 0. The half of the roof at -x is the half June's house opens on.
 ## Models: Poly Haven, CC0 (assets/ph/CREDITS.md). The doll: tools/build_doll.py, from a CC0 head.
 const WIDE:=2.2                                 # x of the low walls
@@ -20,15 +20,12 @@ const PANEL:=Vector2(.46,1.52)
 # June's boxes, before and after. The side with her writing (+x) is to him
 const SPOTS:=[[Vector3(1.13,0,-.40),PI*.5-.08],[Vector3(.62,0,-.42),PI*.5+.05],[Vector3(.11,0,-.40),PI*.5-.03]]
 const PLACES:=[[Vector3(-1.02,0,-5.84),.04],[Vector3(-1.00,0,-5.27),-.05],[Vector3(-1.01,.322,-5.56),.03]]
-const FIRST:={"chest":[Vector2(.45,-2.29),.05],"screen":[Vector2(-1.22,-2.72),PI*.5+.05]}
+const FIRST:={"chest":[Vector2(.53,-2.27),.05],"screen":[Vector2(-1.22,-2.72),PI*.5+.05]}
 var boards:={}
 var real:={}                                    # id -> node, in the room
 var small:={}                                   # id -> node, in June's house
 var little:Node3D                               # everything in June's house hangs on this
 var house_lid:Node3D
-var lid:Node3D                                  # the half of the roof that is over him
-var great:Node3D                                # the attic round the house
-var great_sun:SpotLight3D
 var under:OmniLight3D
 var hatch:Node3D
 var bulb:={}
@@ -88,16 +85,6 @@ func build():
 	await room.breathe()
 	_storey()
 	await room.breathe()
-	great=kit.node(view,Vector3.ZERO)
-	great.transform=into().affine_inverse()
-	_again(shell[0],great,shell[1],0.)
-	await room.breathe()
-	_great_bulb()
-	for m in great.find_children("*","MeshInstance3D",true,false):
-		m.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		m.layers=8
-	great.hide()
-	await room.breathe()
 	await _furnish(view,real,false)
 	await room.breathe()
 	await _furnish(little,small,true)
@@ -105,28 +92,6 @@ func build():
 	for part in [_lights,_curtains,_underneath,_peg]:
 		part.call()
 		await room.breathe()
-
-## The same bulb, on the same chain, eleven metres up. It lights that attic only; great_sun is what of it falls into this one.
-func _great_bulb():
-	var m:StandardMaterial3D=kit.plain("fff1d6",.4).duplicate()
-	m.emission_enabled=true
-	m.emission=Color("ffc37a")
-	m.emission_energy_multiplier=4.
-	var ball:=SphereMesh.new()
-	ball.radius=.032
-	ball.height=.068
-	Forms.put(great,ball,m,BULB)
-	kit.rod(great,[BULB+Vector3(0,.03,0),Vector3(BULB.x,slope(BULB.x)-.08,BULB.z)],.006,kit.plain("2a2523",.8),6)
-	kit.rod(great,[BULB+Vector3(.022,.02,.02),BULB+Vector3(.022,-.30,.02)],.002,brass,6)
-	var l:=OmniLight3D.new()
-	great.add_child(l)
-	l.position=BULB+Vector3(0,-.05,0)
-	l.light_color=Color("ffb871")
-	l.omni_range=60.
-	l.omni_attenuation=.8
-	l.light_energy=26.
-	l.light_cull_mask=8
-	l.light_volumetric_fog_energy=0.
 
 # ---------------------------------------------------------------- boards
 
@@ -167,7 +132,10 @@ func _shell()->Array:
 		for i in 11:kit.box(on,base+way*(long_*.5+.02)+out*.005+Vector3(0,0,-.12-.616*i),Vector3(long_,.115,.052),_slant(s,"rough_wood","98826a",.8,false),.003,Vector3(0,0,-s*a))
 		kit.box(on,base+way*long_*.52-out*.075+Vector3(0,0,-DEEP*.5),Vector3(.075,.05,DEEP-.1),under,.004,Vector3(0,0,-s*a))
 	kit.box(n,Vector3(.03,TOP_-.05,-DEEP*.5),Vector3(.05,.20,DEEP),under)
-	for z in [-1.35,-4.42]:kit.box(n,Vector3(.10,2.23,z),Vector3(1.06,.10,.045),across,.004)
+	# only in the big one: in the little one his hand has to get in from above
+	var ties:Node3D=kit.node(view,Vector3.ZERO)
+	for z in [-1.35,-4.42]:kit.box(ties,Vector3(0.,2.23,z),Vector3(1.26,.10,.045),across,.004)
+	kit.bake(ties)
 	_gable(n,-DEEP,true,stand)
 	_gable(n,0.,false,stand)
 	for x in [-1.25,-.62,.62,1.25]:kit.box(n,Vector3(x,slope(x)*.5,-DEEP+.045),Vector3(.055,slope(x)-.04,.07),post_)
@@ -186,7 +154,6 @@ func _shell()->Array:
 	await kit.bake_all([n],room.breathe)
 	l.remove_meta("moves")
 	await kit.bake_all([l],room.breathe)
-	lid=l
 	return [n,l]
 
 func _slant(s:float,file:String,tone:String,size:float,along:bool)->ShaderMaterial:
@@ -310,21 +277,21 @@ func _furnish(to:Node,into_:Dictionary,tiny:bool):
 		into_["box%d"%i]=x
 		await room.breathe()
 	# what nobody has looked for in years
-	piece("vintage_suitcase","",Vector3(-1.52,.40,-3.42),PI*.5-.12,1.,to).rotation.x=-.10
-	piece("book_encyclopedia_set_01","",Vector3(1.72,.0,-1.42),-PI*.5+.1,1.,to)
-	var mirror_:=piece("ornate_mirror_01","",Vector3(1.60,.46,-2.10),-PI*.5+.25,1.05,to)
+	piece("vintage_suitcase","",Vector3(-1.58,.012,-3.42),PI*.5-.12,1.,to).rotation.x=-.10
+	piece("book_encyclopedia_set_01","",Vector3(1.72,.0,-1.85),-PI*.5+.1,1.,to)
+	var mirror_:=piece("ornate_mirror_01","",Vector3(1.60,.46,-2.22),-PI*.5+.25,1.05,to)
 	mirror_.rotation.x=-.16
 	await room.breathe()
-	piece("wooden_stool_01","",Vector3(1.38,0,-.62),.4,1.,to)
-	piece("boombox","",Vector3(1.38,.44,-.62),-PI*.5-.5,.86,to)
-	for q in [[Vector3(-1.62,.007,-1.75),.1],[Vector3(-1.60,.332,-1.72),.32],[Vector3(-1.64,.007,-1.18),-.08],[Vector3(1.72,.007,-.98),1.4]]:piece("cardboard_box_01","",q[0],q[1],1.,to)
+	piece("wooden_stool_01","",Vector3(1.74,0,-.37),.4,.92,to)
+	piece("boombox","",Vector3(1.74,.405,-.36),-PI*.5-.06,.72,to)
+	for q in [[Vector3(-1.62,.007,-1.75),.1],[Vector3(-1.60,.332,-1.72),.32],[Vector3(-1.64,.007,-1.18),-.08],[Vector3(1.78,.007,-1.03),1.52]]:piece("cardboard_box_01","",q[0],q[1],1.,to)
 	await room.breathe()
 	# a rug, rolled up, and boards somebody meant to use
 	var n:Node3D=kit.node(to,Vector3.ZERO)
 	var roll:=tex("velour_velvet","6e4a3c",2.4,1.,false)
-	kit.rod(n,[Vector3(-1.86,.10,-2.45),Vector3(-1.80,.11,-4.85)],.10,roll,18)
-	kit.rod(n,[Vector3(-1.862,.10,-2.442),Vector3(-1.861,.10,-2.45)],.065,kit.plain("3a2a22",1.),18)
-	for i in 4:kit.box(n,Vector3(1.86-.03*i,.03+.025*i,-4.9+.05*i),Vector3(.13,.022,2.6),wood("rough_wood","9a8469",Vector3(0,0,1),.8,true),.002,Vector3(0,.02*i,0))
+	kit.rod(n,[Vector3(-1.985,.10,-2.45),Vector3(-1.975,.10,-4.85)],.10,roll,18)
+	for z in [-2.449,-4.851]:kit.rod(n,[Vector3(-1.985 if z>-3. else -1.975,.10,z-.002),Vector3(-1.985 if z>-3. else -1.975,.10,z+.002)],.098,kit.plain("3a2a22",1.),18)
+	for i in 4:kit.box(n,Vector3(1.86-.03*i,.0115+.0225*i,-4.9+.05*i),Vector3(.13,.022,2.6),wood("rough_wood","9a8469",Vector3(0,0,1),.8,true),.002,Vector3(0,.02*i,0))
 	await room.breathe()
 	kit.bake(n)
 	if tiny:return
@@ -334,6 +301,7 @@ func _furnish(to:Node,into_:Dictionary,tiny:bool):
 	room.solid.append(Rect2(-2.2,-3.85,.86,.85))
 	room.solid.append(Rect2(-2.2,-2.05,.88,1.15))
 	room.solid.append(Rect2(1.15,-1.3,1.,1.05))
+	room.solid.append(Rect2(-1.42,-3.80,.72,.86))      # where they are having tea
 
 ## Left and right changed round. A scale of -1 lights it from the wrong side.
 var _mirrors:={}
@@ -540,17 +508,6 @@ func _lights():
 	moon.spot_angle=9.
 	moon.light_energy=9.
 	moon.shadow_enabled=true
-	great_sun=SpotLight3D.new()
-	view.add_child(great_sun)
-	great_sun.position=to_real(BULB)
-	great_sun.look_at_from_position(great_sun.position,Vector3(0,.5,-3.4))
-	great_sun.light_color=Color("ffc98c")
-	great_sun.spot_range=40.
-	great_sun.spot_attenuation=.4
-	great_sun.spot_angle=26.
-	great_sun.shadow_enabled=true
-	great_sun.light_energy=0.
-	great_sun.visible=false
 	pane_m=StandardMaterial3D.new()
 	pane_m.albedo_color=Color(.10,.13,.18,.35)
 	pane_m.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -629,8 +586,8 @@ func _curtains():
 	red.uv1_scale=Vector3(3,3,3)
 	red.cull_mode=BaseMaterial3D.CULL_DISABLED
 	var y:=ROUND.y+.50
-	curtain=hang(view,Vector3(-.50,y,-DEEP+.13),Vector3(.50,y,-DEEP+.13),1.02,9,.007,red)
-	small_blind=hang(little,Vector3(-.50,y,-DEEP+.13),Vector3(.50,y,-DEEP+.13),1.02,9,.007,red)
+	curtain=hang(view,Vector3(-.60,y,-DEEP+.31),Vector3(.62,y,-DEEP+.31),1.02,9,.007,red)
+	small_blind=hang(little,Vector3(-.60,y,-DEEP+.31),Vector3(.62,y,-DEEP+.31),1.02,9,.007,red)
 	# and the one June hung along the side that is open
 	var side_:=red.duplicate()
 	side_.uv1_scale=Vector3(9,9,9)
@@ -735,7 +692,7 @@ func token(to:Node,coat:Color,_h:=0.)->Node3D:
 
 func frame(dt:float,t:float):
 	for b in [bulb,small_bulb]:
-		b.k=lerpf(b.k,b.to,1.-exp(-dt*(30. if b.to>b.k else 18.)))
+		b.k=lerpf(b.k,b.to,1.-exp(-dt*(30. if b.to>b.k else 18.)*(.12 if room.soft else 1.)))
 		var hum_:float=1.+.012*sin(t*61.)+.02*sin(t*7.3)*sin(t*1.7)
 		b.light.light_energy=b.full*b.k*hum_
 		b.light.visible=b.k>.01
@@ -762,8 +719,8 @@ func pull_(q:Dictionary,to:float,over:float,t:float):
 
 # ---------------------------------------------------------------- the bed, made
 
-## A quilt over the lower half of it. lump: somebody 60 cm long lies under it, along the back.
-func quilt(to:Node,lump:float)->MeshInstance3D:
+## A quilt over the lower half of it.
+func quilt(to:Node)->MeshInstance3D:
 	var st:=SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var nx:=26
@@ -777,8 +734,6 @@ func quilt(to:Node,lump:float)->MeshInstance3D:
 		if x<.80:
 			y-=(.80-x)*2.6
 			x=.79-(.80-x)*.22
-		var body_:=exp(-pow((x-1.34)/.125,4.))*smoothstep(.62,.26,v)
-		y+=lump*.185*body_*smoothstep(-.02,.10,v+.05)
 		return Vector3(x,y,z)
 	for j in nz:
 		for i in nx:
