@@ -285,7 +285,7 @@ func _frame(dt:float):
 		return
 	frames+=1
 	shock.before()
-	_expose(1.0 if _inside(cam.position)!="" else .82,dt)
+	_expose(coming_in.light if coming_in!=null else 1.0 if _inside(cam.position)!="" else .82,dt)
 	if stage=="wake":
 		_wake(maxf(t-at_,0.))
 	elif stage in ["caught","window","end"] or scare>=0.:pass
@@ -560,16 +560,30 @@ func _look_outside():
 
 const UP_AT:=2.75                             # when he lifts the blind
 var blind_:={}
-func _s_window(_dt:float):
+var coming_in                               # scopo_in.gd: they do
+func _s_window(dt:float):
 	var u:=t-at_
+	if u>9.:
+		if coming_in==null:coming_in=preload("res://scripts/rooms/scopo_in.gd").new(self)
+		holds.clear()
+		coming_in.frame(u,dt)
+		if u>coming_in.DARK:
+			to("end")
+			veil.modulate.a=1.
+			move_child(veil,-1)
+			black=1.
+			# In the dark they walk up to him. And then they stand still.
+			if not mild:
+				for i in 15:_later(.03+.072*i,func():steps.land(self,"wood",cam.position+Vector3(2.9-.17*i,-1.55,1.1*sin(i*2.3)),.85))
+			_later(1.75,func():_at(load("res://audio/breath/out3.wav"),cam.position-cam.global_basis.z*.25,-3.,.62))
+		return
 	var a:Transform3D=done_.from
 	var b:=Vector3(-14.10,1.60,3.1)
 	var k:=smoothstep(0.,1.9,u)
-	var back:=smoothstep(10.1,12.5,u)
-	cam.position=a.origin.lerp(b,k).lerp(b+Vector3(-1.5,.03,.1),back)
-	cam.position.y+=.004*sin(t*1.6)+.012*sin(back*PI*3.)*(1.-back)
+	cam.position=a.origin.lerp(b,k)
+	cam.position.y+=.004*sin(t*1.6)
 	var want:=Vector2(-.03,-PI*.5)
-	yaw=lerp_angle(a.basis.get_euler().y,want.y,k)+.16*sin((u-5.1)*.8)*smoothstep(5.1,6.1,u)*(1.-back)
+	yaw=lerp_angle(a.basis.get_euler().y,want.y,k)+.16*sin((u-5.1)*.8)*smoothstep(5.1,6.1,u)*(1.-smoothstep(8.2,8.9,u))
 	pitch=lerpf(a.basis.get_euler().x,want.x,k)
 	# He looks for the bar, and stays with it while it lifts: the first thing he sees of them is their shoes.
 	var gap_:=.44*smoothstep(UP_AT,UP_AT+.95,u)
@@ -595,17 +609,9 @@ func _s_window(_dt:float):
 		sound("blind_drop",b_.at,1.,1.35)
 		_later(.2,sound.bind("blind_snap",b_.at+Vector3.UP*.5,0.))
 		_at(load("res://audio/night/thud2.wav"),b_.at+Vector3.UP*.6,-8.,1.6)
-	for q in [10.3,11.4]:
-		if u>q and once("b%s"%q):steps.land(self,"wood",cam.position-Vector3(0,1.6,0),.8)
-	if u>11.5 and once("what"):say("What do you want from me?",3.)
-	if u>14.1:
-		to("end")
-		veil.modulate.a=1.
-		move_child(veil,-1)
-		black=1.
 
 func _s_end(_dt:float):
-	if t-at_>1.7 and not ends:
+	if t-at_>3.3 and not ends:
 		ends=true
 		leave(true)
 

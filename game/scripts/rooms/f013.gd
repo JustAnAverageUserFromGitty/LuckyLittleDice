@@ -199,7 +199,7 @@ func goal()->Dictionary:
 
 func task()->Dictionary:
 	if phase=="climb" and t<9. and height<-1.:return {"words":"Climb","key":"W"}
-	if phase=="hide" and t-since>2.4 and not passed:return {"words":"Don't move"}
+	if phase=="hide" and t-since>2.4 and not passed:return {"words":"Don't move","always":true,"hot":clampf(fidget/.95,0.,1.)}
 	return {}
 
 func _offers():
@@ -734,6 +734,7 @@ func _hiding(dt:float):
 		yaw=clampf(yaw,LOOKS_OUT-.75,LOOKS_OUT+.55)
 		pitch=clampf(pitch,-.9,.6)
 		cam.position=IN+Vector3(0,.006*breath,0)
+		_foot_slips(dt)
 	cam.rotation=Vector3(pitch+lean,yaw,.0)
 	# One hand round a tube of the lattice, the other flat on the back of the sign, so that it doesn't ring.
 	var on_:=smoothstep(1.5,2.2,u)
@@ -788,6 +789,44 @@ func _hiding(dt:float):
 			fell.slot=t
 			_drive(.2,1.,130.)
 	if fell.has("slot"):_at_the_slot(t-fell.slot,dt)
+
+## There is a tube to stand on, no more. Whoever moves in here loses it with one foot, and sees where that foot would have gone.
+var fidget:=0.
+var eyes_were:=Vector2.INF
+var slip_at:=-9.
+var slips:=0
+func _foot_slips(_dt:float):
+	var now_:=Vector2(yaw,pitch)
+	var dt:=_dt
+	var moved_:=now_.distance_to(eyes_were) if eyes_were!=Vector2.INF else 0.
+	eyes_were=now_
+	var u:=t-slip_at
+	if u<1.7:
+		# down on one side, a look past his own knee, and back up by the arm that holds
+		var k:=smoothstep(0.,.13,u)*(1.-smoothstep(.75,1.6,u))
+		cam.position+=Vector3(-.17,-.19,.21)*k
+		yaw=lerp_angle(yaw,2.12,smoothstep(.02,.2,u)*(1.-smoothstep(.8,1.3,u))*(1.-exp(-dt*12.)))
+		cam.rotation.z+=.16*k
+		pitch=lerpf(pitch,-.98,smoothstep(.05,.2,u)*(1.-smoothstep(.8,1.3,u))*(1.-exp(-dt*13.)))
+		eyes_were=Vector2.INF
+		return
+	if mild or fell.has("gave") and t-fell.gave<4.4:
+		fidget=0.
+		return
+	for c in [KEY_W,KEY_A,KEY_S,KEY_D]:if Input.is_key_pressed(c):moved_+=dt*1.1
+	fidget=maxf(0.,fidget+maxf(0.,moved_-dt*.30)-dt*.14)
+	if fidget<.95*(1.+.4*slips):return
+	fidget=0.
+	slip_at=t
+	slips+=1
+	quake=maxf(quake,.45)
+	steps.cloth(self,2.)
+	snd("creak1",cam.position-Vector3(0,1.3,0),-4.,1.15)
+	_at(load("res://audio/shaft/wince0.wav"),cam.position+Vector3(0,-.1,0),-13.,1.04)
+	bearing.startle(.5)
+	# what lay on the tube goes instead of him
+	_later(.18,func():snd("nut",cam.position-Vector3(0,1.4,0),-7.,1.1))
+	_later(.18+FALLS,func():snd("nut",Vector3(cam.position.x,-18.9,cam.position.z),-1.,.9))
 
 ## He has stopped just outside, and the step they both came over has had enough. First a nut, and one hears how far it goes. Then the bolts of one end:
 ## it hangs there and swings. Then the rest. For two seconds nothing at all, and then the road.

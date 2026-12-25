@@ -4,9 +4,11 @@ func look_F051():
 	r._skip()
 	await frames(8)
 	r.t+=20.
-	r.marks=3
-	r.cam.position=Vector3(0,r.eye,-.62)
-	r.offered="Open 04"
+	r._make_crowd()
+	await frames(20)
+	r.stage="open"
+	r.cam.position=Vector3(0,r.eye,.1)
+	r.offered="Open the door"
 	r._press(KEY_E)
 	assert(r.opening,"the door")
 	while r.went<4.26:await process_frame

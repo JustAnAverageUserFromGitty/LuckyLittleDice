@@ -2,6 +2,8 @@ extends "res://scripts/rooms/house.gd"
 ## Spectrophobia. He wakes, goes to wash his face, and the mirror is right about everything. Then it isn't.
 ## house.gd is the place and its honest reflections. What each one does wrong is act_in(), here.
 ## Nothing that is wrong is ever in the room. The only exception is the last second.
+## In the bedroom one of six reflections isn't his. Three times he has to find it, and each time it gives itself away differently. While he
+## looks for it, it learns him. If it is done before he is, it goes out and he is the one behind the glass: _drawn().
 enum {WAKE,WALK,WASHED,LEANT,GONE,FACELESS,TOUCHED,HOUSE,CROWD,CLIMAX,OVER}
 const OTHERS:=["tv","window","crack","hand","cheval"]
 const CROWDS:={"tall":["FrameTall",Vector3(-1.9,1.28,.335),0.,Vector2(.46,1.30)],"wide":["FrameWide",Vector3(-2.9,1.46,.335),0.,Vector2(.78,.56)],
@@ -31,6 +33,12 @@ var hinted:=0.
 var quiet:=0.
 var log_lines:=[]
 var pilot:=false                      # a test drives the eyes
+const ROUNDS:=3
+var rounds:=0                         # how often he has found it
+var round_at:=0.
+var inside:=false                     # the picture is the wrong way round, and he has no reflection
+var inside_at:=0.
+var drawn:=0
 
 func _way_in()->String:return "mirror"
 
@@ -538,10 +546,15 @@ func play(_dt:float):
 			if held_glass.where=="table" and _near(_rest_at().origin,1.7,.80) and not glasses.hand.told:offer("Pick up the mirror")
 		CROWD:
 			if crowd_at<0. or t-crowd_at<2.:return
+			# Of two that hang side by side it is the one he looks at.
+			var best:=.74
 			for n in CROWDS.keys()+["cheval"]:
-				if not glasses[n].get("away",false) and not glasses[n].get("touched",false) and _before(n)<1.15 and looking_into(n,1.5,.74):
-					target=n
-					offer("Touch the glass")
+				if not glasses[n].get("away",false) and not glasses[n].get("touched",false) and not glasses[n].has("gone") and _before(n)<1.15 and looking_into(n,1.5,.74):
+					var on:float=(Vector3(glasses[n].glass.global_position.x,cam.global_position.y,glasses[n].glass.global_position.z)-cam.global_position).normalized().dot(-cam.global_basis.z)
+					if on>best:
+						best=on
+						target=n
+			if best>.74:offer("Touch the glass")
 
 ## He has looked into the hand mirror, and it lies there again. From then on it is about the one over the sink.
 func _put_back()->bool:return held_glass.to<=0. and held_glass.get("looked",0.)>2.
@@ -611,7 +624,7 @@ func _hint():
 					return
 		CROWD:
 			if here()!="bedroom":say("Something moved in the bedroom.")
-			elif crowd_at>0.:say("One of them isn't me.")
+			elif crowd_at>0.:say("One of them isn't me." if not inside else "I'm not in any of them.")
 
 # ---------------------------------------------------------------- what the others do
 
@@ -634,7 +647,7 @@ func act_in(n:String,d:Dictionary,dt:float,kind:="him")->Dictionary:
 		"crack":return same(p,{"brow":3.2,"tilt":-.05})
 		"crack_b":return same(p,{"lids":.62,"tilt":.17,"brow":-2.})
 		"crack_c":return same(p,{"brow":-4.,"tilt":-.12,"watch":me+Vector3(.9,.35,0)})
-		"cheval":return _overrun(d,p,me,dt)
+		"cheval":return _overrun(d,p,me,dt) if n!=wrong or stage!=CROWD else _other(d,p,me,dt)
 	if stage==CROWD and n==wrong:return _other(d,p,me,dt)
 	return same(p)
 
@@ -684,6 +697,7 @@ func _overrun(d:Dictionary,p:Dictionary,me:Vector3,dt:float)->Dictionary:
 func _other(d:Dictionary,p:Dictionary,me:Vector3,dt:float)->Dictionary:
 	var g:Node3D=d.glass
 	var l:Vector3=g.global_transform.affine_inverse()*p.eye
+	if rounds==1 or rounds==2 and not soft:return _nearly(d,p,me,l)
 	if not d.has("own"):d.own=Vector2(clampf(l.x,-.5,.5),clampf(l.z,.7,2.))
 	# It drifts to where it can see him best, without hurry, and never in step with him.
 	var want:=Vector2(clampf(l.x*.28,-.22,.22)+.05*sin(t*.37),lerpf(1.25,.62,awareness))
@@ -695,6 +709,75 @@ func _other(d:Dictionary,p:Dictionary,me:Vector3,dt:float)->Dictionary:
 	var aside:bool=c>4.7 and awareness<.8
 	var beyond:Vector3=me+g.global_basis.x*1.9+Vector3(0,.7,0)
 	return {"eye":at_,"yaw":atan2(out.x,out.z),"pitch":-.02,"will":{"look":beyond if aside else me,"turn":1.,"brow":1.5*awareness,"tilt":.16*smoothstep(.35,.9,awareness)*sin(t*.31+1.)}}
+
+## By now it does nearly everything right. The second time it goes to the wrong side when he steps aside. The third time it does all that he does,
+## only nearer to the glass than he is.
+func _nearly(d:Dictionary,p:Dictionary,_me:Vector3,l:Vector3)->Dictionary:
+	var g:Node3D=d.glass
+	var own_:=Vector3(l.x,l.y,l.z)
+	if rounds==1:own_.x=clampf(-l.x*1.25,-.5,.5)+.05*sin(t*.6)
+	else:own_=Vector3(l.x*.8,l.y,maxf(.34,l.z*lerpf(.72,.42,awareness)))
+	var w:={"hands":p.hands,"brow":1.2*awareness}
+	if rounds==2:w.tilt=.13*smoothstep(1.5,4.,t-float(d.since))
+	return {"eye":g.global_transform*own_,"yaw":p.yaw,"pitch":p.pitch,"will":w}
+
+## He has his hand on it. It isn't there any more, and the glass doesn't hold.
+func _has_it():
+	if stage!=CROWD:return
+	if inside:return _out()
+	if soft or rounds>=ROUNDS-1:return _meet()
+	var d:Dictionary=glasses[wrong]
+	rounds+=1
+	d.gone=true
+	d.show="none"
+	var f:ShaderMaterial=d.faces[0]
+	for q in ["seen_b","seen_c"]:f.set_shader_parameter(q,d.glass.picture.get_texture())
+	f.set_shader_parameter("crack",1.)
+	_at(load("res://audio/night/clang_glass.wav"),d.glass.global_position,-7.,.86)
+	bearing.startle(.5)
+	_dip("lamp",.04,.6)
+	_moves_on(.10*rounds)
+	_later(1.5,say.bind(["It isn't in there any more.","And again."][rounds-1],2.4))
+
+## To a glass he isn't looking at.
+func _moves_on(knows:float):
+	var all_:=(CROWDS.keys()+["cheval"]).filter(func(n):return n!=wrong and not glasses[n].has("gone"))
+	var unseen:=all_.filter(func(n):return not cam.is_position_in_frustum(glasses[n].glass.global_position))
+	var from:Array=unseen if not unseen.is_empty() else all_
+	wrong=from[ear.randi()%from.size()]
+	for n in CROWDS.keys()+["cheval"]:
+		glasses[n].erase("touched")
+		glasses[n].erase("own")
+	glasses[wrong].since=t
+	awareness=knows
+	stared=0.
+	round_at=t
+	hinted=t
+
+## It has learnt enough. The lamp goes, and when it comes back the door is on the other side, and he is in none of the mirrors.
+func _drawn():
+	inside=true
+	inside_at=t
+	drawn+=1
+	stared=0.
+	log_lines.append([snappedf(t,.1),"inside",rounds])
+	_dip("lamp",0.,1.3)
+	_at(load("res://audio/night/clink2.wav"),glasses[wrong].glass.global_position,-9.,.55)
+	house_sound("lean",cam.position,-11.,.8)
+	bearing.startle(.45)
+	_later(.35,func():picture_.flip_h=true)
+	if drawn==1:
+		_later(2.0,say.bind("The door was on the other side.",2.8))
+		_later(6.0,say.bind("...I'm not in any of them.",2.8))
+	hinted=t
+
+func _out():
+	inside=false
+	_dip("lamp",0.,.9)
+	_at(load("res://audio/night/clink2.wav"),glasses[wrong].glass.global_position,-9.,.8)
+	bearing.startle(.45)
+	_later(.25,func():picture_.flip_h=false)
+	_moves_on(.0)
 
 func _crowd(dt:float):
 	# They arrive wherever he isn't looking.
@@ -716,17 +799,20 @@ func _crowd(dt:float):
 		since=t-.1
 	if left==0 and crowd_at<0.:
 		crowd_at=t
+		round_at=t
 		hinted=t+4.
 		say("Those weren't here.",2.6)
 		_later(4.2,func():say("One of them isn't me.",2.8))
 	if crowd_at<0.:return
 	awareness=minf(1.,awareness+dt/(26. if soft else 22.)*(2. if glasses[wrong].glass.on and looking_into(wrong,2.4,.8) else 1.))
 	for n in CROWDS.keys()+["cheval"]:
-		if n!=wrong:glasses[n].show="him" if t>bare_until else "none"
-	stared=stared+dt if looking_into(wrong,1.25,.86) and _before(wrong)<1.0 else maxf(0.,stared-dt)
+		if n!=wrong:glasses[n].show="him" if t>bare_until and not inside and not glasses[n].has("gone") else "none"
+	if inside:awareness=.3
+	elif awareness>=1. and not soft and act=="" and job.is_empty():return _drawn()
+	stared=stared+dt if looking_into(wrong,1.25,.80) and _before(wrong)<1.0 else maxf(0.,stared-dt)
 	if stared>3.6 and act=="" and job.is_empty():
 		target=wrong
-		_meet()
+		_has_it()
 
 func _touch():
 	var g:Node3D=glasses[target].glass
@@ -738,7 +824,7 @@ func _touch():
 	var right:=target==wrong
 	reach_for(1,spot,stand_,{"hold":1.1 if not right else .5,"look":g.global_transform*Vector3(0,eye-.06-g.global_position.y,0),"face":atan2(n.x,n.z),"rise":-.03,
 		"on":func():
-			if right:_meet()
+			if right:_has_it()
 			else:
 				house_sound("wood_tap",spot,-25.,1.5)
 				glasses[target].touched=true
@@ -749,6 +835,7 @@ func _touch():
 func _not_that_one():
 	tries+=1
 	awareness=minf(1.,awareness+.22)
+	if inside:return
 	if tries==1:house_sound("loose",glasses[wrong].glass.global_position,-21.,.8)
 	else:
 		_dip("lamp",.05,.5)
@@ -860,6 +947,10 @@ func _through():
 
 # ---------------------------------------------------------------- where to go, and what lies about
 
+func task()->Dictionary:
+	if soft or stage!=CROWD or crowd_at<0. or t-crowd_at<6.5 or here()!="bedroom":return {}
+	return {"words":"Find the one glass with somebody in it."} if inside else {"words":"Find the one that isn't me. Touch it.","bar":rounds/float(ROUNDS)}
+
 func goal()->Dictionary:
 	if act!="" or held_glass.u>0. and held_glass.to<=0.:return {}
 	if held_glass.to>0.:return {"at":_rest_at().origin,"say":"I should put this down."} if held_glass.looked>3.6 else {}
@@ -875,7 +966,9 @@ func goal()->Dictionary:
 		CROWD:
 			if here()!="bedroom":return {"at":Vector3(-1.4,1.,.8),"say":"Something moved in the bedroom."}
 			# Whoever has looked for long enough is led to it. By now it is no secret any more which one it is.
-			if crowd_at>0. and awareness>=1. and t-crowd_at>(34. if tries<2 else 24.):return {"at":glasses[wrong].glass.global_position,"say":"One of them isn't me.","wait":.6}
+			if crowd_at>0. and not soft:
+				if inside and t-inside_at>11. or not inside and t-round_at>(20. if t-crowd_at<75. else 7.):return {"at":glasses[wrong].glass.global_position,"say":"That one.","wait":.6}
+			elif crowd_at>0. and awareness>=1. and t-crowd_at>(34. if tries<2 else 24.):return {"at":glasses[wrong].glass.global_position,"say":"One of them isn't me.","wait":.6}
 	return {}
 
 func _loose_things():

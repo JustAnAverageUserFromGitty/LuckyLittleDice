@@ -1,112 +1,111 @@
 extends "res://scripts/rooms/alpha_room.gd"
-## Only the first four flights are walked on; the rest are there to be seen, until the lamps are too far to make out.
-## Four physical flights. Each crossing returns the player to the same
-## relative point on the first flight, three steps from the original door.
+## F051. A stairwell round an open shaft, and no bottom to it (the user, 2026-12-25: the straight stairs with the chalk were boring).
+##   THE GAME    Every floor looks like the last one. If this one does too he goes on down, and the number by the door goes down with him.
+##               If anything on it isn't as it was he turns back, up to the door he came from, and that counts as well. Five right ones, and it says 0.
+##               One wrong one and it says 5 again. That is what never ends.
+##   THE DANGER  Somebody comes down the same stairs behind him, never fast, and never stopping. Where he has been the lamps are out.
+##               Whoever stands about is caught up with. And to turn back is to walk towards him.
+##   THE END     At 0 the door is locked, and below it the stairs go on. Now both of them run. It ends when one of them turns round.
+## The building, the lamps, the numbers and all that can be different: f051_floor.gd. His place on the stairs is `at_`: 0 at this door, 1 at the next.
+## Going down past a door he is put back up by one floor, with all that is loose, and nothing is seen of it.
 const Kit:=preload("res://scripts/rooms/scopo_kit.gd")
 const People:=preload("res://scripts/rooms/people.gd")
-const Walls:=preload("res://scripts/rooms/on_the_walls.gd")
+const Place:=preload("res://scripts/rooms/f051_floor.gd")
 const Shock:=preload("res://scripts/rooms/shock.gd")
-const DEEP:=11                               # flights one can see
-const COUNTED:=[5,34,100,170]                # groups of five on the walls of each flight, by how often he has been round
-const RUN:=4.8
+const H:=Place.H
+const START:=5
+const ARMED:=.30                             # so far down that he has seen the landing: from here on turning back counts
+const HERE:=.085                             # and as near as this to a door is at the door
+const RUN:=4.8                               # the straight stairs behind the door, at the end
+const OUT:=1.64
 const RISER:=.164
 const TREAD:=.34
 const N:=10
-const RESET_Z:=-1.02
-var loops:=0
-var marks:=0
-var pending_mark:=false
-var chalk:=1
-var plaques:Array[Label3D]=[]
-var arrows:Array[Label3D]=[]
-var hatch:Label3D
-var door:Node3D
-var trailing_at:=-1.
-var height:=0.
+var place
+var stage:="first"                           # first, count, nought, run, face, open
+var number:=START
+var at_:=0.
+var was_xz:=Vector2.ZERO
+var was_at:=0.
+var deepest:=0.
+var change:=""
+var used:=[]
+var noticed:=false
+var above:=true                              # he has been at this door, or has just come down to it
+var floors_:=0                               # judged so far
+var row:=0                                   # how many floors running had something wrong with them (or, below 0, had nothing)
+var misses:=0
+var misses_now:=0                            # since the last right one
+var caught_n:=0
+var ran:=0                                   # floors he has run past
+var ran_out:=0                               # how often he was caught running
+var facing_:=0.
+var nought_at:=-1.
+var tried:=false                             # the door
+var rule_until:=0.
+var since:=0.
+# whoever comes behind him
+var he
+var w:=-1.75
+var he_was:=Vector3.INF
+var he_pace:=0.
+var he_step:=0.
+var he_foot:=0
+var twins:=[]                                # himself on the other side of the shaft, half a floor down, and one more
+var crowd:=[]                                # those behind the door
+var shock
+var held_at:={}
+var caught_at:=-1.
+var done_:={}
+var soon:=[]                                 # [when, what]
+var face_l:OmniLight3D
+var into:Node
+# the end
 var opening:=false
-var into:Node                                # where block() puts things
-var tally:MultiMesh
-var stands:=0.
-var man                                      # somebody going down in front of him, as fast as he does
-var gap:=0.
-var stood:=0.
-var was_z:=0.
-var speed_now:=0.
+var door:Node3D
 var went:=0.                                 # since the door was opened
 var from_:=Transform3D.IDENTITY
 var beyond:Node3D
-var shock
-var lamps_:=[]                               # one for each flight: {l:[lights], m:the tube, on, to, full}
-var run_:=-1.                                # the lamps going out from far below, seconds
-var ran:=false
-var gone_at:=-1.                             # when he wasn't there any more
-var caught:=0.                               # he has turned round, and it is standing there
-var caught_done:=false
-var horde:=[]                                # all of them
-var horde_s:=-1.
-var horde_state:=0                           # 1 they are there, 2 he has seen them, 3 over
-var held_at:={}
-var done_:={}
 var light_there:OmniLight3D
-var soon:=[]                                 # [when, what]
 
 func _way_in()->String:return "flights"
 
 func _title()->Array:return ["Apeirophobia","Fear of what never ends"]
 
 func _build():
-	setup("acb4b1",.042)
+	setup("a3aca8",.040)
+	cam.environment.ambient_light_energy=.20
 	shock=Shock.new(self)
-	var place:=Node3D.new()
-	view.add_child(place)
-	into=place
-	eye=1.62                                   # he is as tall here as everywhere
-	height=0. if soft else RISER*N
-	bounds=Rect2(-1.23,RESET_Z-RUN-1,2.46,RUN+1.87)
-	cam.position=Vector3(0,eye,-.08)
-	own_body=true
-	pitch=-.22
-	chalk=1 if ear.randf()<.5 else -1
-	for j in DEEP:
-		flight(j,j>3)
-		await breathe()
-	for s in [-1,1]:
-		block(Vector3(s*1.58,-9.,-RUN*DEEP*.5+.7),Vector3(.24,26,RUN*DEEP+1.4),"b2ac90","brick")
-		block(Vector3(s*.99,1.42,.84),Vector3(1.02,3,.18),"928476","brick")
-		var label:=sign_at(Vector3(s*.95,1.35,.72),"",.004)
-		label.rotation.y=PI
-		arrows.append(label)
-	block(Vector3(0,-.13,.48),Vector3(3,.26,.96),"786758","stone")
-	await breathe()
-	Kit.new(view).bake(place)
 	into=view
-	await breathe()
-	door=Node3D.new()
-	view.add_child(door)
-	door.position=Vector3(-.52,0,.78)
-	block(Vector3(.52,1.07,0),Vector3(1.04,2.14,.09),"876249","wood",0.,door)
-	block(Vector3(.91,.92,-.08),Vector3(.13,.04,.07),"be916b","iron",0.,door)
-	block(Vector3(0,2.6,.84),Vector3(1.1,.90,.18),"aaa38a","brick")
-	hatch=sign_at(Vector3(0,1.52,.699),"04",.0045)
-	hatch.rotation.y=PI
-	fixture(Vector3(0,2.35,.37),"ffb66f",1.75)
+	eye=1.62
+	bounds=Rect2(-1.34,-4.66,2.68,5.06)
+	cam.position=Vector3(0,eye,.12)
+	own_body=true
+	flat_floor=false
+	pitch=-.20
+	place=Place.new(self)
+	await place.build()
+	door=place.doors[0].leaf
+	place.set_number(START)
 	await breathe()
 	_beyond()
 	await breathe()
-	_tallies()
-	await breathe()
-	man=People.new()
-	view.add_child(man)
-	man.make("man_still",{"top":"#36424c","bottom":"#23262b","hair":"#231812","seed":4})
-	man.turning=false
-	man.ground=step_at
-	man.hide()
+	he=_another(4)
 	if not soft:
+		for i in 2:
+			await breathe()
+			var q=_another(4)
+			q.ground=_under
+			twins.append(q)
 		await breathe()
 		me_=_another(4)
 		next_=_another(9)
-	redraw_marks()
-	say("Remember the marks under 04. Go down a flight.",5.)
+	he.ground=_under
+	face_l=_lamp(Vector3.ZERO,"ffc48a",3.4,0.)
+	face_l.light_specular=.08
+	face_l.hide()
+	place.frame(0.)
+	place.lit(-INF,1.)
 
 func _another(seed_:int):
 	var q=People.new()
@@ -117,191 +116,20 @@ func _another(seed_:int):
 	q.hide()
 	return q
 
+func _under(p:Vector3)->float:return Place.tread(p,p.y)
+
 func block(p:Vector3,s:Vector3,color:String,texture:="",lit:=0.,parent:Node=null)->MeshInstance3D:
 	var n:=super(p,s,color,texture,lit,parent if parent!=null else into)
 	n.material_override=n.mesh.material
 	return n
 
-## How high the stairs are here.
-## The step under a place, as against the slope that he himself is carried down.
-func step_at(p:Vector3)->float:
-	var along:=maxf(-p.z,0.)
-	return -height*(floorf(along/RUN)+minf(floorf(fmod(along,RUN)/TREAD)+1.,N)/N) if p.z<0. else 0.
+## His boots find every step.
+func boot_floor(p:Vector3)->float:return Place.tread(p,cam.position.y-eye+tempo.squat)
 
-func boot_floor(p:Vector3)->float:return step_at(p)
-
-func floor_at(z:float)->float:
-	var along:=maxf(-z,0.)
-	return -height*(floorf(along/RUN)+clampf(fmod(along,RUN)/(N*TREAD),0.,1.))
-
-## What is behind the door marked 04: the same stairs.
-func _beyond():
-	beyond=Node3D.new()
-	view.add_child(beyond)
-	into=beyond
-	for j in 5:flight(j,true)
-	block(Vector3(0,-.13,.45),Vector3(3,.26,.9),"786758","stone")
-	block(Vector3(0,2.99,.45),Vector3(3,.2,.9),"958878","wood")
-	for s in [-1,1]:block(Vector3(s*1.58,-3.,-11.),Vector3(.24,13,24),"b2ac90","brick")
-	Kit.new(view).bake(beyond)
-	into=view
-	beyond.position=Vector3(0,0,1.83)
-	beyond.rotation.y=PI
-	beyond.hide()
-
-## Somebody has been counting. There is more of it every time, and it is the same on every flight.
-func _tallies():
-	var rng:=RandomNumberGenerator.new()
-	rng.seed=51
-	var stroke:=QuadMesh.new()
-	stroke.size=Vector2(.011,.105)
-	var chalk_:=StandardMaterial3D.new()
-	chalk_.albedo_color=Color(.88,.86,.78,.72)
-	chalk_.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
-	chalk_.roughness=1.
-	chalk_.cull_mode=BaseMaterial3D.CULL_DISABLED
-	tally=MultiMesh.new()
-	tally.transform_format=MultiMesh.TRANSFORM_3D
-	tally.mesh=stroke
-	tally.instance_count=COUNTED[-1]*DEEP*5
-	var i:=0
-	for g in COUNTED[-1]:
-		var s:=-1. if rng.randf()<.5 else 1.
-		var z:=-rng.randf_range(.25,RUN-.05)
-		var up:=clampf(rng.randfn(1.45,.42),.35,2.5)
-		var tilt:=rng.randfn(0.,.10)
-		for j in DEEP:
-			for k in 5:
-				var q:=Vector3(s*1.452,floor_at(z-j*RUN)+up+rng.randfn(0.,.003),z-j*RUN+(k-1.5)*.028*(1. if k<4 else 0.)-(.0 if k<4 else .0))
-				var turn:=tilt+rng.randfn(0.,.05) if k<4 else 1.05
-				tally.set_instance_transform(i,Transform3D(Basis(Vector3.UP,-s*PI*.5)*Basis(Vector3.BACK,turn)*Basis.from_scale(Vector3(1,1. if k<4 else 1.25,1)),q))
-				i+=1
-	var n:=MultiMeshInstance3D.new()
-	n.multimesh=tally
-	n.material_override=chalk_
-	n.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	view.add_child(n)
-
-## He is always the same number of steps ahead. He stops when you stop.
-func _ahead(dt:float):
-	if marks==0 or soft and marks<2:return
-	var v:=(fposmod(was_z-cam.position.z+RUN*.5,RUN)-RUN*.5)/maxf(dt,.001)      # going round again is not a step
-	was_z=cam.position.z
-	speed_now=lerpf(speed_now,v,1.-exp(-dt*7.))
-	var d:float=[0.,10.4,7.6,5.0][marks]
-	gap=d if gap==0. or cos(yaw)<-.2 else gap
-	man.show()
-	var z:=cam.position.z-gap
-	# Walking he is carried down the slope and his legs find the steps. Standing, he stands on one.
-	stands=move_toward(stands,0. if absf(speed_now)>.12 else 1.,dt*3.5)
-	man.position=Vector3(.42*sin(marks*2.),0,z)
-	man.position.y=lerpf(floor_at(z),step_at(man.position),smoothstep(0.,1.,stands))
-	man.rotation.y=PI
-	var pace:=absf(speed_now)
-	stood=0. if pace>.12 else stood+dt
-	man.velocity=pace
-	if pace>.12:
-		man.amble(pace)
-	else:man.play("Idle",.35)
-	# If one waits long enough, the head comes round.
-	man.watch=cam.position if stood>2.4 and marks>1 and cos(yaw)>.3 else null
-	man.heed=.8
-	man.step(dt,false)
-
-func flight(j:int,bare:=false):
-	var y:=-j*height
-	var z:=-j*RUN
-	for i in N:
-		var top:=y-height*(i+1)/N
-		var where:=z-TREAD*(i+.5)
-		block(Vector3(0,top-.11,where),Vector3(3,.22,TREAD),"958d85","stone")
-		if not soft or i==0:
-			block(Vector3(0,top,where+TREAD*.48),Vector3(2.87,.015,.031),"c8c0aa","iron")
-	block(Vector3(0,y-height-.16,z-(RUN+N*TREAD)*.5),Vector3(3,.32,RUN-N*TREAD),"bba698","stone")
-	block(Vector3(0,y+2.99,z-RUN*.5),Vector3(3,.2,RUN),"958878","wood")
-	if j>0 and height>0:
-		block(Vector3(0,y+3.+height*.5,z-.08),Vector3(3,height,.16),"ada186","brick")
-	for s in [-1,1]:
-		var rail:=block(Vector3(s*1.31,y+.85-height*.5,z-TREAD*N*.5),Vector3(.066,.071,Vector2(TREAD*N,height).length()),"935941","iron")
-		rail.rotation.x=-atan2(height,TREAD*N)
-		for k in [0,3,6,9]:
-			block(Vector3(s*1.31,y+.39-k*height/N,z-k*TREAD),Vector3(.037,1.02,.05),"84736c","iron")
-		block(Vector3(s*1.31,y+.85-height,z-4.1),Vector3(.056,.072,1.4),"62412d","iron")
-	var a:=Vector3(-1.29,y-height+1.46,z-3.98)
-	block(a,Vector3(.39,.58,.07),"4c564b","iron")
-	if into!=beyond:plaques.append(sign_at(a+Vector3(0,0,.05),"04",.0034))
-	if into!=beyond and j<4:Walls.landing(into,y-height,z-4.02)
-	var tone:="e4b080" if j%2==0 else "a4c2bc"
-	if bare:
-		if into==beyond:block(Vector3(.4,y+2.72,z-2.48),Vector3(.42,.044,.09),tone,"",2.)
-		else:_strip(Vector3(.4,y+2.72,z-2.48),tone,[_lamp(Vector3(.4,y+2.5,z-2.36),tone,4.2,1.1)] if j<8 else [])
-		return
-	_strip(Vector3(.4,y+2.72,z-2.48),tone,[_lamp(Vector3(.4,y+2.60,z-2.36),tone,5.,2.),_lamp(Vector3(-1.17,y-height+1.73,z-3.72),"accbbb",2.4,1.)])
-
-## A tube of its own, so that it can go out.
-func _strip(p:Vector3,tone:String,lights:Array):
-	var n:=block(p,Vector3(.42,.044,.09),tone,"",2.,view)
-	n.material_override=n.material_override.duplicate()
-	for s in [-.15,.15]:block(p+Vector3(s,.095,0),Vector3(.010,.150,.010),"4a4a46","iron",0.,view)      # what it hangs from
-	lamps_.append({"l":lights,"m":n.material_override,"on":1.,"to":1.,"full":lights.map(func(q):return q.light_energy),"at":p})
-
-func _tubes(dt:float):
-	for q in lamps_:
-		if q.on==q.to:continue
-		q.on=move_toward(q.on,q.to,dt*(22. if q.to<q.on else 5.))
-		q.m.emission_energy_multiplier=2.*q.on
-		for i in q.l.size():
-			q.l[i].light_energy=q.full[i]*q.on
-			q.l[i].visible=q.on>.01
-
-func tube(j:int,on:bool,loud:=true):
-	var q:Dictionary=lamps_[j]
-	if q.to==float(on):return
-	q.to=float(on)
-	if loud:_at(load("res://audio/shock/lamp_out.wav"),q.at,(5.-j*.8) if not soft else -16.,1.-.02*j)
-
-func redraw_marks():
-	for i in 2:arrows[i].text=("///" if i==1 else "|||") if pending_mark else ""
-	hatch.text="04\n"+"I".repeat(marks) if marks<3 else "OPEN"
-	if tally!=null:tally.visible_instance_count=COUNTED[marks]*DEEP*5
-	for plate in plaques:plate.text="04\n"+("///" if chalk==1 else "|||")
-
-func _footfall():
-	super()
-	trailing_at=t+.85
-
-func repeat_flight():
-	cam.position.z+=RUN
-	if figure_below!=null:figure_below.shift(Vector3(0,height,RUN))
-	loops+=1
-	if loose!=null:loose.shift(Vector3(0,height,RUN),func(p):return p.z<-RUN*.8)
-	if not pending_mark and marks<3:
-		pending_mark=true
-		redraw_marks()
-		_foley("wood_tap",Vector3(chalk,1.4,.7),-17)
-		say("Look behind you. Match the chalk." if loops==1 else "The chalk. It's back.",3.)
-	elif marks<3:say("I keep walking past it. Turn around.")
-	else:say("I can leave. The door is behind me.")
-
-func _frame(dt:float):
-	if exiting>=0:return
-	shock.before()
-	_due()
-	_tubes(dt)
-	if t<controls_at:
-		cam.rotation=Vector3(pitch,yaw,0)
-		return
-	_expose(1.07,dt)
-	if held_at.is_empty():walk(dt)
-	else:
-		# He can't move while it is in front of him.
-		cam.position=held_at.at+Vector3(0,.003*sin(t*3.),0)
-		yaw=lerp_angle(yaw,held_at.yaw,1.-exp(-dt*14.))
-		pitch=lerpf(pitch,held_at.pitch,1.-exp(-dt*14.))
-		cam.rotation=Vector3(pitch,yaw,0)
-		last_view=Vector2(pitch,yaw)
-	play(dt)
-	shock.frame(dt)
+func once(id:String)->bool:
+	if done_.has(id):return false
+	done_[id]=t
+	return true
 
 func _later(seconds:float,what:Callable):soon.append([t+seconds,what])
 func _due():
@@ -310,203 +138,599 @@ func _due():
 			soon.erase(q)
 			q[1].call()
 
-## His eyes. While a frame is being made the camera is still as high as it was at the top (see play).
-func _eyes_()->Vector3:return Vector3(cam.position.x,floor_at(cam.position.z)+eye,cam.position.z)
+## The rail round the shaft, and the chair.
+func _collide(prev:Vector3,to:Vector2)->Vector2:
+	var x0:=Place.SHAFT+.20
+	if absf(to.x)<x0 and to.y>Place.HALF-.17 and to.y<Place.TOP+.17:
+		if absf(prev.x)>=x0-.002:to.x=(1. if prev.x>0. else -1.)*x0
+		elif prev.z>=Place.TOP+.168:to.y=Place.TOP+.17
+		else:to.y=Place.HALF-.17
+	var chair:Node3D=place.things.chair
+	if chair.visible:
+		var c:=Vector2(chair.position.x,chair.position.z)
+		var d:=to-c
+		if d.length()<.43:to=c+(d.normalized() if d.length()>.01 else Vector2.DOWN)*.43
+	return to
 
-func once(id:String)->bool:
-	if done_.has(id):return false
-	done_[id]=t
-	return true
-
-# ---------------------------------------------------------------- what is on the stairs
-
-## The first time down: far below a lamp is thrown off. Then the one above it. It comes up the stairs as fast as somebody running.
-func _lamps_go(dt:float):
-	if not ran and marks==0 and not pending_mark and loops==0 and cam.position.z<-1.5:
-		ran=true
-		run_=0.
-	if run_<0.:return
-	run_+=dt
-	var u:=run_
-	for j in range(DEEP-1,0,-1):
-		if u>(DEEP-1-j)*.25:tube(j,false)
-	if u>3.2 and once("dark"):say("...Hello?",1.8)
-	# One comes on again, a long way down. There is somebody under it.
-	if u>4.4 and once("one"):
-		tube(4,true,false)
-		if not soft:
-			man.show()
-			man.play("Idle",0.)
-			man.velocity=0.
-	if u>4.4 and u<6.2 and man.visible and not soft:
-		var z:=lamps_[4].at.z+.5 as float
-		man.position=Vector3(.1,floor_at(z),z)
-		man.rotation.y=0.
-		man.step(dt,false)
-	if u>6.2 and once("one_off"):
-		tube(4,false)
-		man.hide()
-	if u>7.3:
-		for j in range(1,DEEP):tube(j,true,false)
-		run_=-1.
-
-## The third time: a blink of the lamps, and he isn't in front of him any more. He is where one would never look.
-func _he_goes(dt:float):
-	if soft or marks!=2 or caught_done:return
-	if gone_at<0. and not pending_mark and cam.position.z<-2.3 and cos(yaw)>.2:
-		gone_at=t
-		for j in DEEP:tube(j,false,j==0)
-		man.hide()
-		_later(1.0,func():for j in DEEP:tube(j,true,false))
-		_later(1.7,func():say("Where did he go?",2.2))
-	if gone_at<0. or not pending_mark:return
-	if caught==0. and cos(yaw)<-.25:
-		# Right behind him, the whole time.
-		caught=.001
-		var to_door:=Vector3(0,0,1)
-		held_at={"at":cam.position,"yaw":PI,"pitch":.05}
-		man.show()
-		man.play("Idle",0.)
-		man.velocity=0.
-		man.position=Vector3(cam.position.x*.6,0,cam.position.z+.62)
-		man.position.y=floor_at(cam.position.z)-.30
-		man.rotation.y=PI
-		man.planted.clear()
-		man.watch=_eyes_()
-		man.heed=1.
-		shock.strike("iron",1.)
-	elif caught>0.:
-		caught+=dt
-		var k:=clampf(caught/.22,0.,1.)
-		man.position.z=held_at.at.z+lerpf(.95,.44,k*k)
-		man.lean=Vector3(.30*k,0,0)
-		man.watch=_eyes_()
-		man.step(dt,false)
-		if caught>.62 and once("away"):
-			for j in DEEP:tube(j,false,j==0)
-			man.hide()
-			man.lean=Vector3.ZERO
-			shock.release()
-		if caught>1.9 and once("back"):
-			for j in DEEP:tube(j,true,false)
-			_later(.4,func():say("No. No. He was...",2.))
-		if caught>2.1:
-			held_at={}
-			caught_done=true
-
-## The chalk is right, the door is open, and he has only to turn round once more. All the way down, on every flight, there he is.
-func _all_of_them(dt:float):
-	if marks<3 or horde_state==3 or opening:return
-	horde_s=maxf(horde_s,0.)+dt
-	var u:=horde_s
-	if horde_state==0 and u>1.1:
-		horde_state=1
-		for i in 4:_later(i*.09,func():_at(SOLES[i%SOLES.size()],cam.position+Vector3(ear.randf_range(-.8,.8),-1.4,-2.2-i),-3.,.8))
-		_make_horde()
-		_later(.9,func():say("...What was that? Behind me.",2.4))
-	if horde_state>=1:
-		for q in horde:
-			q.watch=_eyes_() if horde_state==2 else null
-			q.heed=1.
-			q.step(dt,false)
-	if horde_state==1 and (cos(yaw)>.45 and u>1.4 or u>13.):
-		horde_state=2
-		done_.saw=t
-		if cos(yaw)>.45:held_at={"at":cam.position,"yaw":0.,"pitch":-.16}
-		shock.build(5.)
-	if horde_state==2:
-		var w:float=t-done_.saw
-		# They have all seen him now. The lamps go, from the bottom up, and what they stood under is dark.
-		for j in range(DEEP-1,0,-1):
-			if w>1.7+(DEEP-1-j)*.16:tube(j,false,j<7)
-		if w>3.6 and once("last"):
-			tube(0,false)
-			shock.hush()
-			if not soft:
-				# In the dark they come up.
-				for i in horde.size():
-					var q=horde[i]
-					var row:=i/3
-					var z:float=cam.position.z-.92-row*.62
-					q.position=Vector3([0.,-.62,.62][i%3]+.06*sin(i*5.),floor_at(z) if row>0 else floor_at(cam.position.z)-.34,z)
-					q.lean=Vector3(.10,0,.05*sin(i*3.))
-		# Not a thing to be seen. For as long as it takes to come up the stairs.
-		if not soft and w>3.6:
-			veil.modulate.a=float(w<5.1)
-			held_at.pitch=.02
-		if soft and w>4.2:
-			_clear_horde()
-		elif w>5.1 and once("there"):
-			for j in 2:tube(j,true,false)
-			shock.strike("iron",2.)
-		if w>5.1 and w<5.75 and not soft and not horde.is_empty():
-			var k:=clampf((w-5.1)/.35,0.,1.)
-			horde[0].position.z=lerpf(cam.position.z-.92,cam.position.z-.46,k*k)
-			horde[0].lean=Vector3(.10+.30*k,0,0)
-		if w>5.75 and once("gone"):
-			for j in 2:tube(j,false,j==0)
-			_clear_horde()
-			_later(.9,func():
-				for j in DEEP:tube(j,true,false)
-				say("The door. Now.",2.))
-
-func _make_horde():
-	for i in 12:
-		var p=People.new()
-		view.add_child(p)
-		p.make("man_still",{"top":"#36424c","bottom":"#23262b","hair":"#231812","seed":4+i})
-		p.turning=false
-		p.play("Idle",0.)
-		var j:=1+i/2 if i<8 else i-3
-		var z:=-j*RUN-.2-.9*(i%2)
-		p.position=Vector3([-.45,.5,0.][i%3],floor_at(z),z)
-		p.rotation.y=0.
-		horde.append(p)
-
-func _clear_horde():
-	# They are not gone. They are on the other side of the door.
-	for q in horde:
-		q.hide()
-		q.watch=null
-	queue_=horde
-	horde=[]
-	held_at={}
-	horde_state=3
-	shock.release()
-
-func play(dt:float):
-	if opening:
-		_opens(dt)
+## He can't hear his own feet: that is one of the things that can be wrong here.
+func _footfall():
+	if change=="silent" and at_>.10 and at_<.93 and stage=="count":
+		_boot()
 		return
-	_lamps_go(dt)
-	if gone_at<0. and marks<3 and run_<0.:_ahead(dt)
-	elif marks>=3 or run_<0. and caught==0.:man.hide()
-	_he_goes(dt)
-	_all_of_them(dt)
-	if cam.position.z<=RESET_Z-RUN:repeat_flight()
-	var along:=maxf(-cam.position.z,0.)
-	var flight_index:=floori(along/RUN)
-	cam.position.y-=height*(flight_index+clampf(fmod(along,RUN)/(N*TREAD),0.,1.))
-	if trailing_at>0 and t>trailing_at:
-		trailing_at=-1.
-		_at(SOLES[(last_sole+2)%SOLES.size()],(man.position+Vector3(0,.1,0) if marks>0 and man.visible else cam.position+Vector3(.68,-.3,-2.4)),-19. if marks==0 else -13.,.86)
-	caption.text=""
-	var facing_door:=cos(yaw)<-.55
-	if marks==1 and pending_mark and facing_door and not soft and once("runs"):
-		# Up the stairs, two at a time, and they stop right behind him. There is nobody.
-		for i in 9:_later(i*.21,func():_at(SOLES[i%SOLES.size()],cam.position+Vector3(.3*(1 if i%2 else -1),-1.5,-7.6+i*.80),-15.+i*1.5,.84))
-	if facing_door and cam.position.z> -2.1:
-		if marks>=3:
-			if horde_state==3:offer("Open 04")
-		elif pending_mark:
-			if absf(cam.position.x)>.4:offer("Transfer chalk")
-			elif said()=="":caption.text="Stand by the matching mark."
-		elif said()=="":caption.text="Carry it down one flight."
-	elif pending_mark and said()=="":caption.text="Look back for the chalk by 04."
-	elif marks==3 and said()=="" and horde_state==3:caption.text="Go back to the first door."
-	if not held_at.is_empty():
-		caption.text=""
-		offered=""
+	super()
+
+# ---------------------------------------------------------------- down, or back
+
+func _where():
+	var q:=Place.ring(cam.position.x,cam.position.z)
+	var d:=q-fposmod(at_,1.)
+	if d>.5:d-=1.
+	elif d<-.5:d+=1.
+	was_at=at_
+	at_+=d
+	if at_<-.42 and stage!="run":
+		# Up there it is dark, and somebody is coming.
+		at_=was_at
+		cam.position.x=was_xz.x
+		cam.position.z=was_xz.y
+		if said()=="":say("Not up there.",2.)
+	was_xz=Vector2(cam.position.x,cam.position.z)
+	deepest=maxf(deepest,at_)
+	if at_>.0:above=true
+
+func _wrap():
+	at_-=1.
+	w-=1.
+	deepest=at_
+	place.wrap()
+	if he_was!=Vector3.INF:he_was.y+=H
+	for q in [he]+twins:q.planted.clear()
+	if figure_below!=null:figure_below.shift(Vector3(0,H,0))
+	if loose!=null:
+		loose.shift(Vector3(0,H,0),func(_p):return true)
+		for b in loose.things:
+			if b!=loose.held and b.position.y>H*.5 and b.position.y<H*1.5 and not _in_shaft(b.position):_lies(b,1)
+
+func _in_shaft(p:Vector3)->bool:return absf(p.x)<Place.SHAFT and p.z<Place.TOP and p.z>Place.HALF
+
+func _judging():
+	if at_>=1.-HERE:
+		_wrap()
+		match stage:
+			"first","count":_judge(true)
+			"run":_ran_past()
+	elif at_<=HERE and deepest>=ARMED:
+		deepest=at_
+		if stage in ["first","count"]:_judge(false)
+	elif at_<-.15 and above and stage=="count" and change!="" and noticed:
+		# He saw it from the stairs above, over the rail, and turned back before he was at the door. That is right as well.
+		_judge(false)
+
+func _judge(down:bool):
+	var was:=change
+	above=down                               # after going back up he has to come down to the door first
+	if stage=="first" and not down:
+		if once("not_yet"):say("I haven't been down there yet.",2.6)
+		return
+	stage="count"
+	floors_+=1
+	if (was=="")==down:_right(was)
+	else:_wrong(was)
+	if number>0:_next()
+	else:_nought()
+
+func _right(was:String):
+	number-=1
+	misses_now=0
+	place.roll(number)
+	_clack(1)
+	w=minf(w,at_-1.10)
+	if was!="":
+		place.blink_=t+.16
+		_at(load("res://audio/shock/lamp_out.wav"),cam.position+Vector3(0,1.,1.),-18.,1.2)
+	if once("four"):_later(.9,func():say("Four.",1.6))
+	elif was!="" and once("back"):_later(.9,func():say("Back up, and it still goes down.",2.6))
+	elif number==2 and once("two"):_later(.9,func():say("Two more.",1.8))
+
+func _wrong(was:String):
+	misses+=1
+	misses_now+=1
+	var from:=number
+	number=START if misses<=2 else mini(START,number+1)
+	place.roll(number)
+	_clack(maxi(2,number-from+1))
+	place.counted(3+misses*6+caught_n*6)
+	w=maxf(w,at_-(.75 if misses<=2 else 1.1))
+	place.black=t+.55
+	_at(load("res://audio/shock/lamp_out.wav"),cam.position+Vector3(0,1.2,.4),2. if not soft else -14.,.86)
+	bearing.startle(.5 if not soft else .15)
+	_later(1.0,func():say(Place.CHANGES[was][0] if was!="" else "No. That was all as it was.",2.8))
+	rule_until=t+9.
+
+## The figures turn over with a blow for each of them.
+func _clack(times:int):
+	for i in times:_later(.10+.13*i,func():
+		_at(load("res://audio/gantry/plate_lands.wav"),Vector3(Place.MID,1.74,Place.FRONT-.1),-11.-(3. if soft else 0.),1.55+.05*i)
+		_at(load("res://audio/gantry/click%d.wav"%(i%4)),Vector3(Place.MID,1.74,Place.FRONT-.1),-4.,.8))
+
+func _next():
+	noticed=false
+	var with:=false
+	if floors_==1:with=true
+	elif row>=2:with=ear.randf()<.30
+	elif row<=-2 or misses_now>=2:with=true
+	else:with=ear.randf()<.62
+	change=""
+	if with:
+		var from:Array=Place.PLAIN_ONES if floors_==1 or misses_now>=2 else Place.CHANGES.keys()
+		var left:=from.filter(func(k):return k not in used and not (soft and k in Place.NOT_SOFT))
+		if left.is_empty():
+			used=used.filter(func(k):return k not in from)
+			left=from.filter(func(k):return not (soft and k in Place.NOT_SOFT))
+		change=left[ear.randi()%left.size()]
+		used.append(change)
+	row=maxi(1,row+1) if with else mini(-1,row-1)
+	place.change(change) if change!="" else place.clear()
+
+# ---------------------------------------------------------------- whoever comes behind him
+
+func _behind(dt:float):
+	var gap:=at_-w
+	if soft or stage in ["face","open"]:return
+	var pace:=0.
+	if stage=="run":
+		# He keeps up. Whoever stops has him there in two seconds.
+		# And whoever only runs has him a little nearer at every door.
+		pace=clampf(.235+(gap-(.42-.07*ran))*.55,.13,.42)
+	elif stage=="nought":pace=.02 if not tried else .16
+	else:
+		pace=(.042+.005*(START-number))*(1. if caught_n==0 else .8)
+		if t<16. and floors_==0:pace*=.6
+	w=maxf(w+pace*dt,at_-1.35)
+	_puts_him(dt)
+	if gap<.105:_has_him()
+
+func _puts_him(dt:float):
+	var p:=Place.on_path(w)
+	if he_was==Vector3.INF:he_was=p
+	var d:=p-he_was
+	he_was=p
+	he.visible=at_-w<1.45
+	var flat:=Vector2(d.x,d.z).length()
+	he_pace=lerpf(he_pace,flat/maxf(dt,.001),1.-exp(-dt*8.))
+	he_step+=flat
+	var long:=.50 if he_pace<1.3 else 1.02
+	if he_step>long:
+		he_step=0.
+		he_foot+=1
+		_at(SOLES[he_foot%SOLES.size()],p+Vector3(0,.05,0),-1. if he_pace<1.3 else 3.,.78 if he_pace<1.3 else .86)
+	if not he.visible:return
+	he.global_position=p
+	if flat>.0001:he.rotation.y=lerp_angle(he.rotation.y,atan2(d.x,d.z),1.-exp(-dt*7.))
+	he.velocity=he_pace
+	if he_pace>1.9:he.play("Jog_Fwd",.25,1.)
+	elif he_pace>.1:he.amble(he_pace)
+	else:he.play("Idle",.35)
+	he.step(dt,false)
+
+func _has_him():
+	caught_at=t
+	stage_was=stage
+	if loose!=null:loose.drop()
+	var up:=(Place.on_path(at_-.10)-Place.on_path(at_))*Vector3(1,0,1)
+	up=up.normalized() if up.length()>.01 else Vector3.BACK
+	held_at={"at":cam.position,"yaw":atan2(-up.x,-up.z),"pitch":.10,"way":up}
+	he.show()
+	he.play("Idle",0.)
+	he.velocity=0.
+	he.planted.clear()
+	he.rotation.y=atan2(-up.x,-up.z)
+	he.heed=1.
+	face_l.position=cam.position-up*.35+Vector3(.30,.75,0)
+	face_l.show()
+	face_l.light_energy=.30
+	shock.strike("iron",1.)
+
+var stage_was:=""
+func _held(dt:float):
+	var u:=t-caught_at
+	var up:Vector3=held_at.way
+	if u<.70:
+		var k:=clampf(u/.20,0.,1.)
+		var p:Vector3=held_at.at+up*lerpf(1.05,.47,k*k)
+		he.global_position=Vector3(p.x,cam.position.y-eye-.02,p.z)
+		he.lean=Vector3(.26*k,0,0)
+		he.watch=cam.position
+		he.step(dt,false)
+	elif once("dark%.1f"%caught_at):
+		face_l.hide()
+		he.hide()
+		he.watch=null
+		he.lean=Vector3.ZERO
+		veil.modulate.a=1.
+		shock.release()
+	if u>1.55 and once("door%.1f"%caught_at):_starts_again()
+	if u>1.9:
+		veil.modulate.a=clampf(1.-(u-1.9)/.5,0.,1.)
+	if u>2.45:
+		held_at={}
+		caught_at=-1.
+
+## At the door again, as if he had never gone down.
+func _starts_again():
+	caught_n+=1
+	at_=0.
+	was_at=0.
+	deepest=0.
+	cam.position=Vector3(.10,eye,.16)
+	was_xz=Vector2(cam.position.x,cam.position.z)
+	held_at.at=cam.position
+	held_at.yaw=.34
+	held_at.pitch=-.12
+	yaw=.34
+	pitch=-.12
+	last_view=Vector2(pitch,yaw)
+	w=-1.85
+	he_was=Vector3.INF
+	place.counted(3+misses*6+caught_n*6)
+	rule_until=t+9.
+	if stage_was in ["run","nought"]:
+		ran_out+=1
+		ran=0
+		number=1
+	else:number=START if caught_n==1 else mini(START,number+1)
+	stage="count" if stage_was!="first" else "first"
+	place.set_number(number)
+	for d in place.doors:
+		d.to=0.
+		d.a=0.
+		d.exit.hide()
+	if stage=="count":_next()
+	_later(1.4,func():say("No. I was further down than this.",2.6))
+
+# ---------------------------------------------------------------- nought
+
+func _nought():
+	stage="nought"
+	nought_at=t
+	change=""
+	place.clear()
+	for d in place.doors:
+		d.exit.show()
+		d.m.emission_energy_multiplier=1.6
+	_at(load("res://audio/theatre/cue.wav"),Vector3(0,2.3,.6),-16.,1.)
+	if not soft and crowd.is_empty():_make_crowd()
+	if soft:
+		_lets_go()
+		return
+	if ran_out==0:_later(1.1,func():say("Zero. That's the door.",2.4))
+	else:
+		tried=true
+		_runs()
+
+func _tries_it():
+	tried=true
+	nought_at=t
+	for i in 3:_later(i*.17,func():_at(load("res://audio/gantry/click%d.wav"%(i+1)),Vector3(.43,1.02,.72),-3.,.82))
+	_later(.62,func():_at(load("res://audio/place/door1.wav"),Vector3(0,1.1,.75),-9.,1.25))
+	_later(1.0,func():say("Come on. Come ON.",1.6))
+	_later(2.1,_runs)
+
+func _runs():
+	if stage!="nought":return
+	stage="run"
+	ran=0
+	w=at_-1.05
+	number=0
+	he_was=Vector3.INF
+	_at(load("res://audio/shock/lamp_out.wav"),Vector3(MID_X,3.,-1.),4.,.8)
+	shock.build(9.)
+	for d in place.doors:d.exit.hide()
+	# The figures go round and round. There is nothing below nought.
+	for d in place.drums:d.to=d.value-400.
+const MID_X:=Place.MID
+
+func _ran_past():
+	ran+=1
+	place.doors[1].to=0.
+	_at(load("res://audio/theatre/slam%d.wav"%(ran%3)),Vector3(0,1.2,.7),-3.,1.05)
+	for d in place.doors:d.chalk.visible=ran>=1 or ran_out>0
+	if ran==2:say("That's the same door.",1.8)
+	elif ran==4:say("It doesn't end down there.",2.4)
+
+## The doors below stand open, with light behind them. Each falls shut as he gets there.
+func _doors_ahead():
+	if stage!="run":return
+	place.doors[1].to=.62 if at_>.30 and at_<.80 else 0.
+	if at_>.80 and place.doors[1].a>.3 and once("shut%d"%ran):_at(load("res://audio/theatre/slam%d.wav"%(ran%3)),Vector3(0,1.2-H,.7),2.,1.)
+
+## Does he look back up the stairs, and stand?
+func _turns(dt:float):
+	if stage!="run":return
+	var up:=(Place.on_path(at_-.12)-Place.on_path(at_))*Vector3(1,0,1)
+	var look:=Vector3(-sin(yaw),0,-cos(yaw))
+	var back:bool=look.dot(up.normalized())>.45 and at_-was_at<.004
+	facing_=facing_+dt if back else maxf(0.,facing_-dt*2.)
+	if facing_>.42 or ran_out>=1 and at_-w<.16 or ran>=9:_faces()
+
+func _faces():
+	stage="face"
+	since=t
+	shock.release()
+	shock.hush()
+	if loose!=null:loose.drop()
+	for d in place.drums:d.to=d.value
+	w=minf(w,at_-.24)
+	var up:=(Place.on_path(at_-.17)-Place.on_path(at_))*Vector3(1,0,1)
+	held_at={"at":cam.position,"yaw":atan2(-up.x,-up.z),"pitch":.06,"way":up.normalized(),"look":Vector2.ZERO}
+	he.play("Idle",.3)
+
+## He comes no nearer. He stands there as one stands who has turned round to see who is behind him.
+func _face(dt:float):
+	var u:=t-since
+	var to:=at_-.165
+	if u<1.0:w=lerpf(w,to,1.-exp(-dt*4.5))
+	_puts_him(dt if u<1.4 else maxf(dt,.0001))
+	he.visible=u<7.2
+	var way:Vector3=cam.position-he.global_position
+	he.rotation.y=lerp_angle(he.rotation.y,atan2(way.x,way.z),1.-exp(-dt*6.))
+	var mid:Vector3=he.global_position.lerp(cam.position,.35)
+	face_l.show()
+	face_l.position=Vector3(mid.x,he.global_position.y+2.15,mid.z)
+	face_l.light_energy=1.25*smoothstep(1.5,2.3,u)*(1.-smoothstep(7.05,7.12,u))
+	# What he does with his head, the other does with his.
+	var mine:Vector2=held_at.look
+	var with:=smoothstep(2.4,3.2,u)
+	he.nod=he.nod.lerp(Vector3(lerpf(.42,-mine.x*1.1+.02,with),mine.y*1.1*with,0),1.-exp(-dt*5.))
+	if u>1.55 and once("hum"):_at(load("res://audio/theatre/cue.wav"),face_l.position,-14.,.7)
+	if u>2.5 and once("coat"):say("...That's my coat.",2.4)
+	# And then he shows him the door.
+	if u>5.0:
+		var k:=smoothstep(5.0,5.9,u)
+		var sh:Vector3=_shoulder(he)
+		var there:Vector3=(Place.on_path(at_+.12)+Vector3(0,1.25,0)-sh)
+		there=(there*Vector3(1,.5,1)).normalized()
+		if there.dot(he.global_basis.z)<.15:there=(he.global_basis.z*.8-he.global_basis.x*.6).normalized()
+		var f:Vector3=there
+		var b:Vector3=(Vector3.UP-f*f.dot(Vector3.UP)).normalized()
+		he.hands[-1]={"at":Transform3D(Basis(b.cross(-f),b,-f),sh+Vector3(0,-.42,0).lerp(there*.52,k)),"w":smoothstep(4.9,5.3,u),"grip":.22,"pole":Vector3(-.42,-1.,-.12)}
+	if u>6.3 and once("latch"):
+		_at(load("res://audio/gantry/click2.wav"),Vector3(.4,1.-H*roundf(at_),.7),2.,.7)
+		_at(load("res://audio/night/door_squeal2.wav"),Vector3(0,1.-H*roundf(at_),.7),-9.,.9)
+	if u>7.1 and once("gone"):
+		_at(load("res://audio/shock/lamp_out.wav"),face_l.position,-2.,.9)
+		he.hide()
+		he.hands.clear()
+	if u>8.0:
+		face_l.hide()
+		held_at={}
+		_lets_go()
+
+## All the lamps are on, and the door stands open by a hand.
+func _lets_go():
+	stage="open"
+	w=at_-1.9
+	place.roll(0.)
+	for d in place.drums:d.value=fposmod(d.value,10.) if d.value<-1. else d.value
+	for d in place.drums:d.to=0. if d.value<5. else 10.
+	for d in place.doors:
+		d.exit.show()
+		d.m.emission_energy_multiplier=1.6
+		d.to=.20
+		d.chalk.hide()
+	if not soft:_later(.8,func():say("It's open.",2.))
+	else:_later(.9,func():say("Zero. And the door's open.",2.6))
+
+## Those behind the door. One in each picture, so that nothing stops for them.
+func _make_crowd():
+	for i in 12:
+		await get_tree().process_frame
+		if closed or not is_inside_tree():return
+		var p=_another(4+i)
+		crowd.append(p)
+
+# ---------------------------------------------------------------- himself, across the shaft
+
+## The stairs look the same from the other side of the shaft, half a floor down, and there he is: he goes when he goes, stops when he stops
+## and leans over the rail when he does. One floor below there is another one. He has been there from the first step on: he is not what has changed.
+const CZ:=(Place.TOP+Place.HALF)*.5
+var stood:=0.
+func _twins(dt:float):
+	var there:bool=not opening and held_at.is_empty() and t>controls_at
+	for i in twins.size():
+		var q=twins[i]
+		q.visible=there
+		if not there:continue
+		var p:=cam.position
+		q.global_position=Vector3(-p.x,Place.low(at_)-H*(.5+i),2.*CZ-p.z)-Vector3(sin(yaw),0,cos(yaw))*.10
+		q.rotation.y=chest_at()
+		q.velocity=going
+		if going>2.25:q.play("Jog_Fwd",.25,1.)
+		elif going>.12:q.amble(going)
+		else:q.play("Idle",.3)
+		var turned:=angle_difference(chest_at(),yaw)
+		q.nod=q.nod.lerp(Vector3(clampf(-pitch*.75,-.6,.62),clampf(turned,-.8,.8),0),1.-exp(-dt*14.))
+		q.lean=Vector3(clampf((-pitch-.45)*.55,0.,.34),0,0)
+		q.step(dt,false)
+	if soft or twins.is_empty() or done_.has("stops") or not there:return
+	# He sees it when he has stopped, and is looking.
+	stood=stood+dt if going<.1 else 0.
+	var d:Vector3=twins[0].head()-cam.position
+	if stood>.7 and t>7. and (-cam.basis.z).dot(d.normalized())>.88 and said()=="" and once("stops"):say("He stops when I stop.",2.4)
+
+# ---------------------------------------------------------------- every moment
+
+func _frame(dt:float):
+	if exiting>=0:return
+	shock.before()
+	_due()
+	if t<controls_at:
+		cam.rotation=Vector3(pitch,yaw,0)
+		place.frame(dt)
+		return
+	_expose(1.10,dt)
+	if opening:
+		place.frame(dt)
+		_opens(dt)
+		shock.frame(dt)
+		return
+	if held_at.is_empty():
+		walk(dt)
+		_where()
+		_judging()
+		cam.position.y+=Place.low(at_)
+	else:
+		if held_at.has("look"):
+			# He can look about, a little.
+			held_at.look=Vector2(clampf(pitch-held_at.pitch,-.5,.5),clampf(angle_difference(held_at.yaw,yaw),-.6,.6))
+			var back:=1.-exp(-dt*(9. if t-since<.9 else .5))
+			yaw=lerp_angle(yaw,held_at.yaw,back)
+			pitch=lerpf(pitch,held_at.pitch,back)
+			yaw=held_at.yaw+clampf(angle_difference(held_at.yaw,yaw),-.6,.6) if t-since>.9 else yaw
+			pitch=clampf(pitch,held_at.pitch-.5,held_at.pitch+.5)
+		else:
+			yaw=lerp_angle(yaw,held_at.yaw,1.-exp(-dt*14.))
+			pitch=lerpf(pitch,held_at.pitch,1.-exp(-dt*14.))
+		cam.position=held_at.at+Vector3(0,.003*sin(t*2.6),0)
+		cam.rotation=Vector3(pitch,yaw,0)
+		last_view=Vector2(pitch,yaw)
+	if stage=="face":_face(dt)
+	elif caught_at>=0.:_held(dt)
+	else:
+		_behind(dt)
+		_turns(dt)
+	_twins(dt)
+	_doors_ahead()
+	_notices()
+	_falling()
+	var dark:=-INF if soft or stage in ["open","face"] else w
+	if stage=="face" and t-since<7.45:place.black=t+.05
+	place.lit(dark,dt,.50 if stage!="run" else 1.05)
+	place.frame(dt)
+	_offers()
+	shock.frame(dt)
+
+func _notices():
+	if change=="" or noticed or stage!="count":return
+	var p:Vector3=Place.CHANGES[change][1]
+	var d:=p-cam.position
+	noticed=at_>.46 or d.length()<4.2 and (-cam.basis.z).dot(d.normalized())>.80
+
+func _offers():
+	if not held_at.is_empty():return
+	var at_door:bool=absf(at_)<.10 and cam.position.z>-.35 and cos(yaw)<-.45
+	if at_door and (stage=="nought" and not tried and t-nought_at>.6 or stage=="open"):offer("Open the door")
+	if stage=="nought" and not tried and t-nought_at>11.:_tries_it()
+
+## What goes over the rail falls past him again.
+func _falling():
+	if loose==null:return
+	for b in loose.things:
+		if b==loose.held or not is_instance_valid(b):continue
+		if b.position.y<cam.position.y-15. and _in_shaft(b.position):
+			b.position.y+=27.2
+			b.linear_velocity=Vector3(b.linear_velocity.x*.2,maxf(b.linear_velocity.y,-15.),b.linear_velocity.z*.2)
+			b.set_meta("round",int(b.get_meta("round",0))+1)
+			if int(b.get_meta("round"))>14:_lies(b,1)
+		if b.linear_velocity.y<-6. and _in_shaft(b.position) and absf(b.position.y-cam.position.y)<1.2 and t>float(b.get_meta("past",-9.))+.6:
+			b.set_meta("past",t)
+			_at(load("res://audio/hands/swing.wav"),b.position,-2.,1.1)
+			if int(b.get_meta("round",0))==1 and once("again"):_later(1.,func():say("I threw that away.",2.))
+
+func _lies(b:RigidBody3D,k:int):
+	b.position=Vector3(1.32,.10-H*k,.52)
+	b.linear_velocity=Vector3.ZERO
+	b.angular_velocity=Vector3.ZERO
+	b.set_meta("round",0)
+
+func _press(key:int):
+	if key!=KEY_E or offered!="Open the door" or opening or not held_at.is_empty():return
+	offered=""
+	if stage=="nought":return _tries_it()
+	if stage!="open":return
+	opening=true
+	from_=cam.global_transform
+	door.position.y=0.
+	beyond.show()
+	light_there=_lamp(Vector3(.2,2.5,2.9),"ffb66f",5.,.9)
+	for q in twins:q.hide()
+	if not soft:_stand_in_line()
+	else:he.hide()
+	shock.build(5.)
+	_foley("door_squeal2",door.position,-20)
+
+func task()->Dictionary:
+	if opening or not held_at.is_empty():return {}
+	if stage in ["first","count"] and (floors_<3 or t<rule_until):return {"words":"All as it was: down.   Anything changed: back up."}
+	return {}
+
+func _on(d:float,up:=1.1)->Vector3:return Place.on_path(at_+d)+Vector3(0,up,0)
+
+func goal()->Dictionary:
+	if opening or not held_at.is_empty():return {}
+	match stage:
+		"first":return {"at":_on(.11),"say":"Down. And look at everything.","light":0.,"wait":1.6}
+		"count":
+			if change!="" and noticed:return {"at":_on(-.11),"say":"That's not how it was. Back up.","light":0.,"wait":4.}
+			return {"at":_on(.11),"say":"All as it was, so far. Down.","light":0.,"wait":4.}
+		"run":
+			if ran>=2:return {"at":_on(-.13),"say":"It doesn't end down there.","light":0.}
+			return {"at":_on(.5),"via":_on(.20,2.3),"now":true,"name":"Down"}
+	var here:=Vector3(0,1.2,.6)
+	if absf(at_)<.13:return {"at":here,"say":"The door.","light":.3}
+	return {"at":_on(.11 if at_>.35 or at_<0. else -.11),"say":"The door.","light":0.}
+
+func _loose_things():
+	loose=preload("res://scripts/rooms/loose.gd").new().build(self)
+	for k in [-1,0,1,2]:for q in place.solids_:loose.wall(q[0]-Vector3(0,H*k,0),q[1],q[2])
+	for k in 2:loose.wall(Vector3(0,1.07-H*k,Place.FRONT+.05),Vector3(1.1,2.14,.09))
+	for k in 2:
+		var b=loose.put("ball",Vector3(0,0,0))
+		_lies(b,k)
+
+## A stairwell carries everything: a door somewhere far below, water in the pipes, the wind at the top. And the clock.
+func _life()->Array:
+	return [{"s":["res://audio/place/door0.wav","res://audio/place/door1.wav","res://audio/place/door2.wav"],"at":[Vector3(0,-22,-2),Vector3(0,-31,-2),Vector3(0,17,-2)],"every":[15.0, 37.0],"db":-5.0,"pace":0.09},
+		{"s":["res://audio/place/pipe0.wav","res://audio/place/pipe1.wav","res://audio/place/pipe2.wav"],"at":[Vector3(1.5,-1.0,-4),Vector3(1.5,-7,-4)],"every":[10.0, 26.0],"db":-13.0,"pace":0.06},
+		{"s":["res://audio/place/gust.wav"],"at":[Vector3(0,16,-2)],"every":[20.0, 44.0],"db":-12.0,"pace":0.06}]
+
+## What only stairs without an end can do.
+func _frights()->Dictionary:return {"kinds":[],"own":preload("res://scripts/rooms/frights/stairs.gd").new(self),"who":"man_still","look":{"top":"#36424c","bottom":"#23262b","hair":"#231812","seed":4},"may":func():return held_at.is_empty() and stage=="count" and not opening}
+
+# ---------------------------------------------------------------- behind the door
+
+func flight(j:int):
+	var y:=-j*OUT
+	var z:=-j*RUN
+	for i in N:
+		var top:=y-OUT*(i+1)/N
+		var where:=z-TREAD*(i+.5)
+		block(Vector3(0,top-.11,where),Vector3(3,.22,TREAD),"958d85","stone")
+		block(Vector3(0,top,where-TREAD*.44),Vector3(2.87,.015,.031),"c8c0aa","iron")
+	block(Vector3(0,y-OUT-.16,z-(RUN+N*TREAD)*.5),Vector3(3,.32,RUN-N*TREAD),"bba698","stone")
+	block(Vector3(0,y+2.99,z-RUN*.5),Vector3(3,.2,RUN),"958878","wood")
+	if j>0:block(Vector3(0,y+3.+OUT*.5,z-.08),Vector3(3,OUT,.16),"ada186","brick")
+	for s in [-1,1]:
+		var rail:=block(Vector3(s*1.31,y+.85-OUT*.5,z-TREAD*N*.5),Vector3(.066,.071,Vector2(TREAD*N,OUT).length()),"935941","iron")
+		rail.rotation.x=-atan2(OUT,TREAD*N)
+		for k in [0,3,6,9]:block(Vector3(s*1.31,y+.39-k*OUT/N,z-k*TREAD),Vector3(.037,1.02,.05),"84736c","iron")
+		block(Vector3(s*1.31,y+.85-OUT,z-4.1),Vector3(.056,.072,1.4),"62412d","iron")
+	block(Vector3(.4,y+2.72,z-2.48),Vector3(.42,.044,.09),"e4b080" if j%2==0 else "a4c2bc","",2.)
+
+## Not the way out: stairs, straight down, as far as one can see.
+func _beyond():
+	beyond=Node3D.new()
+	view.add_child(beyond)
+	into=beyond
+	for j in 5:flight(j)
+	block(Vector3(0,-.13,.45),Vector3(3,.26,.9),"786758","stone")
+	block(Vector3(0,2.99,.45),Vector3(3,.2,.9),"958878","wood")
+	for s in [-1,1]:block(Vector3(s*1.58,-3.,-11.),Vector3(.24,13,24),"b2ac90","brick")
+	Kit.new(view).bake(beyond)
+	into=view
+	beyond.position=Vector3(0,0,1.83)
+	beyond.rotation.y=PI
+	beyond.hide()
 
 ## The door marked 04 opens on the stairs. Somebody is standing at the top of them, in the same coat, with his hand on the shoulder of the next one,
 ## who has his on the next. It goes down like that for as far as one can see. He puts out his own hand, as they all did. And then one is put on his.
@@ -521,10 +745,10 @@ const DARK:=8.40
 ## Where the feet are, over there. The stairs go down behind the landing.
 func _over_there(z:float)->float:
 	var along:=z-1.83
-	return 0. if along<0. else -height*(floorf(along/RUN)+minf(floorf(fmod(along,RUN)/TREAD)+1.,N)/N)
+	return 0. if along<0. else -OUT*(floorf(along/RUN)+minf(floorf(fmod(along,RUN)/TREAD)+1.,N)/N)
 
 func _stand_in_line():
-	var all:=[man]+queue_
+	var all:=[he]+crowd
 	for i in all.size():
 		var q=all[i]
 		q.show()
@@ -568,12 +792,11 @@ func _opens(dt:float):
 	var k:=smoothstep(0.,.8,u)
 	# To the door, and then as far as the threshold.
 	var near:=smoothstep(2.3,4.2,u) if not soft else 0.
-	cam.position=from_.origin.lerp(Vector3(0,eye,-.62),k).lerp(Vector3(.13,eye+.02,.93),near)+Vector3(0,.003*sin(t*2.2)-.016*absf(sin(near*PI*2.)),0)
+	cam.position=from_.origin.lerp(Vector3(0,eye,-.08),k).lerp(Vector3(.13,eye+.02,.93),near)+Vector3(0,.003*sin(t*2.2)-.016*absf(sin(near*PI*2.)),0)
 	yaw=lerp_angle(from_.basis.get_euler().y,PI,k)
 	pitch=lerpf(from_.basis.get_euler().x,-.05,k)-.10*near
 	cam.rotation=Vector3(pitch,yaw,0)
 	door.rotation.y=move_toward(door.rotation.y,-1.47,dt*lerpf(.6,1.5,smoothstep(.2,1.2,u)))
-	hatch.hide()
 	if soft:
 		if u>2.6:leave("completed")
 		return
@@ -630,60 +853,3 @@ func _opens(dt:float):
 		move_child(veil,-1)
 	if u>DARK+1.3:leave("completed")
 
-func _press(key:int):
-	if key!=KEY_E or offered=="" or opening or not held_at.is_empty():return
-	if marks==3:
-		opening=true
-		from_=cam.global_transform
-		beyond.show()
-		light_there=_lamp(Vector3(.2,2.5,2.9),"ffb66f",5.,.9)
-		if not soft:_stand_in_line()
-		else:man.hide()
-		shock.build(5.)
-		_foley("door_squeal2",door.position,-20)
-	elif pending_mark:
-		if signf(cam.position.x)!=chalk:
-			say("These marks don't match the landing.")
-			return
-		marks+=1
-		pending_mark=false
-		chalk=-chalk
-		redraw_marks()
-		_foley("turn_page",cam.position,-13)
-		say(["Three steps. I counted ten.","Who's that? ...Hey! Wait!","He stops when I stop."][marks-1])
-	offered=""
-
-func goal()->Dictionary:
-	if opening:return {}
-	if marks>=3 and horde_state in [1,2]:return {"at":Vector3(0,cam.position.y-.6,cam.position.z-3.),"say":"Something's on the stairs.","light":0.,"wait":2.5}
-	if marks>=3 or pending_mark and absf(cam.position.x-chalk)>.5 and cos(yaw)<-.55 and cam.position.z>-2.1 or pending_mark:
-		return {"at":Vector3(0. if marks>=3 else chalk*.95,cam.position.y-eye+1.35,.6),"say":"The first door. I can leave." if marks>=3 else "The chalk. Behind me, by 04.","light":.3}
-	return {"at":Vector3(0,cam.position.y-eye+.9,cam.position.z-3.),"say":"Down a flight.","light":0.,"wait":1.4}
-
-func _loose_things():
-	flat_floor=false
-	loose=preload("res://scripts/rooms/loose.gd").new().build(self)
-	loose.solid(view)
-	loose.fence(Rect2(-1.43,-20.,2.86,21.))
-	loose.put("ball",Vector3(.75,.2,.2))                      # touch it and it goes down before you do
-	loose.put("can",Vector3(-1.05,.08,.1),.4)
-	loose.put("can",Vector3(1.05,-height+.08,-4.2),.4,"47543e")
-	loose.put("paper",Vector3(-.95,-height+.06,-4.35))
-	loose.put("bucket",Vector3(1.05,-height*2.+.14,-9.1))
-
-## A stairwell carries everything: a door somewhere far below, water in the pipes, the wind at the top.
-func _life()->Array:
-	return [{"s":["res://audio/place/door0.wav","res://audio/place/door1.wav","res://audio/place/door2.wav"],"at":[Vector3(0,-22,-16),Vector3(0,-31,-22),Vector3(0,14,2)],"every":[15.0, 37.0],"db":-5.0,"pace":0.09},
-		{"s":["res://audio/place/pipe0.wav","res://audio/place/pipe1.wav","res://audio/place/pipe2.wav"],"at":[Vector3(1.2,1.6,-3),Vector3(-1.2,-4,-12)],"every":[10.0, 26.0],"db":-13.0,"pace":0.06},
-		{"s":["res://audio/place/gust.wav"],"at":[Vector3(0,16,0)],"every":[20.0, 44.0],"db":-12.0,"pace":0.06}]
-
-## What only stairs without an end can do: his own steps come back from a flight above. (A face and running feet were here too. They could be in any room.)
-func _frights()->Dictionary:return {"kinds":[],"own":preload("res://scripts/rooms/frights/stairs.gd").new(self),"who":"man_still","look":{"top":"#36424c","bottom":"#23262b","hair":"#231812","seed":4},"may":func():return caught<=0. and not man.visible and not opening and horde_state in [0,3]}
-
-## The box on the wall of every landing stands out as far as his shoulder.
-func _collide(prev:Vector3,to:Vector2)->Vector2:
-	var along:=fposmod(-to.y,RUN)
-	if absf(along-3.98)<.20 and to.x<-.86:
-		if prev.x>=-.86:to.x=-.86
-		else:to.y=prev.z
-	return to

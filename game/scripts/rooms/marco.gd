@@ -324,6 +324,9 @@ func _frame(dt: float) -> void:
 		if seized>=0:_seize(dt)
 		else:_waking(dt)
 		return
+	if closing_>=0.:
+		_the_fuse(dt)
+		return
 	_expose(1.0,dt)
 	if not intro.ended:
 		if exiting<0:
@@ -462,7 +465,78 @@ func _press(key: int) -> void:
 	if not item.is_empty():
 		tasks.finish(item.id)
 	elif _at_door():
-		leave("completed")
+		if mild or not game.menus.flashes_ok:leave("completed")
+		else:_the_handle()
+
+## The end (the rule of 25 December 2026: every fear ends with a fright), by the one rule he has learned: it only moves when he can't see it.
+## The door sticks. Somebody answers right behind him, and nobody has called. It stands there and holds still, as it should. Then the fuse goes.
+var closing_:=-1.
+var won:=false
+var lamps_:=[]
+const FLASHES:=[[4.55,4.95,3.5],[5.85,6.15,1.55]]     # when the machines come on again, until when, and how near it is then
+func _the_handle():
+	closing_=0.
+	game.mic.close()
+	caption.text=""
+	line_until=-9.
+	held_from=[cam.position,yaw,pitch]
+	grip=preload("res://scripts/rooms/shock.gd").new(self)
+
+func _stands(z:float,side:int,arms_:float):
+	clown.position=Vector3(.05,0,z)
+	clown.rotation.y=0.
+	clown.look(cam.global_position)
+	clown.pose(1.,side,arms_,.02)
+	clown.look(cam.global_position)
+
+func _the_fuse(dt:float):
+	var was:=closing_
+	closing_+=dt
+	var u:=closing_
+	var at_:=func(s:float)->bool:return was<s and u>=s
+	var to_door:=smoothstep(0.,.55,u)
+	var round_:=smoothstep(2.15,2.75,u)
+	cam.position=(held_from[0] as Vector3).lerp(Vector3(0,eye,-.95),to_door)
+	yaw=lerp_angle(held_from[1],PI,to_door)
+	if u>2.15:yaw=lerpf(PI,0.,round_)
+	pitch=lerpf(held_from[2],-.22,to_door)*(1.-round_)-.02
+	cam.position.y+=.007*sin(u*2.3)
+	cam.rotation=Vector3(pitch+.004*sin(u*2.9),yaw+.012*sin(u*31.)*float(u>.55 and u<.72 or u>1.05 and u<1.3),.05*sin(PI*round_))
+	last_view=Vector2(pitch,yaw)
+	# The handle, twice.
+	for q in [.55,1.05]:if at_.call(q):_at(load("res://audio/scopo/rattle.wav"),Vector3(.4,1.05,.1),-6.,.86)
+	if at_.call(1.75):
+		_at(polo,Vector3(0,1.75,-7.2),3.)
+		arcade.stare()
+	if u<3.75:
+		if at_.call(1.6) or u-dt<=0.:_stands(-7.2,1,0.)
+		clown.show()
+		clown.look(cam.global_position)
+	if at_.call(3.75):
+		_at(load("res://audio/shock/lamp_out.wav"),Vector3(0,2.5,-5.),2.)
+		for q in view.find_children("*","Light3D",true,false):lamps_.append([q,q.light_energy])
+		for q in view.find_children("*","AudioStreamPlayer3D",true,false):if q.stream!=polo and q.playing and q.stream.get_length()>4.:q.stop()
+	var lit:=u<3.75
+	for i in FLASHES.size():
+		if at_.call(FLASHES[i][0]):
+			_stands(-.95-FLASHES[i][2],-1 if i==0 else 1,1.)
+			_foley("reply",Vector3(0,2.4,-4.),-3.)
+		if u>=FLASHES[i][0] and u<FLASHES[i][1]:lit=true
+		if at_.call(FLASHES[i][1]):_at(load("res://audio/shock/lamp_out.wav"),Vector3(0,2.5,-3.),-3.,1.1)
+	# It walks in the dark. He can count the steps.
+	for q in [[4.0,-6.],[4.22,-5.2],[4.42,-4.5],[5.2,-3.6],[5.42,-3.],[5.66,-2.5]]:if at_.call(q[0]):_thud(Vector2(0,q[1]),1.)
+	exposure=1. if lit and sin(u*70.)>-.75 else .016
+	if u<3.75:exposure=1.
+	lens.material.set_shader_parameter("gain",exposure)
+	if at_.call(6.2):grip.hush()
+	if u>7.05:
+		# And now it is not dark any more.
+		won=true
+		closing_=-1.
+		exposure=1.
+		lens.material.set_shader_parameter("gain",1.)
+		_stands(-1.75,1,1.)
+		_caught()
 
 func _started(id: String) -> void:
 	arcade.start(id)
@@ -521,7 +595,7 @@ func _title_blocked() -> bool:
 # Gentler version, or flashes off: black at once.
 
 const HAS_HIM:=.13             # it has pulled him round by now
-const FACE_:=.60               # and this is how long he sees it
+const FACE_:=1.30              # and this is how long he sees it
 var seized:=-1.0
 var grip                       # the hit: shock.gd
 var held_from:=[]
@@ -556,7 +630,8 @@ func _seize(dt:float) -> void:
 	pitch=lerpf(held_from[3],0.,k)
 	cam.position=held_from[4]
 	cam.rotation=Vector3(pitch,yaw,.16*sin(PI*k))
-	var far:=lerpf(held_from[1],.43,pow(smoothstep(.04,.24,seized),1.4))-.07*smoothstep(.30,FACE_,seized)
+	# It is there. It looks. And then it comes closer still.
+	var far:=lerpf(held_from[1],.45,pow(smoothstep(.04,.24,seized),1.4))-.05*smoothstep(.30,.75,seized)-.11*smoothstep(.84,.92,seized)
 	clown.position=Vector3(cam.position.x,cam.position.y-1.785,cam.position.z)+from*far
 	clown.rotation.y=atan2(from.x,from.z)
 	clown.seize(seized,cam.global_position)
@@ -565,7 +640,7 @@ func _seize(dt:float) -> void:
 	near_lamp.position=cam.position+from*.08+Vector3(0,-.24,0)
 	near_lamp.light_energy=.34*smoothstep(.03,.16,seized)
 	if grip.struck==0 and seized>=HAS_HIM*.6:grip.strike("clown",2.,true)
-	lens.material.set_shader_parameter("fault",.35*smoothstep(.36,FACE_,seized))
+	lens.material.set_shader_parameter("fault",.35*smoothstep(.80,FACE_,seized))
 	grip.frame(dt)
 	if seized>=FACE_:
 		seized=-1.
@@ -588,10 +663,10 @@ func _waking(dt: float) -> void:
 	awake.modulate.a = smoothstep(BLACK-1.1,BLACK,taken)
 	_music_level(awake.modulate.a)
 	if taken>=BLACK:
-		_finish("caught")
+		_finish("completed" if won else "caught")
 
 func goal() -> Dictionary:
-	if echo_mode or not intro.ended or taken>=0:return {}
+	if echo_mode or not intro.ended or taken>=0 or closing_>=0.:return {}
 	if tasks.left()==0:return {"at":Vector3(0,1.1,-.1),"say":"The front door."}
 	var best := {}
 	var near := INF

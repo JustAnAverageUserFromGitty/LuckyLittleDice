@@ -96,7 +96,7 @@ func _ground():
 func _houses():
 	var n0:=0
 	await _breath()
-	home=await kit.home(HOME,0.,{"name":"mine","tone":"dcd8c6","door":"2f4f4a","blind":true})
+	home=await kit.home(HOME,0.,{"name":"mine","tone":"dcd8c6","door":"2f4f4a","blind":true,"share":.12})
 	await _breath()
 	var left:Node3D=await kit.home(Vector3(-13.5,0,-32),0.,{"name":"left","tone":"c8d2c2","door":"6d3a2c","sofa":"7a5a4c","carpet":"76806e","quilt":"9a6a5a","inside":"cdd2c4"})
 	await _breath()
@@ -426,6 +426,7 @@ func add(who:String,kind:String,at:Vector3,yaw:float,how:={},more:={})->Object:
 	more.seed=folk.size()*7
 	var f=Folk.new(person(who,at,yaw,more),kind,how,things)
 	f.o.home=at
+	f.o.who=who
 	folk.append(f)
 	return f
 

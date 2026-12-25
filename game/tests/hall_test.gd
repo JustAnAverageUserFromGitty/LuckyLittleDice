@@ -288,7 +288,8 @@ func _init() -> void:
 	assert(h.chores.undone and not h.chores.pinned.visible and h.chores.page.visible)
 	assert(h.practicals[0].light_energy < .05)
 	h._input(key)
-	await create_timer(5).timeout
+	assert(h.homing>=0)                # somebody else's torch comes first (tests/dark_play.gd home)
+	await create_timer(13).timeout
 	# The room hands over to the dice: the dark round plays first, then the door question.
 	assert(m.fears.active != null and m.fears.active.id=="F001" and m.fears.room_done("F001") and m.fears.owns("steady"))
 	assert(not m.meta.asking and m.phase=="play" and m.round_n==10)

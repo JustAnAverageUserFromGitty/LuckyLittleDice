@@ -87,7 +87,7 @@ func press(words:String,limit:=7.):
 	await process_frame
 
 func idle():
-	while alive() and not (r.act=="" and r.job.is_empty()):await process_frame
+	while alive() and r.stage!=r.CLIMAX and not (r.act=="" and r.job.is_empty()):await process_frame
 
 func pause_here():
 	if not args.has("odd"):return
@@ -149,6 +149,14 @@ func run():
 func play_house(before:String):
 	if args.has("still"):
 		await stills()
+		return
+	if args.has("crowd"):
+		await skip_to_house()
+		r.cam.position=Vector3(-1.35,r.eye,1.35)
+		r.held_glass={"where":"table","u":0.,"to":0.,"grab":0.}
+		for n in r.OTHERS:r._tell(n)
+		await wait(.4)
+		await in_the_bedroom(before)
 		return
 	if args.has("later"):await skip_to_house()
 	elif await morning():return
@@ -221,6 +229,9 @@ func play_house(before:String):
 		if r.glasses.cheval.has("run"):await wait(2.3)
 	check(r.glasses.cheval.told,"the standing mirror overran, %s"%[r.glasses.cheval.get("pace")])
 	await wait(.3)
+	await in_the_bedroom(before)
+
+func in_the_bedroom(before:String):
 	check(r.stage==r.CROWD,"all five, so the bedroom fills up")
 	if stop_at("crowd"):return
 	# Look round until they are all there.
@@ -255,12 +266,26 @@ func play_house(before:String):
 	await wait(1.6)
 	await shot("other")
 	check(apart(r.wrong)>.04,"it stands where it likes: %.2f"%apart(r.wrong))
+	if not r.soft and not args.has("stare"):await three_times()
 	if not args.has("stare"):
 		if r.stage==r.CROWD:await press("Touch the glass")
+		check(r.target==r.wrong,"that one: %s, not %s"%[r.wrong,r.target])
 	else:
-		var to:float=r.t+16.
-		while r.stage==r.CROWD and r.t<to:await process_frame
-	while r.stage==r.CROWD:await process_frame
+		if args.has("cheval"):r.wrong="cheval"
+		# Never touches one, only looks into the right one until it has had enough of him, three times.
+		var end_:float=r.t+75.
+		while alive() and r.stage==r.CROWD:
+			var g_:Node3D=r.glasses[r.wrong].glass
+			check(r.t<end_,"staring is enough: round %d inside %s stared %.1f at %s, he stands %s, %.2f before it, on %s, sees it %.2f"%[r.rounds,r.inside,r.stared,r.wrong,r.cam.position,r._before(r.wrong),g_.on,(g_.global_position-r.cam.global_position).normalized().dot(-r.cam.global_basis.z)])
+			var n:String=r.wrong
+			await before(n)
+			var to:float=r.t+9.
+			while alive() and r.stage==r.CROWD and r.wrong==n and r.t<to:await process_frame
+			if alive() and r.stage==r.CROWD:await idle()
+	var by:float=r.t+20.
+	while r.stage==r.CROWD:
+		check(r.t<by,"the last one lets him in: target %s wrong %s inside %s"%[r.target,r.wrong,r.inside])
+		await process_frame
 	check(r.stage==r.CLIMAX,"it has him")
 	var slow:float=r._slow()
 	for at in [1.5,3.6,5.9,6.5,7.0,7.2,7.35,7.5,7.6,7.7,7.8]:
@@ -276,6 +301,64 @@ func play_house(before:String):
 	await shot("table")
 	print("PASS house ",args)
 	if film:await create_timer(2.5).timeout
+
+## Twice it goes to another glass. "slowly": he waits until it has learnt enough, and has to find his way out again.
+func three_times():
+	if args.has("slowly"):
+		await go(-1.7,2.0)
+		var to:float=r.t+40.
+		while not r.inside:
+			check(r.t<to,"it changes places with him")
+			await process_frame
+		await wait(1.2)
+		await shot("inside")
+		check(r.picture_.flip_h,"the wrong way round")
+		await before("cheval" if r.wrong!="cheval" else "tall")
+		await wait(.6)
+		await shot("inside_empty")
+		await wait(5.)
+		await before(r.wrong)
+		await wait(.4)
+		await shot("inside_him")
+		var was:String=r.wrong
+		await press("Touch the glass")
+		while r.inside:await process_frame
+		await wait(.6)
+		check(not r.picture_.flip_h and r.wrong!=was and r.rounds==0,"the right way round again")
+		await shot("outside")
+		await idle()
+		await before(r.wrong)
+	var end_:float=r.t+60.
+	while r.rounds<2:
+		check(r.t<end_,"finds it twice: round %d inside %s"%[r.rounds,r.inside])
+		var i:int=r.rounds
+		var was:String=r.wrong
+		var in_:bool=r.inside
+		await before(was)
+		if r.wrong==was:await press("Touch the glass")
+		if r.wrong==was:check(r.target==was,"that one: %s, not %s"%[was,r.target])
+		var by:float=r.t+9.
+		while r.wrong==was:
+			check(r.t<by,"it lets go: round %d inside %s"%[r.rounds,r.inside])
+			await process_frame
+		if in_:                          # that was only the way out
+			await idle()
+			continue
+		check(r.rounds==i+1 and r.glasses[was].has("gone"),"it has gone to another one")
+		await wait(.35)
+		await shot("broken%d"%i)
+		await idle()
+		await wait(.8)
+		await before(r.wrong)
+		if i==0:
+			hold(KEY_D,true)
+			await wait(.35)
+			hold(KEY_D,false)
+		await wait(.4)
+		await shot("round%d"%(i+2))
+		if not r.inside:check(apart(r.wrong)>.04,"not quite him: %.2f"%apart(r.wrong))
+	check(r.stage==r.CROWD,"once more")
+	print("ROUNDS ",r.rounds," inside ",r.drawn," aware ",snappedf(r.awareness,.01))
 
 ## From the bed to his own hands on a face that isn't there. True: the test ends here.
 func morning()->bool:

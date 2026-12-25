@@ -66,50 +66,43 @@ func run():
 	print("PASS tour ",id," ",result)
 	quit()
 
+## He looks at every landing before he decides, and turns round when he is told to.
 func tour_F051():
-	await wait(8.6)
-	for i in 3:
-		await turn(0.,-.18)
-		hold(KEY_W,true)
-		var to:float=r.t+16.
-		while alive() and (not r.pending_mark or r.run_>=0. or absf(r.cam.position.z-r.RESET_Z)>.12) and r.t<to:
-			if i==0 and r.run_>1.2 and r.run_<6.6:            # stops, to look down
-				hold(KEY_W,false)
-				r.pitch=lerpf(r.pitch,-.24,.05)
-				await process_frame
-				continue
-			hold(KEY_W,true)
-			r.cam.position.x=lerpf(r.cam.position.x,0.,.03)
-			await process_frame
-			if i==2 and r.t>to-13.2 and r.t<to-11.4:
-				# stops, to see whether the other one does
-				hold(KEY_W,false)
-				await wait(3.4)
-				hold(KEY_W,true)
-				to+=3.4
-				while alive() and not r.pending_mark and r.t<to:await process_frame
-		hold(KEY_W,false)
-		await wait(.7)
-		await turn(PI,.12)
-		while not r.held_at.is_empty():await process_frame
-		await turn(PI,.12)
-		await wait(1.1)
-		var way:float=r.chalk*.73
-		while absf(r.cam.position.x-way)>.02:
-			r.cam.position.x=move_toward(r.cam.position.x,way,.025)
-			await process_frame
-		await wait(.7)
-		press(KEY_E)
-		await wait(1.)
-	await wait(1.6)
-	await turn(0.,-.12)
-	while alive() and r.horde_state<3:await process_frame
-	await wait(1.4)
-	await turn(PI,0.)
-	await go(Vector2(0,-.95),.12,3.)
-	await turn(PI,0.)
-	await wait(.8)
-	press(KEY_E)
+	var looked:=0.
+	var floors:=-1
+	while alive() and not r.opening:
+		await process_frame
+		if not alive():return
+		if r.floors_!=floors:
+			floors=r.floors_
+			looked=0.
+		if not r.held_at.is_empty() or r.offered=="Open the door":
+			hold(KEY_W,false)
+			if r.offered=="Open the door":
+				await turn(PI,0.)
+				await wait(.6)
+				press(KEY_E)
+				await wait(1.)
+			continue
+		var to:float=.08
+		if r.stage=="count" and r.change!="" and r.deepest>.36:to=-.08
+		if r.stage in ["nought","open"]:to=0.-r.at_ if absf(r.at_)<.12 else (.08 if r.at_>.35 else -.08)
+		if r.stage=="run" and r.ran>=2:
+			hold(KEY_W,false)
+			to=-.12
+		elif r.stage in ["first","count"] and r.at_>.33 and looked<2.4:
+			looked+=1./30.
+			hold(KEY_W,false)
+			r.yaw=lerp_angle(r.yaw,.35*sin(looked*2.2),.06)
+			r.pitch=lerpf(r.pitch,-.12,.06)
+			continue
+		else:hold(KEY_W,true)
+		var d:Vector3=r.Place.on_path(r.at_+to)-r.cam.position
+		if r.stage in ["nought","open"] and absf(r.at_)<.05:
+			hold(KEY_W,false)
+			d=Vector3(0,0,1)
+		r.yaw=lerp_angle(r.yaw,atan2(-d.x,-d.z),.14)
+		r.pitch=lerpf(r.pitch,-.14,.08)
 
 func tour_MARCO():
 	while not r.intro.ended or r.t<r.controls_at:await process_frame

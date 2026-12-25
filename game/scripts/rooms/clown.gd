@@ -277,7 +277,7 @@ func seize(u: float, at: Vector3) -> void:
 	pose(1,_side,1.)
 	look(at)
 	var up := smoothstep(0.,.13,u)
-	var jerk := .30*smoothstep(.10,.15,u)+.42*smoothstep(.27,.31,u)
+	var jerk := .30*smoothstep(.10,.15,u)+.42*smoothstep(.27,.31,u)-.95*smoothstep(.80,.85,u)
 	body.rotation = Vector3(-.10*up,.05*sin(u*61.)*up,0)
 	head.rotation = Vector3(-.10*up+.02*sin(u*83.),.03*sin(u*71.),jerk+.02*sin(u*97.))
 	for i in 2:

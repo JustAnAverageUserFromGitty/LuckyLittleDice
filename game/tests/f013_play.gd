@@ -126,6 +126,17 @@ func play():
 			await until(func():return r.phase=="hide",3,"behind it")
 			await wait(2.6)
 			await at("hides")
+			if args.has("fidget"):
+				var side:=1.
+				while r.slips<1 and not r.fell.has("slot"):
+					r.yaw+=.045*side
+					if fposmod(r.t,.8)<.04:side=-side
+					await process_frame
+				check(r.slips>=1,"his foot slips when he can't keep still")
+				for s in [.1,.25,.5,.8,1.2,1.6]:
+					await until(func():return r.t-r.slip_at>s,3,"slips")
+					await at("slip%d"%int(s*100))
+			else:check(r.slips==0,"and not when he does")
 			await until(func():return r.fell.has("slot"),30,"it stops outside")
 			for s in [2.8,3.6,3.7,3.8,4.0,4.5,5.2,5.45,5.6,5.8,6.1,6.6,7.6,8.6,9.5]:
 				await until(func():return r.t-r.fell.slot>s,12,"the step")

@@ -7,6 +7,8 @@ extends RefCounted
 ##                              The room comes back by itself after a second, unless it is the last thing that happens: strike("shade",0.,true)
 ##                              Of most there are three (shade, shade_b, shade_c), and never the same one twice running.
 ##                              Afterwards the building rings on, his ears stay shut for three seconds, and he hears his own heart
+##   shock.look(at,.9)          his eyes go to it, whichever way he was facing (a point, or a Callable that gives one). A scare that nobody
+##                              looks at is none (a playtester, December 2026): whatever strikes from outside the picture calls this first
 ##   shock.before()             first thing every frame, before the room touches the camera
 ##   shock.frame(dt)            last thing every frame
 ## Gentler version and reduced effects: one soft low note, no jolt. The game's sound slider always applies, and pausing holds it.
@@ -22,6 +24,8 @@ var given:=Transform3D.IDENTITY
 var struck:=0
 var resume:=-1.               # seconds until the room can be heard again
 const DEAF:=3.4               # seconds until his ears are open again
+var eyes_on                   # where they go
+var eyes_for:=0.
 static var latest:={}         # which of the three it was
 var ears:AudioEffectLowPassFilter
 var ears_at:=-1               # where that sits on the room's bus
@@ -132,12 +136,32 @@ func strike(kind:String,gain:=0.,last:=false):
 	age=0.
 	if fov==0.:fov=room.cam.fov-room.tempo.wide
 
+## Is it in the picture, and not only in a corner of it?
+func seen(p:Vector3,wide:=.80)->bool:
+	var d:Vector3=p-room.cam.global_position
+	return d.length()<.05 or d.normalized().dot(-room.cam.global_basis.z)>wide
+
+func look(at,secs:=.9):
+	eyes_on=at
+	eyes_for=secs
+
+## The room's own yaw and pitch, so that he is still looking there when he has himself back.
+func _eyes(dt:float):
+	eyes_for-=dt
+	var p:Vector3=eyes_on.call() if eyes_on is Callable else eyes_on
+	var d:Vector3=p-room.cam.global_position
+	if d.length()<.05:return
+	var k:=1.-exp(-dt*(16. if room.game.menus.flashes_ok else 5.))
+	room.yaw=lerp_angle(room.yaw,atan2(-d.x,-d.z),k)
+	room.pitch=lerpf(room.pitch,clampf(atan2(d.y,Vector2(d.x,d.z).length()),-1.2,1.),k)
+
 func before():
 	if given!=Transform3D.IDENTITY:
 		room.cam.transform=room.cam.transform*given.affine_inverse()
 		given=Transform3D.IDENTITY
 
 func frame(dt:float):
+	if eyes_for>0.:_eyes(dt)
 	if resume>0.:
 		resume-=dt
 		if resume<=0.:release()

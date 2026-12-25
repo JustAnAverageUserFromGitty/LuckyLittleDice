@@ -224,8 +224,9 @@ func eyes_to(p:Vector2,s:=.7):
 
 func take(id:String):
 	var p:Vector2=r.parts[id][0]
+	while r.phase=="puzzle" and not r.mild and r._nearest_comer()<(.85 if r.tugs<3 else .0):await pick_off()
 	await eyes_to(p+Vector2(.35 if id=="screen" else .2,0),.6)
-	await until(func():return r._piece_seen()==id and r.offered!="",6,"sees the "+id)
+	await until(func():return r._piece_seen()==id and r.offered.begins_with("Take") or r.phase!="puzzle" and r.offered!="",6,"sees the "+id)
 	key(KEY_E)
 	await until(func():return not r.grip.is_empty() and r.t-r.grip.at>.8,4,"holds the "+id)
 
@@ -238,9 +239,49 @@ func turn_to(a:float):
 func put_piece(to:Vector2,way:=[]):
 	for w in way+[to]:
 		for i in 90:
+			if r.grip.is_empty():
+				print("LOST it ",r.log_lines," tugs ",r.tugs," comer ",r._nearest_comer())
+				check(false,"he still holds it")
 			var at:Vector2=r.parts[r.grip.id][0]
 			if at.distance_to(w)<.05:break
 			await eyes_to(w-r.grip.off,.034)
+
+func pick_off(n:=-1):
+	var i:int=r._comers()[0]
+	await until(func():
+		var d:Vector3=r.place.to_small(r.crowd.who[i].p+Vector3(0,.22,0))-r.cam.position
+		r.yaw=lerp_angle(r.yaw,atan2(-d.x,-d.z),.3)
+		r.pitch=lerpf(r.pitch,atan2(d.y,Vector2(d.x,d.z).length()),.3)
+		return r.offered=="Pick her off" and r.doll_==i,5,"sees her")
+	key(KEY_E)
+	if n>=0:
+		for s in [.36,.62,.95,1.25,1.5]:
+			await until(func():return r.act.is_empty() or r.t-r.act.at>s,3,"picks")
+			await shot("pick%d_%d"%[n,int(s*100)])
+	await wait(.1)
+	await until(func():return r.act.is_empty(),3,"let go")
+	check(r.crowd.at_home(i),"she is where she belongs")
+
+## He only looks on. They come, he picks one off, and "tug": he lets them have him.
+func they_come():
+	await eyes_to(Vector2(-.2,-3.2),.5)
+	await until(func():return r._nearest_comer()<(1.3 if not args.has("tug") else .75),30,"they walk in June's house")
+	await shot("come")
+	for k in 2:
+		await pick_off(k)
+	if args.has("tug"):
+		await eyes_to(Vector2(-.2,-3.2),.5)
+		await until(func():return r.tugs==1,40,"they have him")
+		for s in [.6,1.5,1.9,2.8,3.2,3.92,4.0,4.3,4.6,5.2,6.2]:
+			await until(func():return r.act.is_empty() or r.t-r.act.at>s,6,"held")
+			await shot("tug%03d"%int(s*100))
+		await until(func():return r.act.is_empty(),6,"let go")
+		check(r.crowd._comers_gone() if r.crowd.has_method("_comers_gone") else r._comers().is_empty(),"all at home again")
+		r.tugs=3                      # that is enough for this play: from now on they keep away from him
+		await wait(2.4)
+		await at_house()
+		await press("Look inside")
+		await wait(1.2)
 
 func puzzle():
 	await at_house()
@@ -252,6 +293,7 @@ func puzzle():
 	check(r.her_pose=="sits","and sits up")
 	await wait(.4)
 	await shot("sits")
+	if not r.mild:await they_come()
 	await take("chest")
 	await shot("chest")
 	await turn_to(PI*.5)

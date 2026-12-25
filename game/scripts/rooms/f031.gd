@@ -546,7 +546,7 @@ func goal()->Dictionary:
 	return {}
 
 func task()->Dictionary:
-	if phase=="among" and pose_w>.5 or phase=="stand" and t-since<30. and not fixed.has("gone"):return {"words":"Don't move"}
+	if phase=="among" and pose_w>.5 or phase=="stand" and (t-since<30. or fixed.get("job",0)==3) and not fixed.has("gone"):return {"words":"Don't move","always":true,"hot":clampf(restless/_patience(),0.,1.)}
 	return {}
 
 func _his_turn()->bool:
@@ -882,7 +882,74 @@ func _standing(dt:float):
 	if not fixed.has("job"):
 		fixed.job=0
 		fixed.at=t
-	_rounds(dt)
+	if not _notices(dt):_rounds(dt)
+
+var restless:=0.                               # how much he has moved while it works on him
+var straightened:=0
+var eyes_were:=Vector2.INF
+func _patience()->float:return .34*(1.+.6*straightened)
+
+## A figure doesn't look about. If he does, it takes him by the chin and puts him straight, and the second time it comes close to see why.
+func _notices(dt:float)->bool:
+	if fixed.has("set"):
+		_puts_straight(t-fixed.set.at,dt)
+		return true
+	var u:float=t-fixed.at
+	var now_:=Vector2(yaw,pitch)
+	var moved_:=now_.distance_to(eyes_were)/maxf(dt,.001) if eyes_were!=Vector2.INF else 0.
+	eyes_were=now_
+	if mild or fixed.job!=3 or u<1.4 or u>17. or u>13.1 and u<14.5:
+		restless=0.
+		return false
+	restless=maxf(0.,restless+(minf(3.,maxf(0.,moved_-.30))-.10)*dt)
+	if restless<_patience():return false
+	restless=0.
+	straightened+=1
+	fixed.set={"at":t,"yaw":yaw,"pitch":pitch,"x":clerk.who.position.x,"lean":clerk.lean_to,"head":clerk.head_to}
+	log_lines.append([snappedf(t,.1),"straight",straightened])
+	var c:=Vector3(FREE.x+.02,eye+Shop.DECK,FREE.z)
+	clerk.head_speed=9.
+	clerk.head_to=clerk.toward(c)
+	some("joint",6,clerk.eyes(),-3.)
+	clerk.arm(-1,Clerk.palm(c+Vector3(.06,-.135,.02),Vector3(-.75,.35,.1),Vector3(.5,-.85,0)*-1.),.30,.35)
+	return true
+
+func _puts_straight(u:float,dt:float):
+	fixed.at+=dt                                # its work waits
+	var close:=straightened>=2
+	var long:=2.0 if not close else 3.4
+	var k:=.5*(smoothstep(.34,.44,u)+smoothstep(.70,.80,u))
+	yaw=lerp_angle(fixed.set.yaw,-PI*.5,k)
+	pitch=lerpf(fixed.set.pitch,.045,k)
+	last_view=Vector2(pitch,yaw)
+	cam.rotation=Vector3(pitch,yaw,.05*sin(PI*smoothstep(.30,.95,u)))
+	eyes_were=Vector2.INF
+	var c:=Vector3(FREE.x+.02,eye+Shop.DECK,FREE.z)
+	var n:=str(straightened)
+	if u>.36 and once("k0"+n):some("joint",6,c,-2.)
+	if u>.72 and once("k1"+n):some("joint",6,c,-1.)
+	if close:
+		# Its face in front of his, and it waits.
+		var near:=smoothstep(.95,1.10,u)*(1.-smoothstep(2.5,3.2,u))
+		clerk.who.position.x=lerpf(fixed.set.x,FREE.x+.40,near)
+		clerk.lean_to=lerpf(fixed.set.lean,.13,near)
+		if u>.98 and once("k2"+n):
+			shock.strike("figure",-5. if straightened==2 else -12.)
+			clerk.head_to=clerk.toward(c)*.6
+		if u>1.7 and once("k3"+n):
+			clerk.head_speed=1.6
+			clerk.head_to=clerk.toward(c)*.6+Vector3(0,0,.34)
+			snd("servo_long",clerk.eyes(),-9.,.8)
+	if u>long-.9 and once("k4"+n):
+		clerk.head_speed=2.6
+		clerk.head_to=fixed.set.head
+		var w:float=t-fixed.at
+		if w>3.4 and w<5.9:clerk.arm(-1,Clerk.palm(c+COLLAR+Vector3(0,0,-.085),Vector3(-1,.10,0),Vector3(.2,.2,-1.)),.7,.5)
+		elif w<12.6:clerk.drop(-1,.8)
+	if u>long:
+		clerk.who.position.x=fixed.set.x
+		clerk.lean_to=fixed.set.lean
+		fixed.erase("set")
 
 ## Its round, one after the other. All of it at one speed.
 func _rounds(dt:float):
@@ -1109,6 +1176,9 @@ func _runs():
 	speed=2.75
 	done_.erase("quiet")
 	shock.strike("figure",-1.)
+	# Whichever way he was facing: that is the moment to see it. Then the way out again.
+	shock.look(clerk.eyes,.62)
+	_later(.66,func():if phase=="run":shock.look(Vector3(-1.,1.5,1.9),.40))
 	snd("scream",clerk.eyes(),-3.)
 	bearing.startle(1.)
 	place.rail_x=0.
@@ -1122,13 +1192,13 @@ func pumping()->float:return smoothstep(1.7,2.5,going) if phase=="run" else 0.
 const WAY:=[Vector3(3.72,0,1.35),Vector3(1.2,0,1.90),Vector3(-8.8,0,1.86),Vector3(-9.2,0,.6),Vector3(-9.2,0,-7.1)]
 func _running(dt:float):
 	if under.is_empty():
-		speed=2.75 if job.is_empty() else 1.
+		speed=(2.75 if t-chased.at>.95 else .25) if job.is_empty() else 1.
 		if job.is_empty():walk(dt)
 		else:work(dt)
 	var w=clerk.who
 	var p:Vector3=w.position
 	var u:float=t-chased.at
-	if u<.45:return
+	if u<1.0:return
 	var gap:=_way_left(p)-_way_left(cam.position)
 	# It is never far, and it does not quite get there as long as he keeps going.
 	var v:=clampf(2.75+(gap-1.55)*1.3,1.9 if going>1.6 else .55,4.7)
@@ -1164,8 +1234,42 @@ func _way_left(p:Vector3)->float:
 
 func _caught():
 	caught=true
-	shock.strike("figure",-2.)
-	_out(.12)
+	var way:Vector3=(clerk.who.global_position-cam.position)*Vector3(1,0,1)
+	if way.length()<.05:way=-cam.global_basis.z*Vector3(1,0,1)
+	fixed.held={"at":t,"pos":cam.position,"yaw":yaw,"pitch":pitch,"way":way.normalized(),"far":clampf(way.length(),.62,.9)}
+	job={}
+	holds.clear()
+	to("held")
+
+## By the shoulders, round, and face to face. Until December 2026 the picture was black in the same moment, and nobody saw what had him.
+func _held(dt:float):
+	var q:Dictionary=fixed.held
+	var u:float=t-q.at
+	var way:Vector3=q.way
+	var right:=way.cross(Vector3.UP).normalized()
+	var k:=smoothstep(0.,.17,u)
+	var far:=lerpf(q.far,.50,smoothstep(.02,.20,u))-.11*smoothstep(.86,.95,u)
+	yaw=lerp_angle(q.yaw,atan2(-way.x,-way.z),k)
+	pitch=lerpf(q.pitch,.02,k)
+	cam.position=(q.pos as Vector3)+Vector3(0,.010*sin(u*47.)*exp(-u*4.),0)
+	cam.rotation=Vector3(pitch,yaw,.13*sin(PI*k)+.012*sin(u*39.)*exp(-u*3.))
+	last_view=Vector2(pitch,yaw)
+	var w=clerk.who
+	w.there=true
+	w.velocity=0.
+	w.steps_.clear()
+	w.position=Vector3(cam.position.x,w.position.y,cam.position.z)+way*(far+.05)
+	w.rotation.y=atan2(-way.x,-way.z)
+	clerk.head_speed=16.
+	clerk.head_to=clerk.toward(cam.position)+Vector3(0,0,(.30 if u>.50 else 0.)-(.95 if u>.86 else 0.))
+	for s in [-1,1]:
+		if once("holds%d"%s):clerk.arm(s,Clerk.palm(cam.position-right*s*.23+Vector3(0,-.24,0)-way*.02,-way+Vector3(0,.35,0),Vector3(0,1,0)),.12,.55)
+	if u>.05 and once("has_him"):
+		shock.strike("figure",-1.,true)
+		snd("scream2",clerk.eyes(),-4.)
+	if u>.50 and once("tick1"):snd("ratchet",clerk.eyes(),2.)
+	if u>.86 and once("tick2"):snd("ratchet",clerk.eyes(),5.,1.3)
+	if u>1.35:_out(.06)
 
 func _heads(dt:float):
 	# Those in the stock room look after him, each as he goes by.
@@ -1432,10 +1536,69 @@ func _morning(u:float,dt:float):
 		if v>7.4 and once("home_"):
 			him.watch=null
 			him.walk_to(Vector3(8.6,0,-14.),1.35)
-		if v>10.2:
-			veil.modulate.a=smoothstep(10.2,11.4,v)
-			if v>12. and once("fin"):_finish("completed")
+		if mild:
+			if v>10.2:
+				veil.modulate.a=smoothstep(10.2,11.4,v)
+				if v>12. and once("fin"):_finish("completed")
+		elif v>8.6:_dust_sheet(v-8.6)
 	him.step(dt)
+
+## The end (the rule of 25 December 2026: every fear ends with a fright). Figures that are not needed get a sheet over them.
+## It comes down over the glass, his own back walks away behind it, and then whoever pulled it down looks if he is still there.
+var sheet_:MeshInstance3D
+var sheet_m:ShaderMaterial
+func _sheet_made():
+	sheet_=MeshInstance3D.new()
+	var plane:=QuadMesh.new()
+	plane.size=Vector2(1.5,1.5)
+	plane.subdivide_width=150
+	plane.subdivide_depth=150
+	sheet_.mesh=plane
+	sheet_m=ShaderMaterial.new()
+	sheet_m.shader=preload("res://scripts/rooms/dust_cloth.gdshader")
+	sheet_.material_override=sheet_m
+	sheet_.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	sheet_.extra_cull_margin=1.
+	view.add_child(sheet_)
+	sheet_.rotation.y=-PI*.5                    # its face to him
+	sheet_.position=Vector3(FREE.x+.38,eye+Shop.DECK+2.,FREE.z)
+	sheet_.hide()
+
+func _dust_sheet(w:float):
+	if sheet_==null:_sheet_made()
+	sheet_.show()
+	var c:=Vector3(FREE.x+.38,eye+Shop.DECK,FREE.z)
+	# Two pulls. It catches on his head for a moment.
+	var down:=.46*smoothstep(.0,.42,w)+.54*smoothstep(.78,1.18,w)
+	sheet_.position=c+Vector3(0,lerpf(1.24,.0,down),0)
+	if once("sheet1"):foley("cloth",c+Vector3(0,.7,0),-1.,.72)
+	if w>.78 and once("sheet2"):foley("cloth",c+Vector3(0,.3,0),2.,.66)
+	sheet_m.set_shader_parameter("sway",exp(-maxf(0.,w-.9)*1.1)*sin(w*7.)+.15*sin(w*1.3))
+	sheet_m.set_shader_parameter("light",lerpf(1.,.80,smoothstep(2.6,4.2,w)))
+	# Nothing. The street is dull now. Then a shadow on it, first soft.
+	if w>1.5 and once("muffled"):
+		loops.street.k=.18
+		loops.air.k=.3
+	var there:=smoothstep(2.5,4.3,w)
+	sheet_m.set_shader_parameter("near_",there)
+	sheet_m.set_shader_parameter("face_at",Vector2(lerpf(.20,.0,smoothstep(2.4,4.0,w)),-.012+.02*(1.-there)))
+	for i in 3:if w>2.55+.52*i and once("steps%d"%i):some("step",5,c+Vector3(.3,-1.5,.5-.25*i),-9.+2.*i)
+	if w>4.35 and once("sheet_hush"):shock.hush(1.)
+	var hit:=5.35
+	sheet_m.set_shader_parameter("push",smoothstep(hit,hit+.085,w))
+	sheet_m.set_shader_parameter("tilt",.34*smoothstep(hit+.50,hit+.56,w)-.50*smoothstep(hit+.92,hit+.97,w))
+	sheet_.position.x-=.115*smoothstep(hit,hit+.10,w)+.035*smoothstep(hit+.92,hit+1.0,w)
+	if w>hit and once("sheet_face"):
+		shock.strike("figure",2.,true)
+		yaw=lerp_angle(yaw,-PI*.5,.8)
+		pitch=0.
+	if w>hit:
+		yaw=lerp_angle(yaw,-PI*.5,.3)
+		pitch=lerpf(pitch,0.,.3)
+	if w>hit+.50 and once("sheet_t1"):snd("ratchet",c,0.)
+	if w>hit+.92 and once("sheet_t2"):snd("ratchet",c,4.,1.3)
+	if w>hit+1.38:veil.modulate.a=1.
+	if w>hit+2.6 and once("fin"):_finish("completed")
 
 func _ending(dt:float):
 	var u:=t-since
@@ -1455,7 +1618,7 @@ func _begin():
 	loops.air.k=1.
 	loops.tubes.k=1.
 
-func hushed()->bool:return phase in ["among","stand","out","run","under","black","end"]
+func hushed()->bool:return phase in ["among","stand","out","run","held","under","black","end"]
 func ground_at(_p:Vector3)->String:return "wood"
 
 func _collide(prev:Vector3,to_:Vector2)->Vector2:
@@ -1483,6 +1646,7 @@ func _frame(dt:float):
 		"stand":_standing(dt)
 		"out":_going_out(dt)
 		"run":_running(dt)
+		"held":_held(dt)
 		"under":_going_under(dt)
 		"end":_ending(dt)
 		"black":

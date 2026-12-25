@@ -124,78 +124,30 @@ func upto(f:Callable,limit:float,what:String):
 		assert(r.t<to_,what)
 		await process_frame
 
+## The stairs are played in stairs_play.gd. Here only the door at the end, and that everything is as it was afterwards.
 func play_F051():
 	await frames(145)
 	assert(r.soft==mode.ends_with("_gentle"))
 	await snap("stairs")
-	for i in 3:
-		r.yaw=0
-		r.cam.position.x=0
-		on(KEY_W,true)
-		for n in 700:
-			await process_frame
-			if i==0 and n in [40,75,110,150]:await snap("lamps%d"%n)
-			if r.pending_mark and absf(r.cam.position.z-r.RESET_Z)<.1 and (i>0 or r.run_<0. and n>75):break
-		on(KEY_W,false)
-		await frames(2)
-		assert(r.pending_mark and absf(r.cam.position.z-r.RESET_Z)<.35)                # he walks up to 2.95 m/s since 24 December
-		if i==0:
-			assert(r.ran)
-			for q in r.lamps_:assert(q.to==1.)
-		r.yaw=PI
-		r.pitch=.15
-		await frames(6)
-		if i==0:await snap("return")
-		if i==2 and not r.soft:
-			assert(r.caught>0. and not r.held_at.is_empty())
-			await snap("caught")
-			await upto(func():return r.caught_done,5.,"he is let go")
-			assert(r.held_at.is_empty())
-			r.yaw=PI
-			await frames(30)
-		r.cam.position.x=-r.chalk*.73
-		await frames(4)
-		key(KEY_E)
-		assert(r.marks==i)
-		r.cam.position.x=r.chalk*.73
-		await frames(4)
-		key(KEY_E)
-		assert(r.marks==i+1)
-		if i<2:
-			r.yaw=0
-			r.pitch=-.12
-			await frames(80)
-			await snap("round%d"%(i+1))
-			r.yaw=PI
-			await frames(4)
-	await frames(45)
-	key(KEY_E)
-	assert(not r.opening)
-	await upto(func():return r.horde_state==1,5.,"they are there")
-	await frames(20)
-	r.yaw=0.
-	await upto(func():return r.horde_state==2,5.,"he sees them")
-	for q in [["all",1.2],["out",2.6],["dark",4.4],["there",5.25],["over",5.5]]:
-		await upto(func():return r.t-r.done_.saw>q[1] or r.horde_state==3,8.,"through it")
-		await snap("horde_"+q[0])
-	await upto(func():return r.horde_state==3,6.,"they are gone")
-	assert(r.horde.is_empty() and r.held_at.is_empty())
-	await frames(60)
-	r.cam.position.z=r.RESET_Z
+	r.number=1
+	r.change=""
+	r.stage="count"
+	r.at_=.9
+	r.was_at=.9
+	r.cam.position=Vector3(r.Place.MID,r.eye,r.Place.TOP+.02)
+	r.was_xz=Vector2(r.cam.position.x,r.cam.position.z)
+	r.yaw=PI*.5+.4
+	on(KEY_W,true)
+	await upto(func():return r.number==0,6.,"down the last of them")
+	on(KEY_W,false)
+	await frames(30)
+	if not r.soft:
+		assert(r.stage=="nought")
+		r._lets_go()
+	r.cam.position=Vector3(0,r.eye,.1)
 	r.yaw=PI
-	await frames(4)
-	if not r.soft:assert(r.shock.struck==2)
-	var meshes:int=r.view.find_children("*","MeshInstance3D",true,false).size()
-	var nodes:int=r.view.get_child_count()
-	for turn in 100:
-		r.cam.position.z=r.RESET_Z-r.RUN
-		r.repeat_flight()
-	assert(r.view.get_child_count()==nodes and r.marks==3)
-	assert(r.view.find_children("*","MeshInstance3D",true,false).size()==meshes)
-	print("Hits ",r.shock.struck)
-	print("Stair meshes ",meshes," after ",r.loops," flights")
+	await frames(12)
+	assert(r.offered=="Open the door")
 	key(KEY_E)
 	assert(r.opening)
-	for i in 6:
-		await frames(26)
-		if is_instance_valid(r):await snap("open%d"%i)
+	while is_instance_valid(r) and r.exiting<0.:await process_frame

@@ -169,7 +169,17 @@ func night():
 			last=n
 			await at("stand%02d"%n)
 		await process_frame
+		if args.has("fidget") and r.fixed.get("job")==3 and r.straightened<2 and not r.fixed.has("set") and r.t-r.fixed.at>(4.2 if r.straightened==0 else 10.2):
+			# He looks about.
+			r.yaw+=.05*(1. if fposmod(r.t,.9)<.45 else -1.)
+		if r.fixed.has("set"):
+			var s:int=int((r.t-r.fixed.set.at)/.2)+100*r.straightened
+			if s!=int(get_meta("s",-1)):
+				set_meta("s",s)
+				await at("set%d"%s)
 		check(r.t-r.since<75.,"it goes round: job %s"%str(r.fixed.get("job")))
+	if args.has("fidget"):check(r.straightened==2,"it has put him straight twice: %d"%r.straightened)
+	elif not r.mild:check(r.straightened==0,"whoever keeps still is left alone")
 	if args.has("play2"):
 		report()
 		print("PASS the round ",r.log_lines)
@@ -209,6 +219,23 @@ func watch_():
 		await wait(.5 if r.job.is_empty() else .1)
 
 func out_():
+	if args.has("end"):                        # only the morning, and what comes over him
+		r._wake_up()
+		for p in r.out_there:p.position=p._goal
+		r.him.position=Vector3(7.98,0,-.33)
+		for i in 3:await process_frame
+		for id in ["stops","looks_down","goes_on","door","round","faces"]:r.done_[id]=true
+		r.him.face(-PI*.5)
+		r.fixed.him=r.t-r.since-7.0
+		for s in [7.6,8.75,9.2,9.7,10.6,11.6,12.6,13.4,13.97,14.02,14.2,14.5,14.9,15.2]:
+			while alive() and r.t-r.since-r.fixed.him<s:await process_frame
+			if alive():await at("sheet%04d"%int(s*100))
+		var ms:=Time.get_ticks_msec()+9000
+		while alive() and Time.get_ticks_msec()<ms:await process_frame
+		check(result=="completed","it ends: "+str(result))
+		print("PASS the end of F031")
+		quit(0)
+		return
 	if not r.mild:watch_()
 	await go(-.2,1.9)
 	if r.phase=="run":

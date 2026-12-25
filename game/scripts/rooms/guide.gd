@@ -4,7 +4,7 @@ extends Control
 ## of the picture (or over the place) shows the side, then he says it. H asks for all of it at once.
 ## A goal with "now" is urgent: its mark is up at once and stays, with "name" and the metres under it. "via" is the next corner
 ## on the way there, and the mark waits at that corner until the place itself can be seen.
-## task(): {"words", "key"?, "bar"?, "hot"?} is what to do this very moment, at the top of the picture.
+## task(): {"words", "key"?, "bar"?, "hot"?, "always"?} is what to do this very moment, at the top of the picture.
 ## Nothing here appears while the room is hushed, in a scare, or while E already does something.
 var room
 var glow:=OmniLight3D.new()
@@ -48,7 +48,8 @@ var font:Font
 var top:=0.
 
 func frame(dt:float):
-	var now_:Dictionary=room.task() if room.scare<0. and room.exiting<0. and not room.hushed() else {}
+	var now_:Dictionary=room.task() if room.scare<0. and room.exiting<0. else {}
+	if room.hushed() and not now_.get("always",false):now_={}      # "always": also where everything holds its breath
 	if not now_.is_empty():
 		if job.get("words","")!=now_.words:top=room.t
 		job=now_
@@ -143,7 +144,7 @@ func _draw():
 	var up:=2.*sin(room.t*2.6)
 	var inside:=false
 	if local.z<-.2:
-		var p:Vector2=room.cam.unproject_position(place+Vector3(0,.12,0))*640./float(room.view.size.x)
+		var p:Vector2=seen_at(place+Vector3(0,.12,0))
 		if Rect2(46,40,548,250).has_point(p):
 			inside=true
 			# Four small corners round the place, like a camera finding focus.
@@ -168,7 +169,7 @@ func _urgent():
 	var beat:=2.2*sin(room.t*5.)
 	var words:="%s  %d m"%[named,roundi(metres)]
 	if local.z<-.2:
-		var p:Vector2=room.cam.unproject_position(aim_at)*640./float(room.view.size.x)
+		var p:Vector2=seen_at(aim_at)
 		if Rect2(40,72,560,200).has_point(p):
 			if corner:
 				# round this corner: an arrow that points down at it
@@ -187,3 +188,8 @@ func _urgent():
 	var tip:=Vector2(320.+side*(286.+beat),170.)
 	for q in [[dark,7.],[tone,3.6]]:draw_polyline(PackedVector2Array([tip-Vector2(side*13.,17.),tip,tip-Vector2(side*13.,-17.)]),q[0],q[1],true)
 	_write(words,Vector2(320.+side*250.,206.),13,tone)
+
+## Where a point is in the picture. In F095 the picture can be the wrong way round.
+func seen_at(p:Vector3)->Vector2:
+	var q:Vector2=room.cam.unproject_position(p)*640./float(room.view.size.x)
+	return Vector2(640.-q.x,q.y) if room.picture_!=null and room.picture_.flip_h else q

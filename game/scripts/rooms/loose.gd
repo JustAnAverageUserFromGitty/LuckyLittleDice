@@ -238,6 +238,7 @@ func _hit(_other,b:RigidBody3D):
 	heard+=1
 	var s:Array=SOUND[b.get_meta("kind")]
 	room._at(room.steps.pick(s[0]),b.global_position,s[2]+linear_to_db(clampf(fast/3.,.05,1.)),s[1]*randf_range(.93,1.07))
+	if room.has_method("hears"):room.hears(b.global_position,fast)         # F065: he is not the only one who hears it
 
 func _physics_process(dt:float):
 	if room==null or room.closed or not is_inside_tree():return

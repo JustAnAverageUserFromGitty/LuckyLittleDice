@@ -49,7 +49,7 @@ func hold(code:Key,down:bool):
 	Input.parse_input_event(e)
 
 func alive()->bool:return is_instance_valid(r) and not r.closed
-func free_()->bool:return alive() and r.job.is_empty() and r.scare<0. and r.exiting<0.
+func free_()->bool:return alive() and r.job.is_empty() and r.scare<0. and r.exiting<0. and (not "found" in r or r.found<0.)
 func wait(s:float):
 	var to:float=r.t+s
 	while alive() and r.t<to:await process_frame
@@ -155,6 +155,55 @@ func ending(marks:Array):
 		await shot(q[1])
 	await until(func():return r.exiting>=0.,20.,"leaving")
 
+## His own shadow, and what comes for it. "stand": he stays in the light the first time, to see what happens.
+func hunted():
+	if not args.has("stare"):
+		await look(Vector3(-2.4,1.2,2.),.8)
+		await wait(1.1)
+		await look(Vector3(.2,1.4,-3),.9)
+	await until(func():return r.phase=="hunt",20.,"it turns to his")
+	await shot("hunt")
+	if args.has("stand"):
+		await go(r.CORD_AT.x,r.CORD_AT.z+.5)
+		await look(Vector3(0,1.5,-3))
+		var from:float=r.t
+		while r.taken<0.:
+			check(r.t<from+25.,"it gets him")
+			if fposmod(r.t-from,.9)<.04:await shot("comes")
+			await process_frame
+		print("TAKEN after ",snappedf(r.t-from,.1))
+		for i in 4:
+			await wait(.35)
+			await shot("taken%d"%i)
+		await until(func():return r.taken<0.,6.,"let go")
+		check(r.shadowless(),"beside the light")
+		await wait(1.6)
+		await look(Vector3(0,1.5,-3))
+		await shot("after")
+		due+=1
+	await go(r.CORD_AT.x-.02,r.CORD_AT.z+.5)
+	await look(r.CORD_AT,.5)
+	await use("Pull the cord")
+	await until(free_,8.,"his hand back")
+	print("PULLED ",snappedf(r.sx,.01)," mine ",snappedf(r.on_wall(r.cam.position),.01)," arms ",snappedf(r.arms_up,.01))
+	await shot("pulled")
+	await go(-1.75,.95)
+	check(r.shadowless() and r.taken<0.,"out of its reach")
+	await look(Vector3(-.5,1.5,-3))
+	for i in 3:
+		await wait(.6)
+		await shot("edge%d"%i)
+	await until(func():return r.slides,20.,"the lamp, by itself")
+	await wait(.6)
+	await shot("slides")
+	await wait(1.)
+	await go(r.CORD_AT.x-.02,r.CORD_AT.z+.5)
+	await look(r.CORD_AT,.5)
+	await shot("second")
+	await use("Pull the cord")
+	await until(func():return r.phase=="dark",8.,"dark")
+	check(r.takes==(1 if args.has("stand") else 0),"nothing else got him: %d"%r.takes)
+
 func shadows():
 	await wait(4. if film else 1.)
 	await look(Vector3(0,1.3,-3))
@@ -183,7 +232,8 @@ func shadows():
 	await look(Vector3(1.,1.4,-3),.8)
 	await wait(2.4)
 	await shot("there")
-	for i in 3:
+	if not gentle_():await hunted()
+	else:for i in 3:
 		if not args.has("stare"):
 			await look(Vector3(-2.4,1.2,2.),.8)
 			await wait(1.1)
@@ -191,14 +241,15 @@ func shadows():
 		else:await until(func():return r.stage>i,16.,"nearer")
 		await wait(2.6 if film or i==2 else 1.2)
 		await shot("stage%d"%(i+1))
-	check(r.stage==3,"it is behind him")
-	await wait(3.5)
-	await shot("hand")
-	await go(r.CORD_AT.x,r.CORD_AT.z+.45)
-	await look(r.CORD_AT)
-	await use("Pull the cord")
-	await wait(1.5)
-	await shot("pull")
+	if gentle_():
+		check(r.stage==3,"it is behind him")
+		await wait(3.5)
+		await shot("hand")
+		await go(r.CORD_AT.x,r.CORD_AT.z+.45)
+		await look(r.CORD_AT)
+		await use("Pull the cord")
+		await wait(1.5)
+		await shot("pull")
 	await until(func():return r.phase=="dark",5.,"dark")
 	await wait(1.4)
 	await shot("dark")
@@ -206,9 +257,10 @@ func shadows():
 	await go(r.CORD_AT.x,r.CORD_AT.z+.45)
 	await look(r.CORD_AT)
 	await use("Pull the cord")
-	await until(free_,8.,"his hand back")
-	await wait(1.6 if film else .2)
-	await use("Pull the cord")
+	if gentle_():
+		await until(free_,8.,"his hand back")
+		await wait(1.6 if film else .2)
+		await use("Pull the cord")
 	await ending([[4.2,"walkin"],[7.5,"standing"],[10.6,"nothing"]]+([] if gentle_() else [[11.5,"hit"],[11.62,"leap"]]))
 
 func wall():
@@ -259,7 +311,57 @@ func wall():
 	await go(-2.75,1.10,.2)
 	await look(r.LAMP)
 	await use("Turn on the lamp")
+	if not r.soft:await quietly()
 	await ending([[1.2,"lamp"],[1.95,"stands"],[2.40,"looks"],[3.0,"out"],[3.92,"hit"],[4.0,"hit2"]] if not r.soft else [[2.4,"empty_bed"],[4.0,"fades"]])
+
+## The plug by the door and back again. He goes while it knocks and stands when it doesn't. "stand": the first time he doesn't care.
+func quietly():
+	check(r.tried and r.scare<0.,"the lamp is dead")
+	await wait(1.)
+	await shot("dead")
+	if args.has("stand"):
+		var from:float=r.t
+		await until(func():return r.knocks_n>0 and r.t>r.knocks_to,20.,"silence")
+		var side:=1.
+		while r.found<0.:
+			check(r.t<from+60.,"it hears him")
+			side=-side
+			await go(-2.0+side*.7,1.05,.2)
+		print("FOUND after ",snappedf(r.t-from,.1)," s")
+		await wait(1.2)
+		for i in 4:
+			await shot("found%d"%i)
+			await wait(.16)
+		await until(func():return r.found<0.,9.,"let go")
+		await wait(.8)
+		await shot("woke")
+	for p in [Vector2(-2.05,1.02),Vector2(-1.80,2.05),Vector2(-1.55,2.62)]:await quiet_go(p.x,p.y)
+	await look(r.SOCKET)
+	await shot("socket")
+	await use("Put the plug back in")
+	for i in 8:
+		await wait(.42)
+		await shot("plug%d"%i)
+	await until(free_,9.,"his hand back")
+	check(r.plugged,"it is in")
+	print("HEARD ",snappedf(r.heard,.01)," knocks ",r.knocks_n," found ",r.held_n)
+	for p in [Vector2(-1.80,2.05),Vector2(-2.05,1.02),Vector2(-2.85,1.06)]:await quiet_go(p.x,p.y)
+	print("BACK ",snappedf(r.heard,.01)," knocks ",r.knocks_n," found ",r.held_n)
+	check(r.held_n==(1 if args.has("stand") else 0),"it did not find him again: %d"%r.held_n)
+	await look(r.LAMP)
+	await use("Turn on the lamp")
+
+func quiet_go(x:float,z:float):
+	var late:float=r.t+60.
+	while free_() and Vector2(x-r.cam.position.x,z-r.cam.position.z).length()>.18:
+		check(r.t<late,"gets there")
+		var to:=Vector2(x-r.cam.position.x,z-r.cam.position.z)
+		var want:=atan2(-to.x,-to.y)
+		r.yaw=lerp_angle(r.yaw,want,.14)
+		r.pitch=lerpf(r.pitch,-.12,.08)
+		hold(KEY_W,absf(angle_difference(r.yaw,want))<.4 and r.t<r.knocks_to-.12)
+		await process_frame
+	hold(KEY_W,false)
 
 func use_now():
 	r.offered="Knock"

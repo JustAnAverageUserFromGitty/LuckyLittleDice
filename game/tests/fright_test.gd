@@ -424,26 +424,34 @@ func own_cracks(f,own,id:String):
 	await shot("own_cracks_%s"%id)
 	check(r.glasses.photos.faces[own.burst.i].get_shader_parameter("crack")==1.,"and seen")
 
-func own_falls(f,_own,id:String):
-	var things:int=r.loose.things.size()
-	await put(.2,-3.5,0.,-.5)
+## The stairs: on the landing, nobody near him, and the floor below as it was.
+func on_landing():
+	r.stage="count"
+	r.change=""
+	r.place.clear()
+	r.w=r.at_-1.3
+	await put(.35,-.40,0.,-.5)
+
+func own_falls(f,own,id:String):
+	await on_landing()
 	await begins(f,"falls")
-	await wait(4.6)
-	var all:=heard.values().filter(func(q):return q[1].begins_with("ball"))
-	var way:Vector3=all[-1][2]-all[0][2]
-	# In the gentle version the stairs are a corridor without end: there it only goes away.
-	check(all.size()>=14 and way.z<-6. and (way.y<-2. or r.height==0.),"away and down: %d, %s"%[all.size(),way])
-	await wait(6.4)
-	check(r.loose.things.size()==things+1,"and there it is again")
-	for i in 3:
-		await wait(.45)
-		await shot("own_falls_%s_%d"%[id,i])
-		print("     ball ",r.loose.things[-1].global_position-r.cam.position)
-	await wait(.6)
-	check(r.loose.things[-1].global_position.z<r.cam.position.z,"past him")
+	var past:=0
+	var fast:=[]
+	var was:float=own.fell
+	var to:float=r.t+16.
+	while f.at>0. and r.t<to:
+		await process_frame
+		if own.ball!=null and own.ball.visible and was>0. and own.fell<=0.:
+			past+=1
+			fast.append(own.speed)
+			if past==2:await shot("own_falls_%s"%id)
+		was=own.fell
+	check(past>=3,"past him, and past him again: %d"%past)
+	check(fast[-1]>fast[0],"faster each time %s"%[fast])
+	check(not own.ball.visible,"and then not any more")
 
 func own_doors(f,_own,_id:String):
-	await put(.2,-3.5,0.)
+	await on_landing()
 	await begins(f,"doors")
 	await wait(4.3)
 	var all:=heard.values().filter(func(q):return q[1].begins_with("slam"))
@@ -451,12 +459,14 @@ func own_doors(f,_own,_id:String):
 	check(all[5][0]-all[4][0]<(all[1][0]-all[0][0])*.5,"faster")
 
 func own_cry(f,_own,_id:String):
+	await on_landing()
 	await begins(f,"cry")
 	await wait(13.)
 	check(how_often("far")==5,"five times: %d"%how_often("far"))
 
 func own_echo(f,own,_id:String):
-	await put(.2,-.6,0.)
+	await on_landing()
+	await put(-r.Place.MID,-.70,0.)
 	hold(KEY_W,true)
 	await begins(f,"echo")
 	await wait(2.2)

@@ -466,6 +466,7 @@ func _reveal():
 		_tilt(0)
 
 ## Two small lights where the torch only just reaches, as high as a tall man's eyes. Point it at them and they shut.
+## On the way in that is all. On the way back they don't wait: whenever they shut by themselves they open again nearer. Only his light sends them off.
 var shine:Node3D
 var shine_at:=-1.
 var shine_next:=24.
@@ -476,10 +477,28 @@ func _eyeshine(dt:float):
 	if shine==null:
 		shine=Node3D.new()
 		view.add_child(shine)
-		var m:=StandardMaterial3D.new()
-		m.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
-		m.albedo_color=Color(1.5,1.7,1.2)
-		m.disable_fog=true
+		var m:=ShaderMaterial.new()
+		m.shader=preload("res://scripts/rooms/eyeshine.gdshader")
+		shine_eye=m
+		# What it stands in front of the last light with. Only ever seen from a hand's breadth.
+		shine_head=Node3D.new()
+		shine.add_child(shine_head)
+		var black:=StandardMaterial3D.new()
+		black.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+		black.albedo_color=Color(.0015,.0015,.002)
+		black.disable_fog=true
+		for q in [[Vector3(0,.012,.085),Vector3(.081,.122,.10)],[Vector3(0,-.085,.080),Vector3(.062,.075,.075)],[Vector3(0,-.22,.13),Vector3(.060,.16,.065)],[Vector3(0,-.50,.17),Vector3(.27,.24,.13)],[Vector3(-.086,-.018,.115),Vector3(.010,.030,.017)],[Vector3(.086,-.018,.115),Vector3(.010,.030,.017)]]:
+			var part:=MeshInstance3D.new()
+			var s_:=SphereMesh.new()
+			s_.radius=1.
+			s_.height=2.
+			part.mesh=s_
+			part.material_override=black
+			part.position=q[0]
+			part.scale=q[1]
+			part.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			shine_head.add_child(part)
+		shine_head.hide()
 		var ball:=SphereMesh.new()
 		ball.radius=.015
 		ball.height=.030
@@ -491,10 +510,13 @@ func _eyeshine(dt:float):
 			e.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			shine.add_child(e)
 		shine.hide()
-	if warning>=0 or scare>=0 or hushed() or glimpse_time>=0.:
+	if warning>=0 and (not back or warning<4.7) or scare>=0 or hushed() or glimpse_time>=0.:
 		shine.hide()
 		shine_at=-1.
+		shine_near=0
+		shine_next=maxf(shine_next,t+1.5)
 		return
+	if back:return _hunts(dt)
 	var ahead:=-cam.global_basis.z
 	if shine_at<0.:
 		if t<shine_next or shines>=4:return
@@ -526,6 +548,354 @@ func _eyeshine(dt:float):
 					if is_instance_valid(self) and exiting<0 and not room_paused:_at(SOLES[ear.randi()%SOLES.size()],where,-13.-2.*i,.66))
 			return
 	shine.scale.y=maxf(.02,lid)
+
+const NEARS:=[6.4,4.0,2.3]                     # where they open, one after the other
+const LASTS:=[3.1,2.6,2.2]                     # and how long he has
+var hunting:=false
+var shine_eye:ShaderMaterial
+var shine_head:Node3D
+var shine_near:=0
+var shine_lit:=0.
+var sent_off:=0
+var taken:=-1.
+var takes:=0
+var taken_yaw:=0.
+var taken_from:=Vector3.ZERO
+var line_:=""
+var line_till:=0.
+
+func _says(words:String,secs:float):
+	line_=words
+	line_till=t+secs
+
+## In front of him, at the edge of his light, and never on the other side of a gate.
+func _opens(far:float)->bool:
+	var near_:=-99.
+	var end_:=99.
+	for gate in [-16.2,-6.,.6]:
+		if cam.position.z<gate:
+			end_=gate-.5
+			break
+		near_=gate+.5
+	near_=maxf(near_,-19.6)
+	var f:=-cam.global_basis.z
+	for i in 14:
+		var a:=(1. if ear.randf()<.5 else -1.)*ear.randf_range(.36,.62)
+		var way_:=Vector3(f.x,0,f.z).normalized().rotated(Vector3.UP,a)
+		# Between two gates there may not be room for all of it.
+		var p:Vector3=cam.position+way_*far*lerpf(1.06,.40 if shine_near==0 else .75,i/13.)
+		p.y=1.90
+		if absf(p.x)>3.4 or p.z>end_ or p.z<near_ or p.distance_to(shine.position)<.8 and shine_near>0:continue
+		shine.position=p
+		shine.look_at(cam.position)
+		shine.scale=Vector3.ONE
+		shine.show()
+		shine_at=t
+		shine_shut=-1.
+		shine_lit=0.
+		return true
+	return false
+
+func _hunts(dt:float):
+	if not hunting:
+		hunting=true
+		shine_next=t+2.6
+	if water_time<0. or t-water_time<2.4 or completed or cam.position.z>-1.9:
+		shine.hide()
+		shine_at=-1.
+		return
+	if shine_at<0.:
+		if t<shine_next:return
+		if _opens(NEARS[shine_near]):
+			if shine_near>0:_at(load("res://audio/breath/in%d.wav"%ear.randi_range(0,9)),shine.position,-7.-3.*(2-shine_near),.62)
+			else:_at(SOLES[ear.randi()%SOLES.size()],shine.position-Vector3(0,1.8,0),-9.,.66)
+			if takes==0 and sent_off==0 and shine_near==1:_says("Dad? It doesn't like the light.",3.)
+		else:shine_next=t+.35
+		return
+	var to_:=shine.position-cam.position
+	var k:float=(-cam.global_basis.z).dot(to_.normalized())
+	shine.look_at(cam.position)
+	shine_lit=shine_lit+dt if k>.945 and torch.visible and torch.light_energy>.6 else maxf(0.,shine_lit-dt)
+	var u:=t-shine_at
+	var lid:=smoothstep(0.,.10,u)*(1.-smoothstep(.06,.0,absf(fposmod(u,2.3)-1.6)))
+	if shine_shut<0. and shine_lit>.22:
+		shine_shut=t
+		sent_off+=1
+		# It goes off, and he hears how big it is.
+		var away:=signf(shine.position.z-cam.position.z)
+		for i in 3:
+			var where:=shine.position+Vector3(0,-1.8,away*.8*i)
+			get_tree().create_timer(.10+.24*i,false).timeout.connect(func():
+				if is_instance_valid(self) and exiting<0 and not room_paused:_at(SOLES[ear.randi()%SOLES.size()],where,-8.-3.*i,.62))
+		_at(load("res://audio/breath/out%d.wav"%ear.randi_range(0,8)),shine.position,-9.,.55)
+	if shine_shut>=0.:
+		shine.scale.y=maxf(.02,minf(lid,1.-(t-shine_shut)/.09))
+		if t-shine_shut>.09:
+			shine.hide()
+			shine_at=-1.
+			shine_near=0
+			shine_next=t+ear.randf_range(2.2,4.2)
+		return
+	shine.scale.y=maxf(.02,lid)
+	u*=1.+.5*tempo.hurry                          # it hears him run
+	if shine_near<2 and u>LASTS[shine_near]*(1.+.35*takes) or shine_near<2 and to_.length()<NEARS[shine_near]*.55:
+		shine.hide()
+		shine_at=-1.
+		shine_near+=1
+		shine_next=t+.55
+		_at(SOLES[ear.randi()%SOLES.size()],(shine.position+cam.position)*.5-Vector3(0,1.7,0),-6.,.60)
+	elif shine_near==2 and (u>LASTS[2]*(1.+.35*takes) or to_.length()<1.1):
+		if takes>=3:                             # it has had its fun
+			shine_near=0
+			shine.hide()
+			shine_at=-1.
+			shine_next=t+6.
+			return
+		_has_him()
+
+func _has_him():
+	taken=0.
+	takes+=1
+	taken_yaw=yaw
+	taken_from=cam.position
+	blackout=-1.
+	peek=-1.
+	watcher.hide()
+	line_till=0.
+	caption.text=""
+	log_dark.append([snappedf(t,.1),takes,sent_off])
+	_foley("switch_off",cam.position+Vector3(.19,-.21,-.25),-9)
+var log_dark:=[]
+
+## The end (the rule of 25 December 2026: every fear ends with a fright). He is back at the desk. The screen and his torch go out, and the
+## crickets stop. Then somebody else switches a torch on, at the other end, and points it at him. And again, nearer. Whoever holds it is never
+## more than a black shape in front of his own light. After that the screen is on, and he sits before it as if nothing had been.
+var homing:=-1.
+var home_from:Transform3D
+var beam:SpotLight3D
+var glare:MeshInstance3D
+var lights_out:=[]
+const ONS:=[[2.35,3.75,Vector3(.16,1.22,-15.0)],[4.55,5.35,Vector3(-.12,1.30,-6.9)],[6.32,7.02,Vector3.ZERO]]
+func _almost_home():
+	homing=0.
+	home_from=cam.transform
+	peek=-1.
+	blackout=-1.
+	watcher.hide()
+	if shine!=null:shine.hide()
+	caption.text=""
+	line_till=0.
+	if beam!=null:return
+	beam=SpotLight3D.new()
+	view.add_child(beam)
+	beam.spot_range=26.
+	beam.spot_angle=17.
+	beam.spot_attenuation=.35
+	beam.light_color=Color("fff0d2")
+	beam.shadow_enabled=true
+	beam.light_volumetric_fog_energy=.16
+	beam.hide()
+	glare=MeshInstance3D.new()
+	var quad:=QuadMesh.new()
+	quad.size=Vector2(1.,1.)
+	glare.mesh=quad
+	var sh:=Shader.new()
+	sh.code="""shader_type spatial;
+render_mode unshaded,blend_add,shadows_disabled,fog_disabled,cull_disabled;
+uniform float hot=1.;
+void fragment(){
+	vec2 p=(UV-.5)*2.;
+	float d=length(p);
+	float a=atan(p.y,p.x);
+	float core=smoothstep(.10,.05,d)*1.6;
+	float ring=.35*smoothstep(.145,.12,d)*smoothstep(.09,.12,d);
+	float halo=.20*pow(max(0.,1.-d),2.6)/(d*2.6+.12);
+	float rays=pow(abs(sin(a*4.+.6)),22.)*.16*pow(max(0.,1.-d),2.)/(d*3.+.2);
+	ALBEDO=vec3(1.,.94,.82)*(core+ring+halo+rays)*hot*smoothstep(1.,.8,d);
+}"""
+	var m:=ShaderMaterial.new()
+	m.shader=sh
+	glare.material_override=m
+	glare.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	view.add_child(glare)
+	glare.hide()
+
+func _last_light(dt:float):
+	var was:=homing
+	homing+=dt
+	var u:=homing
+	var at_:=func(s:float)->bool:return was<s and u>=s
+	# He puts the glass down, and the screen goes.
+	var to_:=smoothstep(0.,.8,u)
+	cam.position=home_from.origin.lerp(Vector3(0,eye,-.95),to_)
+	var round_:=smoothstep(1.25,2.25,u)
+	yaw=lerp_angle(home_from.basis.get_euler().y,PI,smoothstep(0.,.7,u))
+	if u>1.25:yaw=lerpf(PI,0.,round_)
+	pitch=lerpf(home_from.basis.get_euler().x,-.10,smoothstep(0.,.7,u))*(1.-round_)-.012
+	cam.position.y+=.006*sin(u*2.1)-.025*sin(round_*PI)
+	cam.rotation=Vector3(pitch+.004*sin(u*2.6),yaw,.006*sin(u*1.7)+.05*sin(round_*PI))
+	last_view=Vector2(pitch,yaw)
+	if u>.35 and is_instance_valid(cup) and cup.get_parent()==cam:
+		cup.reparent(view,false)
+		cup.position=Vector3(.54,.695,.57)
+		cup.rotation=Vector3.ZERO
+		_at(load("res://audio/night/clang_glass.wav"),cup.position,-19.,.8)
+	var dead:=u>=.98
+	match_frame.visible=not dead
+	screen_mat.set_shader_parameter("fault",1. if u>.80 else 0.)
+	# Every lamp there is. Only the moon stays in the slits.
+	if dead and lights_out.is_empty():
+		for q in view.find_children("*","Light3D",true,false):
+			if q==beam or q==torch or q==shade:continue
+			lights_out.append([q,q.light_energy])
+		for q in view.find_children("*","MeshInstance3D",true,false):
+			var m_:=(q as MeshInstance3D).get_active_material(0) as StandardMaterial3D if q.mesh!=null and q.mesh.get_surface_count()>0 else null
+			if m_!=null and m_.shading_mode==BaseMaterial3D.SHADING_MODE_UNSHADED and m_.albedo_color.r>1.5 and q.visible:
+				lights_out.append([q,-1.])
+				q.hide()
+	for q in lights_out:if q[1]>=0.:q[0].light_energy=q[1]*(.22 if slits.has(q[0]) else 0.)
+	caption.text=""
+	if figure_below!=null:figure_below.visible=u<.95
+	_expose(.62,dt)
+	for q in view.find_children("*","MeshInstance3D",true,false):
+		if q.material_override==screen_mat:q.visible=not dead
+	torch.light_energy=0. if dead else 2.52
+	shade.light_energy=0. if dead else .022
+	var quiet:=smoothstep(.95,1.02,u)
+	drone.volume_db=linear_to_db(game.sfx.sfx_vol)-14-60.*quiet
+	crickets.volume_db=drone.volume_db+5
+	if at_.call(.98):
+		_foley("switch_off",Vector3(0,1.2,.8),-4)
+		_foley("switch_off",cam.position+Vector3(.19,-.21,-.25),-10)
+	if at_.call(1.5):_at(load("res://audio/breath/in2.wav"),cam.position-cam.global_basis.z*.4,-9.,.9)
+	var on:=-1
+	for i in ONS.size():
+		if u>=ONS[i][0] and u<ONS[i][1]:on=i
+		if at_.call(ONS[i][0]) and i<2:_foley("switch_on",ONS[i][2],1.5+3.*i)
+		if at_.call(ONS[i][1]) and i<2:_foley("switch_off",ONS[i][2],1.5+3.*i)
+	beam.visible=on>=0
+	glare.visible=on>=0
+	if on>=0:
+		var p:Vector3=ONS[on][2]
+		var v:float=u-ONS[on][0]
+		if on==2:p=cam.position-cam.global_basis.z*(1.02-.10*smoothstep(0.,.6,v))+Vector3(.05,-.16,0)
+		else:p+=Vector3(.030*sin(u*2.3),.022*sin(u*3.1),0)
+		beam.position=p
+		# First the floor in front of it. Then it finds him.
+		var aim:=cam.position+Vector3(0,-.05,0)
+		if on==0:aim=Vector3(.5,0.,-9.).lerp(aim,smoothstep(.40,.72,v))
+		var far:=p.distance_to(cam.position)
+		beam.look_at(aim)
+		beam.light_energy=[5.,3.2,1.6][on]*(.85+.15*smoothstep(.0,.05,v))
+		var at_him:=(-beam.global_basis.z).dot((cam.position-p).normalized())
+		var full:=smoothstep(.93,.998,at_him)
+		glare.scale=Vector3.ONE*[.6+3.0*full,.4+1.9*full,2.1][on]
+		glare.position=p+(cam.position-p).normalized()*.03
+		glare.look_at(cam.position,Vector3.UP)
+		(glare.material_override as ShaderMaterial).set_shader_parameter("hot",[.25+1.1*full,1.5,1.25][on])
+		if on==2 and shine!=null:
+			shine.scale=Vector3.ONE
+			shine.position=cam.position-cam.global_basis.z*(.52-.20*smoothstep(0.,.5,v))+cam.global_basis.y*.015
+			shine.look_at(cam.position,Vector3.UP.rotated(cam.global_basis.z,-.22*smoothstep(.25,.6,v)))
+			shine_eye.set_shader_parameter("wide",smoothstep(.03,.16,v))
+			shine_eye.set_shader_parameter("glow",.27)
+			shine_head.show()
+			shine.show()
+			cam.rotation+=Vector3(.012*sin(u*61.),.014*sin(u*47.),0)
+	elif shine!=null:
+		shine.hide()
+		shine_head.hide()
+	# In the dark, between the second and the third, it runs.
+	for i in 6:if at_.call(5.50+.125*i):_at(SOLES[(i*2)%SOLES.size()],Vector3(.1*sin(i*2.),.1,-6.4+.98*i),-5.+1.4*i,.62)
+	if at_.call(ONS[2][0]):
+		var shock_:=preload("res://scripts/rooms/shock.gd").new(self)
+		if game.menus.flashes_ok:shock_.player(shock_.variant("slam"),2.)
+		else:shock_.player("soft",-12.)
+		bearing.startle(1. if game.menus.flashes_ok else .3)
+	if u>=ONS[2][1]:veil.modulate.a=1.
+	if u>=ONS[2][1]+1.5:
+		# The screen, the board, his chair. He has been sitting here for a while.
+		beam.hide()
+		glare.hide()
+		match_frame.show()
+		screen_mat.set_shader_parameter("fault",0.)
+		for q in lights_out:
+			if q[1]>=0.:q[0].light_energy=q[1]
+			else:q[0].show()
+		for q in view.find_children("*","MeshInstance3D",true,false):
+			if q.material_override==screen_mat:q.show()
+		crickets.volume_db=linear_to_db(game.sfx.sfx_vol)-9
+		drone.volume_db=linear_to_db(game.sfx.sfx_vol)-14
+		homing=-1.
+		var how:=veil.modulate.a
+		_return(true)
+		exiting=1.10
+		veil.modulate.a=how
+
+## His light goes out, and then it is right in front of him. When it is over he stands somewhere else, and the light shows the wrong way.
+func _in_the_dark(dt:float):
+	var was:=taken
+	taken+=dt
+	var u:=taken
+	var at_:=func(s:float)->bool:return was<s and u>=s
+	torch.light_energy=2.52*(1.-smoothstep(0.,.07,u)) if u<2. else 2.52*(smoothstep(2.45,2.50,u)-smoothstep(2.60,2.64,u)+smoothstep(2.95,3.05,u))
+	shade.light_energy=.022*(1.-smoothstep(0.,.07,u)) if u<2. else .022*smoothstep(2.9,3.1,u)
+	drone.volume_db=linear_to_db(game.sfx.sfx_vol)-14-(40. if u<2.6 else 40.*(1.-smoothstep(2.6,4.,u)))
+	crickets.volume_db=drone.volume_db+5
+	var calm_:bool=not game.menus.flashes_ok
+	if at_.call(.42):
+		_at(load("res://audio/breath/in4.wav"),cam.position-cam.global_basis.z*.5,0.,.55)
+	if u>.95 and u<1.62:
+		# There is nothing to be seen of it but that. Nearer than any man would come.
+		var near_:=lerpf(1.10,.31,1.-pow(1.-smoothstep(.95,1.13,u),2.))-.05*smoothstep(1.13,1.6,u)
+		shine.scale=Vector3.ONE
+		shine.position=cam.position-cam.global_basis.z*near_+cam.global_basis.y*(.012+.004*sin(u*53.))
+		shine.look_at(cam.position,Vector3.UP.rotated(cam.global_basis.z,.16*smoothstep(1.15,1.45,u)))
+		shine_eye.set_shader_parameter("wide",smoothstep(1.0,1.12,u))
+		shine_eye.set_shader_parameter("glow",.27)
+		shine_head.show()
+		shine.show()
+	elif u>=1.62 and shine_head.visible:
+		shine.hide()
+		shine_head.hide()
+		shine_eye.set_shader_parameter("wide",0.)
+		shine_eye.set_shader_parameter("glow",1.)
+	elif u<.95 and u>.07:shine.hide()
+	if at_.call(.95):
+		var hit:=preload("res://scripts/rooms/shock.gd").new(self)
+		hit.player("soft" if calm_ else hit.variant("grab"),-13. if calm_ else 1.)
+		bearing.startle(.3 if calm_ else .9)
+		_at(METAL[1],cam.position-cam.global_basis.z,-9.,.6)
+	if u>.95 and u<1.62:
+		cam.rotation=Vector3(pitch+.10*smoothstep(.95,1.05,u)+.012*sin(u*61.),yaw+.014*sin(u*47.),.05*smoothstep(.95,1.1,u))
+	veil.modulate.a=smoothstep(1.56,1.62,u)*(1.-smoothstep(2.35,2.7,u))
+	if at_.call(1.75):_at(load("res://audio/foley/cloth0.wav") if ResourceLoader.exists("res://audio/foley/cloth0.wav") else SOLES[0],cam.position,-8.,.9)
+	for i in 4:if at_.call(1.70+.17*i):_at(SOLES[(i*2+1)%SOLES.size()],cam.position+Vector3(sin(i*1.6),-1.6,cos(i*1.6))*.6,-9.,.78)
+	if at_.call(1.9):
+		# Turned round, and further in than he was.
+		var p:=taken_from
+		for i in 24:
+			var q:=_collide(p,Vector2(p.x,p.z-.12))
+			p.x=q.x
+			p.z=maxf(q.y,-19.2)
+		cam.position=Vector3(p.x,taken_from.y,p.z)
+		yaw=wrapf(PI*(0. if cos(taken_yaw)<0. else 1.)+ear.randf_range(-.5,.5),-PI,PI)
+		pitch=-.12
+		cam.rotation=Vector3(pitch,yaw,0)
+		last_view=Vector2(pitch,yaw)
+	if at_.call(2.45) or at_.call(2.95):_foley("switch_on",cam.position+Vector3(.22,-.2,-.35),-9)
+	if u>3.05:
+		taken=-1.
+		veil.modulate.a=0.
+		shine_near=0
+		shine_at=-1.
+		shine_next=t+4.5
+		next_cut=light_clock+4.
+		_says(["Which way was I going?","Dad? Hold it on them.","Dad? This way."][mini(takes-1,2)],3.2)
+
+func task()->Dictionary:
+	if back and taken<0. and shine_at>=0. and shine_shut<0. and (sent_off<2 or shine_near==2):return {"words":"Light on the eyes","hot":[.0,.5,1.][shine_near],"always":true}
+	return {}
 
 # Real door jambs hide the body. Only check at intervals, never on mouse motion.
 func _periphery(dt:float):
@@ -704,7 +1074,7 @@ func _title_blocked() -> bool:
 
 ## When the crickets stop, so does everything else.
 func hushed() -> bool:
-	return warning>=0 and warning<3.8
+	return warning>=0 and warning<3.8 or homing>=0
 
 func _voice(words: String) -> Color:
 	return JUNE if words.begins_with("Dad?") else DAD
@@ -787,7 +1157,8 @@ func _press(key: int) -> void:
 		_drink(0)
 		_foley("clang_glass",cam.position+Vector3(-.13,-.27,-.45),-15)
 	elif back and chores.reach()=="desk":
-		leave(true)
+		if mild:leave(true)
+		else:_almost_home()
 
 func _collide(prev: Vector3, to: Vector2) -> Vector2:
 	var x := to.x
@@ -840,6 +1211,7 @@ func _frame(dt: float) -> void:
 	_expose(gain,dt)
 	if exiting >= 0:
 		exiting += dt
+		if veil.modulate.a>0. and exiting<1.7:veil.modulate.a=minf(veil.modulate.a,1.-smoothstep(1.12,1.55,exiting))
 		_zoom(1-smoothstep(1.4,3.54,exiting))
 		var sit := smoothstep(.21,1.17,exiting)
 		chair.position = Vector3(-1.43*(1-sit),0,-.1-.54*(1-sit))
@@ -864,6 +1236,12 @@ func _frame(dt: float) -> void:
 		_foley("switch_on",cam.position+Vector3(.22,-.2,-.35),-11)
 	if scare >= 0:
 		_breach(dt)
+		return
+	if taken >= 0:
+		_in_the_dark(dt)
+		return
+	if homing >= 0:
+		_last_light(dt)
 		return
 	_fabric(dt)
 	lean = -.185*smoothstep(18.4,20.0,-cam.position.z)
@@ -901,10 +1279,11 @@ func _frame(dt: float) -> void:
 		_listen(dt,moved)
 		if _near_desk() and not hushed():
 			caption.text = "I promised her one more game." if turned else ""
+		elif caption.text=="" and t<line_till:caption.text=line_
 
 func goal() -> Dictionary:
 	# workshop_tasks.gd already says it in words, and H asks for that.
-	if chores.outage>=0:return {}
+	if chores.outage>=0 or taken>=0. or homing>=0.:return {}
 	if back:return {"at":Vector3(0,1.,-.4),"light":.3} if warning<0 or warning>4.7 else {}
 	return {"at":Vector3(-.08,1.,-20.6)} if chores.now()=="water" else {"at":chores.SPOT.get(chores.now(),Vector3(-.08,1.,-20.6))}
 

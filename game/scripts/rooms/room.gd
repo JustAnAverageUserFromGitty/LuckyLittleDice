@@ -57,6 +57,7 @@ const Graphics := preload("res://scripts/core/graphics.gd")
 var view := SubViewport.new()
 var cam := Camera3D.new()
 var lens := ColorRect.new()
+var picture_: TextureRect             # what the camera sees, under the lens. F095 turns it round
 var tape := true
 var exposure := 1.0
 var veil := ColorRect.new()         # black, for fades
@@ -683,6 +684,7 @@ func start(m, early := false) -> void:
 	view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	add_child(view)
 	surface.texture = view.get_texture()
+	picture_ = surface
 	get_tree().node_added.connect(seen.hears)
 	view.add_child(cam)
 	cam.current = true

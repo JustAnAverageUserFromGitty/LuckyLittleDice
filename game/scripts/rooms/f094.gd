@@ -2,6 +2,7 @@ extends "res://scripts/rooms/worker.gd"
 ## F094, Before the Bell. A theatre after hours, and a card that says something will jump out at the bell.
 ## Nothing does. Not the first time, not in the trunk, not behind the curtain, and not at the end. Every time nothing happens, a few more
 ## seats have been folded down. An empty seat in here folds itself up. docs/core/Claude-false-security.md
+## The only thing that can go wrong is he himself: whoever flinches starts again, with a louder heart and more of them watching. See _nerves().
 const FOLDED:=-1.20                            # an empty seat stands up against its back, not in it
 const Shock:=preload("res://scripts/rooms/shock.gd")
 const Lunge:=preload("res://scripts/rooms/lunge.gd")
@@ -20,6 +21,8 @@ const ROPE:=Vector3(2.72,1.35,1.42)
 const CURTAIN:=1.72
 const BOX:=Vector3(.42,3.42,0)               # behind that glass
 const MINE:=Vector2i(4,0)                   # the seat that is left: across, row
+const CROSS:=Vector3(-.55,0,-.55)           # two strips of tape: stand here
+const BAG:=Vector3(-1.45,0,-2.62)
 var shock
 var phase:="enter"
 var since:=0.
@@ -394,7 +397,8 @@ func _props():
 	card.modulate=Color("2b1d1a")
 	card.outline_size=0
 	card.shaded=false
-	_write("SOMETHING WILL\nJUMP OUT AT YOU\nAT THE BELL")
+	_write("SOMETHING WILL\nJUMP OUT AT YOU\nAT THE BELL" if soft else "SOMETHING WILL\nJUMP OUT AT YOU.\nDON'T FLINCH.")
+	if not soft:_sandbag()
 	# The trunk.
 	var hide:=Forms.stuff("463327",.7,0.,"planks",1.2,.35)
 	var brass:=Forms.stuff("8d7440",.38,.8)
@@ -574,17 +578,19 @@ func _frame(dt:float):
 	level("people",people,dt,1.2)
 	_expose(1.10,dt)
 	if phase in ["sit","show","leave_"]:_seated(dt)
+	elif fainted>=0.:_faint(dt)
 	elif not job.is_empty():work(dt)
 	elif t>=controls_at:walk(dt)
 	else:cam.rotation=Vector3(pitch,yaw,0)
 	if closed:return
-	if job.is_empty():call("_"+phase,t-since,dt)
+	_heart(dt)
+	if job.is_empty() and fainted<0.:call("_"+phase,t-since,dt)
 	hand(dt)
 	if figure_below:figure_below.visible=not phase in ["sit","show","leave_"]
 	shock.frame(dt)
 
 func _collide(_prev:Vector3,to_:Vector2)->Vector2:
-	for q in [[Vector2(GHOST.x,GHOST.z),.30],[Vector2(TRUNK.x,TRUNK.z),.62]]:
+	for q in [[Vector2(GHOST.x,GHOST.z),.30],[Vector2(TRUNK.x,TRUNK.z),.62],[Vector2(BAG.x,BAG.z),.34 if bag_y<1. else 0.]]:
 		var d:Vector2=to_-q[0]
 		if d.length()<q[1]:to_=q[0]+d.normalized()*q[1]
 	if parted<.9:to_.y=minf(to_.y,CURTAIN-.42)
@@ -600,7 +606,7 @@ func _card(_u:float,_dt:float):
 func _read():
 	to("wait")
 	reach_for(1,CARD+Vector3(.101,-.043,.031),Vector3(CARD.x+.02,1.50,CARD.z+.52),{"hold":2.6,"look":CARD,"rise":-.05,"face":.0,"shape":{"pinch":Vector3(.88,-.42,.12),"wrist":Vector3(.25,-.30,.90)},"on":func():
-		say("\"Something will jump out at you at the bell.\"",4.),
+		say("\"Something will jump out at you at the bell.\"" if soft else "\"Something will jump out at you. Don't flinch.\"",4.),
 		"off":func():
 			to("count")
 			_later(.6,say.bind("Funny.",1.6))})
@@ -622,7 +628,16 @@ func _countdown(u:float,first:float,each:float,name_:String)->bool:
 	return u>first+each*3.+.5+4.6
 
 func _count(u:float,_dt:float):
-	if _countdown(u,2.4,2.5,"a"):
+	if not soft and not done_.has("a_bell"):
+		if u>1.2 and _nerves(["rows","steps","bag"]):
+			done_.a_bell=true
+			since=t
+			shock.hush()
+			_later(.5,func():
+				shock.release()
+				bell())
+		return
+	if (_countdown(u,2.4,2.5,"a") if soft else u>5.0):
 		if once("nothing",0.):
 			say("...Nothing.",2.4)
 			# At the back, where it's dark.
@@ -631,6 +646,226 @@ func _count(u:float,_dt:float):
 			_later(3.6,func():
 				_write("NOT THAT BELL")
 				to("creak"))
+
+# ---------------------------------------------------------------- his nerve
+
+## Three red lamps, and for each of them something that frightens him and does nothing. A lamp goes out when he has stood it.
+## Looking about is allowed, slowly. Whipping round is not, and neither is stepping off the cross.
+const LASTS:={"rows":2.6,"steps":7.4,"bag":2.8,"spot":2.6,"gasp":3.0,"breath":3.4,"kick":2.4}
+const AGAIN:=["spot","gasp","rows","steps"]
+var nerve:={}
+var flinched:=0
+var dread:=0.                               # how loud his heart is. At 1 his knees go
+var beat_at:=0.
+var beat_u:=9.
+var fainted:=-1.
+var faint_from:=[]
+var eyes_was:=Vector2.ZERO
+var eyes_v:=0.
+var shoved:=0.
+var shoved_v:=0.
+var bag:Node3D
+var bag_y:=7.2
+var bag_v:=-1.
+
+func on_cross(far:=.42)->bool:return Vector2(cam.position.x-CROSS.x,cam.position.z-CROSS.z).length()<far
+
+func _nerves(list:Array)->bool:
+	var seated:=phase=="show"
+	if nerve.is_empty():nerve={"list":list.duplicate(),"n":0,"at":INF,"kind":"","wait":0.,"ev":-1.,"start":t,"lit":false}
+	if nerve.at==INF:
+		if not seated and not (on_cross() and cos(yaw)>.72):return false
+		_next_one(.9)
+	if not nerve.lit and t>nerve.at-.4:
+		nerve.lit=true
+		for k in 3:
+			if k>=nerve.n:cue(k,true)
+		if not seated:people=.25
+		shock.build(16.)
+	var u:float=t-nerve.at
+	if nerve.ev<0. and u>nerve.wait:
+		nerve.ev=t
+		call("_do_"+nerve.kind)
+	if u>0. and nerve.lit:
+		var what:=_gives_way(seated)
+		if what!="":
+			_flinch(what)
+			return false
+	if nerve.ev>0. and t-nerve.ev>LASTS[nerve.kind]:
+		cue(nerve.n,false)
+		nerve.n+=1
+		if nerve.n>=3:
+			nerve={}
+			people=0.
+			return true
+		_next_one(.2)
+	return false
+
+func _next_one(wait_:float):
+	nerve.kind=nerve.list.pop_front() if not nerve.list.is_empty() else (["breath","kick","gasp"] if phase=="show" else AGAIN)[flinched%(3 if phase=="show" else 4)]
+	nerve.at=t+wait_
+	nerve.wait=ear.randf_range(1.3,3.4)
+	nerve.ev=-1.
+
+## "" as long as he keeps still.
+func _gives_way(seated:bool)->String:
+	# Whoever can't do it isn't kept here for ever.
+	if flinched>=6 or t-float(nerve.start)>110.:return ""
+	var brave:=1.+.35*flinched
+	if absf(angle_difference(PI if seated else 0.,yaw))>minf(1.15*brave,2.4):return "turned"
+	if not seated and not on_cross(minf(.55*brave,1.1)):return "left"
+	if nerve.ev>0. and eyes_v>3.0*brave:return "jumped"
+	return ""
+
+func _flinch(what:String):
+	flinched+=1
+	log_lines.append([snappedf(t,.1),"flinch",what,nerve.kind])
+	dread=minf(1.,dread+.37)
+	near_sound("theatre/gasp",-7.,ear.randf_range(.94,1.04))
+	people=.9
+	_later(2.6,func():people=.25)
+	_write("YOU FLINCHED")
+	shock.hush()
+	_later(.6,shock.release)
+	# They like it. A few more of them come to see.
+	var n:=0
+	for r in [5,4,3]:
+		for i in [2,6,4,0,8]:
+			var s:=Vector2i(i,r)
+			if n<4 and seats[s].to<.5:
+				seat(s,true,.7+n*.33,true)
+				n+=1
+	if flinched<3:nerve.n=0
+	nerve.lit=false
+	nerve.ev=-1.
+	nerve.at=INF
+	if phase=="show":_next_one(2.8)
+	if dread>=1.:
+		fainted=0.
+		faint_from=[cam.position,yaw,pitch]
+	elif flinched==1:_later(1.1,say.bind("It's nothing. It's nothing.",2.4))
+	elif flinched==2:_later(1.1,say.bind("Stop it.",1.8))
+
+## His heart. It is all of it his own doing.
+func _heart(dt:float):
+	var now_:=Vector2(yaw,pitch)
+	eyes_v=lerpf(eyes_v,Vector2(angle_difference(eyes_was.x,yaw),pitch-eyes_was.y).length()/maxf(dt,.001),1.-exp(-dt*30.))
+	eyes_was=now_
+	shoved_v+=(-shoved*150.-shoved_v*15.)*dt
+	shoved+=shoved_v*dt
+	if bag!=null and bag_v>=0.:
+		bag_v+=9.8*dt
+		bag_y=maxf(0.,bag_y-bag_v*dt)
+		if bag_y<=0.:
+			bag_v=-1.
+			_lands()
+	if bag!=null:
+		bag.position=BAG+Vector3(0,bag_y,0)
+		bag.visible=bag_y<7.
+	if soft:return
+	dread=maxf(0.,dread-dt*.010)
+	var loud:=maxf(dread,.32 if not nerve.is_empty() and nerve.lit else 0.)
+	beat_u+=dt
+	if loud>.12 and t>beat_at and scare<0.:
+		beat_at=t+lerpf(1.02,.46,loud)
+		beat_u=0.
+		near_sound("theatre/heart",lerpf(-22.,-4.,loud),lerpf(.94,1.10,loud))
+	if loud>.12 and phase!="show":cam.fov=lerpf(cam.fov,63.-7.*dread,.03)
+	if dread>.2:cam.fov-=.55*dread*exp(-beat_u*9.)
+
+func _faint(dt:float):
+	fainted+=dt
+	var k:=smoothstep(.15,1.35,fainted)
+	k=k*k
+	cam.position=faint_from[0]+Vector3(.22*k,(.40-eye)*k if phase!="show" else -.25*k,.16*k)
+	cam.rotation=Vector3(faint_from[2]-.35*sin(PI*k)*.6,faint_from[1]+.25*k,.95*k)
+	last_view=Vector2(pitch,yaw)
+	veil.modulate.a=smoothstep(1.05,1.6,fainted)
+	if once("down%d"%flinched,0.) or not done_.has("falls%d"%flinched):
+		done_["falls%d"%flinched]=true
+		_later(1.22,func():
+			_at(load("res://audio/night/thud2.wav"),cam.position-Vector3(0,.3,0),-2.,.8)
+			people=0.)
+	if fainted>4.6:
+		fainted=-1.
+		dread=.40
+		veil.modulate.a=0.
+		cam.position=Vector3(CROSS.x,eye,CROSS.z) if phase!="show" else faint_from[0]
+		yaw=0. if phase!="show" else PI
+		pitch=0.
+		eyes_v=0.
+		eyes_was=Vector2(yaw,pitch)
+		_write("AGAIN")
+		if phase!="show":nerve.at=INF
+		else:_next_one(2.4)
+		_later(.8,say.bind("...How long was I down there?",2.8))
+
+func _do_rows():
+	slam(3,true)
+	_later(.85,slam.bind(3,false))
+
+## Somebody comes across the stage behind him, and stops where one feels it.
+func _do_steps():
+	for i in 5:_later(.05+.92*i,func():_at(steps.pick("res://audio/boots/wood"),Vector3(cam.position.x+.35,.05,lerpf(1.35,cam.position.z+.55,i/4.)),-9.+i*1.2,.86))
+	_later(5.0,func():_at(load("res://audio/theatre/exhale.wav"),cam.position+Vector3(.18,-.02,.34),-3.,1.05))
+
+func _do_bag():
+	_at(load("res://audio/foley/rope_creak6.wav"),BAG+Vector3(0,5.,0),2.,1.2)
+	bag_y=7.
+	bag_v=0.
+
+func _lands():
+	_at(load("res://audio/theatre/slam0.wav"),BAG+Vector3(0,.2,0),5.,.62)
+	_at(load("res://audio/night/thud3.wav"),BAG+Vector3(0,.2,0),3.,.55)
+	bearing.startle(.7)
+	shock.kick=maxf(shock.kick,.45)
+	shock.age=0.
+	if shock.fov==0.:shock.fov=cam.fov-tempo.wide
+
+func _do_spot():
+	light(true,cam.position)
+	_later(1.1,light.bind(false))
+
+func _do_gasp():
+	near_sound("theatre/gasp",0.,.92)
+	bulb_to=.35
+	_later(1.6,func():bulb_to=1.)
+
+func _do_breath():
+	_at(load("res://audio/theatre/exhale.wav"),cam.position+Vector3(-.16,.02,-.26),-1.,1.1)
+
+## A knee, in his back. The rows are narrow.
+func _do_kick():
+	_at(load("res://audio/theatre/down1.wav"),cam.position+Vector3(0,-.5,-.5),2.,.8)
+	shoved_v=5.4
+
+func _sandbag():
+	bag=Node3D.new()
+	view.add_child(bag)
+	bag.position=BAG+Vector3(0,bag_y,0)
+	var burlap:=_cloth("8d7a58",9.)
+	burlap.rim_enabled=false
+	var prof:=[[0.,.0],[.115,.004],[.158,.045],[.172,.13],[.160,.24],[.122,.33],[.066,.385],[.034,.405],[.030,.425],[.056,.455],[.040,.470],[0.,.472]]
+	var st:=SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var na:=28
+	for j in prof.size():
+		for i in na+1:
+			var a:=TAU*(i%na)/na
+			# It is full of sand, and has stood on one side for years.
+			var w:float=prof[j][0]*(1.+.045*sin(a*3.+j*.7)+.03*sin(a*7.+j))
+			st.set_uv(Vector2(float(i)/na,float(j)/prof.size()))
+			st.add_vertex(Vector3(cos(a)*w,prof[j][1],sin(a)*w*.93))
+	for j in prof.size()-1:
+		for i in na:
+			var q:=j*(na+1)+i
+			for e in [q,q+na+1,q+1,q+1,q+na+1,q+na+2]:st.add_index(e)
+	st.generate_normals()
+	Forms.put(bag,st.commit(),burlap)
+	var hemp:=Forms.stuff("8f7a55",.95)
+	Forms.put(bag,Forms.pipe([Vector3(-.034,.413,0),Vector3(0,.413,.034),Vector3(.034,.413,0),Vector3(0,.413,-.034),Vector3(-.034,.413,0)],.007,8),hemp)
+	Forms.put(bag,Forms.pipe([Vector3(0,.46,0),Vector3(0,7.4,0)],.009,8),hemp)
+	bag.hide()
 
 func _creak(u:float,_dt:float):
 	if once("what",.9):say("Hello? We're closed.",2.6)
@@ -766,7 +1001,7 @@ func _seated(_dt:float):
 	var d:=smoothstep(1.,2.,u)
 	var p:Vector3=from_[0].lerp(before,k).lerp(there,d)
 	p.y+=-.03*sin(PI*smoothstep(1.8,2.3,u))
-	cam.position=p+Vector3(0,.0025*sin(t*1.4),0)
+	cam.position=p+Vector3(0,.0025*sin(t*1.4)-.02*absf(shoved),.55*shoved)
 	var straight:=PI
 	if u<2.4:
 		yaw=lerp_angle(from_[1],straight,smoothstep(.2,1.4,u))
@@ -790,6 +1025,14 @@ func _show(u:float,_dt:float):
 		parted_from=parted
 		_at(load("res://audio/theatre/curtain.wav"),Vector3(0,1.6,CURTAIN),-6.,.9)
 		_move(3.6,func(k):parted=lerpf(parted_from,0.,smoothstep(0.,1.,k)))
+	if not soft and not done_.has("b_held"):
+		if u<5.2:return
+		since=t-5.2
+		if not _nerves(["breath","kick","gasp"]):return
+		done_.b_held=true
+		for k in ["b_on","b_0","b_1","b_2"]:done_[k]=true
+		since=t-13.8
+		return
 	if _countdown(u,5.2,2.8,"b"):
 		pass
 	if once("open",15.2):
@@ -900,8 +1143,22 @@ func _press(key:int):
 
 # ---------------------------------------------------------------- where to go, and what lies about
 
+## How many of the three he has stood. The lamps say so too, but they hang behind his shoulder.
+func _stood()->float:return 0. if nerve.is_empty() else nerve.n/3.
+
+func task()->Dictionary:
+	if soft or fainted>=0.:return {}
+	if phase=="count" and not done_.has("a_bell") and t-since>1.2:return {"words":"Stand on the cross, facing the seats. Don't flinch.","bar":_stood()}
+	if phase=="show" and not done_.has("b_held") and t-since>3.:return {"words":"Watch the curtain. Don't look round.","bar":_stood()}
+	return {}
+
 func goal()->Dictionary:
 	match phase:
+		"count":
+			if soft or done_.has("a_bell") or t-since<1.2 or fainted>=0.:return {}
+			if not on_cross():return {"at":CROSS+Vector3(0,.1,0),"say":"The cross on the boards.","wait":.8}
+			if cos(yaw)<.75:return {"at":Vector3(-.4,1.3,-5.),"say":"The seats.","light":0.}
+			return {}
 		"card":return {"at":CARD,"say":"There's a card on the light."}
 		"trunk":return {"at":TRUNK+Vector3(0,.5,0),"say":"The trunk. Left of the light."} if t-since>1.6 else {}
 		"notice":return {"at":Vector3(0,.8,-5.5),"say":"Something is different about the seats."} if t-since>3. else {}

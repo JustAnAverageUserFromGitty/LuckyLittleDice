@@ -155,8 +155,9 @@ func theatre():
 		for i in 20:await process_frame
 		check(r.t==was,"Escape holds it")
 		key(KEY_ESCAPE)
+	if not r.soft:await nerve()
 	await until(func():return r.phase=="creak",24.,"nothing")
-	check(r.taken()==2,"two of them: %d"%r.taken())
+	check(r.taken()==2 or r.flinched>0,"two of them: %d"%r.taken())
 	await until(func():return r.phase=="trunk",9.,"trunk")
 	await wait(2.)
 	await go(r.TRUNK.x+.48,r.TRUNK.z+.72,.2)
@@ -196,12 +197,13 @@ func theatre():
 	await use("Sit down")
 	await until(func():return r.phase=="show",9.,"sits")
 	await shot("seated")
+	if not r.soft:await in_the_seat()
 	await wait(4.)
 	await look3(PI-1.3,-.35)
 	await wait(1.)
 	await shot("beside")
 	await look3(PI,.02)
-	await until(func():return r.t-r.since>21.,24.,"the bell")
+	await until(func():return r.t-r.since>21.,60.,"the bell")
 	await shot("nothing")
 	await until(func():return r.phase=="leave_",12.,"they leave")
 	for q in [2.3,3.4,5.0,6.0,9.5,13.,17.5,19.8,20.25,20.35]:
@@ -212,6 +214,62 @@ func theatre():
 		await shot("leave%.1f"%q)
 	await until(func():return r.exiting>=0. or r.closed,16.,"leaving")
 	print("STRUCK ",r.shock.struck if is_instance_valid(r) else -1)
+
+## On the cross. "flinch": he whips round the first time. "faint": three times.
+func nerve():
+	await go(r.CROSS.x,r.CROSS.z,.12)
+	await look3(0.,-.02)
+	var from:float=r.t
+	var times:=3 if args.has("faint") else (1 if args.has("flinch") else 0)
+	var kind:=""
+	while not r.done_.has("a_bell"):
+		check(r.t<from+130.,"he gets through it")
+		if r.fainted>=0.:
+			await shot("faint")
+			await wait(.28)
+			if r.fainted<0.:await look3(0.,-.02)
+			continue
+		if not r.nerve.is_empty() and r.nerve.ev>0. and r.nerve.kind!=kind:
+			kind=r.nerve.kind
+			await wait(.12)
+			await shot(kind)
+			if times>0:
+				times-=1
+				r.yaw+=1.5
+				await wait(.3)
+				await shot("round")
+				check(r.flinched>0,"that was a flinch")
+				if r.fainted>=0.:continue
+				await wait(.8)
+				await look3(0.,-.02)
+				kind=""
+			else:
+				# He looks at it, without hurry. That is allowed.
+				await look_slowly(.35 if kind=="bag" else -.25,-.12)
+				if kind=="bag":await wait(1.1)
+				await shot(kind+"_looked")
+				await look_slowly(0.,-.02)
+		await process_frame
+	check((r.flinched==0)==(not args.has("flinch") and not args.has("faint")),"flinched %d"%r.flinched)
+	print("NERVE ",snappedf(r.t-from,.1)," s, flinched ",r.flinched," taken ",r.taken()," dread ",snappedf(r.dread,.01))
+
+func look_slowly(y:float,p:float):
+	while is_instance_valid(r) and absf(angle_difference(r.yaw,y))>.02 and r.fainted<0.:
+		r.yaw=rotate_toward(r.yaw,y,1.1/30.)
+		r.pitch=move_toward(r.pitch,p,.5/30.)
+		await process_frame
+
+func in_the_seat():
+	var from:float=r.t
+	var kind:=""
+	while not r.done_.has("b_held"):
+		check(r.t<from+90.,"he sits through it")
+		if not r.nerve.is_empty() and r.nerve.ev>0. and r.nerve.kind!=kind:
+			kind=r.nerve.kind
+			await wait(.1)
+			await shot("sit_"+kind)
+		await process_frame
+	print("SAT ",snappedf(r.t-from,.1)," s, flinched ",r.flinched)
 
 func look3(y:float,p:float):
 	for i in 40:

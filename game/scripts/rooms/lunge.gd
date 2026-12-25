@@ -5,8 +5,9 @@ extends RefCounted
 ## too far. The hands come up open, with the palms to the player, and then they close over his eyes. That is the end of the picture:
 ## the room lays its veil over it with dark(u), and at OVER it is black.
 const COMES:=.19
-const SHUTS:=.27
-const OVER:=.47
+const SHUTS:=.27+HOLDS
+const OVER:=.47+HOLDS
+const HOLDS:=.42                                  # so long his face is there and nothing else: before December 2026 the whole of it was over in half a second
 
 static func dark(u:float)->float:return smoothstep(SHUTS+.07,OVER,u)
 

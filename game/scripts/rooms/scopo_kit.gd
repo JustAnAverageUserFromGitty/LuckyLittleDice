@@ -511,8 +511,13 @@ func window(n:Node3D,along:String,at:Vector3,wide:float,tall:float,trim:Material
 	for s in [-1,1]:
 		box(w,Vector3(0,0,s*(wide*.5+f*.4)),Vector3(.20,tall+f*2.,f),trim,.008)
 		box(w,Vector3(0,s*(tall*.5+f*.4),0),Vector3(.20 if s>0 else .27,f,wide+f*2.6),trim,.008)
-	for s in ([0] if wide<1.3 else [-1,1]):box(w,Vector3(0,0,s*wide/6.),Vector3(.045,tall,.035),trim)
-	box(w,Vector3(0,0,0),Vector3(.045,.035,wide),trim)
+	# Where there are blinds the inside of it is a sash and can go up into the wall (scopo_in.gd).
+	var sash:=w
+	if how.get("blind",false):
+		sash=node(w,Vector3.ZERO)
+		sash.set_meta("moves",true)
+	for s in ([0] if wide<1.3 else [-1,1]):box(sash,Vector3(0,0,s*wide/6.),Vector3(.045,tall,.035),trim)
+	box(sash,Vector3(0,0,0),Vector3(.045,.035,wide),trim)
 	if how.get("blind",false):
 		# A roller blind. It hangs from the top of the frame; scale y rolls it up. Hidden until somebody has pulled it down.
 		var b:=node(w,Vector3(-o*.062,tall*.5+.02,0))
@@ -523,8 +528,8 @@ func window(n:Node3D,along:String,at:Vector3,wide:float,tall:float,trim:Material
 		box(bar,Vector3(0,.012,0),Vector3(.016,.024,wide+.03),plain("8d8268",.8),.004)
 		rod(w,[Vector3(-o*.062,tall*.5+.03,-wide*.5-.02),Vector3(-o*.062,tall*.5+.03,wide*.5+.02)],.022,linen,12)
 		b.hide()
-		blinds.append({"node":b,"bar":bar,"tall":tall,"at":w.global_transform*Vector3(-o*.062,0,0),"wide":wide})
-	var pane:=box(w,Vector3(o*.01,0,0),Vector3(.008,tall,wide),glass("8fa9ba",.22) if how.get("open",true) else plain("12181d",.05,.4))
+		blinds.append({"node":b,"bar":bar,"tall":tall,"at":w.global_transform*Vector3(-o*.062,0,0),"wide":wide,"sash":sash})
+	var pane:=box(sash,Vector3(o*.01,0,0),Vector3(.008,tall,wide),glass("8fa9ba",.22) if how.get("open",true) else plain("12181d",.05,.4))
 	pane.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	if how.get("curtains",true):
 		var cl:=mat("cloth",how.get("cloth","d8d2c4"))
@@ -698,7 +703,7 @@ func home(at:Vector3,turn:float,how:={})->Node3D:
 	box(n,Vector3(-6.1,.030,3.),Vector3(3.7,.02,3.9),mat("lino","cfcabc","a39a86",{"scale":2.,"rough":.25}))
 	roof(n,-8.,0.,-5.,5.,H+.05,1.9,tiles,skin)
 	await _rest()
-	var g:={"cloth":how.get("cloth","e4dcc8"),"share":.24,"shutters":how.get("shutters",false),"blind":how.get("blind",false)}
+	var g:={"cloth":how.get("cloth","e4dcc8"),"share":how.get("share",.24),"shutters":how.get("shutters",false),"blind":how.get("blind",false)}
 	for z in [-2.9,2.9]:window(n,"z",Vector3(0,1.475,z),1.9,1.25,trim,1.,g)
 	window(n,"z",Vector3(-8,1.525,-2.9),1.5,1.15,trim,-1.,g)
 	for s in [-1,1]:

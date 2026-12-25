@@ -259,7 +259,7 @@ func goal()->Dictionary:
 
 func task()->Dictionary:
 	if not pull.is_empty() and pull.u>0. and not pull.over:return {"words":"Let go" if _shaking() and pull.k>.12 else "Hold","key":"E","bar":pull.k,"down":pull.down}
-	if phase=="under" and t-since>3.:return {"words":"Don't move"} if t-since<WET else {}
+	if phase=="under" and t-since>3.:return {"words":"Don't move","always":true,"hot":clampf(stirred/1.5,0.,1.)} if t-since<WET else {}
 	return {}
 
 func _offers():
@@ -878,8 +878,8 @@ func _catch_him():
 
 func _is_caught():
 	var u:float=t-falls.at
-	veil.modulate.a=smoothstep(.16,.24,u)*(1.-smoothstep(2.6,3.8,u))
-	if u>.3 and not falls.has("moved"):
+	veil.modulate.a=smoothstep(.72,.80,u)*(1.-smoothstep(2.9,4.1,u))
+	if u>.86 and not falls.has("moved"):
 		falls.moved=true
 		legs.show(false)
 		holds.clear()
@@ -1212,8 +1212,57 @@ func _outside(dt:float):
 	if u>5.15 and not tugged:
 		tugged=true
 		breathe()
+	if not mild:
+		_on_the_glass(u,dt)
+		return
 	veil.modulate.a=smoothstep(6.6,7.5,u)
 	if u>7.7 and not ended:
+		ended=true
+		_finish("completed")
+
+## The end (the rule of 25 December 2026: every fear ends with a fright). The thread was not tied to the door, it was tied to him. He has
+## carried it out himself: it sits on the glass he sees through. First two feet, over the upper edge. They feel about. Then the rest.
+var rider                                    # one of the small ones (frights/spiders.gd), on the lens
+var rides:=Vector2(.012,.125)
+var lens_:=.078                              # how far before the eye the glass is
+func _on_the_glass(u:float,dt:float):
+	if rider==null:
+		if u<5.9:return
+		rider=fright.mine.one
+		rider.grown(1.35)
+		rider.on=func(c:Vector2):
+			var g:=cam.global_transform
+			return [g*Vector3(c.x,c.y,-lens_),-g.basis.z]
+		rider.stand(rides,PI)
+		rider.show(false)
+	var v:=u-6.5
+	if v<0.:return
+	if once("feet"):
+		rider.show(true)
+		web("rasp1",cam.position-cam.global_basis.z*.1+cam.global_basis.y*.08,-17.,1.7)
+	# over the edge, a little; it stops; a little more
+	var to_:=lerpf(.125,.089,smoothstep(0.,.35,v))-.009*smoothstep(1.05,1.2,v)
+	if v>.55 and once("feels1"):web("pluck1",cam.position-cam.global_basis.z*.1,-21.,2.1)
+	if v>1.05 and once("feels2"):web("rasp1",cam.position-cam.global_basis.z*.1+cam.global_basis.y*.08,-15.,1.9)
+	if v>1.55 and once("stops"):shock.hush(.8)
+	var down:=smoothstep(2.15,2.29,v)
+	var goes:=Vector2(rides.x*(1.-down),lerpf(to_,-.004,down))
+	rider.speed=(goes-rider.at).length()/maxf(dt,.001)
+	rider.at=goes
+	rider.way=PI+.10*sin(v*3.)+.5*down*(1.-down)
+	# It lies down on the glass, and then there is no more light.
+	lens_=lerpf(.078,.040,smoothstep(2.42,3.02,v))
+	cam.rotation+=Vector3(.018*sin(u*57.),.022*sin(u*43.),.012*sin(u*31.))*smoothstep(2.15,2.2,v)
+	rider.speed=minf(rider.speed,.6)
+	rider.walk(dt)
+	rider.dim.hide()
+	if v>2.15 and once("on_it"):
+		shock.strike("swarm",3.,true)
+		if bearing!=null:bearing.startle(1.)
+		_thunder(1,-3.,1.)
+		holds.erase(1)
+	veil.modulate.a=smoothstep(2.98,3.04,v)
+	if v>4.3 and not ended:
 		ended=true
 		_finish("completed")
 

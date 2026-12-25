@@ -2,7 +2,7 @@ extends "res://scripts/rooms/house.gd"
 ## F032, Joint Custody. He carries June's boxes up to the attic and puts her mother to bed in the dollhouse, whose top floor is this attic.
 ## What he arranges in the small one is arranged behind him in the big one, and where June's dolls stand in the small one they stand behind him.
 ## Thirty-five of them are there from the first minute (f032_crowd.gd). Later their places are empty. Nobody ever sees one of them walk, but for
-## one place: in the little house. It is about dolls from the first box to the last hand on the lid, and nothing else comes into it.
+## one place: in the little house, where they come for the blue peg that is him. It is about dolls from the first box to the last hand on the lid, and nothing else comes into it.
 ## Rules: docs/scare-notes-by-fear.md (what the games about dolls do) and docs/scare-notes-fears-to-fathom.md: a chore, wrong things nobody
 ## mentions, nothing where a scare was due, one loud one, hiding where he himself has put the screen, a short way out.
 const Attic:=preload("res://scripts/rooms/f032_attic.gd")
@@ -323,6 +323,8 @@ func goal()->Dictionary:
 ## He leans over the small house and has nothing in his fingers. If his eyes go anywhere but there, the one that has to be moved gets a little light.
 func _which_piece()->Dictionary:
 	if bent.out>=0. or not grip.is_empty() or t-bent.at<.9:return {}
+	if phase=="puzzle" and _nearest_comer()<.95:
+		return {"at":place.to_small(crowd.who[_comers()[0]].p+Vector3(0,.2,0)),"say":"The blue one. That's me.","light":.10}
 	var id:="chest"
 	if phase!="run":
 		var j:=judge(parts.screen,_shape("chest",parts.chest[0],parts.chest[1])[0])
@@ -332,7 +334,9 @@ func _which_piece()->Dictionary:
 func task()->Dictionary:
 	if not grip.is_empty() and grip.down<0.:
 		if phase=="run":return {"words":"Off the hatch"}
+		if phase=="puzzle" and _nearest_comer()<.80:return {"words":"Put it down and pick them off me"}
 		if t-grip.at>.7:return {"words":"Turn it","key":"R"}
+	elif phase=="puzzle" and not bent.is_empty() and bent.out<0. and _nearest_comer()<1.15:return {"words":"Pick them off the blue one"}
 	elif not bent.is_empty() and bent.out<0. and (phase=="chore" and t-bent.at>1.6 or phase=="puzzle" and tries>0 and t-bent.at>2.):return {"words":"Straighten up","key":"S"}
 	if phase=="bed" and falls.is_empty() and not has_meta("shut_at"):return {"words":"Lie still"} if t-since<7.6 or shut_ else {"words":"Shut your eyes, as dolls do","key":"E"}
 	return {}
@@ -346,7 +350,11 @@ func _offers():
 			if grip.down<0. and phase!="run" and t-grip.at>.7:offer("Set it down" if _fits(grip.id,parts[grip.id][0],parts[grip.id][1]) else "It won't stand there")
 			return
 		if phase=="puzzle" or phase=="run" and not free_way:
+			doll_=_doll_seen()
 			var id:=_piece_seen()
+			if doll_>=0 and (id=="" or _off_peg(doll_)<.9 or doll_dot>piece_dot):
+				offer("Pick her off")
+				return
 			if id!="":offer({"screen":"Take the screen","chest":"Take the drawers"}[id])
 		return
 	match phase:
@@ -390,6 +398,7 @@ func _press(key:int):
 		"Put her to bed":
 			_lean()
 			act={"what":"tuck","at":t+.7,"long":3.4}
+		"Pick her off":_pick_off(doll_)
 		"Take the screen":_take("screen")
 		"Take the drawers":_take("chest")
 		"Move the drawers":_lean()
@@ -548,6 +557,8 @@ func _acts(dt:float):
 	if act.what=="tuck":return _tucks(u,dt)
 	if act.what=="climb":return _climbs(u,dt)
 	if act.what=="back":return _puts_back(u)
+	if act.what=="pick":return _picks_off(u,dt)
+	if act.what=="tugged":return _held_by_them(u)
 	var from_:Vector3=act.from
 	var stand:Vector3=act.stand
 	var go:=smoothstep(0.,.75,u)
@@ -686,9 +697,10 @@ func _bends(dt:float):
 		var p:Vector3=place.to_small(Vector3(parts[grip.id][0].x,0,parts[grip.id][0].y))
 		bent.z=lerpf(bent.z,(p.z+3.3)*.75-.13*grip.side,1.-exp(-dt*3.))
 	elif act.get("what","")=="tuck":bent.z=lerpf(bent.z,-.30,1.-exp(-dt*2.6))
+	elif act.get("what","")=="pick":bent.z=lerpf(bent.z,(place.to_small(crowd.who[act.i].p).z+3.3)*.75-.10,1.-exp(-dt*5.))
 	else:bent.z=lerpf(bent.z,0.,1.-exp(-dt*2.))
 	# he bends further over it to reach, and back again
-	var reach_:=1. if not grip.is_empty() and grip.down<0. or act.get("what","")=="tuck" and t-act.at<1.7 else 0.
+	var reach_:=1. if not grip.is_empty() and grip.down<0. or act.get("what","")=="tuck" and t-act.at<1.7 or act.get("what","")=="pick" and t-act.at<1.35 else 0.
 	bent["in"]=lerpf(bent.get("in",0.),reach_,1.-exp(-dt*(3.6 if reach_>0. else 2.2)))
 	var from_:Vector3=bent.from
 	if bent.out>=0.:
@@ -733,6 +745,7 @@ func _piece_seen()->String:
 		if d>by:
 			by=d
 			best=id
+	piece_dot=by
 	return best
 
 func _take(id:String):
@@ -1037,8 +1050,9 @@ const FEET:=Vector2(.30,-3.34)                  # where he stands when he leans 
 ## Every time he puts something down there are more of them, and nearer.
 func _gather_round():
 	if mild:return
-	var n:=mini(tries-1,3)
+	var n:=clampi(tries-1,0,3)
 	var places:=[]
+	coming.clear()
 	var r_:float=[1.40,1.18,1.0,.86][n]
 	for row in 2:
 		var far:=r_+.33*row
@@ -1066,16 +1080,228 @@ func _stands():
 			crowd.patter(14,.55,Vector3(-.2,0,-3.6),1.,-13.)
 	if u>9.6 or u>1.2 and crowd.nearest_foot()[0]<.40 and out_till<0.:_put_to_bed()
 
+# ---------------------------------------------------------------- they come for the blue peg
+
+const PEG:=Vector2(.55,-3.3)                    # him, in June's house
+const HAS:=.34                                  # and that near they have him
+var began:={}                                   # where the two things stood
+var coming:={}                                  # who -> when it takes its next step
+var again_at:=0.
+var calm_till:=0.
+var tugs:=0
+var picked:=0
+var doll_:=-1                                   # the one he looks at
+
+func _off_peg(i:int)->float:return Vector2(crowd.who[i].p.x,crowd.who[i].p.z).distance_to(PEG)
+
+## Who stands on the floor round him, the nearest first.
+func _comers()->Array:
+	if mild or crowd==null:return []
+	var out:=[]
+	for i in crowd.who.size():
+		var d:Dictionary=crowd.who[i]
+		if d.how==Crowd.STAND and d.p.y<.1 and d.lie==0. and not d.get("held",false) and _off_peg(i)<2.1 and not (i in [27,28,29] and crowd.at_home(i)):out.append(i)
+	out.sort_custom(func(a,b):return _off_peg(a)<_off_peg(b))
+	return out
+
+func _nearest_comer()->float:
+	var c:=_comers()
+	return 99. if c.is_empty() or coming.is_empty() else _off_peg(c[0])
+
+## He leans over June's house and sees them walk in there. Every step he sees in the small one he hears behind him in the big one.
+func _creep():
+	if mild or phase!="puzzle" or frozen:return
+	if began.is_empty():
+		began=parts.duplicate(true)
+		again_at=t+5.
+	if bent.is_empty() or bent.out>=0. or t-bent.at<1.2 or act.get("what","")!="" or out_till>0. or t<calm_till:return
+	var near:=_comers()
+	if near.is_empty():
+		coming.clear()
+		if t>again_at:
+			again_at=t+6.
+			_gather_round()
+		return
+	# With his hand full he cannot help himself: then they take their time.
+	var pace:=lerpf(2.2,1.5,clampf(tries/5.,0.,1.))*(1.+.4*tugs)*(1. if grip.is_empty() else 1.7)
+	for k in mini(3,near.size()):
+		var i:int=near[k]
+		if not coming.has(i):
+			coming[i]=t+odds.randf_range(.5,1.6)
+			continue
+		if t<coming[i] or not crowd.who[i].stride.is_empty():continue
+		coming[i]=t+pace*odds.randf_range(.8,1.2)
+		var far:=_off_peg(i)
+		var full:bool=not grip.is_empty() and t-grip.at<14.       # they stand there and wait until he has put it down, but not for ever
+		if far<HAS and tugs<3 and not full:return _tugged()
+		if far<(.62 if tugs>=3 else .50 if full else HAS):continue
+		var to_=_next_spot(i)
+		if to_==null:continue
+		crowd.walk(i,to_)
+		attic("step%d"%odds.randi_range(0,3),to_,lerpf(-9.,-21.,clampf((far-.3)/1.2,0.,1.)),odds.randf_range(1.3,1.6))
+		if once("blue_one"):_later(.7,say.bind("The blue one. That's me.",2.8))
+
+## Round what is in the way, his drawers too.
+func _next_spot(i:int):
+	var p:Vector3=crowd.who[i].p
+	var at:=Vector2(p.x,p.z)
+	for a in [0.,.6,-.6,1.2,-1.2]:
+		var q:Vector2=at+(PEG-at).normalized().rotated(a)*.13
+		var ok:=true
+		for s in _shape("chest",parts.chest[0],parts.chest[1])+(_shape("screen",parts.screen[0],parts.screen[1]) if done_.has("unfold") else []):
+			if not Geometry2D.intersect_polygons(s,_rect(q.x-.10,q.y-.10,q.x+.10,q.y+.10)).is_empty():ok=false
+		for s in _things:if s.size()>0 and Geometry2D.is_point_in_polygon(q,s):ok=false
+		for j in crowd.who.size():
+			var o:Dictionary=crowd.who[j]
+			if ok and j!=i and o.how==Crowd.STAND and o.p.y<.1 and Vector2(o.p.x,o.p.z).distance_to(q)<.21:ok=false
+		if ok:return Vector3(q.x,0,q.y)
+	return null
+
+func _doll_seen()->int:
+	if phase!="puzzle":return -1
+	var best:=-1
+	var by:=.9925
+	for i in _comers():
+		if _off_peg(i)>1.7:continue
+		var d:float=(place.to_small(crowd.who[i].p+Vector3(0,.22,0))-cam.position).normalized().dot(-cam.global_basis.z)
+		if d>by:
+			by=d
+			best=i
+	doll_dot=by
+	return best
+var doll_dot:=0.                                # how straight he looks at her, and at a piece
+var piece_dot:=0.
+
+## Two fingers round her middle, up out of June's house and back where she belongs. Behind him the same one goes through the air.
+func _pick_off(i:int):
+	if i<0:return
+	var d:Dictionary=crowd.who[i]
+	d.held=true
+	d.next={}
+	d.stride={}
+	d.lean=0.
+	coming.erase(i)
+	picked+=1
+	act={"what":"pick","i":i,"at":t,"long":1.75,"from":Vector3(d.p.x,0,d.p.z),"yaw":d.yaw}
+
+func _picks_off(u:float,dt:float):
+	_bends(dt)
+	var i:int=act.i
+	var d:Dictionary=crowd.who[i]
+	var home_:Vector3=Crowd.HOME[i][0]
+	var up:=smoothstep(.44,.80,u)
+	var over_:=smoothstep(.62,1.22,u)
+	var down:=smoothstep(1.16,1.40,u)
+	var high:=1.62
+	if u<1.40:
+		var p:=(act.from as Vector3).lerp(Vector3(home_.x,0,home_.z),over_)
+		p.y=lerpf(lerpf(0.,high,up),home_.y,down)
+		d.p=p
+		crowd._lay(i,Transform3D((Basis(Vector3.UP,lerp_angle(act.yaw,Crowd.HOME[i][1],over_))*Basis(Vector3.BACK,.16*sin(u*17.)*up*(1.-down))).scaled(Vector3.ONE*d.size),p))
+		crowd.raise(i,smoothstep(.46,.62,u)*(1.-down))
+	elif d.get("held",false):
+		d.held=false
+		d.p=home_
+		d.yaw=Crowd.HOME[i][1]
+		d.how=Crowd.HOME[i][2]
+		d.up=0.
+		crowd._lay(i)
+		attic("step%d"%(picked%4),home_,-13.,1.2)
+	if u>.46 and not act.has("up"):
+		act.up=true
+		foley("cloth",place.to_small(d.p),-24.,1.6)
+		# What he holds here is held there, right behind him.
+		if picked in [1,4,8]:attic("mama",act.from+Vector3(0,.7,0),-8.,1.12)
+		else:attic("arms",act.from+Vector3(0,.6,0),-15.,1.3)
+	var b:Transform3D=d.body
+	holds[1]={"hold":["pads",.020],"x":Vector3(.148,0,-.99),"aim":place.to_small(b*Vector3(0,.30,0)) if d.get("held",false) else act.get("aim",place.to_small(home_)),"raise":smoothstep(0.,.36,u)*(1.-smoothstep(1.46,1.75,u)),
+		"grip":smoothstep(.34,.46,u)*(1.-smoothstep(1.38,1.48,u))}
+	act.aim=holds[1].aim
+	if u>act.long:
+		holds.erase(1)
+		act={}
+
+## One of them has reached the blue peg. The lamp goes, small hands have him by both sleeves, and when there is light they are all there.
+func _tugged():
+	tugs+=1
+	log_lines.append([snappedf(t,.1),"tugged",tugs])
+	coming.clear()
+	grip={}
+	holds.clear()
+	act={"what":"tugged","at":t,"long":6.3}
+	_lights_out(1.35)
+	foley("rustle",cam.position+Vector3(-.2,-.4,.2),-6.,.9)
+	attic("arms",cam.position+Vector3(-.3,-.6,-.2),-6.)
+	crowd.patter(20,1.2,Vector3(-.1,0,-3.3),.7,-9.)
+	cue("small feet, all round him")
+
+func _held_by_them(u:float):
+	if u<.22:
+		if not bent.is_empty():_bends(get_process_delta_time())
+		return
+	if once("ring%d"%tugs):
+		bent={}
+		if tugs<3 and _fits("screen",began.screen[0],began.screen[1]):parts.screen=began.screen.duplicate()
+		_ring(1.05,.80)
+	# Down on his knees by both sleeves, left, right, left. Then he has their height.
+	var pull:=0.
+	var roll:=0.
+	for q in [[.30,-1.],[.66,1.],[1.02,-1.],[2.30,1.],[3.42,-1.]]:
+		var k:=smoothstep(q[0],q[0]+.09,u)*(1.-smoothstep(q[0]+.12,q[0]+.40,u))
+		pull+=k
+		roll+=q[1]*k
+	var knees:=smoothstep(.28,1.20,u)*(1.-smoothstep(4.9,6.1,u))
+	cam.position=BACK+Vector3(-.03*pull-.02*knees,-.80*knees-.06*pull,.05*roll)
+	yaw=PI*.5+.05*roll+.10*sin(maxf(0.,u-1.4)*1.7)*(1.-smoothstep(3.2,3.4,u))
+	pitch=lerpf(-.10,-.50,knees)-.05*pull
+	cam.rotation=Vector3(pitch,yaw,.075*roll)
+	last_view=Vector2(pitch,yaw)
+	going=0.
+	for k in 3:if u>[.34,.70,1.06][k] and once("sleeve%d_%d"%[tugs,k]):foley("cloth",cam.position+Vector3(-.1,-.4,[-.3,.3,-.3][k]),-5.,1.1)
+	# The lamp goes twice more. Each time they are nearer, and nobody has moved.
+	if u>2.15 and once("nearer%d"%tugs):
+		_lights_out(.48,_ring.bind(.74,.86))
+		attic("step2",Vector3(-.4,0,-3.3),-9.,1.4)
+	if u>3.30 and once("nearest%d"%tugs):
+		_lights_out(.52,_ring.bind(.46,.95))
+		crowd.patter(9,.4,Vector3(-.1,0,-3.3),.5,-7.)
+	if u>3.86 and once("there%d"%tugs):
+		shock.strike("china",-3. if tugs==1 else -8.)
+		for k in 5:_later(.09*k,func():attic("mama",Vector3(-.3+.1*k,.4,-3.84+.25*k),-7.-k,[1.,1.22,.86,1.1,1.34][k]))
+	if u>4.75 and once("let_go%d"%tugs):
+		_lights_out(1.0,crowd.all_home)
+		crowd.patter(18,.9,Vector3(-.4,0,-2.8),1.1,-13.)
+	if u>act.long:
+		act={}
+		calm_till=t+3.
+		again_at=t+4.
+		_solids()
+		if tugs<3:_big("screen",.1)
+		_later(.5,say.bind("They've put it back." if tugs<3 else "Not now. Bed. All of you.",2.6))
+
+## Round his knees with their arms up, the first row at this distance.
+func _ring(near:float,big:float):
+	var ring:=[]
+	for row in 4:
+		var far:=near+.30*row
+		var n:=maxi(3,int(PI*.96/(.29/far)))
+		for k in n:
+			var a:=PI*(.52+.96*(k+(.5 if row%2 else .0))/n)
+			ring.append(FEET+Vector2(cos(a),sin(a))*far)
+	crowd.gather(crowd.room_for(ring,26,.30),{"up":1.,"quiet":true,"size":big})
+
 ## What June's dolls do when he does not look, and when he comes too near one.
 func _june(dt:float):
 	if mild:return
 	crowd.watch=1. if phase!="dark" and (phase!="chore" or put_n>=3) else [.0,.35,.75,1.][put_n] if phase=="chore" else 0.
 	crowd.follow=1. if phase!="dark" and phase!="chore" else .5*crowd.watch
-	if phase=="puzzle" and bent.is_empty():
+	if phase=="puzzle" and bent.is_empty() and act.is_empty():
 		if _sees(Vector3(-.75,.45,-3.1),.62) and crowd.nearest_foot()[0]<1.7:faced+=dt
 		if faced>1.1:
 			faced=-9.
 			_lights_out(.8,crowd.all_home)
+			coming.clear()
+			again_at=t+6.
 			crowd.patter(16,.8,Vector3(-.4,0,-2.8),1.1,-14.)
 	else:faced=0.
 	if phase in ["carry","puzzle","window"] or phase=="run" and (free_way or not done_.has("springs")):
@@ -1086,6 +1312,7 @@ func _june(dt:float):
 				for i in crowd.who.size():
 					var d:Dictionary=crowd.who[i]
 					if d.how==Crowd.STAND and d.p.y<.1 and Vector2(d.p.x-cam.position.x,d.p.z-cam.position.z).length()<1.1:crowd.home(i))
+	_creep()
 	crowd.frame(dt)
 
 # ---------------------------------------------------------------- one of them

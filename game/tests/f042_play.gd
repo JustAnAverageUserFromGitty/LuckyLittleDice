@@ -340,6 +340,22 @@ func report():
 		print("SPEED %-8s frames %5d  middle %.1f ms  slowest 1%% %.1f ms  worst %.1f ms"%[k,a.size(),a[a.size()/2],a[int(a.size()*.99)],a[-1]])
 
 func last():
+	if args.has("end"):                         # only what comes when he is out
+		r.phase="fall"
+		r.cam.position=Vector3(.1,1.0,1.6)
+		r.yaw=0.
+		r._out()
+		for s in [2.8,4.4,5.4,6.45,6.7,7.0,7.5,8.0,8.5,8.62,8.68,8.74,8.8,8.9,9.1,9.3,9.45]:
+			while alive() and r.phase=="out" and r.t-r.falls.at<s:await process_frame
+			if not alive():break
+			await shot("out_%.2f"%s)
+			if s==9.45 and not args.has("gentle"):check(r.done_.has("on_it"),"it sits on the glass")
+		var ms:=Time.get_ticks_msec()+9000
+		while alive() and Time.get_ticks_msec()<ms:await process_frame
+		check(not alive(),"and that is the end")
+		print("PASS the end")
+		quit(0)
+		return
 	await rest()
 	hold(KEY_W,true)
 	await until(func():return r.falls.get("what","")=="through" or r.cam.position.z>-3.6,12,"through the thread")

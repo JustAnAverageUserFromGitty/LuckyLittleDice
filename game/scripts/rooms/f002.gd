@@ -2,6 +2,8 @@ extends "res://scripts/rooms/house.gd"
 ## F002, Borrowed Shade. A lamp repair shop, one work lamp, and a wall where someone chalked round every shadow.
 ## There is a sixth outline. What fills it stands in the room, throws a shadow and is never drawn (SHADOWS_ONLY), so its shadow obeys
 ## the lamp: when it grows, the thing has come closer to the lamp, and the player is between the lamp and the wall.
+## It wants his shadow. The cord is in the middle of the light, and whoever stands there throws his own on the wall, where it can be reached.
+## Beside the light he has none, and is safe. What it gets hold of is missing from his shadow afterwards. See _hunts().
 const Shock:=preload("res://scripts/rooms/shock.gd")
 const People:=preload("res://scripts/rooms/people.gd")
 const WALL_Z:=-3.
@@ -42,6 +44,19 @@ var leap_box:Node3D
 var leapt:=0.
 var own_at:=Vector3.ZERO
 var ended:=false
+# On the wall, in metres from its middle: where its shadow is, and where it last saw his.
+var sx:=0.
+var seen_at:=0.
+var lost:=9.
+var tugs:=0                                  # how often he has pulled the cord while it was after him
+var takes:=0                                 # how often it has had him
+var touching:=0.
+var taken:=-1.
+var taken_from:=[]
+var arms_up:=0.
+var side_:=1.                                # it stands on the right of the wall, or on the left
+var gone_at:=-1.
+var slides:=false
 var log_lines:=[]
 var crowd:=[]                                # shadows with nobody to throw them: [person, where to, when]
 
@@ -462,11 +477,13 @@ func _frame(dt:float):
 	_expose(1.04,dt)
 	_moves()
 	if scare>=0.:_end(dt)
+	elif taken>=0.:_taken(dt)
 	elif not job.is_empty():work(dt)
 	elif t>=controls_at:walk(dt)
 	else:cam.rotation=Vector3(pitch,yaw,0)
 	if closed:return
-	if scare<0. and job.is_empty():call("_"+phase,t-since,dt)
+	if phase=="hunt":_hunts(dt)
+	if scare<0. and taken<0. and job.is_empty():call("_"+phase,t-since,dt)
 	# First the lamp and then the hand on it.
 	stand.position.x=move_toward(stand.position.x,NOTCH[notch],dt*.95)
 	loops.lamp.p.position.x=stand.position.x
@@ -488,7 +505,9 @@ func _bodies(dt:float):
 	if not it_box.visible:return
 	var into:=Vector3.ONE/it_box.scale
 	var plan:={"tilt":.16*sin(t*.31)+.12*stage,"watch":cam.position*into}
-	if stage>=1:plan.merge({"look":(cam.position-Vector3(0,.1,0))*into,"turn":smoothstep(1.2,3.8,seen_for) if stage<3 else 1.})
+	if phase=="hunt":
+		_reaches(into,plan)
+	elif stage>=1:plan.merge({"look":(cam.position-Vector3(0,.1,0))*into,"turn":smoothstep(1.2,3.8,seen_for) if stage<3 else 1.})
 	if stage==3:
 		# It has no need to do anything. It stands there, too close, and that is all.
 		plan.tilt=0.
@@ -561,6 +580,10 @@ func _with(u:float,dt:float):
 		seen_for+=dt
 	else:unseen+=dt
 	if stage==0 and seen_for>1.3 and once("w1",0.):say("There's nobody standing there.",3.)
+	if stage>=1 and not soft:
+		it_at=PLACES[1][0]
+		if seen_for>2.2:_starts()
+		return
 	if stage>0 and seen_for>1.0 and once("w2",0.):say("It gets bigger when it comes nearer the lamp.",3.4)
 	if stage>1 and once("w3",0.):_later(1.6,say.bind("Turn it off. No lamp, no shadow.",3.4))
 	var wait:=[4.6,5.2,5.0,99.][stage] as float
@@ -588,6 +611,152 @@ func _with(u:float,dt:float):
 	if stage>=2 and flat(cam.position,CORD_AT)<1.05 and _before_him():offer("Pull the cord")
 	elif stage==3 and t-done_.get("behind",t)>9. and once("cord",0.):say("The cord. In the middle of the room.",3.)
 
+# ---------------------------------------------------------------- it wants his
+
+const LIT:=2.45                              # as far as the lamp reaches on the wall, to both sides of the middle
+const FAR_IN:=-1.72                          # where it stands between lamp and wall
+func on_wall(p:Vector3)->float:return stand.position.x+(p.x-stand.position.x)*(WALL_Z-LAMP_Z)/(p.z-LAMP_Z)
+## Whoever stands beside the light throws no shadow on this wall.
+func shadowless()->bool:return cam.position.z>LAMP_Z-.4 or absf(on_wall(cam.position))>LIT+.25*(WALL_Z-LAMP_Z)/(cam.position.z-LAMP_Z)
+
+func _starts():
+	to("hunt")
+	sx=on_wall(it_at)
+	seen_at=sx
+	side_=1.
+	lost=9.
+	it.place()
+	say("It's looking at mine.",2.8)
+
+func _hunt(u:float,_dt:float):
+	if u>3.4 and once("h1",0.):say("The cord. No lamp, no shadow.",3.2)
+	if flat(cam.position,CORD_AT)<1.05 and _before_him() and glow_to>.5:offer("Pull the cord")
+	if tugs==1 and gone_at>0. and t-gone_at>2.2 and not slides:
+		# It has gone. And then the lamp goes along the bench, with nobody at it, and the dark side is the bright one.
+		slides=true
+		notch=1
+		_foley("drawer_open",stand.position+Vector3(0,.8,0),-9.)
+		_later(.9,func():_foley("wood_tap",stand.position+Vector3(0,.8,0),-10.))
+		_later(1.5,say.bind("I didn't touch that.",2.6))
+		side_=-1.
+		sx=-LIT-1.5
+		lost=9.
+
+func _hunts(dt:float):
+	if taken>=0.:
+		sx=move_toward(sx,on_wall(cam.position)-signf(on_wall(cam.position)-sx)*.45,dt*1.2)
+		_stands(dt)
+		return
+	var f:=(WALL_Z-LAMP_Z)/(cam.position.z-LAMP_Z)
+	var mine_at:=on_wall(cam.position)
+	var lit:=not shadowless() and glow>.5
+	var home:=side_*1.95
+	var coming:bool=lit and (tugs==0 or gone_at<0. or slides and t-gone_at>4.4)
+	if coming:
+		seen_at=clampf(mine_at,-LIT,LIT)
+		lost=0.
+	else:lost+=dt
+	# After the first pull it doesn't go back to where it was drawn. It leaves the wall.
+	var want:=seen_at if lost<1.5 else (home if tugs==0 or slides else signf(seen_at)*(LIT+1.6))
+	var far_:=want-sx
+	var reach_:=.19*minf(f,3.2)+(.34 if tempo.squat>.25 else .74)
+	# The first time it takes a moment to understand what it is looking at.
+	var pace:=(.32+.20*tugs)*pow(.80,takes)*(smoothstep(.6,2.4,t-since) if tugs==0 and takes==0 else 1.)
+	if not facing_wall():pace*=1.45
+	if lost>=1.5:pace=1.05
+	sx=move_toward(sx,want-(signf(far_)*reach_*.72 if coming else 0.),pace*dt)
+	arms_up=move_toward(arms_up,1.-smoothstep(reach_*.9,reach_+1.05,absf(far_)) if coming else 0.,dt*1.6)
+	if tugs==1 and gone_at<0. and lost>1.5 and absf(sx)>LIT+1.3:gone_at=t
+	_stands(dt)
+	touching=touching+dt if coming and absf(far_)<reach_ and arms_up>.6 else maxf(0.,touching-dt*2.)
+	if touching>.28:_takes()
+
+func _stands(dt:float):
+	it_at.z=lerpf(it_at.z,FAR_IN+.35*tugs,1.-exp(-dt*.8))
+	it_at.x=stand.position.x+(sx-stand.position.x)*(it_at.z-LAMP_Z)/(WALL_Z-LAMP_Z)
+	it_low=lerpf(it_low,PLACES[tugs][1],1.-exp(-dt*.8))
+	it_box.scale=it_box.scale.lerp(PLACES[tugs][2],1.-exp(-dt*.8))
+	# From the side, the way one goes along a wall.
+	var to_:=signf(on_wall(cam.position)-sx) if taken>=0. or lost<1.5 else signf(side_*1.95-sx) if absf(side_*1.95-sx)>.08 else -side_
+	it_yaw=lerp_angle(it_yaw,-to_*(PI*.5-.12),1.-exp(-dt*3.2))
+	it_gone+=absf(it_at.x-it_was)
+	it_was=it_at.x
+	if it_gone>.50:
+		it_gone=0.
+		_at(steps.pick("res://audio/boots/wood"),it_at,-14. if facing_wall() else -8.,.82)
+
+var it_gone:=0.
+var it_was:=0.
+## Both arms out in front of it, the way one walks in the dark. Its hands are as long as anybody's.
+func _reaches(into:Vector3,plan:Dictionary):
+	plan.erase("watch")
+	plan.tilt=.10*sin(t*.4)
+	if arms_up<=.01:return
+	var way:=Vector3(-sin(it_yaw),0,-cos(it_yaw))
+	var right:=way.cross(Vector3.UP)
+	var here_:=Vector3(it_at.x,0,it_at.z)*into
+	var hands_:={}
+	for s in [-1,1]:
+		var out:Vector3=(way+Vector3(0,.10*s+.05*sin(t*2.1+s),0)).normalized()
+		var top_:=Vector3.UP.slide(out).normalized()
+		hands_[s]={"place":Transform3D(Basis(top_.cross(-out),top_,-out),here_+Vector3(0,1.40+.05*s,0)+right*s*.15+out*(.56+.03*sin(t*1.7+s*2.))),"raise":arms_up,"curls":[.30,.26,.30,.36,.25]}
+	plan.hands=hands_
+
+## It has hold of his shadow. He feels it where it holds him.
+func _takes():
+	if taken>=0.:return
+	taken=0.
+	job={}
+	holds.clear()
+	taken_from=[cam.position,yaw,pitch]
+	takes+=1
+	shock.hush()
+	shock.release()
+	shock.strike("shade",-5.)
+	bearing.startle(.6)
+
+func _taken(dt:float):
+	taken+=dt
+	var u:=taken
+	var k:=1.-exp(-u*2.6)
+	var pull_:=signf(sx-on_wall(taken_from[0]))
+	# To the wall, and to its side. His feet drag.
+	var aim:=Vector3(pull_*.34,0,-.42)*k
+	var room_:=_collide(taken_from[0],Vector2(taken_from[0].x+aim.x,taken_from[0].z+aim.z))
+	cam.position=Vector3(room_.x,eye-.10*k+.012*sin(t*23.)*(1.-k*.6),room_.y)
+	yaw=lerp_angle(taken_from[1],-.10*pull_,smoothstep(0.,.45,u))
+	pitch=lerpf(taken_from[2],.10,smoothstep(0.,.5,u))
+	cam.rotation=Vector3(pitch+.01*sin(t*17.),yaw+.012*sin(t*13.),-pull_*.17*k)
+	last_view=Vector2(pitch,yaw)
+	cam.fov=63.-9.*k
+	own_at=cam.position
+	if u>1.55:
+		glow_to=0.
+		glow=0.
+	if u>1.6 and not done_.has("out%d"%takes):
+		done_["out%d"%takes]=true
+		_at(load("res://audio/shock/lamp_out.wav"),stand.position+Vector3(0,1.5,0),-5.)
+		veil.modulate.a=1.
+		# What it had hold of, it has kept.
+		if takes<=2:
+			for part in mine.hands[2-takes].find_children("*","VisualInstance3D",true,false):part.hide()
+	if u>2.9:
+		taken=-1.
+		touching=0.
+		arms_up=0.
+		veil.modulate.a=0.
+		cam.fov=63.
+		cam.position=Vector3(-side_*1.75,eye,.95)
+		yaw=side_*.45
+		pitch=0.
+		own_at=cam.position
+		sx=side_*1.95
+		lost=9.
+		glow_to=1.
+		mine.place()
+		it.place()
+		if takes==1:_later(1.1,say.bind("...My arm's gone cold.",2.8))
+
 func _nearer():
 	stage+=1
 	seen_for=0.
@@ -611,7 +780,16 @@ func _pull():
 
 func _flip():
 	_foley("switch_on" if phase=="again" else "switch_off",Vector3(CORD_AT.x,2.6,CORD_AT.z),-6)
-	if phase=="with":
+	if phase=="hunt" and tugs==0:
+		# It goes off, and comes on again by itself.
+		tugs=1
+		glow_to=0.
+		_later(.55,func():
+			glow_to=1.
+			_foley("switch_on",Vector3(CORD_AT.x,2.6,CORD_AT.z),-6))
+		_later(1.0,say.bind("No. No, stay off.",2.2))
+		return
+	if phase in ["with","hunt"]:
 		glow_to=0.
 		it_box.hide()
 		stage=0
@@ -620,7 +798,7 @@ func _flip():
 		to("dark")
 	else:
 		pulls+=1
-		if pulls<2:
+		if pulls<2 and soft:
 			_later(.9,say.bind("...Come on.",1.6))
 			return
 		glow_to=1.
@@ -762,12 +940,22 @@ func _press(key:int):
 
 # ---------------------------------------------------------------- where to go, and what lies about
 
+func task()->Dictionary:
+	if phase=="hunt" and taken<0. and (tugs==0 or takes>0):return {"words":"Pull the cord. Don't let it reach my shadow."}
+	return {}
+
 func goal()->Dictionary:
 	match phase:
 		"slide":return {"at":Vector3(stand.position.x,1.1,LAMP_Z),"say":"The lamp slides. Behind me."} if notch<2 else {}
 		"count":
 			if done_.has("crossed") and not facing_wall():return {"at":Vector3(cam.position.x-.2,1.45,WALL_Z),"say":"The cross on the floor. Then the wall."}
 			return {"at":MARK,"say":"The cross on the floor. Then the wall."}
+		"hunt":
+			if taken>=0. or not job.is_empty():return {}
+			if arms_up>.35 and not shadowless():return {"at":Vector3(-side_*2.1,1.2,.9),"say":"Out of the light.","light":0.,"wait":.5}
+			if tugs==1 and gone_at<0.:return {"at":Vector3(-side_*2.1,1.2,.9),"say":"Out of the light.","light":0.,"wait":1.}
+			if tugs==1 and not slides:return {}
+			return {"at":CORD_AT,"say":"The cord. It's in the middle.","wait":1.}
 		"with":return {"at":CORD_AT,"say":"The cord. It's in the middle."} if stage>=2 else {}
 		"again":return {"at":CORD_AT,"say":"The cord. It's in the middle.","light":.10,"wait":.4}
 	return {}

@@ -1,5 +1,5 @@
 extends "res://tests/scopo_play.gd"
-## The last ten seconds of F051: the line behind door 04, his hand on a shoulder, and the one on his.   -s tests/stairs_end.gd -- shots
+## The last ten seconds of F051: the line behind the door, his hand on a shoulder, and the one on his.   -s tests/stairs_end.gd -- shots
 ## Every hand lies on the shoulder it is meant for, nobody stands in the air, and nobody turns his head further than a neck goes.
 func _process(_dt:float)->bool:return false
 
@@ -17,16 +17,14 @@ func run():
 	while not r.visible:await process_frame
 	while r.t<2.5:await process_frame
 	r.title_out=-9.
-	r.marks=3
-	r.redraw_marks()
-	r._make_horde()
-	await wait(.2)
-	r._clear_horde()
-	r.cam.position=Vector3(0,r.eye,-.6)
+	r._make_crowd()
+	await wait(1.)
+	r.stage="open"
+	r.cam.position=Vector3(0,r.eye,.1)
 	r.yaw=PI
 	r.pitch=0.
 	for i in 4:await process_frame
-	r.offered="Open 04"
+	r.offered="Open the door"
 	r._press(KEY_E)
 	check(r.opening,"the door opens")
 	var shots_:=[2.0,3.6,4.35,4.8,5.3,5.8,7.05,7.12,7.2,7.35,7.5,7.7,7.9,8.1,8.25]
