@@ -538,7 +538,7 @@ func _process(_dt:float)->bool:
 					if minf(q.size.x,q.size.y)>.07 and q.grow(-.03).has_point(Vector2(a.x,a.z)):clips["%s inside something at %s, %s"%[up[i].kind,a.snappedf(.1),r.stage]]=true
 				if Vector2(a.x-r.cam.position.x,a.z-r.cam.position.z).length()<.34:clips["%s in him at %s, %s"%[up[i].kind,a.snappedf(.1),r.stage]]=true
 			for k in range(i+1,up.size()):
-				if a.distance_to(up[k].p.global_position)<(.33 if r.stage=="window" else (.40 if up[i].p.pose=="stand" else .36)):clips["%s in %s at %s, %s"%[up[i].kind,up[k].kind,a.snappedf(.1),r.stage]]=true
+				if a.distance_to(up[k].p.global_position)<(.33 if r.stage in ["window","end"] else (.40 if up[i].p.pose=="stand" else .36)):clips["%s in %s at %s, %s %d+%d %s"%[up[i].kind,up[k].kind,a.snappedf(.1),r.stage,up[i].p.get_instance_id()%997,up[k].p.get_instance_id()%997,up[k].p.global_position.snappedf(.01)]]=true
 	if is_instance_valid(r) and "log_" in r:
 		r_log=r.log_
 		if args.has("tell") and Engine.get_process_frames()%30==0:print(Time.get_ticks_msec()/1000," t ",snappedf(r.t,.1)," ",r.stage," ",r.cam.position.snappedf(.01)," fps ",Engine.get_frames_per_second())

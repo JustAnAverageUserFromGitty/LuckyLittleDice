@@ -55,6 +55,11 @@ func start():
 	# Who goes where. The nearest five are already on their way to the glass he looks through.
 	var left:Array=town.folk.duplicate()
 	for z in [-.92,.92,-.46,.46]:_send(left,0,z,true)
+	# Side by side, as they stand: no two of them cross on the way.
+	var who:=at_glass.map(func(q):return q.f)
+	who.sort_custom(func(a,b):return a.p.global_position.z<b.p.global_position.z)
+	at_glass.sort_custom(func(a,b):return a.spot.z<b.spot.z)
+	for i in who.size():at_glass[i].f=who[i]
 	for q in [Vector3(FACE,0,5.80),Vector3(FACE+.02,0,6.36),Vector3(-12.55,0,6.62),Vector3(-12.52,0,6.08),Vector3(-12.55,0,5.50),Vector3(-12.05,0,6.35),Vector3(-12.02,0,5.80)]:
 		var f=_take(left,q,false,["man_still","man_tee","man_jog","woman_old"])
 		if f!=null:at_door.append({"f":f,"spot":q,"yaw":-PI*.5,"there":false,"beat":odds.randf()})
@@ -158,6 +163,51 @@ func _snap(i:int,u:float,at:float,hit:=false):
 	_blind(w,smoothstep(0.,.19,v),.03*sin(v*38.)*exp(-v*5.)*float(v>.19))
 	w.up=1.
 
+## Nobody is put where somebody stands, and whoever is in the way of the ones who come to the glass steps aside for them.
+func _free_of(q:Dictionary)->bool:
+	for f in town.folk:
+		if f!=q.f and f.p.visible and Vector2(f.p.global_position.x-q.spot.x,f.p.global_position.z-q.spot.z).length()<.42:return false
+	# nor where one of them is about to walk
+	for c in at_glass:
+		if c.walks and not c.there and c!=q:
+			var at:Vector3=c.f.p.global_position
+			if Vector2(q.spot.x,q.spot.z).distance_to(Geometry2D.get_closest_point_to_segment(Vector2(q.spot.x,q.spot.z),Vector2(at.x,at.z),Vector2(c.spot.x,c.spot.z)))<.44:return false
+	return Vector2(town.stranger.global_position.x-q.spot.x,town.stranger.global_position.z-q.spot.z).length()>.42
+
+func _off(p:Vector3,a:Vector3,b:Vector3)->float:
+	var me:=Vector2(p.x,p.z)
+	return me.distance_to(Geometry2D.get_closest_point_to_segment(me,Vector2(a.x,a.z),Vector2(b.x,b.z)))
+
+func _step_aside():
+	var come:=at_glass.filter(func(q):return q.walks and not q.there).map(func(q):return [q.f.p,q.spot])
+	for q in at_door+rest+at_glass:
+		if q.has("aside") and q.f.p.there:q.f.p.turning=true
+		if q.there or q.get("walks",false) or q.has("aside"):continue
+		var me:Vector3=q.f.p.global_position
+		for c in come:
+			var at:Vector3=c[0].global_position
+			var way:Vector3=((c[1] as Vector3)-at)*Vector3(1,0,1)
+			var to_me:Vector3=(me-at)*Vector3(1,0,1)
+			var along:=clampf(to_me.dot(way.normalized()),0.,minf(way.length()+.35,1.6))
+			var off:=to_me-way.normalized()*along
+			if off.length()>.50:continue
+			q.aside=true
+			# The nearest place that is free, more to the side than back.
+			var best=null
+			var by:=9.
+			for i in 48:
+				var to:Vector3=me+Vector3(0,0,1).rotated(Vector3.UP,TAU*(i%16)/16.)*(.34+.24*(i/16))
+				var cost:float=(to-me).length()+.12*absf(to.x-me.x)
+				if cost>=by or not r._free(Vector2(to.x,to.z),.22):continue
+				if come.any(func(e):return _off(to,e[0].global_position,e[1])<.46):continue
+				if not town.folk.all(func(f):return f==q.f or not f.p.visible or Vector2(f.p.global_position.x-to.x,f.p.global_position.z-to.z).length()>.38):continue
+				by=cost
+				best=to
+			if best!=null:
+				q.f.p.turning=false          # or he keeps turning back to the window instead of going
+				q.f.p.walk_to(best,1.2)
+			break
+
 func frame(u:float,dt:float):
 	if from==Transform3D():start()
 	var mild:bool=r.mild
@@ -165,25 +215,27 @@ func frame(u:float,dt:float):
 	light=lerpf(1.,.60 if mild else .44,smoothstep(SECOND-.5,SIDES[1]+1.5,u))
 	# ---- they
 	if u>FROM and once("step"):
-		for q in at_glass:if q.walks:q.f.p.walk_to(q.spot,1.15)
+		for q in at_glass:if q.walks:q.f.p.walk_to(q.spot,1.6)
 		town.stranger.walk_to(Vector3(FACE,0,3.1),1.15)
 		for i in 7:r._at(r.steps.pick("res://audio/steps/grass") if false else load("res://audio/scopo/slam%d.wav"%(i%2)),Vector3(-11.4,0,1.4+.6*i),-17.,.55+.03*i)
+	if u>FROM-1.1 and u<SECOND-.35:_step_aside()          # they feel them coming
 	var hard:=0.
 	if not mild:hard=clampf((u-SECOND)/6.5,.0,1.) if u<STOPS else 0.
 	for q in at_glass:
 		var p=q.f.p
 		if q.walks:
-			if p.there and not q.there:
+			if u>FROM+.1 and p.global_position.distance_to(q.spot)<.10 and not q.there:      # standing still beforehand is not having arrived
 				q.there=true
+				if "came" in OS.get_cmdline_user_args():print("CAME ",snappedf(u,.01)," ",q.spot)
 				p.face(q.yaw)
 			if q.there or p.global_position.distance_to(q.spot)<.12:_hands(q,u,hard)
 		else:
-			if not q.there and u>KNOB and (_out_of_sight(p.global_position) and _out_of_sight(q.spot) or u>SECOND-.35):
+			if not q.there and u>KNOB and (_out_of_sight(p.global_position) and _out_of_sight(q.spot) and _free_of(q) or u>SECOND-.35):
 				q.there=true
 				q.f.stand_at(q.spot,q.yaw)
 			if q.there:_hands(q,u,hard)
 	for q in at_door+rest:
-		if not q.there and u>KNOB-.6 and (_out_of_sight(q.f.p.global_position) and _out_of_sight(q.spot) or u>SECOND-.35):
+		if not q.there and u>KNOB-.6 and (_out_of_sight(q.f.p.global_position) and _out_of_sight(q.spot) and _free_of(q) or u>SECOND-.35):
 			q.there=true
 			q.f.stand_at(q.spot,q.yaw)
 	var st=town.stranger

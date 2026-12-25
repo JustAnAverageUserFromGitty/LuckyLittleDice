@@ -516,14 +516,26 @@ func _gather():
 		i_+=1
 	var i:=0
 	var taken:=[Vector3(-11.75,0,3.1)]
-	for f in town.folk:
+	var child:=func(f)->bool:return f.p.bones.get_bone_global_rest(f.p._id.pelvis).origin.y<.75
+	var grown:Array=town.folk.filter(func(f):return not child.call(f))
+	# The four who will come to the glass (scopo_in.gd) have a clear way there: no child stands in it.
+	var ways:=[]
+	var near:Array=spots.slice(0,grown.size())
+	for z in [-.92,.92,-.46,.46]:
+		var to:=Vector3(-13.02,0,3.1+z)
+		near.sort_custom(func(a,b):return a.distance_to(to)<b.distance_to(to))
+		if not near.is_empty():ways.append([near.pop_front(),to])
+	ways.sort_custom(func(a,b):return a[0].z<b[0].z)
+	var places_:=[-.92,-.46,.46,.92]
+	for w in ways.size():ways[w][1]=Vector3(-13.02,0,3.1+places_[w])
+	for f in grown+town.folk.filter(child):
 		var s:Vector3=spots[i%spots.size()]
-		if f.p.bones.get_bone_global_rest(f.p._id.pelvis).origin.y<.75:
+		if child.call(f):
 			# Children in front, wherever there is room between the others.
 			var best:=s
-			for k in 24:
-				var q:=Vector3(-11.05+.25*sin(k*5.1),0,3.1+(k/2+1)*.42*(1. if k%2==0 else -1.))
-				if _free(Vector2(q.x,q.z),.2) and taken.all(func(e):return e.distance_to(q)>.62) and spots.all(func(e):return e.distance_to(q)>.55):
+			for k in 48:
+				var q:=Vector3(-11.05+.45*sin(k*5.1),0,3.1+(k/2+1)*.21*(1. if k%2==0 else -1.))
+				if _free(Vector2(q.x,q.z),.2) and taken.all(func(e):return e.distance_to(q)>.62) and spots.all(func(e):return e.distance_to(q)>.50) and ways.all(func(w):return Geometry3D.get_closest_point_to_segment(q,w[0],w[1]).distance_to(q)>.56):
 					best=q
 					break
 			s=best

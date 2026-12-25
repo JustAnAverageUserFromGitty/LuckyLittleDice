@@ -27,6 +27,8 @@ A fear is complete only when it meets all eight points in [MASTER_PLAN.md](MASTE
 
 **Tested prototype, 24 December 2026, night:** TRYPANO has more, thinner and really pointed needles that take their time, asked for by the user ([log](DEVELOPMENT_LOG.md)). Proposed until played.
 
+**Tested prototype, 25 December 2026, night:** F041 plays in a park, F042 has a second house, a chase and a modelled spider, F013 a camp and a real fall, TRYPANO other people who have it too (`f041_play`, `f042_play`, `f013_play`, `trypano_play`, `stranger`). [Log](DEVELOPMENT_LOG.md). Proposed until played.
+
 **Tested prototype, 25 December 2026, evening:** F013 is a new room, the glass bridge, asked for by the user (`f013_play`). The figures of F065, F094 and F095 were made again, because the user did not believe them (`figure_look`, `father_look`). [Why](scare-notes-three-great-games.md).
 
 **Tested prototype, 25 December 2026, morning:** F095, F065, F094 and F013 each have somebody who comes for him now, asked for by the user (`f095_play`, `hall_fears_play F065`, `hall_safe_play F094`, `f013_play`, `stranger`). [What comes, how it ends](core/Claude-which-fear.md#what-comes-for-him-and-how-it-ends). Not played by a person, not approved.
@@ -144,8 +146,8 @@ GPT's proposed build order is F001, F015, F031, F051, F021. This is not the stor
 
 | ID | Title | Fear | Ch. | 3D place | Dice change | Size | 3D | Dice | User |
 |---|---|---|---:|---|---|---|---|---|---|
-| F041 | Something Underneath | Trypophobia | 4 | Wallpapered nursery | Group adjacent pips into a safe outline by choosing which one to cover. | M | Tested prototype (3D room; dice rule Proposed) | The fear: asked for by the user 2026-12-25. The room: Proposed | — |
-| F042 | Tension Map | Spider fear* | 4 | Greenhouse doorway | Release linked holds starting from the least connected seat to earn a free move. | M | Tested prototype | Proposed | — |
+| F041 | Three Times Round | Trypophobia | 4 | A park, three rounds of jogging | Group adjacent pips into a safe outline by choosing which one to cover. | M | Tested prototype (3D room; dice rule Proposed) | The fear: asked for by the user 2026-12-25. The room: Proposed | — |
+| F042 | Tension Map | Spider fear* | 4 | Garden, greenhouse and the house behind it | Release linked holds starting from the least connected seat to earn a free move. | M | Tested prototype | Proposed | — |
 | F043 | Porch Light | Flying insect unease* | 1 | Screened porch | Move a lure between scoring groups to keep a marked face clear. | M | Proposed | Proposed | — |
 | F044 | Below the Soil | Burrowing unease* | 4 | Raised garden beds | Predict which seat a traveling bump will lift and reinforce it to double its pips. | M | Proposed | Proposed | — |
 | F045 | One Trail | Ant colony unease* | 4 | Kitchen pantry | Draw a route through increasing values and redirect its tail after one roll. | H | Proposed | Proposed | — |

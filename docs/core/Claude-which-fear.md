@@ -15,9 +15,9 @@ One question for every room: what is he afraid of, what does he rely on in there
 | M008, boat and dive | Megalophobia, fear of enormous things | His light, and the rope to the boat | What he took for the sea floor, or a wall, has an eye | None. The dive is a fixed way down, shaped with the user |
 | F032, attic | Pediophobia, fear of dolls | A doll stays where it was put | There are 35 of them. They change place whenever he does not look or the lamp is out, always nearer, and in the end he is the one who is put to bed | One shuts its eyes while he looks at it, one says ma-ma behind him, one lies on the floor that stood on a shelf. **New:** all of them behind him hold up their arms to be picked up. The bare steps are gone: porcelain has no feet that slap |
 | F095, his house | Spectrophobia, fear of mirrors and reflections | A mirror does what he does | One of them doesn't | A tap from behind the glass, somebody at his shoulder only in there, a picture that cracks with him in it. **New:** his reflection turns round and shows him its back (before: it was late, which his shadow in F002 also is) |
-| TRYPANO, hospital | Trypanophobia, fear of needles and injections | They are for somebody else | Every point in the building turns to him | A tray falls, a syringe rolls up to him, a point before his eye, drops that get faster, a trolley, a glove |
-| F042, greenhouse | Arachnophobia, fear of spiders | If he touches no thread, nobody knows he is here | Somebody has tied the door with them, and he has to pull them off | One on a thread before his face, one up his sleeve, one across the floor, and a dry leaf |
-| F041, nursery | Trypophobia, fear of small holes | Dots on paper are flat | They are deep, there is an eye in every one, and somebody has stood against that wall, papered over like it, since before he came in | None. The room itself goes from what may have holes (sponge, peg board, seed pod) to what may not |
+| TRYPANO, hospital | Trypanophobia, fear of needles and injections | It is only a blood test, and it is quick | Every point in the building turns to him, and those who waited beside him have them in their faces | A tray falls, a syringe rolls up to him, a point before his eye, drops that get faster, a trolley, a glove |
+| F042, garden and greenhouse | Arachnophobia, fear of spiders | If he touches no thread, nobody knows he is here | He pulls a whole web off a tree, and she was behind it | One on a thread before his face, one up his sleeve, one across the floor, one across his face, and a dry leaf |
+| F041, park | Trypophobia, fear of small holes | Skin is closed | It is not. Every time round the same people have more holes, and something lives in them | None. Seed pods by the pond come first, then people |
 | F071, archive | Claustrophobia, fear of tight spaces | There is a way out at the end of the aisle | Somebody turns the wheel. Then the shelves lie on it, and the only way is under them | The ceiling settles, the shelves lean in, a lock turns |
 | F051, stairs | Apeirophobia, fear of what never ends | Stairs have a last step | He counts down from 9. Every floor has a gate and a small job for his hands, and what comes down behind him is nearer on every floor. The end is still the line of men in his coat | His own steps a flight above him, before the chase. Things on the landings that nobody mentions |
 | F014, shaft | Bathophobia, fear of depths | The rope has an end, and the counter tells the truth | It does tell the truth | None, on purpose: the user keeps this one as it is |
@@ -34,21 +34,45 @@ One question for every room: what is he afraid of, what does he rely on in there
 | Room | What he is doing there | What comes | The last thing he sees | Level |
 |---|---|---|---|---|
 | M008, SCOPO, F002 | The rope; the way home; counting shadows | The deep; the street; the sixth shadow | The user's three best. SCOPO: they break the windows and the door open, dark. F002: somebody else's torch | **The bar** |
-| F041 | Taking old paper off a wall | Somebody made of that paper | A face full of holes, an eye in each, and what crawls out | Reaches it |
+| F041 | Jogging, three rounds of the park | The same four people, worse each time, and then his own hand | The runner turns his face: holes, one eye in the largest, and what crawls out | Reaches it, by our own eyes only |
 | F051 | Out, down nine floors | A man, always one flight behind | A hand on his shoulder, and they all turn round | Reaches it |
 | F032 | Clearing up June's dolls | All of them, up his legs and onto his chest | The ladder full of dolls, arms up | Reaches it |
 | F031 | The last shift in a shop | The mannequin that learned to move | A face that presses through the dust sheet. Caught: held by the shoulders, face to face | Reaches it |
 | F001 | Fetching water in the dark | Two lights at the height of eyes | What had the eyes | Close |
 | MARCO | Finding the way out by calling | The clown that answers | It stands behind the door he opens | Close |
-| F042 | Shutting the greenhouse before the rain | Legs on the threads | A spider on the lens | Close |
+| F042 | Watering the neighbour's plants | She runs after him, looks for him under the bench, waits on the ceiling | She folds up on the glass of the door, her young pour out, over the lens, and one goes into the eye | Reaches it, by our own eyes only |
 | F071 | One file from the last shelf | Whoever turns the wheel | All lamps go out, one breath in the dark, the little lamp comes back on somebody in the way out, and the shelves shut on him | Close |
-| TRYPANO | Waiting for somebody else's appointment | The one with the needle | The point, before it arrives. Nothing ever touches him: that is the brief | Close |
+| TRYPANO | Waiting for a blood test | The one with the needle | The point, before it arrives. Nothing ever touches him: that is the brief | Close |
 | F095 | Going to bed, past every mirror | He touches the one that is not him, and it gets out. Only glass shows it: a hand mirror over his own shoulder, the pane in the front door | Two bolts and a key, and it is behind him in the pane. It pulls him in, and from inside he sees himself walk away | Reaches it. The search for the right mirror before it is shorter, but still a search |
 | F065 | Answering a knock | What lay under the bed cover. It cannot see. It walks to wherever a noise was, and stands still to listen | He gets to the lamp and turns it on, and it stands beside the lamp. Dark, one breath, and the cloth is in his face | Reaches it |
-| F013 | Testing a glass bridge before the first guests | In the mist somebody seems to walk behind him. It is the panes, falling out of their frames one by one, towards him | He signs that it is safe, on a sheet he has signed eleven times. The same alarm, the same bed, he looks at his boots, and there is no floor | Reaches it, by our own eyes only |
+| F013 | Testing a glass bridge before the first guests | Nobody. It is the panes, falling out of their frames one by one, towards him | He signs that it is safe, on a sheet he has signed eleven times. The same alarm, the same bed, he looks at his boots, and he falls the whole way down | Reaches it, by our own eyes only |
 | F094 | Being told when it will happen | Nothing, until the light goes out and comes back on a full house: 53 people who look at him, and get up row by row | They stand round him, leaning over, and one of them is quicker | Reaches it in its last minute and a half. The long wait before is meant, but it is a wait |
 | F014 | Down the shaft | Nothing. The counter | The phone, as the user wants it | Kept as it is |
 | ROUTE9 | The day he never wrote down | Nobody. It is the end of the story, not a phobia | He is too late | Not a fear room |
+
+## An errand, and other people who have it too
+
+25 December 2026, the user: a storyline or "something simple like walk to the park or jog", and "make sure that if applicable" several people are affected. And, before anything is done: would it happen like this in real life?
+
+| Room | The errand | Others who have it | What would be added (**Proposed**, not built) |
+|---|---|---|---|
+| F041 | Jogging | The four he passes, and the runner who comes the other way | Done |
+| F042 | Watering for a neighbour who is away | Walt, the neighbour. He isn't away | Done |
+| TRYPANO | A blood test | The people who wait beside him | Done |
+| SCOPO | Walking home | The whole street, but they are the fear. Nobody else is stared at | One other person who is stared at first, and goes in and shuts the blinds |
+| F013 | Work: the first crossing | Eleven signatures, all his own | One sentence on the sheet by somebody else, before him |
+| F001 | Fetching water | Nobody | A second lamp on the floor, still warm, that is not his |
+| F002 | Fetching a lamp from the repair shop | Nobody | On the way out: an umbrella and a coat, and a shadow without the coat's owner |
+| MARCO | Looking for the way out | Nobody | A child's shoe-size wrist band from the arcade, and somebody else's voice who also calls "Marco" once |
+| F031 | The last shift | Nobody | The colleague from the shift before, who stands very still |
+| F032 | Clearing up June's dolls | June, long ago | Leave it. It is about the two of them |
+| F065 | Answering a knock on the bedroom wall | The neighbour whose knock it was | The neighbour stops knocking, later than he should |
+| F071 | One file from the last shelf | Nobody | A name card and a cold coffee in the aisle that is already shut |
+| F051 | Going home, nine floors | The line of men in his coat | Done, in its own way |
+| F014 | Work in the shaft | Nobody | Leave it: the user keeps this one as it is |
+| F094 | A ticket for a show | 53 people | Done |
+| F095 | Going to bed | Him, behind the glass | Leave it. A mirror is about oneself |
+| M008 | The boat, with the father | The father | Leave it: approved as it is |
 
 ## What was wrong
 
@@ -66,6 +90,8 @@ Both new subtitles and the three moments in F013 are **Proposed**: the user has 
 **Decided for now, Proposed:** MARCO and F031 were both Automatonophobia. The user asked that nothing overlaps, so the arcade is now the fear of clowns, and F031 alone keeps the figures that look alive.
 
 ## Nothing twice
+
+New since 25 December, night, and not to be used again elsewhere: a pour of many small ones, a monster that searches where one hides, one that hangs above, young out of the dead (all F042); skin that opens, a long one going in and out (F041); needles that grow out of those who wait (TRYPANO); the ledge and the fall (F013).
 
 Asked for by the user on 24 December 2026: "review [make] sure there is no overlap and add more [details]". Every scare of every room was put in one list, with its trick and its sound. What was there twice is gone from one of the two rooms.
 

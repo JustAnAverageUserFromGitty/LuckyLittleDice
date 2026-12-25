@@ -1,5 +1,24 @@
 # Approved features and creative decisions
 
+## What every fear has to do, spiders and holes · Asked for 2026-12-25
+
+- **Every fear:** a storyline or something simple like a walk in the park or a jog, and where it fits other people who are affected too. More emphasis on the fear itself.
+- **Every fear:** footsteps and all other sounds as one would hear them in that place. No echo in the middle of nature.
+- **Before anything is done:** "does this look logical or somehting taht would happen in real life if no then change it".
+- **Small holes:** as in the user's pictures (not in the project); things come out of them, insects, liquid, long ones going in and out, small ones as out of a toad's back; a realistic eye.
+- **Spiders:** longer, more to explore, more to water, spiders everywhere; she runs after him; he hides under a desk; she goes along the ceiling; the nets can catch him and he tries again; one across the face; when she dies the small ones come out, plucked violins, one goes into the eye; he says what he has to do.
+- **The bridge:** larger and clearer panes, a slower view down, glass under the feet, fog, birds and nature below, no "pew", a more realistic fall that feels like falling, with the user's own scream changed to fit.
+- **Walking:** feet go straight ahead, and sideways as people do.
+- **Proposed, not approved:** all names, lines and places we made of it.
+
+## A glass bridge, and figures one can believe · Asked for 2026-12-25
+
+- **Heights (F013) is a glass bridge:** modern, remote, many trees, a new place to rest that is not open yet, the bridge as its attraction, all glass and immense, "it feels like you are walking on thin air". He wakes up, and he is the one who has to make sure that it is safe.
+- **The view there** may be like the one in the depths, "but change it be creative creavitity is as good as jumpscares".
+- **Figures have to be believed:** "they don't look real or good enough where you would believe that you are seeing it".
+- **Study the great ones:** Silent Hill 2, Alien: Isolation, Resident Evil 7, with notes on where ours are weak.
+- **Proposed, not approved:** everything we made of it: all lines and papers, the false cracks, the steps in the mist, that nobody is there, the eleven signatures, the second morning, and what the father looks like.
+
 ## Every fear ends scary, scares that land, small holes · Asked for 2026-12-25
 
 - **Rule:** "a rule from now and look at other phobias they all must end in a jumpscare or in a scary ending". The depths (F014) keep their phone ending, which the user had asked for before.
