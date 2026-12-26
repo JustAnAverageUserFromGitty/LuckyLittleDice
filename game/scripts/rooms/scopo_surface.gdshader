@@ -26,6 +26,17 @@ void fragment() {
 	else if (kind == 2) { float row = floor(q.y / .14); vec2 b = vec2(q.x / .30 + h3(vec3(row)) * 5.0, q.y / .14); vec2 id = floor(b); float f = fract(b.y); c = tone * mix(.68, 1.22, h3(vec3(id, 2.0))) * (.85 + .3 * n3(p * 90.0)); c *= mix(1.0, .5, max(strip(b.y, .10), smoothstep(.95, .99, abs(fract(b.x) - .5) * 2.0) * mid)); h = (1.0 - f) * .008 * clamp(1.0 - fwidth(b.y) * 14.0, 0.0, 1.0); r = .96; }
 	else if (kind == 3) { c *= .84 + .22 * big + .10 * small; float j = max(line_(q.x / 1.5, .014), line_(q.y / 1.5, .014)); c *= 1.0 - .55 * j; h = -j * .006 + n3(p * 140.0) * .0009 * near; c *= 1.0 - dirt * .5 * smoothstep(.55, .8, n3(p * 1.7)); r = .92; }
 	else if (kind == 4) { float st = n3(p * 170.0) * near + .5 * (1.0 - near); c = tone * (.72 + .5 * st) * (.86 + .26 * big); float crack = 1.0 - smoothstep(.0, .012, abs(n3(p * 1.3) - .5)); c *= 1.0 - .45 * crack * step(.62, n3(p * .5)); h = st * .0024; r = .90; }
+	else if (kind == 8 && dirt > .3) {
+		// old plaster under paint: rolled on in strokes, settled, cracked, chipped at the edges of the cracks, dark where hands and coats went by
+		c *= .84 + .24 * big;
+		float stroke = n3(vec3(q.x * 7.0 + n3(p * 2.0) * 3.0, q.y * 22.0, 3.0)); c *= .95 + .10 * stroke;
+		vec2 cq = q * 1.5 + vec2(n3(p * 4.0), n3(p * 3.3 + 7.0)) * .8;
+		float line = abs(n3(vec3(cq, 5.0)) - .5), px = fwidth(cq.x) + fwidth(cq.y), where = smoothstep(.50, .66, n3(p * .8 + 11.0));
+		float crack = (1.0 - smoothstep(.0, .0022 + px * .35, line)) * where * .8;
+		float chip = smoothstep(.640, .648, n3(p * 9.0 + 3.0) * .7 + n3(p * 31.0) * .3) * where;
+		c = mix(c, second * (.8 + .4 * small), chip); c *= 1.0 - .62 * crack;
+		c *= 1.0 - dirt * .35 * smoothstep(.45, .8, n3(vec3(q.x * 1.3, q.y * 5.0, 8.0))) * smoothstep(1.7, .5, abs(p.y - .9));
+		h = stroke * .0016 * near + n3(p * 120.0) * .0006 * near - crack * .002 - chip * .0022; r = mix(.80, .95, chip); }
 	else if (kind == 5) { c *= .95 + .06 * small; h = n3(vec3(q.x * 5.0, q.y * 5.0, 1.0)) * .0008 + n3(p * 130.0) * .0002 * near; }
 	else if (kind == 6) { vec2 b = q / .61; float j = max(line_(b.x, .006), line_(b.y, .006)) * mid; c = mix(tone, second, .30 * smoothstep(.45, .75, n3(p * 34.0)) * near + .10 * h3(vec3(floor(b), 1.0))); c *= 1.0 - .35 * j; r = rough + .16 * n3(p * vec3(2.6, 1.0, 2.6)) + .05 * small; h = n3(p * 5.0) * .0010; s = .5; }
 	else if (kind == 7) { vec2 b = q / .61; float j = max(line_(b.x, .05), line_(b.y, .05)); float hole = smoothstep(.62, .72, n3(vec3(q * 95.0, 3.0))) * near; c = mix(tone * (1.0 - .35 * hole), vec3(.80, .81, .80), j); c *= 1.0 - dirt * smoothstep(.70, .86, n3(p * .8 + 7.0)) * vec3(.2, .32, .5); h = -hole * .0014 + j * .006; r = .96; }

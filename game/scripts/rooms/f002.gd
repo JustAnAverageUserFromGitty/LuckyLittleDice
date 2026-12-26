@@ -149,6 +149,7 @@ func _plaster(tone:String,kind:=4)->ShaderMaterial:
 	m.set_shader_parameter("tone",Color(tone))
 	m.set_shader_parameter("under",Color("6b6250"))
 	m.set_shader_parameter("kind",kind)
+	m.set_shader_parameter("cracked",0.)       # he has to read outlines on it
 	return m
 
 func _slab(p:Vector3,s:Vector3,m:Material)->MeshInstance3D:

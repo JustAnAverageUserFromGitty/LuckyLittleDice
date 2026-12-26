@@ -234,7 +234,11 @@ func goal()->Dictionary:
 		"ropes":
 			for id in ["left","right","back"]:
 				if big.ropes[id].fall<0.:return {"at":ROPES[id][0],"say":"I have to get that web off the fig." if roped==0 else ("The other one." if roped==1 else "The last one is round the back.")}
-		"run":return {"at":Vector3(0,.55,-28.7),"now":true,"name":"Under the bench"}
+		"run":
+			# The arrow must never lead him into a web.
+			var next_:Vector3=big.corner(cam.position,Vector3(0,0,-27.9))
+			if next_!=Vector3.INF:return {"at":next_,"now":true,"name":"This way"}
+			return {"at":Vector3(0,.55,-28.7),"now":true,"name":"Under the bench"}
 		"quiet":return {"at":Vector3(0,1.3,-8.),"name":"Out, quietly","say":"The door. Slowly."}
 		"out","leave":return {"at":LATCH,"now":phase=="out","name":"The door","say":""}
 	return {}
@@ -666,6 +670,12 @@ func _once_more():
 		falls.back=Vector3(.12,eye,-15.24)
 		falls.turn=PI
 		her.put(Vector3(.30,.46,-12.95),Vector3.UP,Vector3.FORWARD)
+		# The house is long. Whoever has been caught twice starts again further on, with his face to the way.
+		if caught>=2:
+			var far_:=caught>=4
+			falls.back=Vector3(2.3,eye,-23.4) if far_ else Vector3(-2.3,eye,-17.0)
+			falls.turn=0.
+			her.put(Vector3(-.4,0,-21.2) if far_ else Vector3(0,0,-14.8),Vector3.UP,Vector3.RIGHT if far_ else Vector3.LEFT)
 		_later(1.9,func():say("Under the bench. The way without the net.",2.8))
 	phase=again_at
 	_on_his_face()

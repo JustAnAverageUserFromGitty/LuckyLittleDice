@@ -4,7 +4,9 @@ Current tasks and problems. The suggested owner is a proposal until the user agr
 
 ## Waiting for the user
 
-**Next, asked for by the user on 25 December (Claude):** 1. the four known faults of F041 (top of DEVELOPMENT_LOG). 2. Every fear its own way in from the table instead of the same breaking (holes opening in it, web over it ...): not begun. `crossing.gd`, `_way_in()`. 3. The next phobia: not begun, five proposals in docs/phobia-design-bible.md (F007, F046, F063, F039, F028). 4. Rebuild both builds, room_files for F041 and F013, f013_play play4.
+**Next, asked for by the user on 25 December (Claude):** 1. **Larger places in the other fears.** Done: spiders (F042), theatre (F094). Open, in this order: bedroom (F065, 3.3 by 3.1 m), attic (F032), lamp shop (F002), his house (F095), shop (F031). The archive (F071) stays tight, that is its fear. 2. The next phobia: not begun, five proposals in docs/phobia-design-bible.md.
+
+- **Tested prototype · Spiders, theatre, voice in the shaft, 25 December, last session** Restart the game, then F9 with headphones: F042 to the end, F094 to the end, F014 (pull the line, look down for a while), F041. Decide: does the spider in your face land now even when you turn away; is her coming down on the thread the best scare or too much; can you hear your voice and the grumble.
 
 
 - **Tested prototype · The glass bridge, 25 December, evening** Restart the game, then F9 → "Fear of heights" with headphones, to the second morning. Decide: does the ground going away from you feel like height; did the steps in the mist fool you; is it all right that nobody is there; do the lines and the end stay.

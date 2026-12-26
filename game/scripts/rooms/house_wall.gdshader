@@ -5,6 +5,7 @@ uniform vec3 tone : source_color=vec3(.6);
 uniform vec3 under : source_color=vec3(.3);
 uniform int kind=0;            // 0 wall tile, 1 floor tile, 2 pile (carpet, rug, towel), 3 woven cloth, 4 ceiling
 uniform float gloss=.2;
+uniform float cracked=1.;      // 0 where something is to be read on the wall
 varying vec3 w;varying vec3 wn;
 float h1(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+vec2(1,1)),f.x),f.y);}
@@ -44,7 +45,19 @@ void fragment(){
 	}else{
 		c*=.86+.22*fb(p*.9);
 		c=mix(c,c*vec3(.86,.76,.58),smoothstep(.62,.75,fb(p*.7+4.))*.45);
-		rough=.97;bump=.0004*fb(p*90.)*close;
+		// strokes of the trowel, wide and crossing, only to be seen where light grazes it
+		float stroke=fb(vec2(p.x*3.1+p.y*1.2,p.y*9.)+fb(p*2.)*1.5);
+		float fine_=fb(p*90.);
+		c*=.95+.09*stroke;
+		// where it has settled: thin cracks that branch and stop
+		vec2 cq=p*1.15+vec2(fb(p*3.1),fb(p*2.7+9.))*.55;
+		float line=abs(fb(cq)-.5);
+		float px=fwidth(cq.x)+fwidth(cq.y);
+		float crack=(1.-smoothstep(.0,.0016+px*.4,line))*smoothstep(.56,.70,fb(p*.62+13.));
+		c=mix(c,c*vec3(.52,.47,.42),crack*.6*cracked);
+		// scuffs and hand marks low down
+		c*=1.-.10*smoothstep(.52,.72,fb(vec2(p.x*2.2,p.y*7.)+31.))*(1.-smoothstep(.5,1.5,abs(w.y-.75)));
+		rough=.97;bump=(.0004*fine_+.0016*stroke-.0014*crack*cracked)*close;
 	}
 	vec3 dx=dFdx(VERTEX),dy=dFdy(VERTEX);
 	vec3 r1=cross(dy,NORMAL),r2=cross(NORMAL,dx);

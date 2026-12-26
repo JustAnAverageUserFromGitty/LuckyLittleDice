@@ -29,6 +29,8 @@ A fear is complete only when it meets all eight points in [MASTER_PLAN.md](MASTE
 
 **Tested prototype, 25 December 2026, night:** F041 plays in a park, F042 has a second house, a chase and a modelled spider, F013 a camp and a real fall, TRYPANO other people who have it too (`f041_play`, `f042_play`, `f013_play`, `trypano_play`, `stranger`). [Log](DEVELOPMENT_LOG.md). Proposed until played.
 
+**Tested prototype, 25 December 2026, last session:** F042 and F094 are much larger, both with new moments, asked for by the user (`f042_play`, `hall_safe_play F094`, `stranger`). [Log](DEVELOPMENT_LOG.md).
+
 **Tested prototype, 25 December 2026, evening:** F013 is a new room, the glass bridge, asked for by the user (`f013_play`). The figures of F065, F094 and F095 were made again, because the user did not believe them (`figure_look`, `father_look`). [Why](scare-notes-three-great-games.md).
 
 **Tested prototype, 25 December 2026, morning:** F095, F065, F094 and F013 each have somebody who comes for him now, asked for by the user (`f095_play`, `hall_fears_play F065`, `hall_safe_play F094`, `f013_play`, `stranger`). [What comes, how it ends](core/Claude-which-fear.md#what-comes-for-him-and-how-it-ends). Not played by a person, not approved.

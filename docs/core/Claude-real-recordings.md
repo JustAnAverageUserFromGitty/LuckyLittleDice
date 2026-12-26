@@ -62,3 +62,5 @@ After the last edit of what they cover, all passed: `real_takes_test` (95 files,
 Found on the way: the far voices of `ambience.gd` froze the game for up to 0.8 s while they were made. They are made in a thread now, and the picture is held for at most 7 ms.
 
 Not played: F065 (its wall breath and bare steps), M041 and the pipes by ear, the demo from start to end by a person.
+
+**25 December 2026:** the user could not recognise the grumble in F014 and hardly heard the shouts. The grumble now also plays at its own speed (`shaft/grumble0-3`), and the shouts are about 18 dB louder at the ear (calculated, not heard by a person).

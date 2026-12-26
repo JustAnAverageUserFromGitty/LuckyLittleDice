@@ -453,7 +453,7 @@ func door_():
 ## He stops when she lets herself down in front of him, as he is told to.
 func go(x:float,z:float,near:=.14):
 	var late:float=r.t+13.
-	while free_() and r.dangle.is_empty() and Vector2(x-r.cam.position.x,z-r.cam.position.z).length()>near and r.t<late:
+	while free_() and (not "dangle" in r or r.dangle.is_empty()) and Vector2(x-r.cam.position.x,z-r.cam.position.z).length()>near and r.t<late:
 		var to:=Vector2(x-r.cam.position.x,z-r.cam.position.z)
 		var want:=atan2(-to.x,-to.y)
 		r.yaw=lerp_angle(r.yaw,want,.10 if film else .2)

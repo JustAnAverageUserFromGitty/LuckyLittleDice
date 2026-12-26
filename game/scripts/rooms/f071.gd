@@ -127,7 +127,7 @@ func _build():
 
 func _shell():
 	var floor_:=Forms.stuff("6f7370",.62,0.,"concrete",.42)
-	var wall:=Forms.stuff("9aa39b",.9,0.,"concrete",.31)
+	var wall:=Forms.stuff("a3a79c",.92,0.,"concrete",.52,.38)
 	var dado:=Forms.stuff("4a5a55",.55,0.,"concrete",.31,.6)
 	block(Vector3(0,-.1,-2.2),Vector3(9.6,.2,9.),"777b78").material_override=floor_
 	block(Vector3(0,2.88,-2.2),Vector3(9.6,.2,9.),"8b8f88").material_override=Forms.stuff("7c807a",.95,0.,"concrete",.36)

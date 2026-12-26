@@ -129,7 +129,20 @@ func fetch(room=null):
 		WorkerThreadPool.wait_for_task_completion(task)
 	await Engine.get_main_loop().process_frame
 
+## Floors, walls and paths are mostly seen from a low angle, and the plain filter smears exactly those. Every surface with a picture on it is
+## read along its slope instead. Before the programs are built, or it would cost one of them while he looks.
+static func sharp(view:Node):
+	for g in view.find_children("*","GeometryInstance3D",true,false):
+		var mats:=[g.material_override]
+		var mesh:Mesh=g.mesh if g is MeshInstance3D else (g.multimesh.mesh if g is MultiMeshInstance3D and g.multimesh else null)
+		if mesh:
+			for i in mesh.get_surface_count():mats.append(g.get_active_material(i) if g is MeshInstance3D else mesh.surface_get_material(i))
+		for mat in mats:
+			if mat is BaseMaterial3D and mat.texture_filter==BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS and (mat.albedo_texture or mat.normal_texture):
+				mat.texture_filter=BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+
 func warm(room):
+	sharp(room.view)
 	# Real camera, lights and renderer. No simulated time, cues or mic startup.
 	await Card.settle()
 	var stable:=0
@@ -155,6 +168,7 @@ func warm(room):
 ## The same while he is still playing (room.start(m, true)): what stands in the room is shown to the card a few things at a time, in small
 ## pictures nobody sees, looking all the way round. Only then is it as ready as it gets.
 func warm_slowly(room):
+	sharp(room.view)
 	var view:SubViewport=room.view
 	var full:Vector2i=room.whole
 	var things:=view.find_children("*","GeometryInstance3D",true,false).filter(func(g):return g.is_visible_in_tree())

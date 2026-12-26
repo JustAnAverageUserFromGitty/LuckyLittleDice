@@ -1,7 +1,7 @@
 extends RefCounted
 ## F094. The house is full. Nobody saw them come: the light went out, every seat but one went down, and when it is back they are sitting there.
 ##   They have no faces, and all of them have it turned to him. fill() · watch(k) · stands(row) · ring(at) · clear() · step(dt)
-## Fifty-three people cost what one does: they are meshes without bones, a few of each (tests/bake_audience.gd), and their heads turn in
+## A hundred and forty-nine people cost what one does: they are meshes without bones, a few of each (tests/bake_audience.gd), and their heads turn in
 ## audience.gdshader.
 const WHO:=["man_shirt","man_coat","woman_blouse","woman_old","woman_dress"]
 const HAIR:={"man_shirt":"short04","man_coat":"short02","woman_blouse":"long01","woman_old":"bob02","woman_dress":"bob01"}
@@ -33,7 +33,7 @@ func _init(room):
 			folk[Vector2i(x,y)]={"who":WHO[w],"own":Color(rng.randf(),rng.randf(),rng.randf(),1.),"pose":"sits","size":"near" if y<NEAR else "far","turn":rng.randf_range(-.10,.10)}
 	for w in WHO:
 		for pose in ["sits","stands"]:
-			for size in ["near","far"]:_group(w,pose,size,16)
+			for size in ["near","far"]:_group(w,pose,size,20 if size=="near" else 44)
 		_group(w,"over","near",5)
 	place()
 

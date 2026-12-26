@@ -8,8 +8,11 @@ const FOLDED:=-1.20                            # an empty seat stands up against
 const Shock:=preload("res://scripts/rooms/shock.gd")
 const Lunge:=preload("res://scripts/rooms/lunge.gd")
 const Forms:=preload("res://scripts/rooms/forms.gd")
-const ROWS:=6
-const ACROSS:=9
+const ROWS:=10                              # 25 December: a real house, 150 seats instead of 54 (the user: larger)
+const ACROSS:=15
+const HALL:=6.6                             # half as wide as the house. The stage keeps its size, and there is an arch between them
+const ARCH:=-2.72
+const HIGH:=7.7
 const PITCH:=.58                            # from seat to seat
 const FRONT:=-3.55                          # the first row
 const BACK:=.98                             # from row to row
@@ -20,8 +23,8 @@ const TRUNK:=Vector3(-2.55,.0,.75)
 const TURN:=1.0
 const ROPE:=Vector3(2.72,1.35,1.42)
 const CURTAIN:=1.72
-const BOX:=Vector3(.42,3.42,0)               # behind that glass
-const MINE:=Vector2i(4,0)                   # the seat that is left: across, row
+const BOX:=Vector3(.42,5.15,0)               # behind that glass
+const MINE:=Vector2i(7,0)                   # the seat that is left: across, row
 const CROSS:=Vector3(-.55,0,-.55)           # two strips of tape: stand here
 const BAG:=Vector3(-1.45,0,-2.62)
 var shock
@@ -46,7 +49,6 @@ var people:=0.
 var sitting:=0.
 var ended:=false
 var log_lines:=[]
-var velvet:NoiseTexture2D
 var folk                                    # f094_house.gd: whoever was sitting there all the time
 var mark:Node3D
 var from_:=[]
@@ -82,17 +84,6 @@ func _build():
 	env.ssao_intensity=2.
 	cam.near=.03
 	lens.material.set_shader_parameter("clean",1.4)
-	velvet=NoiseTexture2D.new()
-	velvet.width=512
-	velvet.height=512
-	velvet.seamless=true
-	velvet.generate_mipmaps=true
-	velvet.noise=FastNoiseLite.new()
-	velvet.noise.frequency=.022
-	velvet.noise.fractal_octaves=4
-	velvet.color_ramp=Gradient.new()
-	velvet.color_ramp.set_color(0,Color(.50,.50,.50))
-	velvet.color_ramp.set_color(1,Color(1,1,1))
 	bounds=Rect2(-3.3,FRONT+.62,6.6,1.42-FRONT-.62)
 	await breathe()
 	_shell()
@@ -119,32 +110,55 @@ func _build():
 
 func _cloth(tone:String,size:=3.)->StandardMaterial3D:
 	var m:=Forms.stuff(tone,.96)
-	m.albedo_texture=velvet
+	const V:="res://assets/ph/velour_velvet/velour_velvet_"
+	m.albedo_texture=load(V+"diff_2k.jpg")
+	m.normal_enabled=true
+	m.normal_texture=load(V+"nor_gl_2k.jpg")
+	m.roughness_texture=load(V+"rough_2k.jpg")
 	m.uv1_triplanar=true
 	m.uv1_scale=Vector3.ONE*size
 	m.rim_enabled=true                      # the pile catches light along its edges
-	m.rim=.55
-	m.rim_tint=.7
+	m.rim=.32
+	m.rim_tint=.8
 	return m
 
 func _shell():
 	var boards:=Forms.stuff("5b4c40",.62,0.,"planks",.55)
 	var black:=Forms.stuff("35333a",.93,0.,"brick",.45,1.3)
 	var step_:=Forms.stuff("3d3530",.8,0.,"planks",.6)
-	block(Vector3(0,-.1,-.6),Vector3(9.,.2,6.2),"5b4c40").material_override=boards
+	block(Vector3(0,-.1,-.6),Vector3(HALL*2.,.2,6.2),"5b4c40").material_override=boards
 	for r in ROWS:
 		var top:=RISE*r
-		block(Vector3(0,top-.4+.0,FRONT-BACK*r-.12),Vector3(9.,.8,BACK),"3d3530").material_override=step_
-		block(Vector3(0,top-.012,FRONT-BACK*r+BACK*.5-.13),Vector3(9.,.026,.03),"8a7a5a").material_override=Forms.stuff("8a7a5a",.45,.6)
+		block(Vector3(0,top-.4+.0,FRONT-BACK*r-.12),Vector3(HALL*2.,.8,BACK),"3d3530").material_override=step_
+		block(Vector3(0,top-.012,FRONT-BACK*r+BACK*.5-.13),Vector3(HALL*2.,.026,.03),"8a7a5a").material_override=Forms.stuff("8a7a5a",.45,.6)
 	var far:=FRONT-BACK*ROWS-.35
-	for w in [[Vector3(-4.35,2.4,-3.6),Vector3(.3,4.9,12.)],[Vector3(4.35,2.4,-3.6),Vector3(.3,4.9,12.)],[Vector3(0,2.4,far),Vector3(9.,4.9,.3)],[Vector3(0,2.4,2.55),Vector3(9.,4.9,.3)]]:
+	var deep_:=ARCH-far
+	var paint:=Forms.stuff("6d3a33",.86,0.,"concrete",.33,.8)
+	var paint_low:=Forms.stuff("3b2320",.70,0.,"concrete",.33,.6)
+	# the stage: brick, as it was
+	for w in [[Vector3(-4.35,2.4,(ARCH+2.4)*.5),Vector3(.3,4.9,2.7-ARCH)],[Vector3(4.35,2.4,(ARCH+2.4)*.5),Vector3(.3,4.9,2.7-ARCH)],[Vector3(0,2.4,2.55),Vector3(9.,4.9,.3)]]:
 		block(w[0],w[1],"35333a").material_override=black
-	block(Vector3(0,4.75,-3.6),Vector3(9.,.2,12.),"17161a").material_override=Forms.stuff("17161a",1.)
+	block(Vector3(0,4.75,(ARCH+2.4)*.5),Vector3(9.,.2,2.7-ARCH),"17161a").material_override=Forms.stuff("17161a",1.)
+	# the house: plaster, and a dark dado as high as a shoulder that climbs with the rows
+	for s_ in [-1.,1.]:
+		block(Vector3(s_*(HALL+.15),HIGH*.5,(ARCH+far)*.5),Vector3(.3,HIGH+.6,deep_+.3),"6d3a33").material_override=paint
+		block(Vector3(s_*(4.2+HALL)*.5,HIGH*.5,ARCH-.10),Vector3(HALL-4.2,HIGH,.24),"6d3a33").material_override=paint
+	block(Vector3(0,HIGH*.5,far),Vector3(HALL*2.,HIGH+.6,.3),"6d3a33").material_override=paint
+	block(Vector3(0,(4.42+HIGH)*.5,ARCH-.10),Vector3(8.5,HIGH-4.42,.24),"6d3a33").material_override=paint
+	block(Vector3(0,HIGH+.1,(ARCH+far)*.5),Vector3(HALL*2.+.4,.2,deep_+.4),"2c2222").material_override=Forms.stuff("3a2b2a",1.,0.,"concrete",.33,.5)
+	var gilt:=Forms.stuff("8d7038",.46,.55,"painted",1.1,.5)
+	for r in ROWS:
+		for s_ in [-1.,1.]:
+			block(Vector3(s_*(HALL-.02),RISE*r+.55,FRONT-BACK*r-.12),Vector3(.05,1.1,BACK),"3b2320").material_override=paint_low
+			Forms.put(view,Forms.block(Vector3(.09,.05,BACK),.012),gilt,Vector3(s_*(HALL-.035),RISE*r+1.12,FRONT-BACK*r-.12))
+	_arch(gilt,paint)
+	for s_ in [-1.,1.]:
+		for z in [-5.6,-8.6]:_loge(s_,z,gilt,paint)
 	# The window of the lighting box, up at the back. Nobody has worked in there tonight.
 	var trim:=Forms.stuff("241f1f",.6)
-	Forms.put(view,Forms.block(Vector3(1.7,.80,.10),.012),trim,Vector3(0,3.42,far+.17))
+	Forms.put(view,Forms.block(Vector3(1.7,.80,.10),.012),trim,Vector3(0,BOX.y,far+.17))
 	var glass:=Forms.stuff("06080b",.08,.3)
-	Forms.put(view,Forms.block(Vector3(1.54,.64,.02),.004,1),glass,Vector3(0,3.42,far+.225))
+	Forms.put(view,Forms.block(Vector3(1.54,.64,.02),.004,1),glass,Vector3(0,BOX.y,far+.225))
 	lens_=Forms.stuff("0c0e12",.2)
 	lens_.emission_enabled=true
 	lens_.emission=Color("ffe9c4")
@@ -154,8 +168,8 @@ func _shell():
 	view.add_child(spot)
 	spot.position=Vector3(BOX.x,BOX.y,far+.34)
 	spot.light_color=Color("ffe6bd")
-	spot.spot_range=15.
-	spot.spot_angle=5.6
+	spot.spot_range=26.
+	spot.spot_angle=3.9
 	spot.spot_angle_attenuation=.22
 	spot.spot_attenuation=.35
 	spot.light_energy=0.
@@ -163,14 +177,14 @@ func _shell():
 	spot.shadow_bias=.04
 	# Bars with lamps on them, all of them cold.
 	var iron:=Forms.stuff("202225",.45,.6)
-	for z in [-1.6,-4.2]:
-		Forms.put(view,Forms.pipe([Vector3(-4.2,4.02,z),Vector3(4.2,4.02,z)],.024),iron)
+	for z in [-1.6,-6.2]:
+		Forms.put(view,Forms.pipe([Vector3(-4.2 if z>-2. else -HALL,(4.02 if z>-2. else 6.42),z),Vector3(4.2 if z>-2. else HALL,(4.02 if z>-2. else 6.42),z)],.024),iron)
 		for k in 5:
 			var x:=-3.+k*1.5+.2*sin(k*3.+z)
 			# clamped to the bar, a fork down from the clamp, and the lamp tips between its two bolts
 			var fork:=Node3D.new()
 			view.add_child(fork)
-			fork.position=Vector3(x,3.80,z)
+			fork.position=Vector3(x*(1. if z>-2. else 1.5),3.80 if z>-2. else 6.20,z)
 			fork.rotation.y=.3*sin(k*2.)
 			Forms.put(fork,Forms.block(Vector3(.058,.082,.070),.010),iron,Vector3(0,.218,0))
 			Forms.put(fork,Forms.pipe([Vector3(0,.19,0),Vector3(0,.148,0)],.010,8),iron)
@@ -198,18 +212,73 @@ func _shell():
 	house=SpotLight3D.new()
 	view.add_child(house)
 	house.position=Vector3(.6,4.4,1.1)
-	house.look_at_from_position(house.position,Vector3(0,.6,-6.4))
+	house.look_at_from_position(house.position,Vector3(0,.9,-7.4))
 	house.light_color=Color("8f9dc8")
-	house.spot_range=13.
-	house.spot_angle=48.
+	house.spot_range=26.
+	house.spot_angle=52.
 	house.light_energy=5.2
 	house.shadow_enabled=true
 	house.shadow_bias=.05
 
+## The arch between the stage and the house: three steps of gilded plaster, a shield in the middle, and two heavy side cloths.
+func _arch(gilt:Material,paint:Material):
+	for q in [[4.22,4.40,.085,-.24],[4.42,4.60,.050,-.25],[4.58,4.76,.030,-.24]]:
+		var way:=[Vector3(-q[0],0,ARCH+q[3])]
+		for i in 9:way.append(Vector3(-q[0]+.34*(1.-cos(i/8.*PI*.5)),q[1]-.34+.34*sin(i/8.*PI*.5),ARCH+q[3]))
+		for i in 9:way.append(Vector3(q[0]-.34*(1.-sin(i/8.*PI*.5)),q[1]-.34+.34*cos(i/8.*PI*.5),ARCH+q[3]))
+		way.append(Vector3(q[0],0,ARCH+q[3]))
+		Forms.put(view,Forms.pipe(way,q[2],12),gilt)
+	Forms.put(view,Forms.block(Vector3(.95,.72,.16),.075,5),paint,Vector3(0,4.72,ARCH-.28))
+	Forms.put(view,Forms.block(Vector3(.70,.50,.20),.09,5),gilt,Vector3(0,4.72,ARCH-.29))
+	for k in 5:
+		for s_ in [-1.,1.]:Forms.put(view,Forms.pipe([Vector3(s_*(.40+.10*k),4.70,ARCH-.27),Vector3(s_*(.62+.18*k),4.86-.05*k,ARCH-.30),Vector3(s_*(.80+.27*k),4.70-.02*k,ARCH-.27)],.022,8),gilt)
+	for s_ in [-1.,1.]:_drape(Vector3(s_*3.98,0,ARCH+.22),.62,4.55,0.,6.)
+
+## A cloth that hangs and is never moved.
+func _drape(foot:Vector3,wide:float,high:float,turn:float,folds:float,tie:=0.):
+	var st:=SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var nx:=int(folds*12.)
+	var ny:=18
+	for j in ny+1:
+		var v:=j/float(ny)
+		for i in nx+1:
+			var u:=i/float(nx)
+			var a:=u*TAU*folds
+			# tied back at two thirds of the way down: it runs together there
+			var held:=tie*exp(-pow((v-.62)/.20,2.))
+			var x:=(u-.5)*wide
+			x=lerpf(x,signf(tie+.001)*-wide*.40+x*.16,held)
+			st.add_vertex(Vector3(x,high*(1.-v)+.015*sin(a*.5)*v,(.062+.03*v)*sin(a+.6*sin(a*.37))*(.75+.25*sin(u*7.+foot.z))))
+	for j in ny:
+		for i in nx:
+			var q:=j*(nx+1)+i
+			for e in [q,q+1,q+nx+1,q+1,q+nx+2,q+nx+1]:st.add_index(e)
+	st.generate_normals()
+	var m:=_cloth("b8504e",1.9)
+	m.cull_mode=BaseMaterial3D.CULL_DISABLED
+	var n:=Forms.put(view,st.commit(),m,foot)
+	n.rotation.y=turn
+
+## A box in the side wall: nobody ever sat in those tonight either.
+func _loge(s_:float,z:float,gilt:Material,paint:Material):
+	var y:=2.75
+	var x:=s_*HALL
+	Forms.put(view,Forms.block(Vector3(.90,.16,2.1),.04),paint,Vector3(x-s_*.42,y-.08,z))
+	Forms.put(view,Forms.block(Vector3(.12,.84,2.1),.05,4),paint,Vector3(x-s_*.83,y+.42,z))
+	for e in [-1.,1.]:Forms.put(view,Forms.block(Vector3(.84,.84,.12),.05,4),paint,Vector3(x-s_*.42,y+.42,z+e*1.0))
+	for h in [[.86,.050],[.70,.018],[.06,.032]]:
+		Forms.put(view,Forms.pipe([Vector3(x,y+h[0],z-1.04),Vector3(x-s_*.80,y+h[0],z-1.04),Vector3(x-s_*.90,y+h[0],z-.94),Vector3(x-s_*.90,y+h[0],z+.94),Vector3(x-s_*.80,y+h[0],z+1.04),Vector3(x,y+h[0],z+1.04)],h[1],10),gilt)
+	for k in 5:Forms.put(view,Forms.block(Vector3(.05,.34,.24),.022,4),gilt,Vector3(x-s_*.895,y+.40,z-.78+.39*k))
+	# it is dark in there
+	Forms.put(view,Forms.block(Vector3(.03,2.0,1.9),.004,1),Forms.stuff("050405",1.),Vector3(x-s_*.004,y+1.0,z))
+	for e in [-1.,1.]:_drape(Vector3(x-s_*.12,y,z+e*.74),.62,2.15,PI*.5*-s_,5.,e*s_*.9)
+	Forms.put(view,Forms.block(Vector3(.26,.24,2.2),.06,4),_cloth("b8504e",1.9),Vector3(x-s_*.11,y+2.16,z))
+
 func _seats():
 	var wood:=Forms.stuff("4a2f22",.42,0.,"planks",1.5,.3)
 	var iron:=Forms.stuff("1f2022",.42,.65,"painted",1.4,.4)
-	var red:=_cloth("8c2a2c")
+	var red:=_cloth("cf6a5c",2.4)
 	var back_pad:=Forms.block(Vector3(.47,.56,.085),.040,5)
 	var back_shell:=Forms.block(Vector3(.50,.60,.022),.010,3)
 	var pan_pad:=Forms.block(Vector3(.455,.095,.43),.044,5)
@@ -233,14 +302,19 @@ func _seats():
 				posts.append(Transform3D(Basis(),at+Vector3(s*PITCH*.5,.31,-.02)))
 				rests.append(Transform3D(Basis(),at+Vector3(s*PITCH*.5,.635,.01)))
 				feet.append(Transform3D(Basis(),at+Vector3(s*PITCH*.5,.01,-.01)))
-			var n:=Node3D.new()
-			view.add_child(n)
-			n.position=at+Vector3(0,.42,-.16)
-			Forms.put(n,pan_pad,red,Vector3(0,.030,.225))
-			Forms.put(n,pan_shell,wood,Vector3(0,-.022,.225))
-			Forms.put(n,hinge,iron)
-			seats[Vector2i(i,r)]={"node":n,"down":0.,"to":0.,"v":0.,"at":0.,"loud":true}
-			n.rotation.x=FOLDED
+			seats[Vector2i(i,r)]={"n":seats.size(),"at_":at+Vector3(0,.42,-.16),"down":0.,"to":0.,"v":0.,"at":0.,"loud":true}
+	for q in [[pan_pad,red,Vector3(0,.030,.225)],[pan_shell,wood,Vector3(0,-.022,.225)],[hinge,iron,Vector3.ZERO]]:
+		var mm:=MultiMesh.new()
+		mm.transform_format=MultiMesh.TRANSFORM_3D
+		mm.mesh=q[0]
+		mm.instance_count=seats.size()
+		var mi:=MultiMeshInstance3D.new()
+		mi.multimesh=mm
+		mi.material_override=q[1]
+		mi.set_meta("moves",true)
+		view.add_child(mi)
+		pans.append([mm,q[2]])
+	for s in seats:_tips(seats[s],FOLDED)
 	for q in [[back_pad,red,pads],[back_shell,wood,shells],[post,iron,posts],[rest,wood,rests],[foot,iron,feet]]:
 		var mm:=MultiMesh.new()
 		mm.transform_format=MultiMesh.TRANSFORM_3D
@@ -252,6 +326,11 @@ func _seats():
 		mi.material_override=q[1]
 		view.add_child(mi)
 
+var pans:=[]
+func _tips(q:Dictionary,a:float):
+	var b:=Basis(Vector3.RIGHT,a)
+	for p in pans:p[0].set_instance_transform(q.n,Transform3D(b,q.at_+b*p[1]))
+
 func _seat_at(s:Vector2i)->Vector3:return Vector3((s.x-(ACROSS-1)*.5)*PITCH,RISE*s.y,FRONT-BACK*s.y)
 
 ## Somebody sits down, or gets up. wait: in how many seconds.
@@ -261,7 +340,7 @@ func seat(s:Vector2i,down:bool,wait:=0.,loud:=true):
 		if q.to==float(down):return
 		q.to=float(down)
 		q.at=t
-		if loud:_at(load("res://audio/theatre/%s%d.wav"%["down" if down else "up",ear.randi_range(0,2)]),_seat_at(s)+Vector3(0,.5,0),-9. if s.y<2 else -5.,ear.randf_range(.92,1.06)))
+		if loud:_at(load("res://audio/theatre/%s%d.wav"%["down" if down else "up",ear.randi_range(0,2)]),_seat_at(s)+Vector3(0,.5,0),-9. if s.y<2 else -4.,ear.randf_range(.92,1.06)))
 
 ## A whole row at once, against the wood behind it. WHAM.
 func slam(row:int,down:bool,but:=[]):
@@ -274,10 +353,10 @@ func slam(row:int,down:bool,but:=[]):
 		q.hard=true
 		q.v=(1. if down else -1.)*ear.randf_range(15.,22.)
 	var p:=_seat_at(Vector2i(4,row))+Vector3(0,.6,0)
-	_at(load("res://audio/theatre/slam%d.wav"%(row%3)),p,4.-row*.7,lerpf(1.06,.90,row/5.))
+	_at(load("res://audio/theatre/slam%d.wav"%(row%3)),p,4.-row*.45,lerpf(1.06,.90,row/float(ROWS-1)))
 	if shock.calm():return
-	bearing.startle(lerpf(.55,.16,row/5.))
-	shock.kick=maxf(shock.kick,lerpf(.42,.10,row/5.))
+	bearing.startle(lerpf(.55,.16,row/float(ROWS-1)))
+	shock.kick=maxf(shock.kick,lerpf(.42,.10,row/float(ROWS-1)))
 	shock.age=0.
 	if shock.fov==0.:shock.fov=cam.fov-tempo.wide
 
@@ -291,7 +370,7 @@ func _springs(dt:float):
 		var q:Dictionary=seats[s]
 		if q.down==q.to and absf(q.v)<.001:
 			# whoever it is breathes. You would have to look for a long time.
-			if q.to>.5 and s!=MINE:q.node.rotation.x=.045+.0022*sin(t*1.5+s.x*2.1+s.y)
+			if q.to>.5 and s!=MINE:_tips(q,.045+.0022*sin(t*1.5+s.x*2.1+s.y))
 			continue
 		var stiff:=34. if q.to>.5 else 62.
 		if q.get("hard",false):
@@ -303,7 +382,7 @@ func _springs(dt:float):
 				if absf(q.v)<2.:
 					q.hard=false
 					q.v=0.
-			q.node.rotation.x=lerpf(FOLDED,.045,q.down)
+			_tips(q,lerpf(FOLDED,.045,q.down))
 			continue
 		q.v+=((q.to-q.down)*stiff-q.v*(8.5 if q.to>.5 else 9.5))*dt
 		q.down+=q.v*dt
@@ -313,10 +392,10 @@ func _springs(dt:float):
 		if absf(q.down-q.to)<.004 and absf(q.v)<.02:
 			q.down=q.to
 			q.v=0.
-		q.node.rotation.x=lerpf(FOLDED,.045,q.down)
+		_tips(q,lerpf(FOLDED,.045,q.down))
 
 func _curtain():
-	var red:=_cloth("6e1c22",1.4)
+	var red:=_cloth("c25a56",1.9)
 	red.cull_mode=BaseMaterial3D.CULL_DISABLED
 	for side in [-1,1]:
 		var n:=MeshInstance3D.new()
@@ -535,11 +614,11 @@ func _follow(dt:float):
 	match phase:
 		"creak":
 			# along the last row, to the seats that went down
-			if u>1.6:light(true,_seat_at(Vector2i(6,5))+Vector3(0,.5,0))
-			if u>3.:light(true,_seat_at(Vector2i(2,5))+Vector3(0,.5,0))
+			if u>1.6:light(true,_seat_at(Vector2i(9,9))+Vector3(0,.5,0))
+			if u>3.:light(true,_seat_at(Vector2i(5,9))+Vector3(0,.5,0))
 		"trunk":light(true,TRUNK+Vector3(0,.35,0))
 		"notice":
-			if u>.3:light(true,[_seat_at(Vector2i(8,4)),_seat_at(Vector2i(5,4)),_seat_at(Vector2i(3,4)),_seat_at(Vector2i(4,3))][int(u/1.15)%4]+Vector3(0,.5,0))
+			if u>.3:light(true,[_seat_at(Vector2i(11,8)),_seat_at(Vector2i(8,8)),_seat_at(Vector2i(6,8)),_seat_at(Vector2i(7,7))][int(u/1.15)%4]+Vector3(0,.5,0))
 		"rope":light(true,ROPE+Vector3(-.3,.1,.2))
 		"dim":
 			if u>2.6:light(true,cam.position-Vector3(0,.45,0))
@@ -647,8 +726,8 @@ func _count(u:float,_dt:float):
 		if once("nothing",0.):
 			say("...Nothing.",2.4)
 			# At the back, where it's dark.
-			seat(Vector2i(6,5),true,1.9)
-			seat(Vector2i(2,5),true,3.1)
+			seat(Vector2i(9,9),true,1.9)
+			seat(Vector2i(5,9),true,3.1)
 			_later(3.6,func():
 				_write("NOT THAT BELL")
 				to("creak"))
@@ -735,8 +814,8 @@ func _flinch(what:String):
 	_later(.6,shock.release)
 	# They like it. A few more of them come to see.
 	var n:=0
-	for r in [5,4,3]:
-		for i in [2,6,4,0,8]:
+	for r in [9,8,7]:
+		for i in [5,9,7,2,12]:
 			var s:=Vector2i(i,r)
 			if n<4 and seats[s].to<.5:
 				seat(s,true,.7+n*.33,true)
@@ -807,8 +886,8 @@ func _faint(dt:float):
 		_later(.8,say.bind("...How long was I down there?",2.8))
 
 func _do_rows():
-	slam(3,true)
-	_later(.85,slam.bind(3,false))
+	slam(5,true)
+	_later(.85,slam.bind(5,false))
 
 ## Somebody comes across the stage behind him, and stops where one feels it.
 func _do_steps():
@@ -849,8 +928,12 @@ func _sandbag():
 	bag=Node3D.new()
 	view.add_child(bag)
 	bag.position=BAG+Vector3(0,bag_y,0)
-	var burlap:=_cloth("8d7a58",9.)
-	burlap.rim_enabled=false
+	var burlap:=Forms.stuff("8d7a58",.96)
+	burlap.normal_enabled=true
+	burlap.normal_texture=load("res://assets/ph/rough_linen/rough_linen_nor_gl_2k.jpg")
+	burlap.normal_scale=1.6
+	burlap.uv1_triplanar=true
+	burlap.uv1_scale=Vector3.ONE*6.
 	var prof:=[[0.,.0],[.115,.004],[.158,.045],[.172,.13],[.160,.24],[.122,.33],[.066,.385],[.034,.405],[.030,.425],[.056,.455],[.040,.470],[0.,.472]]
 	var st:=SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -878,7 +961,7 @@ func _creak(u:float,_dt:float):
 	if u>4.2:to("trunk")
 
 func _trunk(u:float,_dt:float):
-	if once("slam0",.05) and not soft:slam(5,true)
+	if once("slam0",.05) and not soft:slam(ROWS-1,true)
 	if once("bump",1.4):_at(load("res://audio/table/box_move.wav"),TRUNK+Vector3(0,.3,0),-3.,.62)
 	if once("hm",1.6):say("In the trunk, then.",2.4)
 	if _near(TRUNK+Vector3(0,.45,0),1.25,.72):offer("Open the trunk")
@@ -899,7 +982,7 @@ func _open_trunk():
 			_later(3.9,say.bind("\"Not yet.\"",2.2))
 			# While his back is turned.
 			var n:=0
-			for s in [Vector2i(0,5),Vector2i(5,4),Vector2i(8,4),Vector2i(3,4),Vector2i(7,5),Vector2i(4,3),Vector2i(1,4)]:
+			for s in [Vector2i(2,9),Vector2i(8,8),Vector2i(11,8),Vector2i(6,8),Vector2i(12,9),Vector2i(7,7),Vector2i(3,8)]:
 				seat(s,true,1.2+n*.62,n in [2,5])
 				n+=1,
 		"off":func():
@@ -911,7 +994,7 @@ func _lid_angle(u:float)->float:
 	return 1.25*(.36*smoothstep(.1,1.5,u)+.64*smoothstep(2.3,3.3,u))*(1.-smoothstep(4.9,5.4,u))
 
 func _notice(u:float,_dt:float):
-	if (_sees(Vector3(0,.8,-6.),.80) or u>9.) and once("saw",0.):
+	if (_sees(Vector3(0,2.2,-11.),.80) or u>9.) and once("saw",0.):
 		done_.saw_at=t
 		say("Those seats were up.",3.)
 	if done_.has("saw_at") and t-float(done_.saw_at)>4.2:to("rope")
@@ -945,11 +1028,11 @@ func _pull():
 			_later(3.6,shock.release)
 			_later(4.4,say.bind("A wall. And a broom.",2.6))
 			var n:=0
-			for r in [5,4,3,2,1]:
+			for r in range(ROWS-1,3,-1):
 				for i in ACROSS:
 					var s:=Vector2i(i,r)
-					if seats[s].to<.5 and (r>2 or (i+r)%2==0):
-						seat(s,true,1.5+n*.16,n%4==0)
+					if seats[s].to<.5 and (r>6 or (i+r)%2==0):
+						seat(s,true,1.5+n*.085,n%7==0)
 						n+=1,
 		"off":func():to("dim")})
 
@@ -965,12 +1048,12 @@ func _dim(u:float,_dt:float):
 		# In the dark, all the rest. Nearer and nearer.
 		var n:=0
 		if not soft:
-			for q in [[2,1.5],[1,2.5],[0,3.3]]:_later(q[1],slam.bind(q[0],true,[MINE]))
-		for r in [2,1,0]:
-			for i in [8,0,7,1,6,2,5,3,4]:
+			for q in [[6,.7],[5,1.3],[4,1.8],[3,2.3],[2,2.75],[1,3.15],[0,3.5]]:_later(q[1],slam.bind(q[0],true,[MINE]))
+		for r in range(6,-1,-1):
+			for i in ACROSS:
 				var s:=Vector2i(i,r)
 				if soft and s!=MINE and seats[s].to<.5:
-					seat(s,true,1.2+n*.30,true)
+					seat(s,true,1.0+n*.085,n%4==0)
 					n+=1
 	if once("d2",8.4):
 		people=0.
@@ -1065,7 +1148,7 @@ func _show(u:float,_dt:float):
 var parted_from:=1.
 
 ## They get up and go, row by row, from the back. Only the one beside him stays.
-const GO:=[[5,2.2],[4,3.3],[3,4.2],[2,4.9],[1,5.45],[0,5.9]]
+const GO:=[[9,1.7],[8,2.6],[7,3.35],[6,3.95],[5,4.45],[4,4.85],[3,5.2],[2,5.5],[1,5.75],[0,5.98]]
 const HIT:=20.2
 const RING:=18.95
 func _leave_(u:float,dt:float):
@@ -1103,7 +1186,7 @@ func _leave_(u:float,dt:float):
 		spot_at=spot_goal
 		spot_v=Vector3.ZERO
 		spot_soft=.055
-		spot.spot_angle=11.
+		spot.spot_angle=7.4
 		near_sound("theatre/gasp",-3.,.80)
 		shock.look(cam.position+Vector3(0,.24,1.),HIT-RING-.25)
 		_later(HIT-RING-.22,func():shock.look(cam.position+Vector3(0,-.13,1.),1.2))
@@ -1158,11 +1241,11 @@ func _make_jumper():
 func _leave_softly(u:float):
 	if once("go",.6):
 		var n:=0
-		for r in [5,4,3,2,1,0]:
+		for r in range(ROWS-1,-1,-1):
 			for i in ACROSS:
 				var s:=Vector2i(i,r)
 				if s==MINE or s==MINE+Vector2i(1,0):continue
-				seat(s,false,.2+n*.115,n%3!=1)
+				seat(s,false,.2+n*.045,n%5==1)
 				n+=1
 	if once("nothing",8.2):say("Nothing happened.",2.8)
 	if once("still",12.2):say("It never does.",2.8)
@@ -1206,7 +1289,7 @@ func goal()->Dictionary:
 			return {}
 		"card":return {"at":CARD,"say":"There's a card on the light."}
 		"trunk":return {"at":TRUNK+Vector3(0,.5,0),"say":"The trunk. Left of the light."} if t-since>1.6 else {}
-		"notice":return {"at":Vector3(0,.8,-5.5),"say":"Something is different about the seats."} if t-since>3. else {}
+		"notice":return {"at":Vector3(0,2.6,-10.5),"say":"Something is different about the seats."} if t-since>3. else {}
 		"rope":return {"at":ROPE,"say":"The rope beside the curtain."} if t-since>1.6 else {}
 		"one":return {"at":_seat_at(MINE)+Vector3(0,.62,.1),"say":"The one in the middle, at the front."} if t-since>3. else {}
 	return {}
@@ -1226,7 +1309,7 @@ func _loose_things():
 ## An empty house is never quiet: ropes up in the flies, a seat that settles, the street behind the back door.
 func _life()->Array:
 	return [{"s":["res://audio/foley/rope_creak0.wav","res://audio/foley/rope_creak3.wav","res://audio/foley/rope_creak6.wav"],"at":[Vector3(-2,6.0,-3.0),Vector3(2.4,6.5,-3.6),Vector3(0,7,-4)],"every":[8.0, 21.0],"db":-10.0,"pace":0.1},
-		{"s":["res://audio/foley/creak0.wav","res://audio/foley/creak3.wav","res://audio/foley/creak6.wav"],"at":[Vector3(-2.4,0.6,4),Vector3(1.6,0.6,7),Vector3(2.8,0.6,10)],"every":[9.0, 24.0],"db":-13.0,"pace":0.12},
+		{"s":["res://audio/foley/creak0.wav","res://audio/foley/creak3.wav","res://audio/foley/creak6.wav"],"at":[Vector3(-2.4,1.4,-6),Vector3(1.6,2.,-9),Vector3(3.8,2.8,-12)],"every":[9.0, 24.0],"db":-13.0,"pace":0.12},
 		{"s":["res://audio/place/car_pass.wav"],"at":[Vector3(12,1,-9)],"every":[24.0, 55.0],"db":-17.0,"pace":0.06},
 		{"s":["res://audio/place/door0.wav","res://audio/place/door1.wav","res://audio/place/door2.wav"],"at":[Vector3(0,1.4,17)],"every":[30.0, 66.0],"db":-10.0,"pace":0.06}]
 

@@ -22,6 +22,7 @@ const NETS:=[["left1",-LANE,-12.3],["right2",LANE,-18.0],["left3",-LANE,-24.5]] 
 const LANE:=2.30                             # the middle of the path on either side
 const WAYS:=[Vector2(0,-.3),Vector2(0,-4.),Vector2(0,-7.4),Vector2(0,-9.4),Vector2(-LANE,-9.6),Vector2(LANE,-9.6),Vector2(-LANE,-12.3),Vector2(LANE,-12.3),Vector2(-LANE,-14.8),Vector2(0,-14.8),Vector2(LANE,-14.8),
 	Vector2(-LANE,-18.),Vector2(LANE,-18.),Vector2(-LANE,-21.2),Vector2(0,-21.2),Vector2(LANE,-21.2),Vector2(0,3.0),Vector2(-LANE,-24.5),Vector2(LANE,-24.5),Vector2(-LANE,-27.8),Vector2(0,-27.8),Vector2(LANE,-27.8)]
+const SHUT:=[6,12,17]                       # of WAYS: a web hangs across these
 const JOINS:=[[0,1],[1,2],[2,3],[3,4],[3,5],[4,6],[5,7],[6,8],[7,10],[8,9],[9,10],[8,11],[10,12],[11,13],[12,15],[13,14],[14,15],[0,16],[13,17],[15,18],[17,19],[18,21],[19,20],[20,21]]
 var room
 var place                                    # f042_glasshouse.gd
@@ -497,3 +498,14 @@ func frame(dt:float,t:float):
 func net(id:String)->Dictionary:
 	for n in nets:if n.id==id:return n
 	return {}
+
+## The next corner for somebody who cannot go through a web, on his way to `goal`. INF: from here he can go straight on.
+func corner(from:Vector3,goal:Vector3)->Vector3:
+	for i in SHUT:astar.set_point_disabled(i,true)
+	var a:=Vector2(from.x,from.z)
+	var ids:=Array(astar.get_id_path(astar.get_closest_point(a),astar.get_closest_point(Vector2(goal.x,goal.z))))
+	for i in SHUT:astar.set_point_disabled(i,false)
+	while ids.size()>1 and (_between(a,WAYS[ids[0]],WAYS[ids[1]]) or a.distance_to(WAYS[ids[0]])<.9):ids.remove_at(0)
+	# On a straight stretch he is shown the end of it.
+	while ids.size()>1 and (is_equal_approx(WAYS[ids[1]].x,a.x) or absf(WAYS[ids[1]].x-a.x)<.75 and is_equal_approx(WAYS[ids[0]].x,WAYS[ids[1]].x)):ids.remove_at(0)
+	return Vector3.INF if ids.size()<2 else Vector3(WAYS[ids[0]].x,.9,WAYS[ids[0]].y)

@@ -329,6 +329,8 @@ Working in the game or as a prototype. Claude has no record of the user's approv
 - More personal questions from Pip, such as "Are you alone?"
 - Pip stops the mouse and pulls it toward the question, saying "come closer". The safety limits above apply.
 
+**Asked for by the user, 25 December 2026, for every fear, old and new:** larger places, better textures, faster ways in that show the fear itself, better jumpscares. Spiders have to come up his arm, crawl in the whole place, and the one in his face must stay when he turns his head. The user's voice and the toilet grumble must be easy to hear in the fear of depths. How it was built is a tested prototype, not approved.
+
 ## 7. Rejected
 
 | Idea | Why |

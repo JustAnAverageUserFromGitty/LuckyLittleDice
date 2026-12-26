@@ -2,6 +2,21 @@
 
 Newest first. Add an entry after every session.
 
+## 2026-12-25, last session · Claude · Spiders larger and on him, a real theatre, own ways in, voice and grumble (branch feature/phobias-round-2)
+
+From the user after playing. All of it is a **tested prototype**: tests and pictures only, no person has played or heard it.
+- **Park (F041).** The four faults of the last entry are gone. The runner waits out of sight, whoever is reached is caught, his own hand is shown clearly at the gate, the camera is at the height of the face at the hit.
+- **Depths (F014).** The user's voice was calculated at 23 dB under full scale at the ear, now about 5. The toilet grumble was slowed five times and could not be recognised; now it comes at its own speed from below, also when he looks down for a while. `grumble0-3`, `pull_line0/1`, `pull_scream`.
+- **Ways in.** Two new ones: holes that open in the table (F041), sound waves (F065). Every fear has its own now, and they take about 3 s instead of 5 (`ui_in.gd` PACE). F001, F014, MARCO and M008 come in by their own films.
+- **Spiders (F042).** The palm house is 10.8 by 21.6 m instead of 6.4 by 13.6, with a third bed and a third way round. About 590 living spiders on floor, walls, beds and roof, some of them as wide as a hand; when she shows herself all of them stop. They come up his arm at fixed moments (`f042_arm.gd`): after the lemon, along the thread he pulls, over his hand under the bench. The one in his face follows his head and stays about two seconds. New: on the way out she lets herself down in front of him, and he has to stand still. Story: he finds only Walt's boot; Walt himself is behind the web, so nobody goes on watering beside a dead man.
+- **Theatre (F094).** A stage with an arch and a house behind it: 150 seats instead of 54, so 149 people look at him. Side boxes, real velvet. The seats fold as one mesh each: 178 draw calls at 1080p.
+- **Surfaces everywhere.** Floors and walls seen from a low angle are no longer smeared (`room_prep.sharp`). Old plaster peels and cracks (shop F031, houses). Not on the wall of F002: he has to read outlines there.
+- **Found by the strangers, fixed:** the arrow in the chase led straight into a web (13 catches in a row). Now it leads round it (`big.corner`), and whoever is caught twice starts further on.
+Files: rooms/{f014,f041,f042*,f065,f071,f094,f094_house,on_the_walls,room,ui_in,f002}.gd, frights/spiders.gd, core/{room_prep.gd,room_files.json}, {way_holes,way_sound,scopo_surface,house_wall}.gdshader, tests/{places_look,f041_play,f042_play,hall_safe_play,way_in_look}.gd, tools/real_takes.py
+Tests after the last change to each room, all pass: `f042_play` play1 to play3, `net`, `moves`, `stands`, `look`, gentle (play1 gentle before the arrow was changed); `f041_play` 1 to 3 and gentle, `f013_play` 1 to 4, `f031_play` 1 to 3, `f032_play` 1 to 3, `f095_play` play and door, `hall_safe_play` F094 normal and gentle, F071, `hall_fears_play` F002 and F065, `scopo_play` chase, walk, robe, `trypano_play` from ward, dark, deep, `route9_play`, `shaft_play`, `stairs_play` good and flee, `dark_play`, `marco_room_test`, `marco_end`, `legs_play`, `feet_down`, `hall_body_look`, `room_pause` and `sounds_ready`, `story_rooms` for six rooms, `way_in_look` for eleven, strangers in F042 (click, slow, roam) and F094 (click, slow, roam). Lowest measured at 1080p: 87 pictures a second (F094), 123 (F042).
+Builds: both made at 19:29 on 25 December, after the last change to the game. Full game and demo (ZIP 346,182,433 bytes). Demo tests, `all_scripts`, `fear_test` and `first_start` for both: pass. The first start of all waits 7 to 9 s before the button.
+**Not done:** the other rooms have NOT been made larger (F002, F032, F065, F071, F095, F031, F051), only their surfaces are better. The next phobia is not begun. Not tried on a weak graphics card.
+
 ## 2026-12-25, late night · Claude · Feet, papers, legs on the bridge, a new park story (branch feature/phobias-round-2)
 
 From the user after playing. **Not finished: usage limit reached.** Builds are NOT rebuilt.

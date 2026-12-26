@@ -61,14 +61,14 @@ static func theatre(r):
 	var wood:=Forms.stuff("3b2a20",.6,0.,"planks",1.4,.4)
 	# bills, pasted on, each a little crooked
 	for q in [["bill_waiting.jpg",-1,-3.45,1.86,.02],["bill_yet.jpg",1,-3.75,1.90,-.03],["bill_nothing.jpg",1,-5.35,2.28,.015],["bill_yet.jpg",-1,-5.15,2.24,-.012]]:
-		var p:=kit.node(n,Vector3(q[1]*4.196,q[3],q[2]),-q[1]*PI*.5)
+		var p:=kit.node(n,Vector3(q[1]*(r.HALL-.004),q[3]+.12,q[2]),-q[1]*PI*.5)
 		Forms.put(p,sheet(.62,.90,.022,int(q[2]*-20.)+q[1]),paper(q[0]),Vector3.ZERO,Vector3(0,0,q[4]))
 	# brass arms with a cold bulb, between them
 	var brass:=Forms.stuff("7d6535",.4,.8)
 	for s in [-1,1]:
-		for z in [-4.45,-6.3]:
-			var up:float=2.25+(.26*ceilf((-3.55-z)/.98))*.6
-			var p:=kit.node(n,Vector3(s*4.2,up,z),-s*PI*.5)
+		for z in [-4.1,-7.1,-10.2,-12.4]:
+			var up:float=1.95+.26*ceilf((-3.55-z)/.98)
+			var p:=kit.node(n,Vector3(s*r.HALL,up,z),-s*PI*.5)
 			Forms.put(p,Forms.block(Vector3(.09,.16,.022),.010,4),brass,Vector3(0,0,.011))
 			Forms.put(p,Forms.pipe([Vector3(0,-.02,.02),Vector3(0,-.045,.07),Vector3(0,-.02,.115),Vector3(0,.03,.12)],.007,8),brass)
 			kit.turned(p,[Vector2(.004,.03),Vector2(.034,.045),Vector2(.052,.085),Vector2(.060,.14)],Forms.stuff("a89a7c",.55),Vector3(0,0,.12))
