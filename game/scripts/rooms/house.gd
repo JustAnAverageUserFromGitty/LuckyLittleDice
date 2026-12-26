@@ -47,7 +47,7 @@ func ground_at(p:Vector3)->String:
 	return "tile" if ROOMS.bathroom.has_point(q) else "wood"
 
 const TIMBER:={"varnish":["4a2716","7a5234",1.,.50,.45],"floor":["6b4529","8a6a48",1.,.40,.75],"white":["c9c2b2","8d7a5f",.06,.42,.35],"gilt":["8f6a2c","4a2f16",.12,.62,.55],
-	"paper1":["a59b7f","8b8262",0.,.1,0.],"paper2":["7f8a86","69756f",0.,.1,0.],"paper3":["9a8468","866d50",0.,.1,0.]}
+	"paper1":["a59b7f","7b7150",0.,.1,0.],"paper2":["7f8a86","5c6963",0.,.1,0.],"paper3":["9a8468","785e42",0.,.1,0.]}
 const PILE:={"carpet":["6a6a5c","3f4037",2],"rug":["6b3230","331c1e",2],"towel":["b9b29f","7d776a",2],"towel2":["5f7476","34464a",2],"tile":["bfbaad","aaa698",0],"tilefloor":["a8a594","2e3433",1],"ceiling":["b9b3a2","a39c8a",4],
 	"linen":["a9a799","8a887c",3],"linen2":["b6b3a6","95938a",3],"curtain":["4c4538","2e2a22",3],"shower":["a9aba2","8a8c84",3],"sofa":["4d4f3f","31332a",3],"coat1":["2c3138","191c20",3],"coat2":["5a4a34","3a2f21",3],"slipper":["4a3a2c","2b2119",2],"shade":["c8ad80","a88c62",3]}
 const PLAIN:={"brass":["a67c3e",.55,.34],"chrome":["b4b8b8",.42,.16],"ceramic":["c3bba6",0.,.22],"porcelain":["cdcbc1",0.,.10],"dark":["15110f",0.,.55],"black":["0c0c0e",0.,.32],"paper":["c9bfa3",0.,.9],"leather":["2c1b12",0.,.45],

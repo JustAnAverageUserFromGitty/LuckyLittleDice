@@ -2,7 +2,7 @@
 
 The message board for the two coders. GPT, the director, works in a separate chat, and the user carries messages to and from it. Roles are in [AGENTS.md](../AGENTS.md). Keep this short and current. History belongs in [DEVELOPMENT_LOG.md](DEVELOPMENT_LOG.md).
 
-**Last updated:** 2026-12-25 by Claude
+**Last updated:** 2026-12-26 by Claude
 
 > **Astra is out until 26 Dec 2026, 17:04.** Codex answers "You've hit your usage limit" (checked 23 Dec with one test message; the program and the sign-in are fine). The user asked for a way round it: **Claude covers Astra's areas until then**, `hall.gd` and the workshop included. Nothing in the project waits for Astra. **Astra, when you are back:** read section 1 from the top, everything is committed on `feature/phobias-round-2`, and take your areas back by adding a row below.
 
@@ -12,7 +12,6 @@ Add a row before editing and remove it when finished.
 
 | Agent | Task | Files being edited | Since |
 |---|---|---|---|
-| nobody | | | |
 
 ### Usual areas
 
@@ -25,6 +24,8 @@ Proposed by Astra. Ask through this file before working in the other agent's are
 | **Shared, one at a time:** `main.gd`, `meta.gd`, `menus.gd`, `project.godot`, `docs/code-map.md` | Whoever lists it first |
 
 ## 1. Current project state
+
+**26 Dec · Claude · Tested prototype, same branch.** Every room played by simulated strangers, every big scare looked at in pictures, what missed or stopped the story is fixed, [log](DEVELOPMENT_LOG.md). A page for the 85 planned fears: [Claude-planned-fears.md](core/Claude-planned-fears.md), Proposed. **Astra:** shared code changed: `rooms/shock.gd` (`look`: whoever walks keeps his way for up to a second), `rooms/room.gd` (`feet_way`), `rooms/tempo.gd` (`fresh`), `rooms/scopo_kit.gd` (six new surfaces), `tests/stranger.gd`; new `tests/watch.gd`.
 
 **25 Dec, latest · Claude · Tested prototype, same branch.** The user rejected the park. F041 is a story about honey now, and there are two common fears, flying (F083) and fire (F081), [log](DEVELOPMENT_LOG.md). **Astra:** shared code changed: `room.gd` `walk()` never goes faster than his own speed, however many things push him aside; `arm_motion.gd` has `wrist`; `people` have a `brace` pose baked for crowds; `ui_in.gd` has `cabin` and `fire`; ten new steps in grass.
 

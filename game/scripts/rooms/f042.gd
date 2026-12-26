@@ -218,6 +218,7 @@ func _dry()->Array:return place.pots.filter(func(p):return p.name!="" and p.wet=
 func _first_done()->bool:return place.pots.all(func(p):return p.name=="" or p.has("big") or p.wet>0.) and place.vents.all(func(x):return x.to==0.)
 
 func goal()->Dictionary:
+	if falls.get("what","")=="caught":return {}
 	match phase:
 		"path":return {"at":Vector3(0,1.3,0),"say":"The greenhouse. Before it rains."}
 		"chore","big":
@@ -240,6 +241,7 @@ func goal()->Dictionary:
 			if next_!=Vector3.INF:return {"at":next_,"now":true,"name":"This way"}
 			return {"at":Vector3(0,.55,-28.7),"now":true,"name":"Under the bench"}
 		"quiet":return {"at":Vector3(0,1.3,-8.),"name":"Out, quietly","say":"The door. Slowly."}
+		"leave" when cam.position.z>-.9:return {"at":Vector3(0,1.3,3.4),"say":"Home. Before it rains.","wait":2.}      # out of the door, and on
 		"out","leave":return {"at":LATCH,"now":phase=="out","name":"The door","say":""}
 	return {}
 
@@ -571,6 +573,7 @@ func _after_him(pace:float):
 	var p:Array=big.road(her.at,cam.position)
 	her.go(p,pace)
 
+var bench_for:=0.
 func _chase(dt:float):
 	var u:=t-since
 	if u<(1.05 if caught==0 else 1.8):
@@ -579,6 +582,13 @@ func _chase(dt:float):
 	var gap:=_gap()
 	# As fast as he is and a little more, but never out of his hearing and never out of the picture for long: she is right behind him.
 	var pace:=clampf(2.35+(gap-1.9)*.95,1.5,4.3)-.18*mini(caught,4)
+	# At the bench he has to bend down first. She is at his heels then, and no nearer, for as long as that takes a person.
+	if phase=="run" and cam.position.z<-26.6:
+		bench_for+=dt
+		if bench_for<2.6+1.2*mini(caught,3):pace=minf(pace,maxf(0.,(gap-1.15)*2.2))
+	else:bench_for=0.
+	# Whoever has just been caught turns round and gets going first. She is at his heels and takes nobody twice in one breath.
+	if caught>0 and u<8.:pace=minf(pace,maxf(0.,(gap-1.35)*2.2))
 	her.narrow=lerpf(her.narrow,1. if absf(her.at.z+8.)<1.0 else 0.,1.-exp(-dt*9.))
 	if t-road_at>.18:_after_him(pace)
 	her.pace=pace
@@ -610,7 +620,7 @@ func _catch_him():
 func _is_caught(dt:float):
 	var u:float=t-falls.at
 	var a:Vector3=falls.from
-	veil.modulate.a=smoothstep(.54,.62,u)*(1.-smoothstep(2.5,3.3,u))
+	veil.modulate.a=smoothstep(.84,.90,u)*(1.-smoothstep(2.5,3.3,u))
 	if u>1.:
 		# dark. Both of them are put back to where it went wrong, and stay there until he can see again
 		if not falls.has("moved"):
@@ -627,21 +637,25 @@ func _is_caught(dt:float):
 		return
 	# up at him: her whole front, and then nothing
 	var k:=smoothstep(.0,.30,u)
-	her.tall_to=.95
-	her.tall=lerpf(her.tall,.95,k*.5)
+	# Her face where his is, a forearm away: not beside him and not under his chin.
+	var high:float=(a.y-.16-her.at.y)/her.size
+	her.tall_to=high
+	her.tall=lerpf(her.tall,high,k*.5)
 	her.tilt_to=.55
 	var to_him:=(a-(falls.she as Vector3))*Vector3(1,0,1)
-	her.at=(falls.she as Vector3)+to_him.normalized()*maxf(0.,to_him.length()-.52)*k
-	if u<.45:her.look_to(a,dt,14.)
+	var ahead:float=((her.head()-her.at)*Vector3(1,0,1)).length()
+	her.at=(falls.she as Vector3)+to_him.normalized()*(to_him.length()-ahead-.50+.14*smoothstep(.45,.85,u))*k
+	if u<.80:her.look_to(a,dt,14.)
 	cam.position=a+Vector3(0,-.10*k,0)
 	var d:Vector3=her.head()-cam.position
-	yaw=lerp_angle(yaw,atan2(-d.x,-d.z),.35)
-	pitch=lerpf(pitch,atan2(d.y,Vector2(d.x,d.z).length()),.35)
+	yaw=lerp_angle(yaw,atan2(-d.x,-d.z),1.-exp(-dt*22.))
+	pitch=lerpf(pitch,atan2(d.y,Vector2(d.x,d.z).length()),1.-exp(-dt*22.))
 	cam.rotation=Vector3(pitch,yaw,.10*sin(u*30.)*k)
 
 ## From where it went wrong, not from the garden.
 func _once_more():
 	holds.clear()
+	tempo.fresh()
 	her.raise=0.
 	her.raise_to=0.
 	her.gape_to=.35
@@ -684,7 +698,7 @@ func _once_more():
 # ---------------------------------------------------------------- under the potting bench
 
 func _get_under():
-	if _gap()<1.05:return _catch_him()
+	if _gap()<.80:return _catch_him()
 	to("under")
 	again_at="run"
 	desk_at=-1.
@@ -1146,7 +1160,7 @@ func _last_one(v:float,dt:float):
 	rider.walk(dt)
 	rider.dim.hide()
 	if v>0. and once("in_his_eye"):shock.strike("swarm",3.,true)
-	veil.modulate.a=smoothstep(.34,.40,v)
+	veil.modulate.a=smoothstep(.66,.72,v)
 
 # ---------------------------------------------------------------- the one in his face, at the door of the big house
 
@@ -1249,7 +1263,8 @@ func _story(dt:float):
 			if me.z>-1.02 and falls.is_empty() and drop.is_empty():_barge()
 		"leave":
 			if me.z>-1.3:door_to=1.9
-			if me.z>1.8:
+			if me.z>.4 and once("outside"):done_.outside=t
+			if me.z>1.8 or done_.has("outside") and t-float(done_.outside)>9.:      # who stops on the step is out all the same
 				veil.modulate.a=minf(1.,veil.modulate.a+dt*.8)
 				if veil.modulate.a>=1. and not ended:
 					ended=true

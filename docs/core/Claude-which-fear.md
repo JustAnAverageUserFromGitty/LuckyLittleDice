@@ -99,6 +99,8 @@ Both new subtitles and the three moments in F013 are **Proposed**: the user has 
 
 New with F041 (honey), F083 and F081, and not to be used again elsewhere: comb and bees (F041); a trolley that rolls loose, people who brace, a tree through the cabin (F083); a door that is hot, smoke one has to go under, a fire that draws in its breath (F081).
 
+New on 26 December, and not to be used again elsewhere: everything and everybody weightless in the drop, with the height on every seat screen and nobody who mentions it (F083); a sandbag that falls in front of him when he stands on the cross (F094); his reflection throws itself against the bedroom glass and cracks it (F095); the clerk is bent across the bench when the lamp comes back, and stands in the doorway when he has heard the ratchet (F031); a doll that clings to his face (F032); arms through the bars of a gate he has just shut (F051); spiders on the hand that holds the can (F042).
+
 New since 25 December, night, and not to be used again elsewhere: a pour of many small ones, a monster that searches where one hides, one that hangs above, young out of the dead (all F042); skin that opens, a long one going in and out (F041); needles that grow out of those who wait (TRYPANO); the ledge and the fall (F013).
 
 Asked for by the user on 24 December 2026: "review [make] sure there is no overlap and add more [details]". Every scare of every room was put in one list, with its trick and its sound. What was there twice is gone from one of the two rooms.

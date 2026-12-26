@@ -893,6 +893,7 @@
 "assets/holes/pack.res",
 "assets/holes/relief.res",
 "assets/holes/skin.jpg",
+"assets/m032/anim/UAL1_Standard.glb",
 "assets/night/maker_blank.glb",
 "assets/people/hair/short01.png",
 "assets/people/hair/short04.png",
@@ -1019,6 +1020,7 @@
 "audio/shock/under.wav"
 ],
 "f042.gd": [
+"assets/m032/anim/UAL1_Standard.glb",
 "assets/night/maker_blank.glb",
 "assets/people/hair/short04.png",
 "assets/ph/anthurium_botany_01/textures/anthurium_botany_01_arm_1k.jpg",
@@ -1234,6 +1236,7 @@
 "audio/web/twang.wav"
 ],
 "f051.gd": [
+"assets/m032/anim/UAL1_Standard.glb",
 "assets/people/hair/short04.png",
 "assets/ph/potted_plant_04/textures/potted_plant_04_arm_1k.jpg",
 "assets/ph/potted_plant_04/textures/potted_plant_04_diff_1k.jpg",
@@ -1583,7 +1586,9 @@
 ],
 "f081.gd": [
 "assets/fire/ball.png",
+"assets/fire/flame.png",
 "assets/fire/smoke.png",
+"assets/m032/anim/UAL1_Standard.glb",
 "assets/night/maker_blank.glb",
 "assets/people/hair/bob01.png",
 "assets/people/hair/long01.png",
@@ -1684,6 +1689,7 @@
 "assets/gorge/fir_a_a.png",
 "assets/gorge/fir_b_a.png",
 "assets/gorge/pine_a_a.png",
+"assets/m032/anim/UAL1_Standard.glb",
 "assets/people/hair/bob01.png",
 "assets/people/hair/bob02.png",
 "assets/people/hair/long01.png",
@@ -1942,6 +1948,7 @@
 "audio/theatre/up2.wav"
 ],
 "f095.gd": [
+"assets/house/house_long.glb",
 "assets/m032/anim/UAL1_Standard.glb",
 "assets/night/maker_blank.glb",
 "assets/people/hair/short04.png",

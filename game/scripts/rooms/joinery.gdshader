@@ -24,7 +24,7 @@ void fragment(){
 		vec2 m=vec2(fract(p.x/.13)-.5,fract(p.y/.108)-.5);
 		float leaf=smoothstep(.16,.13,length(m*vec2(1.,1.9)+vec2(.04*sin(m.y*30.),0.)))*(.6+.4*smoothstep(.02,.05,abs(m.y)));
 		float age=fb(local.xy*1.3+local.zz*1.1);
-		c=mix(tone,under,clamp(stripe*.5+leaf*.34,0.,1.)*(.72+.28*n2(p*90.)));
+		c=mix(tone,under,clamp(stripe*.62+leaf*.50,0.,1.)*(.72+.28*n2(p*90.)));
 		c*=.80+.38*age;
 		// Sixty years of hands, steam and one leak in the corner.
 		float stain=smoothstep(.60,.74,fb(local.xy*.8+vec2(local.z*.9,3.)))*smoothstep(1.2,2.6,local.y);
@@ -45,12 +45,16 @@ void fragment(){
 		float gone=smoothstep(.42,.62,COLOR.r*(.34+.5*patchy+.25*n2(p*55.))*wear*1.65);
 		gone=max(gone,smoothstep(.70,.78,patchy+.16*COLOR.b)*wear*.55);
 		c=mix(coat,wood,gone);
+		// Paint chips where it is knocked, and only there. It does not wear through in the middle of a door.
+		float painted=1.-smoothstep(.05,.10,grain);
+		gone=mix(gone,smoothstep(.66,.72,COLOR.r*(.55+.75*n2(p*38.))*(.6+wear)),painted);
+		c=mix(c,mix(coat,wood,gone)*(1.-.10*smoothstep(.45,.75,fb(local.xy*3.+local.zz*2.))*vec3(.6,.8,1.4)),painted);
 		float scratch=smoothstep(.985,.999,n2(vec2(p.x*3.+p.y*31.,p.y*140.-p.x*9.)))*close;
 		c=mix(c,c*1.5+.01,scratch*wear*.5);
 		c*=1.-.42*COLOR.b*smoothstep(.3,.75,fb(local.xz*6.+local.y*3.));
 		rough=mix(1.-gloss,.82,gone);
 		rough+=.16*(fb(local.xz*13.+local.y*11.)-.45)+.10*scratch;
-		bump=(.00010*g*grain-.00018*smoothstep(.42,.7,pores)*grain-.00022*gone+.00010*n2(p*vec2(30.,240.)))*close;
+		bump=(.00010*g*grain-.00018*smoothstep(.42,.7,pores)*grain-.00022*gone+(.00010+.00022*painted)*n2(p*vec2(30.,240.)))*close;
 	}
 	// Height to normal without tangents.
 	vec3 dx=dFdx(VERTEX),dy=dFdy(VERTEX);

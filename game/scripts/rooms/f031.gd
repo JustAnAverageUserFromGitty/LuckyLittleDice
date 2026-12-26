@@ -35,6 +35,9 @@ var its:={}                                   # and does: {step, n, at, reach}
 var its_n:=0
 var glance:={}                                # he looks over his shoulder
 var tapped:=-9.
+var leans:=-9.                                # so long it stays bent over the bench
+const LEANS:=.34
+const BOWS:=.72                               # from the hips, right across the bench
 var shaking:=-9.
 var winding:=-9.
 var switched:=0
@@ -440,10 +443,14 @@ func _teach(step:String,n_:int):
 		plan.append({"step":"shake","n":2,"at":t+.10,"empty":true})
 		return
 	match n_:
-		0:plan.append({"step":step,"n":0,"at":t+HOLDS[step]+.9})
+		0:plan.append({"step":step,"n":0,"at":t+HOLDS[step]+.45})
 		1:if step in ["next","in","close"]:plan.append({"step":step,"n":1,"at":t+{"next":HOLDS.next+.6,"in":.9,"close":.30}[step]})
 
 func _it_works(dt:float):
+	clerk.who.bow=move_toward(clerk.who.bow,BOWS if t<leans and clerk.who.bow>.5 else 0.,dt*.55) if phase=="work" else 0.
+	if t<leans and clerk.who.bow>.5:
+		clerk.head_to=clerk.toward(cam.position)      # it looks at him, not at the box
+		return
 	if its.is_empty() and not plan.is_empty() and t>=plan[0].at and phase=="work":
 		its=plan.pop_front()
 		its.reach=.62 if its.n==0 else .45
@@ -454,11 +461,11 @@ func _it_works(dt:float):
 				var c:=_w(sets[-1].frame,w[q[0]])
 				clerk.arm(q[1],Clerk.palm(c[0],c[1],c[2]),its.reach,.12)
 	if its.is_empty():
-		clerk.lean_to=move_toward(clerk.lean_to,0.,dt*.5)
+		clerk.lean_to=move_toward(clerk.lean_to,LEANS if t<leans else 0.,dt*.5)
 		return
 	var u:float=t-its.at-its.reach
 	var long:float=HOLDS.get(its.step,1.8 if its.step=="give" else 3.5)
-	clerk.lean_to=move_toward(clerk.lean_to,.20 if its.step!="next" else .34,dt*.5)
+	if t>=leans:clerk.lean_to=move_toward(clerk.lean_to,.20 if its.step!="next" else .34,dt*.5)
 	if u<0.:return
 	var ways:=_ways(its.n,its.step,u,true)
 	if its.step=="tape_air":ways={}
@@ -705,11 +712,30 @@ func _tap():
 		"follow":func(u):return p+Vector3(-.02,.05,0)*(absf(cos(clampf((u-.10)/.70,0.,1.)*TAU)) if u<.80 else 1.),
 		"on":func():
 			for w in [.22,.57]:_later(w,func():_at(load("res://audio/foley/tap.wav"),p,-9.,ear.randf_range(1.25,1.32)))
-			_later(.62,func():place.lamps.desk.flick=0.),
+			_later(.62,func():place.lamps.desk.flick=0.)
+			if not mild:
+				# At the first tap it goes out altogether. At the second it is back, and the clerk has bent right across the bench to see how that is done.
+				var bright:float=place.lamps.desk.to
+				_later(.20,func():
+					place.lamps.desk.k=0.
+					place.lamps.desk.to=0.
+					leans=t+2.2
+					clerk.head_to=clerk.toward(cam.position))
+				_later(.44,func():
+					clerk.lean_to=LEANS
+					clerk.who.lean.x=LEANS
+					clerk.who.bow=BOWS
+					clerk.head_to=clerk.toward(cam.position))
+				_later(.72,func():
+					place.lamps.desk.to=bright*.45         # the bulb comes back weak; full it burns his face out
+					place.lamps.desk.k=bright*.45
+					_later(1.5,func():place.lamps.desk.to=bright)
+					shock.strike("figure",-4.)
+					shock.look(func():return clerk.eyes(),1.15)),
 		"off":func():
 			tapped=t
 			say("Loose. It's always loose.",2.6)
-			_later(1.1,_it_taps)})
+			_later(1.1 if mild else 2.3,_it_taps)})
 
 ## So that belongs to it. There is no lamp on its side.
 func _it_taps():
@@ -1178,6 +1204,19 @@ func _runs():
 	to("run")
 	speed=2.75
 	done_.erase("quiet")
+	# It has not waited for him to be through. He heard it, he looks round, and it is in the doorway already, not somewhere behind the wall.
+	var at_:=Vector3(clampf(cam.position.x+2.5,1.5,3.72),0,1.72)
+	var near_:bool=clerk.who.position.x>at_.x
+	if near_:clerk.stand(at_,atan2(cam.position.x-at_.x,cam.position.z-at_.z))
+	clerk.head_to=clerk.toward(cam.position)
+	var was_:float=place.lamps.tubes.to
+	place.lamps.tubes.to=.8
+	place.lamps.tubes.k=.8
+	if game.menus.flashes_ok:place.lamps.tubes.flick=.55
+	_later(.72,func():
+		place.lamps.tubes.flick=0.
+		place.lamps.tubes.k=was_
+		place.lamps.tubes.to=was_)
 	shock.strike("figure",-1.)
 	# Whichever way he was facing: that is the moment to see it. Then the way out again.
 	shock.look(clerk.eyes,.62)
@@ -1187,8 +1226,8 @@ func _runs():
 	place.rail_x=0.
 	# With its arms as they were: it still holds the parcel.
 	for q in [[-1,Vector3(-.17,1.02,.36)],[1,Vector3(.17,1.02,.36)]]:clerk.arm(q[0],Clerk.palm(q[1],Vector3(-q[0]*.05,-.1,1.),Vector3(q[0]*.95,.3,0)),.15,.5,true)
-	chased={"i":0,"at":t,"scream":t}
-	clerk.turn(atan2(WAY[0].x-clerk.who.position.x,WAY[0].z-clerk.who.position.z),7.)
+	chased={"i":1 if near_ else 0,"at":t,"scream":t}
+	clerk.turn(atan2(WAY[chased.i].x-clerk.who.position.x,WAY[chased.i].z-clerk.who.position.z),7.)
 
 func pumping()->float:return smoothstep(1.7,2.5,going) if phase=="run" else 0.
 
@@ -1207,6 +1246,8 @@ func _running(dt:float):
 	var v:=clampf(2.75+(gap-1.55)*1.3,1.9 if going>1.6 else .55,4.7)
 	# At the rail he has to stop. It comes on, but it takes its time.
 	if job.is_empty() and place.rail_x<.5 and absf(cam.position.z-Shop.RAIL_Z)<1.1 and cam.position.x<-8.:v=minf(v,.8 if gap<1.5 else 2.2)
+	# Round the corner he has to slow down, and so does it: it runs into the wall there.
+	if cam.position.x<-7.4 and cam.position.z>-1.:v=minf(v,1.9 if gap>1.1 else 1.1)
 	if not job.is_empty():v=minf(v,.25 if gap<1.05 else (1.2 if gap<1.6 else 3.))
 	if t-chased.get("still",t)>2.6:v=4.
 	if going<.6 and job.is_empty():
@@ -1270,6 +1311,7 @@ func _held(dt:float):
 	if u>.05 and once("has_him"):
 		shock.strike("figure",-1.,true)
 		snd("scream2",clerk.eyes(),-4.)
+	shade.light_energy=.13*smoothstep(.04,.12,u)*(1.-smoothstep(1.1,1.3,u))
 	if u>.50 and once("tick1"):snd("ratchet",clerk.eyes(),2.)
 	if u>.86 and once("tick2"):snd("ratchet",clerk.eyes(),5.,1.3)
 	if u>1.35:_out(.06)

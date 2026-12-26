@@ -169,6 +169,8 @@ func _topple(u:float,_dt:float,first:bool):
 			var end:=here+Vector2(way.x,way.z)*1.72
 			fallen.rect=Rect2(here,Vector2.ZERO).expand(end).grow(.16)
 			r.place.solid.append(fallen.rect)
+			# Something as tall as a man has just hit the floor behind him. Nobody goes on walking: he looks round.
+			if not calm() and r.job.is_empty():at(u+.16,func():if r.job.is_empty():r.shock.look(func():return d.p.head(),1.75))
 	else:
 		var v:float=u-fallen.down
 		fallen.a=fallen.end-.035*absf(sin(v*17.))*exp(-v*7.)

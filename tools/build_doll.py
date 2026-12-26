@@ -98,8 +98,12 @@ def hair(hv):
     skull = mathutils.bvhtree.BVHTree.FromPolygons(hv, raw['head'][1])
     def on(p, up):                           # the nearest place on her head, and a little above it
         q, n, _, _ = skull.find_nearest(p); return q+(q-mid).normalized()*up
-    for i in range(15):                      # over the forehead
-        x = (i-7)*.0135; p = on(V((x, -.16, .270-x*x*5.)), .012); curl(p, V((x*2.2, -.10, -1)).normalized(), .040*random.uniform(.8, 1.25), 1.5, .0085, .0085, i*1.7)
+    for row, (m, step, low, lift) in enumerate(((19, .0104, .053, .0085), (17, .0112, .043, .0135))):      # her fringe: combed straight down, two layers, each lock thin at its end
+        for i in range(m):
+            x = (i-(m-1)/2)*step; long_ = low*random.uniform(.90, 1.08)-abs(x)*.10; ph = random.random()*6; pts = []; n = 9
+            for k in range(n):
+                w = k/(n-1); q = on(V((x*(1+.12*w)+.0022*w*math.sin(w*5+ph), -.16, .284-x*x*5.-long_*w)), lift+.0035*math.sin(math.pi*w)+.004*max(0, w-.75)); pts.append(at(q))
+            v, f = tube(pts, [S*.0074*(1.05-.80*(k/(n-1))**2.2) for k in range(n)], 7); parts.append((v, f, [(.40+.55*((i*7+row*3) % 11)/11, j/len(v), 0) for j in range(len(v))]))
     for i in range(25):                      # from the parting to the fringe
         x = (i-12)*.0098; ph = random.random()*6; n = 9; pts = []
         a = on(V((x*.22, -.062+abs(x)*.25, .36)), .013); b = on(V((x, -.16, .272-x*x*5.)), .0135)

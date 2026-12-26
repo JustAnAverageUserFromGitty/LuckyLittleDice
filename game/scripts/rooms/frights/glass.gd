@@ -102,6 +102,9 @@ func _behind(u:float,dt:float,first:bool):
 		man.watch=null
 		man.nod=Vector3(.10,0,-.20*f.side)
 		f._shock().strike("mirror",1.)
+		var g_:Vector3=r.glasses[glass].glass.global_position
+		var side_:float=f.side
+		f._shock().look(func():return Vector3(g_.x,r.cam.global_position.y,g_.z)+r.cam.global_basis.x*.12*side_,.62)      # whoever was just turning away sees it after all
 	if u<.50:
 		man.lean=Vector3(.10+.16*smoothstep(0.,.3,u),0,0)
 		man.step(dt,false)

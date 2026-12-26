@@ -3,7 +3,7 @@ extends "res://scripts/rooms/worker.gd"
 ## Nothing does. Not the first time, not in the trunk, not behind the curtain, and not at the end. Every time nothing happens, a few more
 ## seats have been folded down. An empty seat in here folds itself up. docs/core/Claude-false-security.md
 ## Until the light goes. When it is back every seat but his has somebody in it, and they are all looking at him (f094_house.gd).
-## The only thing that can go wrong is he himself: whoever flinches starts again, with a louder heart and more of them watching. See _nerves().
+## The only thing that can go wrong is he himself: whoever flinches has a louder heart and more of them watching. Nothing is done twice. See _nerves().
 const FOLDED:=-1.20                            # an empty seat stands up against its back, not in it
 const Shock:=preload("res://scripts/rooms/shock.gd")
 const Lunge:=preload("res://scripts/rooms/lunge.gd")
@@ -26,7 +26,7 @@ const CURTAIN:=1.72
 const BOX:=Vector3(.42,5.15,0)               # behind that glass
 const MINE:=Vector2i(7,0)                   # the seat that is left: across, row
 const CROSS:=Vector3(-.55,0,-.55)           # two strips of tape: stand here
-const BAG:=Vector3(-1.45,0,-2.62)
+const BAG:=Vector3(-.98,0,-1.72)            # an arm's length and a half before the cross
 var shock
 var phase:="enter"
 var since:=0.
@@ -175,6 +175,7 @@ func _shell():
 	spot.light_energy=0.
 	spot.shadow_enabled=true
 	spot.shadow_bias=.04
+	spot.light_cull_mask=0xFFFFF&~8          # the audience only when it is meant for them (RING)
 	# Bars with lamps on them, all of them cold.
 	var iron:=Forms.stuff("202225",.45,.6)
 	for z in [-1.6,-6.2]:
@@ -714,6 +715,7 @@ func _countdown(u:float,first:float,each:float,name_:String)->bool:
 
 func _count(u:float,_dt:float):
 	if not soft and not done_.has("a_bell"):
+		if u>1.2 and on_cross() and once("eyes_up",0.) and (cos(yaw)<.9 or pitch<-.3):shock.look(Vector3(-.4,1.5,-6.),1.1)
 		if u>1.2 and _nerves(["rows","steps","bag"]):
 			done_.a_bell=true
 			since=t
@@ -753,7 +755,7 @@ var bag:Node3D
 var bag_y:=7.2
 var bag_v:=-1.
 
-func on_cross(far:=.42)->bool:return Vector2(cam.position.x-CROSS.x,cam.position.z-CROSS.z).length()<far
+func on_cross(far:=.62)->bool:return Vector2(cam.position.x-CROSS.x,cam.position.z-CROSS.z).length()<far
 
 func _nerves(list:Array)->bool:
 	var seated:=phase=="show"
@@ -768,17 +770,26 @@ func _nerves(list:Array)->bool:
 		if not seated:people=.25
 		shock.build(16.)
 	var u:float=t-nerve.at
+	# Until something happens it waits for him: nobody flinches at nothing.
+	if nerve.ev<0. and u>nerve.wait-.7 and not seated and not (on_cross() and cos(yaw)>.6):
+		nerve.at+=u-(nerve.wait-.7)
+		u=t-nerve.at
 	if nerve.ev<0. and u>nerve.wait:
 		nerve.ev=t
+		nerve.calm=eyes_v
 		call("_do_"+nerve.kind)
-	if u>0. and nerve.lit:
+	if nerve.ev>0. and nerve.lit:
 		var what:=_gives_way(seated)
 		if what!="":
 			_flinch(what)
 			return false
-	if nerve.ev>0. and t-nerve.ev>LASTS[nerve.kind]:
-		cue(nerve.n,false)
-		nerve.n+=1
+	if nerve.ev>0. and t-nerve.ev>LASTS[nerve.kind] or nerve.get("late",false):
+		if not nerve.get("late",false):
+			cue(nerve.n,false)
+			nerve.n+=1
+		else:
+			nerve.late=false
+			if nerve.n<3:return false
 		if nerve.n>=3:
 			nerve={}
 			people=0.
@@ -795,11 +806,12 @@ func _next_one(wait_:float):
 ## "" as long as he keeps still.
 func _gives_way(seated:bool)->String:
 	# Whoever can't do it isn't kept here for ever.
-	if flinched>=6 or t-float(nerve.start)>110.:return ""
+	if flinched>=4 or t-float(nerve.start)>60.:return ""
 	var brave:=1.+.35*flinched
 	if absf(angle_difference(PI if seated else 0.,yaw))>minf(1.15*brave,2.4):return "turned"
-	if not seated and not on_cross(minf(.55*brave,1.1)):return "left"
-	if nerve.ev>0. and eyes_v>3.0*brave:return "jumped"
+	if not seated and not on_cross(minf(.8*brave,1.4)):return "left"
+	# To look about is no flinch. To whip round when it comes is.
+	if nerve.ev>0. and t-nerve.ev>.10 and eyes_v>maxf(5.,2.2*float(nerve.get("calm",0.)))*brave:return "jumped"
 	return ""
 
 func _flinch(what:String):
@@ -820,11 +832,12 @@ func _flinch(what:String):
 			if n<4 and seats[s].to<.5:
 				seat(s,true,.7+n*.33,true)
 				n+=1
-	if flinched<3:nerve.n=0
-	nerve.lit=false
+	# He had it, all the same. The next one.
+	cue(nerve.n,false)
+	nerve.n+=1
 	nerve.ev=-1.
-	nerve.at=INF
-	if phase=="show":_next_one(2.8)
+	nerve.late=true
+	_next_one(2.6)
 	if dread>=1.:
 		fainted=0.
 		faint_from=[cam.position,yaw,pitch]
@@ -834,6 +847,8 @@ func _flinch(what:String):
 ## His heart. It is all of it his own doing.
 func _heart(dt:float):
 	var now_:=Vector2(yaw,pitch)
+	# Where the room itself turns his eyes (shock.look), that is not him flinching.
+	if shock.eyes_for>0.:eyes_was=now_
 	eyes_v=lerpf(eyes_v,Vector2(angle_difference(eyes_was.x,yaw),pitch-eyes_was.y).length()/maxf(dt,.001),1.-exp(-dt*30.))
 	eyes_was=now_
 	shoved_v+=(-shoved*150.-shoved_v*15.)*dt
@@ -881,8 +896,7 @@ func _faint(dt:float):
 		eyes_v=0.
 		eyes_was=Vector2(yaw,pitch)
 		_write("AGAIN")
-		if phase!="show":nerve.at=INF
-		else:_next_one(2.4)
+		if not nerve.is_empty():nerve.at=t+2.4
 		_later(.8,say.bind("...How long was I down there?",2.8))
 
 func _do_rows():
@@ -898,14 +912,64 @@ func _do_bag():
 	_at(load("res://audio/foley/rope_creak6.wav"),BAG+Vector3(0,5.,0),2.,1.2)
 	bag_y=7.
 	bag_v=0.
+	shock.hush()
+	_later(1.7,shock.release)
 
 func _lands():
-	_at(load("res://audio/theatre/slam0.wav"),BAG+Vector3(0,.2,0),5.,.62)
-	_at(load("res://audio/night/thud3.wav"),BAG+Vector3(0,.2,0),3.,.55)
-	bearing.startle(.7)
-	shock.kick=maxf(shock.kick,.45)
+	_at(load("res://audio/theatre/slam0.wav"),BAG+Vector3(0,.2,0),9.,.62)
+	_at(load("res://audio/night/thud3.wav"),BAG+Vector3(0,.2,0),8.,.55)
+	if not soft:shock.look(BAG+Vector3(0,.3,0),.8)
+	_bag_dust()
+	bearing.startle(.4 if soft else 1.)
+	shock.kick=maxf(shock.kick,.3 if soft else .95)
 	shock.age=0.
 	if shock.fov==0.:shock.fov=cam.fov-tempo.wide
+
+## Years of it, out of the sacking and off the boards.
+func _bag_dust():
+	var c:=CPUParticles3D.new()
+	view.add_child(c)
+	c.position=BAG+Vector3(0,.05,0)
+	c.one_shot=true
+	c.explosiveness=.95
+	c.amount=110
+	c.lifetime=2.6
+	c.emission_shape=CPUParticles3D.EMISSION_SHAPE_RING
+	c.emission_ring_axis=Vector3.UP
+	c.emission_ring_radius=.20
+	c.emission_ring_inner_radius=.12
+	c.emission_ring_height=.05
+	c.direction=Vector3.UP
+	c.spread=80.
+	c.initial_velocity_min=.4
+	c.initial_velocity_max=1.7
+	c.damping_min=1.4
+	c.damping_max=2.6
+	c.gravity=Vector3(0,-.12,0)
+	c.scale_amount_min=1.4
+	c.scale_amount_max=3.6
+	var q:=QuadMesh.new()
+	q.size=Vector2(.16,.16)
+	var m:=StandardMaterial3D.new()
+	m.billboard_mode=BaseMaterial3D.BILLBOARD_PARTICLES
+	m.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.vertex_color_use_as_albedo=true
+	m.albedo_color=Color(.62,.54,.42,.055)
+	var g:=GradientTexture2D.new()
+	g.fill=GradientTexture2D.FILL_RADIAL
+	g.fill_from=Vector2(.5,.5)
+	g.fill_to=Vector2(.5,.0)
+	g.gradient=Gradient.new()
+	g.gradient.offsets=PackedFloat32Array([0.,.35,.7,1.])
+	g.gradient.colors=PackedColorArray([Color.WHITE,Color(1,1,1,.52),Color(1,1,1,.12),Color(1,1,1,0)])
+	m.albedo_texture=g
+	q.material=m
+	c.mesh=q
+	var fade:=Gradient.new()
+	fade.colors=PackedColorArray([Color.WHITE,Color(1,1,1,0)])
+	c.color_ramp=fade
+	c.emitting=true
+	_later(4.,c.queue_free)
 
 func _do_spot():
 	light(true,cam.position)
@@ -1182,6 +1246,7 @@ func _leave_(u:float,dt:float):
 		folk.heed=1.
 		folk.fill()
 		spot_k=1.
+		spot.light_cull_mask=0xFFFFF
 		light(true,cam.position+Vector3(0,.12,.5))
 		spot_at=spot_goal
 		spot_v=Vector3.ZERO
@@ -1285,7 +1350,7 @@ func goal()->Dictionary:
 		"count":
 			if soft or done_.has("a_bell") or t-since<1.2 or fainted>=0.:return {}
 			if not on_cross():return {"at":CROSS+Vector3(0,.1,0),"say":"The cross on the boards.","wait":.8}
-			if cos(yaw)<.75:return {"at":Vector3(-.4,1.3,-5.),"say":"The seats.","light":0.}
+			if cos(yaw)<.75 or pitch<-.45:return {"at":Vector3(-.4,1.3,-5.),"say":"The seats.","light":0.}
 			return {}
 		"card":return {"at":CARD,"say":"There's a card on the light."}
 		"trunk":return {"at":TRUNK+Vector3(0,.5,0),"say":"The trunk. Left of the light."} if t-since>1.6 else {}

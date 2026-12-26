@@ -48,6 +48,7 @@ var hush:=0.                                  # everything holds its breath
 var taps:=[]
 var foot_last:=-1
 var gone_home:=false
+var out_for:=0.
 var lost_for:=0.
 var stands:=false
 var ends:=false
@@ -432,7 +433,8 @@ func ground_at(p:Vector3)->String:
 func here()->String:return super() if not outside() else "hall"
 
 ## The snow says where to go. Only who has stood still for a while, or has lost it, is told.
-func _lost()->bool:return lost_for>5. or yard.off(Vector2(cam.position.x,cam.position.z))>4.5
+## Whoever has been out here for so long doesn't read tracks in the snow. Then it is shown to him, all the way.
+func _lost()->bool:return lost_for>5. or out_for>95. or yard.off(Vector2(cam.position.x,cam.position.z))>4.5
 
 func goal()->Dictionary:
 	match phase:
@@ -868,6 +870,7 @@ func _rapping():
 # ---------------------------------------------------------------- the field
 
 func _field(_dt:float):
+	out_for+=_dt
 	var x:=cam.position.x
 	if x<9.8:
 		to("yard")

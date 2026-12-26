@@ -233,9 +233,10 @@ func on_dark():
 func on_light():
 	if soft:return
 	# He has not come nearer in all that time, one thinks. Then the lamps are on.
-	w=.325
+	# Whoever has been caught before gets a longer look, and he is further up.
+	w=.325-.05*mini(caught_n,3)
 	he_was=Vector3.INF
-	he_stands=t+1.35
+	he_stands=t+1.35+.7*mini(caught_n,3)
 	he.watch=cam.position
 	he.heed=1.
 	_puts_him(.016)
@@ -253,6 +254,9 @@ func runs_at_it(secs:float):
 
 func at_bars():
 	shock.strike("iron",1.)
+	# He looks round at that, as anybody would, and there are the arms. The gate is shut: it costs him nothing.
+	if job.is_empty():shock.look(func():return he.head(),1.05)
+	else:_later(.35,func():if down.bars_at>=0. and down.broke<=0.:shock.look(func():return he.head(),.95))
 	_at(load("res://audio/gantry/plate_lands.wav"),Vector3(.8,Place.LOW+1.2,Place.HALF),4.,.9)
 	bearing.startle(1.)
 	_later(1.9,func():say("Stay there. STAY there.",1.8))
@@ -305,7 +309,9 @@ func _behind(dt:float):
 
 func _puts_him(dt:float):
 	var p:=Place.on_path(w)
-	if he_was==Vector3.INF:he_was=p
+	if he_was==Vector3.INF:
+		he_was=p
+		he.planted.clear()                      # put there, not walked there
 	var d:=p-he_was
 	he_was=p
 	he.visible=at_-w<1.45
@@ -419,6 +425,7 @@ func _held(dt:float):
 ## At the door again, as if he had never gone down.
 func _starts_again():
 	caught_n+=1
+	tempo.fresh()
 	at_=0.
 	was_at=0.
 	deepest=0.

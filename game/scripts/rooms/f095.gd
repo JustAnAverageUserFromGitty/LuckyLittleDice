@@ -602,7 +602,7 @@ func _story(dt:float):
 			# Whoever has been in the bedroom for half a minute and still has not stood before it: it goes on without him.
 			if here()=="bedroom" and not glasses.cheval.told and not glasses.cheval.has("run") and OTHERS.all(func(n):return n=="cheval" or glasses[n].told):
 				glasses.cheval.waited=glasses.cheval.get("waited",0.)+dt
-				if glasses.cheval.waited>30.:_tell("cheval")
+				if glasses.cheval.waited>24.:_tell("cheval")
 			if OTHERS.all(func(n):return glasses[n].told) and held_glass.to<=0. and held_glass.u<=0. and act=="":
 				to_stage(CROWD)
 				foley("creak",Vector3(-2.2,.2,2.6),-9.,.86)
@@ -690,25 +690,96 @@ func _overrun(d:Dictionary,p:Dictionary,me:Vector3,dt:float)->Dictionary:
 	var v:Vector3=(f-d.get("was",f))/maxf(dt,.001)
 	d.was=f
 	if not d.has("run"):
-		if going>.75:
+		var front:bool=not d.told and act=="" and d.glass.visible_at(cam.global_position-Vector3(0,.3,0),0.)
+		var nears:bool=front and not soft and stage==HOUSE and job.is_empty() and d.seen>.45 and _sees_(d.glass.global_position,.80) and _before("cheval")<2.1
+		if going>.75 and not nears:
 			d.pace=d.get("pace",Vector3.ZERO).lerp(v,.2)
 			d.quick=t
-		elif going<.22 and t-d.get("quick",-9.)<.9 and d.get("pace",Vector3.ZERO).length()>.4 and d.glass.visible_at(cam.global_position-Vector3(0,.3,0),0.) and not d.told:
+		elif not nears and going<.22 and t-d.get("quick",-9.)<.9 and d.get("pace",Vector3.ZERO).length()>.4 and d.glass.visible_at(cam.global_position-Vector3(0,.3,0),0.) and not d.told:
 			d.run={"at":t,"v":d.pace.limit_length(1.05),"off":Vector3.ZERO,"yaw":p.yaw}
-		elif d.seen>8. and going<.1 and not d.told and act=="" and d.glass.visible_at(cam.global_position-Vector3(0,.3,0),0.):
+		elif nears or front and d.seen>3.2 and going<.1:
 			# Whoever only stands there and looks: then the one in the glass takes the step by himself.
 			var to_:Vector3=(d.glass.global_position-p.eye)*Vector3(1,0,1)
 			d.run={"at":t,"v":to_.normalized()*.62,"off":Vector3.ZERO,"yaw":p.yaw}
+			if not soft and job.is_empty():begin("stands")
 		return same(p)
 	var u:float=t-d.run.at
 	var next:Vector3=d.run.off+d.run.v*dt*(1.-smoothstep(.55,1.05,u))
 	if (d.glass.global_transform.affine_inverse()*(p.eye+next)).z>.42:d.run.off=next
+	var out:={"eye":p.eye+d.run.off,"yaw":lerp_angle(d.run.yaw,p.yaw,smoothstep(2.6,4.,u)),"pitch":p.pitch*.3,"will":{"look":me,"turn":smoothstep(1.25,2.1,u)}}
+	if not soft:
+		var v_:float=u-STRIKES
+		if v_>0. and not d.run.has("hit") and act in ["","stands"] and stage==HOUSE and d.glass.visible_at(cam.global_position,0.) and _sees_(d.glass.global_position,.72):
+			d.run.hit=t
+			_against_the_glass(d)
+		if d.run.has("hit"):
+			if t-d.run.hit<2.6:return _presses(d,p,me,out,t-d.run.hit)
+		elif u<STRIKES+1.4:return out
 	if u>3.4 and not d.told:_tell("cheval")
 	if u>2. and not d.glass.visible_at(p.eye+d.run.off,.1):
 		d.erase("run")
 		if not d.told:_tell("cheval")                     # it has happened, whether he watched the rest of it or not
 		return same(p)
-	return {"eye":p.eye+d.run.off,"yaw":lerp_angle(d.run.yaw,p.yaw,smoothstep(2.6,4.,u)),"pitch":p.pitch*.3,"will":{"look":me,"turn":smoothstep(1.25,2.1,u)}}
+	return out
+
+## It has seen that he stopped. It looks at him, long enough for him to look back; and then it is against the glass, with both hands and its forehead,
+## and the glass holds, just. Afterwards it stands where he stands and does what he does, and only the crack is left.
+const STRIKES:=2.45
+func _against_the_glass(d:Dictionary):
+	var g:Node3D=d.glass
+	_tell("cheval")
+	_log("against the glass")
+	shock.strike("mirror",0.)
+	if act=="":shock.look(func():return g.global_transform*Vector3(0,eye-.03-g.global_position.y,0),1.5)
+	for q in ["seen_b","seen_c"]:d.faces[0].set_shader_parameter(q,g.picture.get_texture())
+	d.faces[0].set_shader_parameter("crack",1.)
+	_at(load("res://audio/web/crack.wav"),g.global_position,5.,.86)
+	_later(2.7,func():say("...That's not me.",2.6))
+
+## He has stopped, because the one in there has not. He stands before it and cannot look away, until it is over; then he is a step further back.
+func _stands(u:float,_dt:float):
+	var d:Dictionary=glasses.cheval
+	var g:Node3D=d.glass
+	var hit:float=t-d.run.hit if d.has("run") and d.run.has("hit") else -1.
+	var back:=smoothstep(.75,1.5,hit) if hit>=0. else 0.        # for most of a second he does not get away from it
+	var to_:Vector3=g.global_transform*Vector3(0,0,.66+.62*back)
+	to_.y=eye+.006*sin(t*1.7)-.05*back*(1.-smoothstep(.5,1.6,hit))
+	cam.position=act_from.origin.lerp(to_,smoothstep(0.,1.15,u))
+	var at_:Vector3=g.global_transform*Vector3(0,eye-.06-g.global_position.y,0)-cam.position
+	var k:=smoothstep(0.,.8,u)
+	yaw=lerp_angle(act_yaw,atan2(-at_.x,-at_.z),k)
+	pitch=lerpf(act_pitch,atan2(at_.y,Vector2(at_.x,at_.z).length()),k)
+	cam.rotation=Vector3(pitch,yaw,.05*back*(1.-smoothstep(1.2,2.,hit)))
+	last_view=Vector2(pitch,yaw)
+	if hit>2.5 or u>6.:finish_act()
+
+func _presses(d:Dictionary,p:Dictionary,me:Vector3,was:Dictionary,v:float)->Dictionary:
+	var g:Node3D=d.glass
+	var on:=smoothstep(0.,.10,v)*(1.-smoothstep(1.7,2.5,v))
+	var l:Vector3=g.global_transform.affine_inverse()*(was.eye as Vector3)
+	# it does not stand still there: it pushes, twice
+	var push:=.030*exp(-pow((v-.55)/.10,2.))+.040*exp(-pow((v-1.05)/.10,2.))
+	var at_:Vector3=g.global_transform*Vector3(lerpf(l.x,.012*sin(v*19.),on),l.y,lerpf(l.z,.185-push,on))
+	at_.y=lerpf(was.eye.y,eye-.045,on)
+	var out_:Vector3=g.global_basis.z
+	var will:={"look":me,"turn":1.,"brow":4.*on,"tilt":.17*on,"hands":{}}
+	for s in [-1,1]:
+		var spot:Vector3=g.global_transform*Vector3(s*.150,eye-.13-.045*s-g.global_position.y,.085)
+		var dir:Vector3=(Vector3.UP-g.global_basis.x*.16*s).normalized()
+		var top:=out_.slide(dir).normalized()
+		will.hands[s]={"raise":smoothstep(0.,.09,v)*(1.-smoothstep(1.6,2.3,v)),"pole":Vector3(.75*s,-1.,.30),"place":Transform3D(Basis(top.cross(-dir),top,-dir),spot),"curls":[.06,.04,.05,.09,.07]}
+	d.him._blink_at=d.him.t+9.
+	# what the glass throws back on to its face, so near
+	if not d.has("near_light"):
+		d.near_light=OmniLight3D.new()
+		view.add_child(d.near_light)
+		d.near_light.omni_range=.85
+		d.near_light.light_color=Color("cfd8d6")
+		d.near_light.light_specular=.2
+		d.near_light.shadow_enabled=false
+	d.near_light.position=g.global_transform*Vector3(.10,eye-.16-g.global_position.y,-.16)
+	d.near_light.light_energy=.20*on
+	return {"eye":at_,"yaw":lerp_angle(was.yaw,atan2(out_.x,out_.z),on),"pitch":lerpf(was.pitch,-.05,on),"will":will}
 
 ## The one that isn't him. It keeps its own place, looks where it likes, and knows more and more.
 func _other(d:Dictionary,p:Dictionary,me:Vector3,dt:float)->Dictionary:
@@ -819,6 +890,7 @@ func _meet():
 	for part in arm_out.find_children("*","VisualInstance3D",true,false):part.layers=OUT
 	arm_out.hide()
 
+const SNATCH:=7.42                             # it has felt its way out of the glass as far as his hands. Now it has him
 func _slow()->float:return 1.35 if soft else 1.
 
 func _face_it(u_:float,dt:float):
@@ -846,7 +918,10 @@ func _face_it(u_:float,dt:float):
 			var tips:=Vector3(-.28*side,1.,.10).slide(top).normalized()
 			holds[side]={"cam":Transform3D(Basis(top.cross(-tips),top,-tips),Vector3(.168*side,-.115+.02*side,-.27)),"raise":up_,"fingers":.10,"thumb":.12,"spread":1.,"grip":0.}
 	if once("gasp",7.0*_slow()):house_sound("lean",cam.position,-13.,1.25)
-	if u>(7.86 if not soft else 7.6):_cut()
+	if not soft and u>SNATCH and once("snatch",SNATCH*_slow()):
+		_silence()
+		shock.strike("glass",2.,true)
+	if u>(SNATCH+.66 if not soft else 7.6):_cut()
 
 ## Before it arrives. Then the table, exactly as he left it.
 func _cut():
@@ -856,7 +931,6 @@ func _cut():
 	_silence()
 	for p in view.find_children("*","AudioStreamPlayer3D",true,false):p.stop()
 	veil.modulate.a=1.
-	preload("res://scripts/rooms/shock.gd").new(self).strike("glass")
 	act_at=t
 
 func _over(u:float,_dt:float):
@@ -877,8 +951,8 @@ func _closer(d:Dictionary)->Dictionary:
 	if up_>0.:
 		# First to the glass. Then, where the glass should be, it goes on.
 		var on_glass:=Vector3(.150,cam.global_position.y-.175-g.global_position.y,.050)
-		var beyond:=Vector3(.035,cam.global_position.y-.085-g.global_position.y,-.27)
-		var go:=pow(clampf((u-6.75)/1.1,0.,1.),1.7)*(1. if not soft else .62)
+		var beyond:=Vector3(.035,cam.global_position.y-.085-g.global_position.y,-.27 if soft else -.44)
+		var go:=(.40*smoothstep(6.75,7.40,u)+.60*smoothstep(SNATCH,SNATCH+.11,u)) if not soft else .62*pow(clampf((u-6.75)/1.1,0.,1.),1.7)
 		var p:Vector3=g.global_transform*on_glass.lerp(beyond,go)
 		# A palm flat on the glass, fingers up. It leans on it, and the hand tips forward and opens as it comes through.
 		var tip:=lerpf(-.06,.62,smoothstep(.05,.8,go))
@@ -927,9 +1001,11 @@ func goal()->Dictionary:
 				if glasses.has(n) and not glasses[n].told:
 					# The one in the bedroom stands free since the room is longer. Whoever is behind it is led round to its face.
 					var g:Node3D=glasses[n].glass
+					# Out of the bathroom first, and round the open door: behind it there is a corner without a way on.
+					if here()=="bathroom" and n!="cheval":return {"at":g.global_position,"via":Vector3(-.30,1.2,-.55) if cam.position.z>-.78 else Vector3(-1.95,1.2,-.55),"wait":1.3}
 					var l:Vector3=g.global_transform.affine_inverse()*cam.global_position
-					if n=="cheval" and (l.z<.62 or l.z>2.4 or absf(l.x)>.30*l.z):return {"at":g.global_position+g.global_basis.z*1.35,"now":true}
-					return {"at":g.global_position,"wait":1.3}
+					if n=="cheval" and (l.z<.30 or l.z>3.1 or absf(l.x)>.85*l.z):return {"at":g.global_position+g.global_basis.z*1.35,"now":true}
+					return {"at":Vector3(g.global_position.x,maxf(g.global_position.y,eye-.12),g.global_position.z) if n=="cheval" else g.global_position,"wait":1.3}
 		CROWD:
 			if here()!="bedroom":return {"at":Vector3(-1.4,1.,.8),"say":"Something moved in the bedroom."}
 			# Whoever has looked for long enough is led to it. By now it is no secret any more which one it is.

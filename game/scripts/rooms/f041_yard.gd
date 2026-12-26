@@ -32,6 +32,7 @@ var bulb:StandardMaterial3D
 var gate:Node3D
 var gate_comb:Node3D
 var sun:DirectionalLight3D
+var meadow
 var rng:=RandomNumberGenerator.new()
 
 func _init(room):
@@ -101,14 +102,16 @@ func build(cam:Camera3D):
 	e.fog_sky_affect=.4
 	e.adjustment_saturation=1.0
 	cam.near=.03
-	kit.lawn(Rect2(-34,-46,68,80))
+	kit.lawn(Rect2(-34,-46,68,80),0.,"2c4414","50652a")
 	await r.breathe()
 	# trodden earth down the middle, and stones before the shed
 	kit.box(site,Vector3(0,.004,-1.6),Vector3(1.35,.02,33.),kit.mat("chips","8f7d60","5f4f38"))
 	kit.box(site,Vector3(0,.010,-17.0),Vector3(2.6,.03,2.),kit.mat("slabs","9a9488"))
-	for q in [Rect2(-9.8,-15.,9.,29.),Rect2(.8,-15.,9.,29.)]:
-		kit.blades(q,[Rect2(OPEN_HIVE.x-.35,OPEN_HIVE.z-.35,1.6,.8)],7.)
-		await r.breathe()
+	var none:=[Rect2(-.72,-18.4,1.44,33.8),Rect2(-HALF-.15,BACK-.2,2.*HALF+.3,DOOR.z-BACK+.3),Rect2(-1.35,-18.1,2.7,2.2),Rect2(OPEN_HIVE.x-.85,OPEN_HIVE.z-.45,1.6,1.35)]
+	for z in [-5.4,-7.4,-9.4,-11.6]:
+		for s in [-1,1]:none.append(Rect2(s*1.75-.38,z+.25*s-.38,.76,.76))
+	meadow=preload("res://scripts/rooms/meadow.gd").new(site,none)
+	await r.breathe()
 	for s in [-1,1]:
 		kit.hedge(Vector3(s*10.6,0,15.),Vector3(s*10.6,0,-26.),2.0,1.0)
 		await r.breathe()

@@ -73,11 +73,29 @@ func step(dt: float) -> void:
 	eye.global_transform = global_transform.orthonormalized()*Transform3D(Basis(Vector3.UP,PI),Vector3(p.x,p.y,-gap))
 	eye.set_frustum(wide.y,Vector2(p.x,-p.y),gap,gap+deep)
 	picture.render_target_update_mode = SubViewport.UPDATE_ALWAYS if on and p.z>0. and in_view() else SubViewport.UPDATE_DISABLED
+	if picture.render_target_update_mode==SubViewport.UPDATE_ALWAYS: _fine_enough(p)
 	for i in range(waiting.size()-1,-1,-1):
 		if clock>=waiting[i].from and not visible_at(waiting[i].point,waiting[i].room):
 			var what: Callable = waiting[i].what
 			waiting.remove_at(i)
 			what.call()
+
+## A mirror is drawn as finely as it is seen, and no finer: the tall one on the wardrobe has more points than the whole screen, and across the room it is a hand high.
+const STEPS := [.25,.35,.5,.6,.7,.85,1.]
+func _fine_enough(p: Vector3) -> void:
+	var off := Vector3(maxf(0.,absf(p.x)-wide.x*.5),maxf(0.,absf(p.y)-wide.y*.5),p.z).length()          # to the nearest of it
+	var tall := cam.get_viewport().get_visible_rect().size.y*cam.get_viewport().scaling_3d_scale
+	var needs := 1.15*wide.y*tall/(2.*tan(deg_to_rad(cam.fov*.5))*maxf(.2,off))/picture.size.y
+	var now: float = picture.scaling_3d_scale
+	# Finer at once. Coarser only when it is clearly enough, so that it doesn't go to and fro.
+	var to := _step_for(needs)
+	if to<now-.01: to = minf(now,_step_for(needs/.88))
+	if absf(to-now)>.01: picture.scaling_3d_scale = to
+
+func _step_for(needs: float) -> float:
+	for k: float in STEPS:
+		if k>=needs: return k
+	return 1.
 
 ## Is any of the glass on screen?
 func in_view() -> bool:

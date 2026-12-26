@@ -3,7 +3,7 @@ extends SceneTree
 ##   -s tests/doll_lods.gd            only says what there is
 ##   -s tests/doll_lods.gd -- write   writes it
 ## for the few that are near him, and for all the others
-const MOST:=[{"Head":8300,"Hair":5500,"Dress":4000,"Arms":1000,"Legs":700,"Sits":700,"Bow":200},{"Head":2100,"Hair":1400,"Dress":4000,"Arms":480,"Legs":340,"Sits":340,"Bow":200}]
+const MOST:=[{"Head":8300,"Hair":40000,"Dress":4000,"Arms":1000,"Legs":700,"Sits":700,"Bow":200},{"Head":2100,"Hair":3600,"Dress":4000,"Arms":480,"Legs":340,"Sits":340,"Bow":200}]
 func _init():
 	var s:Node=load("res://assets/attic/doll.glb").instantiate()
 	var all:={}

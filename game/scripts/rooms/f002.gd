@@ -856,6 +856,7 @@ func _again(u:float,_dt:float):
 	if flat(cam.position,CORD_AT)<1.25 and _before_him():offer("Pull the cord")
 	elif once("ag",6.):say("The cord. It's in the middle.",3.)
 	if u>25.:
+		tempo.fresh()
 		pulls=2
 		_flip()
 
@@ -950,12 +951,12 @@ func _end(dt:float):
 		var top_:=Vector3.UP.slide(out).normalized()
 		hands_[s]={"place":Transform3D(Basis(top_.cross(-out),top_,-out),Vector3(s*.19,1.45,0)+out*.60),"raise":smoothstep(0.,.45,q),"curls":[.35,.40,.45,.5,.3]}
 	leaper.step(dt,Vector3(0,eye,0),0.,.12,{"hands":hands_})
-	if leapt>FLIGHT+.13:
+	if leapt>FLIGHT+.34:
 		glow_to=0.
 		glow=0.
 		veil.modulate.a=1.
 		move_child(veil,-1)
-	if leapt>FLIGHT+.13+BLACK:_over()
+	if leapt>FLIGHT+.34+BLACK:_over()
 
 func _over():
 	if ended:return

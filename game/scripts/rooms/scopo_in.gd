@@ -11,7 +11,7 @@ const SIDES:=[14.1,15.35]
 const GAP:=17.45                               # from here on it no longer shuts
 const STOPS:=20.95                             # and then they stop
 const OPENS:=22.35
-const DARK:=23.62
+const DARK:=23.92
 const FACE:=-13.02                             # where one stands who has his hands on the glass
 const END:=Vector3(-17.34,1.60,6.03)
 var r
@@ -284,7 +284,7 @@ func frame(u:float,dt:float):
 			for w in wins:r.sound("blind_lift",w.at,2.,.7)
 			r._at(load("res://audio/night/door_creak_open.wav"),front.at,2.,1.7)
 			if not mild:
-				var way:=[Vector3(-16.35,0,6.05),Vector3(-15.8,0,5.65),Vector3(-15.5,0,6.35),Vector3(-14.9,0,5.85),Vector3(-14.,0,6.1),Vector3(-13.6,0,6.),Vector3(-13.3,0,5.8)]
+				var way:=[Vector3(-16.80,0,6.05),Vector3(-15.8,0,5.65),Vector3(-15.5,0,6.35),Vector3(-14.9,0,5.85),Vector3(-14.,0,6.1),Vector3(-13.6,0,6.),Vector3(-13.3,0,5.8)]
 				for i in at_door.size():
 					at_door[i].f.p.hands.clear()
 					at_door[i].f.p.velocity=2.4

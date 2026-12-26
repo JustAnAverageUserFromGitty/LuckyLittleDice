@@ -57,6 +57,7 @@ func _group(who:String,pose:String,size:String,most:int):
 	var n:=MultiMeshInstance3D.new()
 	n.multimesh=mm
 	n.extra_cull_margin=1.
+	n.layers=8                               # so that the lamp in the box can go by them (f094.gd): a shoulder one metre from his eye burns out white
 	root.add_child(n)
 	sets[who+pose+size]=mm
 

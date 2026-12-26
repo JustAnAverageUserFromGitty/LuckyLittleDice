@@ -43,6 +43,8 @@ var fir:Node3D
 var reads:=[]                                 # somebody who can't sleep: a warm lamp over a seat here and there
 var hot:=[]                                   # the engine's inside
 var burst:OmniLight3D
+var bits:CPUParticles3D
+var crumple:=-1.                              # how far back the cabin has gone, 0 to 1
 var wood_v:=0.
 var trolley:Node3D
 var blind:Node3D
@@ -84,7 +86,7 @@ func _materials():
 	mats={"fabric":_cloth("poly_wool_herringbone","3c4f78",4.),"linen":kit.plain("c9c6bd",.9),"plastic":kit.plain("8f9196",.55),"metal":kit.plain("8b8e92",.34,.85),
 		"steel":kit.plain("a9adb0",.38,.80),"dark":kit.plain("17181b",.85),"paper":kit.plain("b9b4a4",.7),"red":kit.plain("8f1c1c",.5),"green":kit.plain("24613c",.5),
 		"yellow":kit.plain("d8a21c",.55),"wing":kit.plain("8d9299",.35,.5),"seam":kit.plain("3b3e43",.6),"strap":_cloth("poly_wool_herringbone","20242c",9.),
-		"panel":kit.mat("paint","b8b5ab","808080",{"dirt":0.,"rough":.62})}
+		"panel":kit.mat("laminate","b8b5ab","7d8794",{"dirt":.5,"rough":.58})}
 	for q in [["tube","dfe6ea",.35],["bag","d6dfe2",.32],["glass","aebac6",.09]]:
 		var m:=StandardMaterial3D.new()
 		m.albedo_color=Color(Color(q[1]),q[2])
@@ -175,6 +177,7 @@ func build(cam:Camera3D):
 	piece("Trolley",Vector3.ZERO,0.,trolley)
 	_out(cam)
 	_lamps()
+	screens=preload("res://scripts/rooms/f083_screens.gd").new(self,n)
 	light("night",true)
 
 func _shell():
@@ -361,17 +364,62 @@ func _wood():
 	# The one that he meets. Broken off, its splinters towards him.
 	fir=kit.node(n,Vector3.ZERO)
 	var bark:Material=kit.mat("bark","5a4634","2c2119",{"still":true})
-	var raw:Material=kit.plain("8a6238",1.)
-	kit.turned(fir,[Vector2(.0,0.),Vector2(.27,0.),Vector2(.29,1.),Vector2(.44,14.),Vector2(.0,14.)],bark,Vector3.ZERO,Vector3(-PI*.5,0,0),18)
-	for i in 46:
+	var raw:Material=kit.plain("c9a070",1.)
+	kit.turned(fir,[Vector2(.150,.055),Vector2(.170,.03),Vector2(.175,1.),Vector2(.30,14.),Vector2(.0,14.)],bark,Vector3.ZERO,Vector3(-PI*.5,0,0),18)
+	kit.turned(fir,[Vector2(.0,-.02),Vector2(.07,.01),Vector2(.152,.05),Vector2(.152,.09),Vector2(.0,.09)],kit.plain("a87c4c",1.),Vector3.ZERO,Vector3(-PI*.5,0,0),14)
+	for i in 150:
 		var a:=rng.randf()*TAU
-		var r:=rng.randf_range(.03,.25)
-		kit.rod(fir,[Vector3(cos(a)*r,sin(a)*r,-.1),Vector3(cos(a)*r*.7,sin(a)*r*.7,rng.randf_range(.10,.42))],rng.randf_range(.008,.030),raw if i%4 else bark)
-	for i in 16:
+		var r:=.155*sqrt(rng.randf())
+		kit.rod(fir,[Vector3(cos(a)*r,sin(a)*r,-.1),Vector3(cos(a)*r*.7,sin(a)*r*.7,rng.randf_range(.04,.16)+.20*pow(rng.randf(),3.))],rng.randf_range(.0025,.0065),raw if i%6 else bark,5)
+	for i in 13:
 		var a:=rng.randf()*TAU
-		var z:=-rng.randf_range(.25,4.5)
-		var long_:=rng.randf_range(.4,1.1)
-		kit.rod(fir,[Vector3(cos(a)*.27,sin(a)*.27,z),Vector3(cos(a)*(.2+long_),sin(a)*(.2+long_),z-long_*.8)],.016,bark)
+		var z:=-rng.randf_range(.10,3.5)
+		var long_:=rng.randf_range(.10,.42)                     # stumps: the cabin has had the rest of them
+		kit.rod(fir,[Vector3(cos(a)*.15,sin(a)*.15,z),Vector3(cos(a)*(.15+long_),sin(a)*(.15+long_),z-long_*.5)],rng.randf_range(.008,.016),bark)
+	# What has stayed on it: whorls of green, seen from the front. They sweep the whole width of the cabin.
+	for i in 7:
+		var green:=StandardMaterial3D.new()
+		green.albedo_texture=load("res://assets/gorge/fir_%s_a.png"%("a" if i%2 else "b"))
+		green.albedo_color=Color(1.5,1.45,1.3)
+		green.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+		green.alpha_scissor_threshold=.35
+		green.cull_mode=BaseMaterial3D.CULL_DISABLED
+		green.roughness=1.
+		green.uv1_scale=Vector3(1./8.,1./4.,1.)
+		green.uv1_offset=Vector3(4./8.,(2. if i%3 else 3.)/4.,0)
+		var big:=QuadMesh.new()
+		big.size=Vector2.ONE*lerpf(1.15,3.6,i/6.)
+		var w:MeshInstance3D=MeshInstance3D.new()
+		w.mesh=big
+		w.material_override=green
+		w.position.z=-.12-.42*i
+		w.rotation=Vector3(rng.randf_range(-.22,.22),rng.randf_range(-.22,.22),rng.randf()*TAU)
+		fir.add_child(w)
+	# and everything that was loose in front, on its way to the back
+	bits=CPUParticles3D.new()
+	bits.emitting=false
+	bits.amount=170
+	bits.lifetime=1.2
+	bits.one_shot=true
+	bits.explosiveness=.72
+	bits.emission_shape=CPUParticles3D.EMISSION_SHAPE_BOX
+	bits.emission_box_extents=Vector3(1.4,.8,2.4)
+	bits.direction=Vector3(0,.05,1)
+	bits.spread=14.
+	bits.gravity=Vector3(0,-3.,0)
+	bits.initial_velocity_min=11.
+	bits.initial_velocity_max=25.
+	bits.angular_velocity_min=-900.
+	bits.angular_velocity_max=900.
+	bits.particle_flag_rotate_y=true
+	bits.scale_amount_min=.3
+	bits.scale_amount_max=1.6
+	var chip:=BoxMesh.new()
+	chip.size=Vector3(.055,.035,.006)
+	chip.material=kit.plain("b7b4aa",.9)
+	bits.mesh=chip
+	bits.position=Vector3(0,1.3,row_z(1))
+	n.add_child(bits)
 	# The light from behind does not go round to its front.
 	for m in fir.find_children("*","MeshInstance3D",true,false):m.layers=2
 	fir.hide()
@@ -412,6 +460,7 @@ func _lamps():
 	n.add_child(beam)
 	beam.hide()
 
+var screens                                    # in the backs of the seats: how high they are
 func light(what:String,at_once:=false):
 	mode=what
 	to={"night":.42,"full":1.,"dark":0.}[what]
@@ -420,13 +469,14 @@ func light(what:String,at_once:=false):
 ## Every frame. t is the room's time.
 func frame(t:float,dt:float,calm:bool):
 	level=move_toward(level,to,dt*(9. if to<level else 1.4))
+	screens.step(t,dt)
 	var tone:=Color("8fa6d8").lerp(Color("ffeeda"),smoothstep(.2,.8,level))
 	for i in lights.size():
 		lights[i].light_color=tone if mode!="dark" else Color("9dffa0")
-		lights[i].light_energy=level*1.15+(.035 if mode=="dark" else 0.)
+		lights[i].light_energy=(level*1.15+(.035 if mode=="dark" else 0.))*(1. if crumple<0. else float(lights[i].position.z>lerpf(-21.,-8.,crumple)))
 	for l in reads:l.light_energy=2.6*smoothstep(0.,.2,level)
 	glow.emission=tone
-	glow.emission_energy_multiplier=level*1.7
+	glow.emission_energy_multiplier=level*1.7*(1. if crumple<0. else 1.-smoothstep(.05,.35,crumple))
 	strip.emission_energy_multiplier=.05+1.1*(1.-smoothstep(0.,.20,level))
 	# Twice, and then not for a second. Gently, it comes and goes.
 	var f:=fmod(t,1.25)
@@ -447,21 +497,73 @@ var rows_:=[]
 func crush(k:float):
 	if rows_.is_empty():
 		for c in n.get_children():if c is MultiMeshInstance3D and c.multimesh.mesh==parts.Seats:rows_.append(c)
-	var on:=smoothstep(0.,1.,k)
-	rows_[0].position=Vector3(0,.05*on,.10*on)
+		for i in 16:seats_.append(rows_[0].multimesh.get_instance_transform(i))
+		bits.restart()
+	crumple=k
+	var tip:=lerpf(-20.,row_z(8)-.62,pow(k,.85))
+	# One row after the other is torn off the floor and thrown over the next. In front of his own they stop.
+	for i in seats_.size():
+		var at_:Transform3D=seats_[i]
+		var on:=smoothstep(-.5,1.6,tip-at_.origin.z)
+		var s:=1. if i%2 else -1.
+		var q:=Transform3D(Basis.from_euler(Vector3(.55+.25*sin(i*2.3),.30*sin(i*1.7),s*-.35)*on),at_.origin+Vector3(s*.16,.20+.12*sin(i*3.1),.42)*on)
+		q.basis=q.basis*at_.basis
+		rows_[0].multimesh.set_instance_transform(i,q)
 	# And one of the trees comes in with it, all the way to his seat.
 	fir.visible=k>0.
-	fir.position=Vector3(lerpf(.15,-1.20,k),lerpf(1.55,1.23,k),lerpf(-19.,row_z(8)-.50,pow(k,.85)))
-	fir.rotation=Vector3(.05,.10*(1.-k),2.*k)
+	fir.position=Vector3(lerpf(-.15,-1.22,k),lerpf(1.60,1.24,k),tip)
+	fir.rotation=Vector3(.05,.10*(1.-k),1.3*k)
 	# The night comes in behind it, and what is left of the landing light. In front of that everybody is black.
 	beam.position=Vector3(.2,2.0,-20.4)
 	beam.rotation=Vector3(-.03,PI,0)
 	beam.spot_angle=50.
-	beam.light_energy=7.
+	beam.light_energy=1.3
 	beam.light_cull_mask=0xFFFFD
-	burst.position=fir.position+Vector3(.35,.32,.75)
-	burst.light_energy=.16
-	burst.omni_range=2.2
-	trolley.position.z=lerpf(trolley.position.z,-6.,on)
+	burst.position=fir.position+Vector3(.30,.34,.62)
+	burst.light_color=Color("ffd9a6")
+	burst.light_energy=.55
+	burst.omni_range=2.6
+	trolley.position.z=lerpf(trolley.position.z,-6.,smoothstep(0.,1.,k))
+var seats_:=[]
+
+## What lies about in a hundred laps: cups, papers, a book. For one second it is all under the ceiling.
+const LOOSE:=64
+var loose_:=[]
+func toss(u:float,up:float):
+	if loose_.is_empty():
+		var rng:=RandomNumberGenerator.new()
+		rng.seed=83
+		for kind in 3:
+			var mm:=MultiMesh.new()
+			mm.transform_format=MultiMesh.TRANSFORM_3D
+			if kind==0:
+				var c:=CylinderMesh.new()
+				c.top_radius=.036
+				c.bottom_radius=.026
+				c.height=.088
+				c.radial_segments=14
+				c.cap_top=false
+				mm.mesh=c
+			else:
+				var b:=BoxMesh.new()
+				b.size=Vector3(.148,.0012,.21) if kind==1 else Vector3(.13,.022,.20)
+				mm.mesh=b
+			mm.instance_count=LOOSE/3 if kind else LOOSE/2
+			var mi:=MultiMeshInstance3D.new()
+			mi.multimesh=mm
+			mi.material_override=mats.linen if kind==0 else mats.paper if kind==1 else mats.red
+			mi.extra_cull_margin=3.
+			n.add_child(mi)
+			for i in mm.instance_count:
+				loose_.append({"m":mm,"i":i,"mi":mi,"at":Vector3(rng.randf_range(-1.35,1.35) if i%4 else rng.randf_range(-.24,.24),rng.randf_range(.55,.95),rng.randf_range(-13.,.2)),
+					"late":rng.randf_range(0.,.16),"turn":Vector3(rng.randf_range(-7.,7.),rng.randf_range(-5.,5.),rng.randf_range(-7.,7.)),"top":rng.randf_range(2.02,2.19),"to":Vector3(rng.randf_range(-.25,.25),0.,rng.randf_range(-.3,.9))})
+	for q in loose_:
+		q.mi.visible=u<3.4
+		var v:float=maxf(0.,u-q.late)
+		var y:float=lerpf(q.at.y,q.top-.05*absf(q.at.x),minf(1.,pow(v/.36,2.))) if u<up else maxf(.03 if absf(q.at.x)<.28 else .46,q.top-4.9*(u-up)*(u-up)*1.5)
+		var p:Vector3=q.at+q.to*minf(v,1.8)
+		p.y=y
+		var spin:Vector3=q.turn*(minf(v,.42)+.22*maxf(0.,minf(u,up+.45)-.42))
+		q.m.set_instance_transform(q.i,Transform3D(Basis.from_euler(spin),p))
 
 func open_locker(i:int):lockers[i].open=true

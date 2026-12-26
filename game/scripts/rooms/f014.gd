@@ -494,7 +494,8 @@ func _near(p:Vector3,reach:float,narrow:float)->bool:
 	return Vector2(d.x,d.z).length()<reach and d.normalized().dot(-cam.global_basis.z)>narrow
 
 func _at_winch()->bool:
-	return Vector2(AT_WINCH.x-cam.position.x,AT_WINCH.z-cam.position.z).length()<1.0 and (_near(WINCH+Vector3(-.1,.9,-.3),1.9,.45) or gaze>.35)
+	return Vector2(AT_WINCH.x-cam.position.x,AT_WINCH.z-cam.position.z).length()<1.35 and (_near(WINCH+Vector3(-.1,.9,-.3),1.9,.45) or gaze>.35
+		or pitch<-.75 and Vector2(WINCH.x-cam.position.x,WINCH.z-cam.position.z).length()<.95)      # close over it and looking down: it is still the winch he stands at
 
 func play(_dt:float):
 	if not job.is_empty():return

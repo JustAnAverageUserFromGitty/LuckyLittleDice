@@ -15,6 +15,7 @@ var target:=Vector3.ZERO
 var root:=Node3D.new()
 var rng:=RandomNumberGenerator.new()
 var stale:=false
+var lift:=0.                                  # the floor drops away from under them, and only the belt keeps them down. Each by a different bit
 
 func _init(room,empty:Array):
 	r=room
@@ -73,8 +74,14 @@ func place():
 		var i:=mm.visible_instance_count
 		mm.visible_instance_count=i+1
 		var p:Vector3=r.Cabin.seat(at.x,at.y,at.z)
-		mm.set_instance_transform(i,Transform3D(Basis(Vector3.UP,q.turn),Vector3(p.x,0,p.z)))
+		mm.set_instance_transform(i,Transform3D(Basis(Vector3.UP,q.turn),Vector3(p.x,lift*(.045+.065*q.own.r),p.z-.03*lift*q.own.g)))
 		mm.set_instance_custom_data(i,q.own)
+
+## 0 they sit, 1 they hang in their belts.
+func rise(k:float):
+	if is_equal_approx(k,lift):return
+	lift=k
+	stale=true
 
 func brace(row:int,on:bool):
 	for at in folk:if at.x==row:folk[at].pose="brace" if on else "sits"

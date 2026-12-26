@@ -794,6 +794,7 @@ func _dark(_dt:float):
 
 ## The same bed. Everything is where it was, but for one thing.
 func _again():
+	tempo.fresh()
 	second=true
 	job={}                                         # the signing ends with the dark, or his hands are never free again
 	scare=-1.

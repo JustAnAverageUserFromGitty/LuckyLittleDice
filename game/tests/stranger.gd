@@ -50,6 +50,8 @@ var best_of:=Vector3.INF
 var best_at:=0.
 var reached:=-9.
 var bumped_:=-9.
+var busy_was:=false
+var burst:=false                              # watch.gd: every picture now
 
 func _init():
 	if not OS.get_user_data_dir().replace("\\","/").contains("/.wipe-check/core/"):
@@ -108,11 +110,12 @@ func run():
 		if not is_instance_valid(r) or r.closed:break
 		frames+=1
 		# Nobody looks at the picture: every tenth is enough, and the rest of the time goes into playing.
-		RenderingServer.render_loop_enabled=frames%10==0
+		RenderingServer.render_loop_enabled=frames%10==0 or burst
 		if not live():
 			still()
 			continue
-		one(1./30.)
+		if not steered():one(1./30.)
+		unfair(1./30.)
 		if over=="" and r.t-new_at>(LONG if id!="F014" else 170.):over="stuck"
 		if Time.get_ticks_msec()-begun>int(1000*float(OS.get_environment("LIMIT") if OS.get_environment("LIMIT")!="" else "150")):over="time"
 		if over!="":
@@ -125,6 +128,42 @@ func run():
 	if not wedges_.is_empty():print("ODD wedged ",wedges_)
 	print("PASS stranger %s %s: %s, %d s of play in %d s"%[id,who,result,frames/30,(Time.get_ticks_msec()-begun)/1000])
 	quit()
+
+## While something has his eyes he lets it: a hand on a mouse does not pull against that. His feet do what they did.
+func steered()->bool:
+	var s:Variant=r.get("shock")
+	return s is Object and s.get("eyes_for")!=null and s.eyes_for>0.
+
+## What no player forgives: hit again before he could do anything, and feet that go another way than he looks.
+var hits:=[]
+var struck_:=0
+var wrong_for:=0.
+var had_:=0
+var had_at:=-99.
+var feet_at:=Vector2.INF
+func unfair(dt:float):
+	var s:Variant=r.get("shock")
+	if s is Object and s.get("struck")!=null and s.struck!=struck_:
+		struck_=s.struck
+		hits.append(r.t)
+		if hits.size()>2 and hits[-1]-hits[-3]<11.:odd["hit three times in 11 s, the last one at %d s"%r.t]=hits.size()
+	# Caught, let go, and caught again: the same fright twice in a row is none (F095).
+	var had:=0
+	for w in [r,r.get("hunt"),r.get("big"),r.get("it")]:
+		if not w is Object:continue
+		for n in ["caught","downs","hits","caught_n"]:
+			var v_:Variant=w.get(n)
+			if v_ is int:had+=v_
+	if had>had_:
+		if r.t-had_at<10.:odd["caught again after %.1f s at %d s"%[r.t-had_at,r.t]]=had
+		had_at=r.t
+	had_=had
+	var c:=at2()
+	if feet_at!=Vector2.INF and Input.is_key_pressed(KEY_W) and not Input.is_key_pressed(KEY_S):
+		var v:=(c-feet_at)/dt
+		wrong_for=wrong_for+dt if v.length()>.5 and v.normalized().dot(Vector2(-sin(r.yaw),-cos(r.yaw)))<-.3 else 0.
+		if wrong_for>.6:odd["walks backwards with W at %d s"%r.t]=snappedf(wrong_for,.1)
+	feet_at=c
 
 func finish(why:String):
 	RenderingServer.render_loop_enabled=true
@@ -192,11 +231,17 @@ func one(dt:float):
 		over="nowhere"
 		return
 	if args.has("trail") and frames%90==0:print("TRAIL %.0f  %.1f %.1f  %s %s"%[r.t,r.cam.position.x,r.cam.position.z,"strays" if spot!=INF_ else "",r.offered])
+	if args.has("trail") and id=="F051" and frames%12==0:print("STAIRS %.1f at %.2f he %.2f %s gate %s  %s  %s  yaw %.1f"%[r.t,r.at_,r.w,r.stage,r.down.kind_of(r.number),r.offered,"job" if not r.job.is_empty() else "",r.yaw])
+	if args.has("trail") and id=="TRYPANO" and frames%30==0 and r.stage in ["door","needles"]:print("AT %.1f  %.2f %.2f  %s going %.2f  yaw %.2f  goal %s  offer %s keys %s task %s"%[r.t,r.cam.position.x,r.cam.position.z,r.stage,r.going,r.yaw,r.goal().at,r.offered,down.keys().filter(func(k):return down[k]).map(func(k):return OS.get_keycode_string(k)),r.task()])
+	if args.has("trail") and id=="F042" and frames%8==0 and r.hunted():print("CHASED %.1f  me %.1f %.1f  she %.1f %.1f  gap %.1f pace %.1f  %s  %s %.1f %.1f %s going %.1f  shift %s"%[r.t,r.cam.position.x,r.cam.position.z,r.her.at.x,r.her.at.z,r._gap(),r.her.speed,r.falls.get("what",""),r.goal().get("name",""),r.goal().get("via",r.goal().get("at",INF_)).x,r.goal().get("via",r.goal().get("at",INF_)).z,r.goal().get("now",false),r.going,down.get(KEY_SHIFT,false)])
 	if args.has("tell") and frames%15==0 and str(r.get("stage"))=="chase":
 		var w:Vector3=r.town.stranger.global_position
 		print("CHASE %.1f me %.1f %.1f  him %.1f m  offered '%s'  %s via %s far, %s"%[r.t,r.cam.position.x,r.cam.position.z,Vector2(w.x-r.cam.position.x,w.z-r.cam.position.z).length(),r.offered,r.goal().get("name","-"),snappedf(at2().distance_to(Vector2(r.goal().get("via",r.cam.position).x,r.goal().get("via",r.cam.position).z)),.1),r.hunt.get("mode","")])
 	hands(dt)
 	if r.scare>=0.:
+		still()
+		return
+	if r.get("falls") is Dictionary and r.falls.get("what","")=="caught":
 		still()
 		return
 	legs(dt)
@@ -225,6 +270,8 @@ func hands(_dt:float):
 			press(k,.3)
 			return
 	var o:String=r.offered
+	if busy_was and r.get("job") is Dictionary and r.job.is_empty():seen_way.clear()      # his hands have just done something: he looks again what is open
+	busy_was=r.get("job") is Dictionary and not r.job.is_empty()
 	if o!=offer:
 		turned=0
 		offer=o
@@ -277,7 +324,7 @@ func legs(dt:float):
 		face(Vector3(r.cam.position.x,r.cam.position.y+1.,r.cam.position.z)+Vector3(-sin(r.yaw),0,-cos(r.yaw))*2.,.1)
 		return
 	var hurry:bool=g.get("now",false)
-	key(KEY_CTRL,who=="crouch" and not hurry and r.t-new_at<30.)      # nobody holds it for ever
+	key(KEY_CTRL,who=="crouch" and not hurry and r.t-new_at<30. or j.get("key","")=="CTRL" and not who in ["tap","click"])      # nobody holds it for ever
 	# He strays.
 	if spot==Vector3.INF and r.t>stray_at and not hurry and not j.has("key") and g.get("say","")!="Hide." and who in ["roam","carry","slow"]:
 		stray_at=r.t+dice.randf_range(9.,20.)
@@ -285,7 +332,12 @@ func legs(dt:float):
 			pause_=r.t+dice.randf_range(3.,9.)
 			gaze=Vector2(r.yaw+dice.randf_range(-3.,3.),[-1.1,1.1,-.6].pick_random())
 		else:
-			spot=anywhere()
+			# Somewhere he can see and walk to, not the corridor behind the wall.
+			for i in 6:
+				spot=anywhere()
+				var w:=find(at2(),Vector2(spot.x,spot.z))
+				if w.size()<34 and (w.is_empty() or (w[-1] as Vector2).distance_to(Vector2(spot.x,spot.z))<.6):break
+				spot=Vector3.INF
 			spot_until=r.t+7.
 	if pause_>r.t:
 		still()

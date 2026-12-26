@@ -645,7 +645,24 @@ func _thanks(_u:float,_dt:float):
 	if once("ty",6.9):say("...Thank you!",2.4)
 	# It was only the posts that still held, and they have just been pushed twice.
 	if once("groan",9.3):_at(load("res://audio/archive/groan0.wav"),Vector3(.3,1.9,-4.),-4.,.9)
-	if once("up",10.3):say("What's...",1.)
+	if once("up",10.3):
+		say("What's...",1.)
+		shock.look(func():return Vector3(0,maxf(.75,wreck.position.y+.55),-4.5),2.1)      # up there, and down with it
+		# His torch is on before he knows what it is.
+		_at(load("res://audio/foley/creak0.wav"),cam.position-Vector3(0,.4,0),-24.,2.2)
+		_move(.12,func(k):torch.light_energy=.9*k)
+		torch.spot_angle=52.
+		torch.spot_range=6.
+		# What the torch throws back from the cardboard, an arm's length from his face.
+		var back_:=OmniLight3D.new()
+		back_.light_color=Color("ffe2b4")
+		back_.omni_range=2.6
+		back_.light_specular=.1
+		cam.add_child(back_)
+		back_.position=Vector3(.05,.12,.30)
+		_move(2.6,func(k):
+			back_.light_energy=.5*smoothstep(0.,.05,k)*(1.-.75*smoothstep(.55,1.,k))
+			if k>=1.:back_.queue_free())
 	if once("fall",11.):fell=0.
 	if once("who",13.2):
 		say("Hello?",1.8)
@@ -660,8 +677,8 @@ func _fall(dt:float):
 	wreck.position.y=1.55*(1.-pow(clampf(fell/HITS,0.,1.),2.))
 	if was<HITS and fell>=HITS:
 		spill.hide()
-		light(2,false,false)
-		_later(.45,light.bind(2,true,false))
+		_later(.55,light.bind(2,false,false))
+		_later(1.1,light.bind(2,true,false))
 		if soft:_at(load("res://audio/archive/stop.wav"),Vector3(0,.5,-4.4),-8.,.7)
 		else:
 			shock.strike("press",-2.)
@@ -976,8 +993,12 @@ func _stuck(u:float,dt:float):
 		other.lean=Vector3(.10+.22*k,0,.10)
 		other.watch=cam.position
 		other.step(dt,false)
-	if u>12.62:veil.modulate.a=1.
-	if once("away",12.7):other.hide()
+		# his face finds what is left of the light
+		shade.position=Vector3(.10,.16,.06)
+		shade.omni_range=1.1
+		shade.light_energy=.16
+	if u>12.80:veil.modulate.a=1.
+	if once("away",12.85):other.hide()
 	if u>14.4:_lets_go()
 
 func _lets_go():
@@ -1053,6 +1074,12 @@ func _end(u:float,_dt:float):
 	# One long breath in the dark. And all of it at once, from both sides, as hard as it goes.
 	if once("breathe",8.2):breath("in2",-9.)
 	if once("quiet",9.2):shock.hush()
+	# In the dark he has felt his way back to the door, and that is what he looks at: whoever had turned away saw nothing of what follows.
+	if u>9.3:
+		if not done_.has("feels"):done_.feels=cam.position
+		var there:=smoothstep(9.3,10.2,u)
+		cam.position=Vector3(lerpf(done_.feels.x,-1.02,there),cam.position.y,lerpf(done_.feels.z,1.30,there))
+		if once("eyes",9.6):shock.look(func():return Vector3(-1.33,1.42,behind.position.z),2.6)
 	# The little lamp comes back, and for a moment it only shows him what is standing in the door.
 	if once("see",10.3):
 		emergency.visible=true
@@ -1066,7 +1093,7 @@ func _end(u:float,_dt:float):
 	if u>7.2 and u<10.3:
 		shade.light_energy=.04
 		shade.omni_range=1.6
-	if u>11.62:
+	if u>11.98:
 		veil.modulate.a=1.
 		move_child(veil,-1)
 		shock.hush()

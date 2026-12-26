@@ -60,9 +60,9 @@ func _init(room):
 	rng.seed=81
 
 func build():
-	var paper:Material=kit.mat("paint","8e3f36","6d2f2a",{"dirt":.12})
+	var paper:Material=kit.mat("damask","7c342d","a4584a",{"dirt":.35})
 	var below:Material=kit.mat("boards","4a2f20","2c1b12")
-	var carpet:Material=kit.mat("carpet","4b2026","2d1418")
+	var carpet:Material=kit.mat("hotel","4b2026","26120f")
 	var ceiling:Material=kit.mat("ceiling","cfc8ba")
 	var rail:Material=kit.plain("3a2418",.5)
 	# [middle, size] of every piece of wall
@@ -129,8 +129,8 @@ func _room_door(at:Vector3,turn:float,no:String,open_:=0.)->Node3D:
 	for s in [-1,1]:kit.box(d,Vector3(s*.49,1.05,.01),Vector3(.08,2.12,.07),trim,.006)
 	kit.box(d,Vector3(0,2.12,.01),Vector3(1.06,.09,.07),trim,.006)
 	var leaf:Node3D=kit.node(d,Vector3(-.45,0,.012))
-	kit.box(leaf,Vector3(.45,1.04,0),Vector3(.90,2.06,.036),kit.mat("paint","5b3a26","808080",{"still":true,"dirt":.0,"rough":.4}),.004)
-	for y in [.55,1.45]:kit.box(leaf,Vector3(.45,y,.016),Vector3(.62,.70 if y<1. else .82,.014),kit.mat("paint","674430","808080",{"still":true,"dirt":.0,"rough":.4}),.006)
+	kit.box(leaf,Vector3(.45,1.04,0),Vector3(.90,2.06,.036),kit.mat("veneer","5b3420","371d10",{"still":true,"dirt":.5,"rough":.34}),.004)
+	for y in [.55,1.45]:kit.box(leaf,Vector3(.45,y,.016),Vector3(.62,.70 if y<1. else .82,.014),kit.mat("veneer","6c4128","432414",{"still":true,"dirt":.5,"rough":.34}),.006)
 	var brass:Material=kit.plain("b5965a",.3,.9)
 	kit.box(leaf,Vector3(.82,1.02,.022),Vector3(.045,.17,.010),brass,.004)
 	kit.rod(leaf,[Vector3(.82,1.04,.02),Vector3(.82,1.04,.060),Vector3(.71,1.04,.064)],.009,brass)
@@ -165,7 +165,7 @@ func _hot():
 
 ## The machine for ice, in a corner without a door.
 func _alcove():
-	var tile:Material=kit.mat("paint","b9b6a8","808080",{"dirt":.35})
+	var tile:Material=kit.mat("tiles","b9b6a8","5e5a4e",{"dirt":.7,"rough":.22})
 	kit.box(n,Vector3(2.75,H*.5,-21.),Vector3(.1,H,2.1),tile)
 	for z in [-19.95,-22.05]:
 		kit.box(n,Vector3(1.95,H*.5,z),Vector3(1.6,H,.1),tile)
@@ -173,7 +173,7 @@ func _alcove():
 	kit.box(n,Vector3(1.95,-.05,-21.),Vector3(1.7,.1,2.1),kit.mat("lino","a9a493"))
 	kit.box(n,Vector3(1.95,H+.05,-21.),Vector3(1.7,.1,2.1),tile)
 	var m:Node3D=kit.node(n,ICE,-PI*.5)
-	var steel:Material=kit.plain("8f9497",.36,.8)
+	var steel:Material=kit.mat("brushed","9da2a5","808080",{"still":true,"rough":.36})
 	var dark:Material=kit.plain("14161a",.6)
 	kit.box(m,Vector3(0,.42,0),Vector3(.76,.84,.70),steel,.012)
 	kit.box(m,Vector3(0,1.48,0),Vector3(.76,.76,.70),steel,.012)

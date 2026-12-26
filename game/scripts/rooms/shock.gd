@@ -99,12 +99,14 @@ func build(seconds:=7.):
 	# At once, but without a click: when the time is up and nothing came, and when it does come.
 	climb.tween_property(pipes,"volume_db",-60.,.09)
 	climb.tween_callback(pipes.queue_free)
+	var them:WeakRef=weakref(pipes)                    # they may be long gone when this is asked
 	under.tree_exiting.connect(func():
-		if not is_instance_valid(pipes) or not pipes.is_inside_tree():return
+		var p:Variant=them.get_ref()
+		if p==null or not p.is_inside_tree():return
 		climb.kill()
-		var stop:=pipes.create_tween()
-		stop.tween_property(pipes,"volume_db",-60.,.09)
-		stop.tween_callback(pipes.queue_free))
+		var stop:Tween=p.create_tween()
+		stop.tween_property(p,"volume_db",-60.,.09)
+		stop.tween_callback(p.queue_free))
 
 func hush(_seconds:=.6):
 	bus_to=-60.
@@ -148,18 +150,34 @@ func look(at,secs:=.9):
 		job_.startled=true
 		job_.watch=func(_u):return at.call() if at is Callable else at
 		if job_.has("on_at"):job_.hold=maxf(job_.hold,room.t-job_.on_at+secs)
+	# Only who is walking already. Who starts now goes where he looks: once the fire (F081) drew everybody back into itself this way.
+	if eyes_for<=0. and room.get("feet_way")==INF and room.going>.4 and _walks():room.feet_way=room.yaw
 	eyes_on=at
 	eyes_for=secs
 
 ## The room's own yaw and pitch, so that he is still looking there when he has himself back.
 func _eyes(dt:float):
 	eyes_for-=dt
+	kept_for=kept_for+dt if room.get("feet_way")!=INF else 0.
+	if room.get("feet_way")!=INF and (not _walks() or kept_for>1.):room.feet_way=INF
 	var p:Vector3=eyes_on.call() if eyes_on is Callable else eyes_on
 	var d:Vector3=p-room.cam.global_position
 	if d.length()<.05:return
 	var k:=1.-exp(-dt*(16. if room.game.menus.flashes_ok else 5.))
 	room.yaw=lerp_angle(room.yaw,atan2(-d.x,-d.z),k)
 	room.pitch=lerpf(room.pitch,clampf(atan2(d.y,Vector2(d.x,d.z).length()),-1.2,1.),k)
+
+## His eyes are his own again. His feet follow as soon as he looks somewhere himself, or lets go of the key, or after half a second.
+func _walks()->bool:return Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP)
+var feet_for:=0.
+var kept_for:=0.
+var feet_yaw:=0.
+func _feet(dt:float):
+	if feet_for<=0.:feet_yaw=room.yaw
+	feet_for+=dt
+	if feet_for>.55 or absf(angle_difference(feet_yaw,room.yaw))>.12 or not _walks():
+		room.feet_way=INF
+		feet_for=0.
 
 func before():
 	if given!=Transform3D.IDENTITY:
@@ -168,6 +186,7 @@ func before():
 
 func frame(dt:float):
 	if eyes_for>0.:_eyes(dt)
+	elif room.get("feet_way")!=INF:_feet(dt)
 	if resume>0.:
 		resume-=dt
 		if resume<=0.:release()

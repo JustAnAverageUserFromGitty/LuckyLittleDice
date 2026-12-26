@@ -309,6 +309,7 @@ func tilt(at_:Vector3)->Vector3:
 	aim_=aim_.slerp(to_.normalized(),.09).normalized()
 	return -(aim_-at_.normalized())
 
+var spare:=-1.                    # until then it doesn't take hold of him again
 func step(dt:float):
 	_dry()
 	if state=="":return
@@ -333,6 +334,12 @@ func step(dt:float):
 				r._later(4.4,r.say.bind("...I'm not in any of them.",2.6))
 				to("follow")
 		"follow":
+			# Once it has had him it stays back for a while, near enough to be seen in the glass: the same fright twice in a row is none.
+			if spare>0.:
+				keep=1.05
+				if r.t>spare:
+					spare=-1.
+					keep=.50
 			_walks(dt)
 			var has_glass:bool=r.held_glass.to>0. and r.held_glass.u>.9
 			if has_glass and once("in_hand"):
@@ -353,7 +360,7 @@ func step(dt:float):
 				r._later(3.0,func():
 					r.lights.sconce.to=0.
 					r.house_sound("switch_off",Vector3(0,2.02,-2.36),-6.))
-			if has_glass and gap()<.60 and r.act=="" and r.job.is_empty() and not at_door():
+			if has_glass and spare<0. and gap()<.60 and r.act=="" and r.job.is_empty() and not at_door():
 				caught+=1
 				r.begin("has")
 			if has_glass and at_door():
@@ -440,6 +447,7 @@ func has(u:float,_dt:float):
 			# The other end of the house, and he has to get his bearings.
 			it=Vector3(4.05,0,2.0) if me().distance_to(Vector3(4.05,0,2.0))>1.9 else Vector3(3.9,0,-1.5)
 			pace=0.
+			spare=r.t+14.
 			r.yaw=went+PI)
 		r._dip("hall",.0,.8)
 		r._dip("living",.0,.8)
@@ -482,12 +490,15 @@ func taken(u:float,dt:float):
 		r.shock.strike("mirror",2.)
 		r._at(load("res://audio/night/clang_glass.wav"),PANE,2.,.8)
 		r.glasses.door.faces[0].set_shader_parameter("ring",1.)
-	if v>.16:
-		var in_:=pow(clampf((v-.16)/.34,0.,1.),1.6)
+	if v>.38:
+		var in_:=pow(clampf((v-.38)/.40,0.,1.),1.6)
 		r.cam.position=r.cam.position.lerp(Vector3(0,PANE.y+.01,PANE.z-.035),in_)
 		r.cam.rotation=Vector3(r.pitch-.16*in_,r.yaw,.32*in_)
-	else:r.cam.rotation=Vector3(r.pitch,r.yaw,0)
-	if v>.48:
+	else:
+		# it has him by the head, and shakes it
+		var held_:=smoothstep(.10,.18,v)
+		r.cam.rotation=Vector3(r.pitch+.030*held_*sin(r.t*47.),r.yaw+.025*held_*sin(r.t*39.),.05*held_*sin(r.t*31.))
+	if v>.80:
 		r.veil.modulate.a=1.
 		r.move_child(r.veil,-1)
 	if v>1.9:

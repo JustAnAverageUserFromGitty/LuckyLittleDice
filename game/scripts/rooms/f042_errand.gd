@@ -170,7 +170,7 @@ func _carry(dt:float):
 	var u:float=t-pouring.at if what!="" else 0.
 	var level_:=Basis(Vector3.UP,yaw)
 	var hand_:=cam.position+level_*Vector3(.215,-.37+.010*sin(2.*tread)*gait,-.45)
-	hand_+=level_*Vector3(-.075,.115,.015)*arm_up+Vector3(.004*sin(t*31.),.004*sin(t*27.),0)*arm_up
+	hand_+=level_*Vector3(-.165,.185,.045)*arm_up+Vector3(.004*sin(t*31.),.004*sin(t*27.),0)*arm_up
 	var turn:=Basis(Vector3.UP,yaw+PI+.10)
 	var tilt:=.05*sin(tread)*gait+.04*sin(t*1.7)*.3
 	var up:=1.

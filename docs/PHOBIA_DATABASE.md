@@ -21,11 +21,13 @@ A fear is complete only when it meets all eight points in [MASTER_PLAN.md](MASTE
 
 ## Progress
 
-**Goal since 23 December 2026, by the user's decision:** 50 finished fears first, then the rest of the 100. Today 16 are in the story, plus January 9. None is complete by the eight points yet: people have not played and approved them.
+**Goal since 23 December 2026, by the user's decision:** 50 finished fears first, then the rest of the 100. Today 19 are in the story, plus January 9. For the 85 that are not built there are [new outlines and an order for the next 31](core/Claude-planned-fears.md), Proposed. None is complete by the eight points yet: people have not played and approved them.
 
 **In the story since 23 December 2026, by the user's decision:** F001, F002, SCOPO, MARCO, F031, F065, M008, F032, F095, TRYPANO, F042, F071, F051, F014, F013, F094, then January 9 (ROUTE9). Where a note below says "not in the campaign" or "F9 only", this line is newer. The rooms themselves still wait for the user's approval. [Order, times and tests](core/Claude-story-and-new-fears.md).
 
 **Tested prototype, 24 December 2026, night:** TRYPANO has more, thinner and really pointed needles that take their time, asked for by the user ([log](DEVELOPMENT_LOG.md)). Proposed until played.
+
+**Tested prototype, 26 December 2026:** every 3D room was played by strangers of eight kinds, every big scare was looked at in pictures, and what missed was fixed ([log](DEVELOPMENT_LOG.md)). No person has played it.
 
 **Tested prototype, 25 December 2026, last:** F041 has a new place and story (honey instead of the park), and two common fears are new: **F083 flying** and **F081 fire** (`f041_play`, `f083_play`, `f081_play`, `stranger`). [Log](DEVELOPMENT_LOG.md). No person has played them.
 

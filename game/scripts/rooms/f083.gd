@@ -478,7 +478,7 @@ func play_story(dt:float):
 			if soft:
 				if u>3.4:to("back")
 			elif u>3.4 and once("drop"):_falls()
-			elif u>5.2:to("back")
+			elif u>7.0:to("back")
 		"back":
 			if not soft:_way_back(z)
 		"row":
@@ -488,13 +488,45 @@ func play_story(dt:float):
 		"window":_window(u)
 
 ## The floor goes away from under him, and all the lamps with it.
+## For a second there is no down any more: he is under the ceiling, and so is everything that was not screwed on. Then there is a down again.
+const UP:=1.42                                 # so long
+var thrown:=-9.
+func _weightless(_dt:float):
+	var u:=t-thrown
+	if u>4.:
+		folk.rise(0.)
+		return
+	cabin.toss(u,UP)
+	var on:=minf(1.,pow(u/.30,2.)) if u<UP else maxf(0.,1.-pow((u-UP)/.26,2.))
+	var top:=maxf(0.,2.05-TALL+.0)
+	if u>.05 and u<1.15:cam.position.z=maxf(cam.position.z-.85*_dt,-1.6)      # and forward, out from between the walls
+	cam.position.y+=on*top+(.012*sin(u*37.) if u>.30 and u<UP else 0.)
+	cabin.trolley.position.y+=.34*on
+	folk.rise(on)
+	cam.basis=cam.basis*Basis(Vector3.BACK,.42*on*smoothstep(0.,.9,u))*Basis(Vector3.RIGHT,-.16*on)
+	if u>UP+.24:cam.position.y-=.62*exp(-(u-UP-.24)*2.1)*smoothstep(0.,.05,u-UP-.24)      # on his hands and knees
+	if u>.27 and once("ceiling"):
+		hear("crash2",cam.position+Vector3(0,.3,0),4.,1.25)
+		shock.kick=.8
+		shock.age=0.
+	if u>UP+.24 and once("floor"):
+		hear("crash0",cam.position-Vector3(0,1.2,0),6.,.8)
+		hear("rattle_hit",Vector3(0,.4,-6.),4.,.8)
+		cabin.light("dark",true)
+		bearing.startle(1.)
+		bump(2.6)
+
 func _falls():
 	shock.hush()
 	_later(.32,func():
 		shock.release()
-		bump(2.6)
+		thrown=t
+		line_until=t                       # nobody finishes a sentence now
+		cabin.screens.set_to(10890.,UP)
+		shock.strike("cabin",0.)
+		shock.look(Vector3(0,1.25,-5.5),UP+.9)
+		if loose!=null:loose.drop()
 		rough_to=1.
-		cabin.light("dark",true)
 		cabin.blind_k=0.
 		pours=false
 		pour_k=0.
@@ -533,6 +565,7 @@ func _way_back(z:float):
 			loops.hum.to=0.
 			loops.hum.pitch=.35
 			hear("spool",Vector3(-2.,1.2,cabin.row_z(13)),1.)
+			cabin.screens.set_to(10240.,9.)
 			loops.wind.to=.55
 			rough_to=.16)
 		_later(5.4,func():brace_at=t)
@@ -545,6 +578,7 @@ func _way_back(z:float):
 		_later(4.4,func():
 			nose=-.27
 			fast=.7
+			cabin.screens.set_to(7300.,16.)
 			loops.wind.to=.9
 			loops.wind.pitch=1.12
 			cabin.drop_masks(t+.9)
@@ -554,6 +588,7 @@ func _way_back(z:float):
 	if pass_n==2 and rolling==0 and sits.is_empty() and z<Cabin.row_z(13)+.5 and once("three"):
 		nose=.32
 		fast=1.0
+		cabin.screens.set_to(6050.,14.)
 		rough_to=.9
 		bump(1.4)
 		loops.wind.pitch=.95
@@ -569,6 +604,7 @@ func _storm(u:float,_dt:float):
 	if once("st"):
 		nose=-.34
 		fast=.5
+		cabin.screens.set_to(1420.,6.2)
 		bank=.26
 		rough_to=1.
 		loops.wind.to=1.
@@ -610,6 +646,7 @@ func _calm(u:float):
 		if once("c0"):
 			cabin.light("full")
 			rough_to=.06
+			cabin.screens.set_to(620.,24.)
 		if u>1.6 and once("c1"):say("Fine. It was fine.",2.4)
 		return
 	if u>.4 and she.there and once("pours"):
@@ -617,6 +654,7 @@ func _calm(u:float):
 		she.turning=false
 		she.watch=null
 		she.face(0.)
+	if once("low"):cabin.screens.set_to(74.,15.)       # the only one who knows
 	if u>3.2 and once("c2"):say("She's pouring. It's fine.",2.6)
 	if u>6.4 and once("c3"):
 		# They have all turned to the windows on his side. He is the last to look.
@@ -679,19 +717,21 @@ func _window(u:float):
 ## The front comes to the back.
 func _crash():
 	var u:=t-end_at
-	cabin.crush(clampf(u/.46,0.,1.))
+	# In half a second it is at his seat. There it has no more way to go, and it shakes in front of his face.
+	cabin.crush(clampf(u/.42,0.,1.))
+	if u>.42:cabin.fir.position+=Vector3(.012*sin(u*61.),.010*sin(u*83.),.16*(1.-exp(-(u-.42)*5.)))
 	cam.fov=63.
-	if u>.20:she.hide()
+	if u>.24:she.hide()
 	bump(.5)
 	rough=3.
-	cam.position+=Vector3(0,.03*sin(u*70.),-.18*smoothstep(0.,.32,u))
+	cam.position+=Vector3(0,.03*sin(u*70.),.10*smoothstep(.34,.44,u))
 	shock.eyes_for=0.
 	var to_:Vector3=cabin.fir.position-cam.position
 	yaw=lerp_angle(yaw,atan2(-to_.x,-to_.z),.5)
 	pitch=lerpf(pitch,atan2(to_.y,Vector2(to_.x,to_.z).length()),.5)
 	cam.rotation=Vector3(pitch,yaw,.05*sin(u*41.))
-	if u>.06 and once("dark"):cabin.light("dark",true)
-	veil.modulate.a=smoothstep(.47,.50,u)
+	if u>.05 and once("dark_end"):cabin.light("dark",true)
+	veil.modulate.a=smoothstep(.98,1.02,u)
 	move_child(veil,-1)
 	# One of them still works.
 	if u>2.5 and once("last"):
@@ -717,7 +757,7 @@ func _frame(dt:float):
 	elif not sits.is_empty():_sitting(dt)
 	else:
 		var hill:float=sin(cabin.tilt.x)*cos(yaw)              # + is uphill
-		speed=1.75*clampf(1.-hill*1.1,.62,1.12)
+		speed=1.75*clampf(1.-hill*1.1,.62,1.12)*(smoothstep(UP+.9,UP+1.7,t-thrown))
 		walk(dt)
 		cam.position.z=clampf(cam.position.z+sin(cabin.tilt.x)*.75*dt,bounds.position.y,bounds.end.y)
 	if hit_at>=0.:_down(dt)
@@ -728,6 +768,7 @@ func _frame(dt:float):
 	else:_offers()
 	_holds_on(dt)
 	_flies(dt)
+	_weightless(dt)
 	shock.frame(dt)
 	hand(dt)
 
@@ -779,6 +820,7 @@ func near_seat(most:=.62):
 			best=q
 	return best
 
+var kept:Variant=null                         # the seat he was shown. One more step, and it still counts
 func _offers():
 	if not job.is_empty() or hit_at>=0.:return
 	if not sits.is_empty():
@@ -792,7 +834,9 @@ func _offers():
 	if phase=="walk" and cam.position.z>.28 and cos(yaw)<-.3:offer("Try the door")
 	elif phase=="back":
 		if absf(cam.position.z-(Cabin.row_z(MINE.x)+.10))<.55:offer("Sit down")
-		elif near_seat()!=null and rolling!=0 and not gone_by:offer("Into the seat")
+		elif near_seat()!=null and rolling!=0 and not gone_by:
+			kept=near_seat()
+			offer("Into the seat")
 
 func _press(key:int):
 	if key!=KEY_E or offered=="" or not job.is_empty():return
@@ -803,7 +847,10 @@ func _press(key:int):
 		"Fasten the belt":_belt_job(true)
 		"Raise the blind":_raise()
 		"Get up":_stand()
-		"Into the seat":_sit(near_seat())
+		"Into the seat":
+			var q:Variant=near_seat()
+			if q==null:q=kept
+			if q!=null:_sit(q)
 		"Sit down":
 			_sit(MINE)
 			to("row")

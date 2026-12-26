@@ -458,7 +458,9 @@ func _s_turned(_dt:float):
 		still("cello",1.,.25)
 		if loops.has("breath"):loops.breath.db=-13.
 		if loops.has("cello"):loops.cello.db=-21.
-		if not mild:shock.strike("stare",-6.)
+		if not mild:
+			shock.strike("stare",-6.)
+			shock.look(func():return town.stranger.head(),1.5)      # and he sees who it is about
 		# First it opens, and he stands there. Then he sprints, from the first step on: no walking up (the user: that looks
 		# and sounds weird). He is far enough away for that.
 		hunt={"mode":"run","seen":cam.position,"lost":0.,"path":[],"next":0.,"wait":0.,"run":0.,"from":t+1.5}
@@ -1284,11 +1286,13 @@ func _door_near(turned:=.35)->Dictionary:
 func _faces(p:Vector3,k:float)->bool:return (-cam.global_basis.z).dot((p-cam.position).normalized())>k
 func _near(p:Vector3,d:float)->bool:return Vector2(p.x-cam.position.x,p.z-cam.position.z).length()<d
 
+var refused:=false
 func _door_offer():
 	if offered!="":return
 	var d:=_door_near()
 	if d.is_empty():return
 	if d.name=="mine front" and stage=="chase" and (home_shut or t<slip_until):return
+	if d.name=="mine front" and refused:return             # he has said no: nobody asks him again
 	if d.to<.5:offer("Open the door")
 	elif stage=="chase" or stage!="house":offer("Shut the door")
 
@@ -1324,7 +1328,8 @@ func _press(key:int):
 			_later(.55,func():_at(load("res://audio/night/cant_open.wav"),DOOR,-9.,1.1))
 		return
 	if home_shut and d.name=="mine front":
-		say("No.")
+		if not refused:say("No.")
+		refused=true
 		return
 	_use_knob(d,open)
 
@@ -1588,6 +1593,8 @@ func _hunt(dt:float):
 			if mild:v=2.1
 			# On the open grass he comes at full speed, and only near by no faster than the one he is after.
 			elif not hunt.has("hid") and hunt.lost<.8:v=lerpf(v if bearing.vel.length()>1. or hits>0 else 4.8,6.2,smoothstep(6.5,11.,far))
+			# Whoever has just been let go has to find out first where he is.
+			if hits>0 and hunt.run<6.:v=minf(v,3.1)
 			var off_:float=t-hunt.get("from",-9.)
 			if off_<0.:
 				if off_>-.52 and once("set"):s.ready_()      # one foot back, down, and over it
@@ -1818,7 +1825,7 @@ func _s_caught(dt:float):
 		hunt={"mode":"run","seen":cam.position,"lost":0.,"path":[],"next":0.,"wait":0.,"run":0.,"sees":true}
 		if had:hunt.hid=true
 		# He gets a start: the man begins well behind him again.
-		var more:=4.*clampi(hits-3,0,4)              # whoever is caught again and again gets a longer start each time
+		var more:=4.*clampi(hits,0,4)              # whoever is caught again and again gets a longer start each time
 		_put_him(20.+more,30.+more)
 		still("birds",0.,1.)
 		still("wind",.4,1.)

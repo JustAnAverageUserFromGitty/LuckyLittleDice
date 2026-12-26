@@ -1173,7 +1173,7 @@ func _reach(m:Dictionary)->float:
 	return _coming(m.order,u,least+.028)-.028*smoothstep(there_,there_+STAYS,u)+.0012*sin(u*47.)*smoothstep(there_-.4,there_,u)
 
 func _s_door(_dt:float):
-	if cam.position.x>20.1:
+	if cam.position.x>19.95:
 		to("ward")
 		lit=false
 		still("breath",0.,.15)
@@ -1782,7 +1782,7 @@ func goal()->Dictionary:
 		"hall":return {"at":Vector3(.9,1.4,-26.3),"say":"It goes round the corner, at the end."}
 		"dark":return {"at":Vector3(X0,1.4,MID),"say":"The only way on is through there."}
 		"needles":return {"at":Vector3(X1,1.4,MID),"say":"There's a door at the end. Keep between them."}
-		"door":return {"at":Vector3(19.5,1.1,MID),"say":"The door."}
+		"door":return {"at":Vector3(19.5,1.1,MID),"say":"The door."} if cam.position.x<18.9 else {"at":Vector3(22.4,1.4,MID),"say":"Through it."}      # in the doorway it is not the door any more that he wants
 		"ward":return {"at":Vector3(23.4,1.4,-35),"say":"There's an exit sign, further in."}
 		"work":
 			if told_>0.:return {"at":Vector3(30.2,1.4,LANES[0]) if cam.position.x<29.6 else (Deep.WAY[0] if cam.position.x<30.5 else Vector3(34.2,1.5,-38.9)),"say":"Through there, where the beds go. Let one pass first."}

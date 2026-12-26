@@ -86,5 +86,37 @@ func run():
 		all.sort()
 		var n:=all.size()
 		print("SPEED %-8s fps %4d  median %.1f  worst1%% %.1f ms  gpu %.1f  draw cpu %.1f  calls %d  script %.1f"%[s[0],n/3.,all[n/2],all[int(n*.99)],gpu/n,cpu/n,RenderingServer.viewport_get_render_info(vp,RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE,RenderingServer.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME),Performance.get_monitor(Performance.TIME_PROCESS)*1000.])
+		# The pictures in mirrors and on screens are drawn as well, and the numbers above don't have them.
+		var others:=[]
+		for w in root.find_children("*","SubViewport",true,false):
+			if w.get_viewport_rid()==vp or w.render_target_update_mode in [SubViewport.UPDATE_DISABLED,SubViewport.UPDATE_ONCE]:continue
+			RenderingServer.viewport_set_measure_render_time(w.get_viewport_rid(),true)
+			others.append(w)
+		for q in 12:await process_frame
+		for w in others:print("  PICTURE %s of %s  gpu %.1f  draw cpu %.1f  calls %d"%[w.size,w.get_parent().name,RenderingServer.viewport_get_measured_render_time_gpu(w.get_viewport_rid()),RenderingServer.viewport_get_measured_render_time_cpu(w.get_viewport_rid()),RenderingServer.viewport_get_render_info(w.get_viewport_rid(),RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE,RenderingServer.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME)])
+	if OS.get_cmdline_user_args().has("walk"):await walk_up()
 	print("PASS speed")
 	quit()
+
+## "walk": from each spot three times towards what he looks at and back. Is there a jerk, where the mirrors get finer?
+func walk_up():
+	for s in SPOTS[OS.get_cmdline_user_args()[0]]:
+		var worst:=[]
+		var n:=0
+		var last:=Time.get_ticks_usec()
+		for k in 360:
+			var u:=.5-.5*cos(TAU*k/120.)
+			var from:Vector3=s[1]
+			var to:=from.lerp(s[2],clampf(1.-.75/from.distance_to(s[2]),0.,.8))
+			var p:=from.lerp(Vector3(to.x,from.y,to.z),u)
+			r.cam.look_at_from_position(p,s[2])
+			r.yaw=r.cam.rotation.y
+			r.pitch=r.cam.rotation.x
+			await process_frame
+			var now:=Time.get_ticks_usec()
+			if k>120:worst.append((now-last)/1000.)
+			n+=1
+			last=now
+		worst.sort()
+		worst.reverse()
+		print("WALK %-8s worst %s"%[s[0],worst.slice(0,5).map(func(x):return snappedf(x,.1))])

@@ -4,7 +4,7 @@ extends RefCounted
 const Forms:=preload("res://scripts/rooms/forms.gd")
 const SURF:=preload("res://scripts/rooms/scopo_surface.gdshader")
 const LEAF:=preload("res://scripts/rooms/scopo_leaf.gdshader")
-const KINDS:={"siding":0,"brick":1,"shingles":2,"slabs":3,"asphalt":4,"paint":5,"lino":6,"ceiling":7,"plaster":8,"carpet":9,"boards":10,"bark":11,"chips":12,"lawn":13,"cloth":14}
+const KINDS:={"siding":0,"brick":1,"shingles":2,"slabs":3,"asphalt":4,"paint":5,"lino":6,"ceiling":7,"plaster":8,"carpet":9,"boards":10,"bark":11,"chips":12,"lawn":13,"cloth":14,"damask":15,"veneer":16,"hotel":17,"tiles":18,"brushed":19,"laminate":20}
 var view:Node
 var solids:=[]
 var blinds:=[]                               # {node, bar, tall, at, wide}
@@ -267,10 +267,10 @@ func daylight(cam:Camera3D)->DirectionalLight3D:
 	sun.shadow_normal_bias=1.2
 	return sun
 
-func lawn(at:Rect2,y:=0.)->void:
+func lawn(at:Rect2,y:=0.,tone:="3c5a1c",second:="6f8a34")->void:
 	var m:=PlaneMesh.new()
 	m.size=at.size
-	Forms.put(view,m,mat("lawn","3c5a1c","6f8a34"),Vector3(at.get_center().x,y,at.get_center().y))
+	Forms.put(view,m,mat("lawn",tone,second),Vector3(at.get_center().x,y,at.get_center().y))
 
 ## Something lies on the grass here: no blades come up through it. After blades().
 var _tufts:=[]

@@ -298,6 +298,7 @@ var chest := preload("res://scripts/rooms/chest.gd").new()   # where the camera 
 ## goes no further than about over the shoulder. For more he has to look up again, or take a step. Nobody's face goes round to his back.
 const NECK := .87                          # to either side, 50 degrees
 var trunk := 0.0                           # where his chest points
+var feet_way := INF                        # while a scare has his eyes his feet keep their way (shock.gd): or whoever holds W walks right into it
 var looked_to := INF                       # yaw, as the neck left it: whatever else turns him, turns all of him
 var pushed := 0.0                          # how far he wanted to turn in this picture
 var pushed_in := -1
@@ -370,7 +371,7 @@ func walk(dt: float) -> float:
 	var forward := float(Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP))-float(Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN))
 	var side := float(Input.is_key_pressed(KEY_D))-float(Input.is_key_pressed(KEY_A))
 	steadied = tempo.careful()
-	var delta: Vector2 = bearing.push(t,dt,Vector2(side,forward),tempo.speed(dt,forward>0.0,steadied),yaw,tread)
+	var delta: Vector2 = bearing.push(t,dt,Vector2(side,forward),tempo.speed(dt,forward>0.0,steadied),yaw if feet_way==INF else feet_way,tread)
 	var prev := cam.position
 	var from := Vector2(prev.x,prev.z)
 	var to := _collide(prev,(from+delta).clamp(bounds.position,bounds.end))

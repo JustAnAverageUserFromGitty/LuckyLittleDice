@@ -339,7 +339,7 @@ func task()->Dictionary:
 		if phase=="run":return {"words":"Off the hatch"}
 		if phase=="puzzle" and _nearest_comer()<.80:return {"words":"Put it down and pick them off me"}
 		if t-grip.at>.7:return {"words":"Turn it","key":"R"}
-	elif phase=="puzzle" and not bent.is_empty() and bent.out<0. and _nearest_comer()<1.15:return {"words":"Pick them off the blue one"}
+	elif phase=="puzzle" and not bent.is_empty() and bent.out<0. and _nearest_comer()<1.15:return {"words":"The blue one is you. Pick them off"}
 	elif not bent.is_empty() and bent.out<0. and (phase=="chore" and t-bent.at>1.6 or phase=="puzzle" and tries>0 and t-bent.at>2.):return {"words":"Straighten up","key":"S"}
 	if phase=="bed" and falls.is_empty() and not has_meta("shut_at"):return {"words":"Lie still"} if t-since<7.6 or shut_ else {"words":"Shut your eyes, as dolls do","key":"E"}
 	return {}
@@ -856,10 +856,10 @@ func _judge(quiet:=false):
 	var j:=judge(parts.screen,_shape("chest",parts.chest[0],parts.chest[1])[0])
 	if not done_.has("unfold"):j.shy=false
 	if j.shy and j.door and j.out:return _solved()
-	# Nobody stays in front of this for ever: after eight tries it is enough that she is hidden, after fourteen that the way down is free.
-	# Slow hands get there by the clock: a hundred seconds, a hundred and sixty.
+	# It is no riddle. One time it is wrong, so that he bends down there once more with them behind him; after that it is enough that she is hidden,
+	# and after the third time, or three quarters of a minute, whatever he did is good enough. The big room is set right in the dark anyway (_delays).
 	var long_:=t-since if phase=="puzzle" else 0.
-	if done_.has("unfold") and j.out and not quiet and ((tries>=8 or long_>100.) and j.shy or tries>=14 or long_>160.):return _solved()
+	if done_.has("unfold") and not quiet and (tries>=1 and j.shy or tries>=3 or long_>45.):return _solved()
 	_pose("sits" if not j.shy else "door")
 	if quiet:return
 	var words:="I can still see her." if not j.shy else "That's the way down." if not j.out else "She can't see the door."
@@ -997,16 +997,18 @@ func _at_window(_dt:float):
 		place.bulb.v+=Vector2(1.6,.8)
 
 ## She comes off the sill, into his face. He goes back, she goes down, and the lamp goes out.
+const CLINGS:=.62
 func _flies(u:float):
 	var d:Dictionary=crowd.who[32]
 	if not d.get("held",false):return
 	var s:float=d.size
-	var how:=Basis(Vector3.UP,cam.rotation.y)*Basis(Vector3.RIGHT,.34)
-	var face_:=cam.position+cam.global_basis*Vector3(.012,-.02,-.185)
-	var b:Transform3D=(falls.her as Transform3D).interpolate_with(Transform3D(how.scaled(Vector3.ONE*s),face_-how*Vector3(0,.545,.05)*s),smoothstep(0.,.10,u))
-	if u<.17:falls.let=b
+	# She is there within three frames, and she stays there half a second: hanging on his collar, her head shaking.
+	var how:=cam.global_basis.orthonormalized()*Basis(Vector3.RIGHT,.16)*Basis(Vector3.BACK,.20*sin(u*31.)*smoothstep(.1,.2,u)+.10)
+	var face_:=cam.position+cam.global_basis*Vector3(.010+.006*sin(u*47.),-.012+.005*sin(u*39.),-.168+.030*smoothstep(.12,CLINGS,u))
+	var b:Transform3D=(falls.her as Transform3D).interpolate_with(Transform3D(how.scaled(Vector3.ONE*s),face_-how*Vector3(0,.545,.05)*s),smoothstep(0.,.09,u))
+	if u<CLINGS:falls.let=b
 	else:
-		var w:=u-.17
+		var w:=u-CLINGS
 		b=falls.let
 		b.basis=Basis(Vector3.RIGHT,2.4*w)*b.basis
 		b.origin+=Vector3(0,-4.9*w*w-.3*w,.25*w)
@@ -1015,7 +1017,7 @@ func _flies(u:float):
 	crowd._lay(32,b)
 	# the lamp is behind him: what little it gives her comes back from his own shirt
 	place.under.position=cam.position+Vector3(.12,-.10,.10)
-	place.under.light_energy=.16*smoothstep(0.,.06,u)*(1.-smoothstep(.25,.4,u))
+	place.under.light_energy=.20*smoothstep(0.,.06,u)*(1.-smoothstep(CLINGS,CLINGS+.15,u))
 
 func _staggers():
 	var u:float=t-falls.at
@@ -1030,10 +1032,10 @@ func _staggers():
 	cam.rotation=Vector3(pitch,yaw,.16*sin(PI*smoothstep(0.,1.3,u)))
 	last_view=Vector2(pitch,yaw)
 	_flies(u)
-	if u>.40 and once("goes_dark"):_lights_out(2.05,func():
+	if u>CLINGS+.16 and once("goes_dark"):_lights_out(2.05,func():
 		crowd.who[32].held=false
 		_they_stand(0))
-	if u>.52 and once("hits_floor"):attic("falls",cam.position-Vector3(0,1.3,.4),-5.)
+	if u>CLINGS+.36 and once("hits_floor"):attic("falls",cam.position-Vector3(0,1.3,.4),-5.)
 	if u>.95 and once("feet"):crowd.patter(34,1.25,Vector3(-.2,0,-3.9),1.2,-13.)
 	if u>2.65:
 		falls={}

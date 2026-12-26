@@ -367,6 +367,7 @@ func _listening(u:float,dt:float):
 		answer(SPOT+Vector3(0,.1,-.1),1.,.8)
 		for h in hung:h.v+=4.*(1. if h.v>=0. else -1.)
 		_dust(SPOT)
+		_gives()
 	if once("bed",11.2 if not soft else 10.2):
 		under_it=1.
 		_cloth(1.)
@@ -380,6 +381,22 @@ func _listening(u:float,dt:float):
 		to("shape")
 
 # ---------------------------------------------------------------- the bed
+
+## Where it struck the paper has burst, and the plaster under it stands out towards him: four knuckles, from the other side.
+func _gives():
+	var m:=ShaderMaterial.new()
+	m.shader=preload("res://scripts/rooms/f065_burst.gdshader")
+	var q:=MeshInstance3D.new()
+	var pane:=PlaneMesh.new()
+	pane.size=Vector2(.62,.62)
+	pane.subdivide_width=60
+	pane.subdivide_depth=60
+	pane.orientation=PlaneMesh.FACE_Z
+	q.mesh=pane
+	q.material_override=m
+	q.position=Vector3(SPOT.x+.36,1.50,.3165)
+	view.add_child(q)
+	_move(.07,func(k):m.set_shader_parameter("out_",k))
 
 func _cloth(him:float):
 	under_it=him
@@ -709,14 +726,17 @@ func _end(dt:float):
 			shade.light_energy=.21
 		var k:=smoothstep(0.,.10,v)
 		cover.rotation.x=.10
+		cover.rotation.y=atan2(cam.global_basis.z.x,cam.global_basis.z.z)      # not from where its feet are: with the head on one side they are somewhere else
+		cover.rotation.z=.17*smoothstep(.28,.37,v)      # and it puts its head on one side, to hear him
+		cam.near=.02
 		it._pose(0.,0.,0.,1.)
 		it.mat.set_shader_parameter("suck",1.9)
-		cover.position=cam.position-cam.global_basis.z*lerpf(.36,.125,k)+Vector3(sin(t*97.),sin(t*81.+1.),0)*.006-cover.basis*it.own_face()
-		if v>.24:
+		cover.position=cam.position-cam.global_basis.z*(lerpf(.36,.185,k)-.012*smoothstep(.36,.62,v))+Vector3(sin(t*97.),sin(t*81.+1.),0)*.006-cover.basis*it.own_face()
+		if v>.62:
 			veil.modulate.a=1.
 			move_child(veil,-1)
 			cover.hide()
-	if u>HIT+.24+BLACK:_over()
+	if u>HIT+.62+BLACK:_over()
 
 func _over():
 	if ended:return
@@ -752,7 +772,11 @@ func goal()->Dictionary:
 	match phase:
 		"wall":return {"at":SPOT,"say":"The bathroom wall. I could knock back."}
 		"lean_in":return {"at":SPOT,"say":"If I put my ear to it..."}
-		"shape":return {"at":Vector3(-2.75,.7,1.75),"say":"The bed. Under the cover."} if done_.has("saw") or t-since>9. else {"at":Vector3(-2.95,.7,1.9)}
+		"shape":
+			if not done_.has("saw") and t-since<=9.:return {"at":Vector3(-2.95,.7,1.9)}
+			# It can only be lifted from the side where the lamp is: round the foot of the bed.
+			if cam.position.z<1.30 and cam.position.x<-2.2:return {"at":Vector3(-2.75,.7,1.75),"say":"The bed. Under the cover."}
+			return {"at":Vector3(-2.75,.7,1.75),"via":Vector3(-2.6,.7,1.05),"say":"The bed. Under the cover."}
 		"dark" when tried and not plugged:return {"at":SOCKET,"say":"The socket's by the window.","light":.35,"wait":.45}
 		"dark":return {"at":LAMP,"say":"The lamp. By the bed.","light":.22,"wait":.35,"off":Vector3(0,.02,.05)} if t-since>7. else {}
 	return {}

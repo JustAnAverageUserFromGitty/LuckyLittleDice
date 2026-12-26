@@ -3,6 +3,8 @@
 
 [Read the architecture and approval questions](fear-review.md) · [Scare and sound direction for each ID](scare-direction.md) · [Onboarding and test plan](pip-onboarding.md) · [Credits and compatibility](fear-resources.md)
 
+**26 December 2026:** the 3D rooms of all fears that are not built yet have [newer outlines](core/Claude-planned-fears.md), made by the rules the user has set since. Proposed, like everything here.
+
 ## Reading the catalogue
 
 F numbers are permanent identifiers, never a play order. Each chapter number is a suggested home for a reconstruction. Events, locations and dialogue invented here are proposals inside Pip’s reconstruction. They cannot change the original log, June’s fate, D.H.’s identity or the player’s relationship to either. No new employer, surveillance or real family history is implied. The final chapter remains unnamed.

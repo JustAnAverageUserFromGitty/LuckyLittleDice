@@ -363,7 +363,7 @@ func _frame(dt: float) -> void:
 		safety_hint=t+6.
 	if safety_hint>0 and t>safety_hint and said()=="":
 		safety_hint=-1.
-		say("It hears more than a whisper. K turns the mic off." if game.mic.live else "N makes a noise. Space runs.",5.)
+		say("It hears more than a whisper. K turns the mic off." if game.mic.live else "N makes a noise. Shift runs.",5.)
 	if echo_mode:
 		caption.text=""
 		if _at_door():offer("Leave")

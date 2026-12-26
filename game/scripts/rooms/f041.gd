@@ -201,6 +201,7 @@ func hushed()->bool:return false
 func open_air()->float:return 0. if inside(cam.position) else 1.
 
 func _frame(dt:float):
+	place.meadow.frame(cam)
 	if exiting>=0:return
 	shock.before()
 	_expose(lerpf(.86,1.10,smoothstep(-17.,-19.5,cam.position.z)),dt)

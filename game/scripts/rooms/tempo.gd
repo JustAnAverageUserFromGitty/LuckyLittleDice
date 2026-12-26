@@ -96,6 +96,12 @@ func _pant(dt:float):
 	pant.step(dt,much if there<.25 else 0.,null)
 
 ## Made with the room, so that nothing is read when he first runs.
+## After a fall into the dark (caught, choked) he starts again with all his breath: or he is caught again because he was caught before.
+func fresh():
+	wind=1.
+	winded=false
+	hurry=0.
+
 func breath():
 	pant=Lungs.new()
 	pant.bus=room.step_bus

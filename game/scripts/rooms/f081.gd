@@ -28,6 +28,8 @@ var air:=1.
 var coughs:=0.
 var last_cough:=-9.
 var down_at:=-1.
+var burnt:=false                               # it was the fire, not the smoke
+var downs:=0
 var shut_at:=-1.
 var guest                                      # he stands in front of his door
 var two:=[]                                    # they take the lift
@@ -274,7 +276,7 @@ func _burst(u:float):
 		runs[0].show()
 	place.hot.position=Vector3(-.45+.3*b,0,.012+1.72*smoothstep(0.,.20,b))
 	place.hot.rotation=Vector3(-.12*smoothstep(0.,.2,b),.35*smoothstep(0.,.2,b),.9*smoothstep(.1,.6,b))
-	place.front=lerpf(.4,2.0,smoothstep(0.,1.6,b))
+	place.front=lerpf(.4,.95,smoothstep(0.,1.6,b))      # he lies at 3.1: near enough to feel it, far enough to get up
 	place.much=lerpf(place.much,.85,.05)
 	place.low=lerpf(place.low,1.85,.03)
 	var a:=smoothstep(0.,.32,b)
@@ -374,13 +376,13 @@ func _spreads(dt:float):
 	var s:=him()
 	if down_at<0. and phase!="out":
 		var gap:float=s-place.front
-		var v:=clampf(.95+.55*(gap-3.2),.45,2.7)
+		var v:=clampf(.95+.55*(gap-3.2),.45,2.7)*maxf(.55,1.-.12*downs)      # who has gone down before gets a little more time
 		if shut_at>0. and not done_.has("gives"):
 			v=0. if place.front>Hotel.S_DOOR-.9 else 1.6
 			place.wired.emission_energy_multiplier=1.5*smoothstep(20.,24.,place.front)*(.8+.2*sin(t*11.))
 		elif shut_at<0.:v=minf(v,1.9)
 		place.front+=v*dt
-		if gap<.55:_caught()
+		if gap<.55 and (phase!="run" or t-since>2.):_caught(true)
 		place.much=lerpf(place.much,1.,1.-exp(-dt*.6))
 		# On this side of the shut doors there is only what came with him.
 		var behind:=shut_at>0. and not done_.has("gives") and s>Hotel.S_DOOR
@@ -403,9 +405,11 @@ func _breathes(dt:float):
 	if air<=.02 and down_at<0. and phase in ["run","doors","cart"]:_caught()
 
 ## He goes down. When he opens his eyes it is a little further away than it was, and he lies under the smoke.
-func _caught():
+func _caught(fire:=false):
 	if down_at>=0.:return
 	down_at=t
+	burnt=fire
+	downs+=1
 	job={}
 	holds.clear()
 	shock.strike("draft",-2.)
@@ -421,11 +425,18 @@ func _down():
 		air=1.
 		place.front=minf(place.front,him()-6.5)
 		place.front=maxf(place.front,1.)
+		# He has dragged himself on, on his elbows. Never does he come to in the middle of it.
+		if him()-place.front<5.2:
+			var q:=Hotel.at_s(place.front+5.2)
+			cam.position=Vector3(q.x,cam.position.y,q.z)
+		var on:=Hotel.at_s(him()+3.)-cam.position
+		yaw=atan2(-on.x,-on.z)
+		pitch=-.25
 		tempo.low=true
 	if u>2.5:
 		veil.modulate.a=0.
 		down_at=-1.
-		say("Down. Stay down, under it.",2.2)
+		say("Up. Get up!" if burnt else "Down. Stay down, under it.",2.2)
 
 # ---- other people
 
@@ -513,7 +524,7 @@ func _out(u:float):
 	place.swallows=cam.position
 	for l in place.fire_lights:l.light_energy=7.
 	cam.position+=Vector3(.35*smoothstep(.1,.5,v),0,0)
-	if v>.74:
+	if v>1.02:
 		veil.modulate.a=1.
 		move_child(veil,-1)
 		move_child(speech,-1)
