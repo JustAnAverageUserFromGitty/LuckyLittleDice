@@ -17,11 +17,11 @@ The [design bible](../phobia-design-bible.md) is from before the user's rules. M
 
 ## What I would build first, on the way to 50
 
-19 rooms and January 9 are built. These 31 would make 50. The order is by how strong the fear is for most people, how clear the errand is, and how much of what we have can be used again.
+20 rooms and January 9 are built. The laundry (first in the table) was built on 26 December. The other 30 would make 50. The order is by how strong the fear is for most people, how clear the errand is, and how much of what we have can be used again.
 
 | Order | Fear | Why this early | Can use again |
 |---:|---|---|---|
-| 1 | F007 laundry | Only sound, small room, everybody knows it | The house, the pipes of F065 |
+| 1 | F007 laundry · **built, tested prototype** | Only sound, small room, everybody knows it | The house, the pipes of F065 |
 | 2 | F076 last train | A place everybody knows, a clear end | The cabin's rows and people of F083 |
 | 3 | F084 passenger seat | He can do nothing. The strongest link to January 9 | The car and the snow of ROUTE9 |
 | 4 | F028 below the raft | Water is where the best room is | The sea and the dive of M008 |

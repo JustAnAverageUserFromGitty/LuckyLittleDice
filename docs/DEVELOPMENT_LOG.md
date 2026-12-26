@@ -2,6 +2,23 @@
 
 Newest first. Add an entry after every session.
 
+## 2026-12-26, midday · Claude · Quiet Hours, the laundry cellar (F007, branch feature/phobias-round-2)
+
+The user chose it: "The laundry cellar". The fear of what one hears and cannot see. A **tested prototype**: simulated players and pictures only, no person has played it. Story, title, all lines and the ending are Proposed.
+- **Story.** Their machine is broken, June needs her jersey tomorrow. In the cellar a neighbour untwists a towel that has come out like a rope. At ten the power to all machines is cut, as the sign says, and one goes on knocking: number 3, out of order, not plugged in, empty. It knocks where his eye is, four knuckles in the steam on the inside. Then the knock goes along the row to his own machine. He pulls the jersey out and something holds on to it. Number 8 spins up without power, walks, and rams him to the floor. The neighbour upstairs does not let him out with it: "It goes where the washing goes." He runs through the cages and between the lines of washing.
+- **The chase.** Nothing is ever seen but what it does: lamps swing, cage doors shake, and sheets are wrung into ropes, first the two he runs towards, then a whole aisle from the far end towards him. Whoever is caught falls and comes to six metres ahead of it.
+- **The end.** In the yard it is quiet. It knocks in his own hand: June's jersey is knotted to everything it ever had. It pulls him back through the whole cellar into number 3. One evening later somebody asks if that machine is free, and he knocks. The knock heard all along was the one who was taken before.
+- **Gentle.** It was a button of June's in the rubber ring, and he goes home. No chase.
+- **Way in.** Two knocks from behind the table, a round door shuts over it, water comes, and it is turned over and over.
+- **Made for it.** Worn enamel with rust, drips and grease (`f007_enamel.gdshader`), cloth that really winds up (`f007_sheet.gdshader`, `f007_rope.gdshader`), 26 sounds and three hits from 13 CC0 recordings (`tools/wash_sound.py`), eleven CC0 things from Poly Haven. The user's own toilet grumble is the pipe behind him, his own scream the pull.
+- **Changed after looking at the pictures.** The machine stopped too far off, now its drum is at his face. All sheets were wrung behind him where nobody looks, now also before him. The rust looked like blood and is brown and small now. The rope came loose from his hand when he was dragged.
+- **Why the end is not the one of the mirrors (F095).** There he sees himself walk away. Here he becomes the sound.
+
+Files: rooms/{f007,f007_cellar}.gd, rooms/f007_{breath,drum,enamel,pane,rope,sheet,wall,wire}.gdshader, rooms/way_drum.gdshader, rooms/{ui_in,shock}.gd, core/{memories,room_prep}.gd, core/room_files.json, fears/registry.gd, follows.gd, tests/{f007_play,room_speed}.gd, export_presets.cfg, audio/wash, audio/shock/drum*, tools/{wash_sound,asset_register}.py
+Tests, all pass. After the last change to the room: `f007_play` play1, play2, play3. Before it, with nothing changed since but how loud eight sounds are: `f007_play` play1 gentle, `stranger` F007 roam, slow, run, crouch, tap, carry, follow, lost, gentle (9 of 9; 74 to 171 s), `room_pause` F007, `story_rooms` F081, F007, F095, `room_speed` F007 (236 to 263 frames a second at 1080p, worst picture while walking 9.8 ms).
+Not applicable: `hall_loose` F007 stops at "nowhere to stand", as it does for F081: there is nothing loose to pick up in either.
+Builds: both made at 12:54 on 26 December, after the last change to the game. Demo ZIP 352,027,159 bytes (F007 is not in the demo). Demo tests, `all_scripts`, `fear_test` and `first_start` for both: pass, and a stranger played F007 to the end in the built full game (133 s).
+
 ## 2026-12-26 · Claude · Every fear played and every scare looked at (branch feature/phobias-round-2)
 
 The user: "make sure that the jumpscare and the fears really hit the player … make sure that bugs never happen and make texture feel like you are there". Played by simulated strangers, judged from pictures. All of it is a **tested prototype**: no person has played it. New lines are Proposed.

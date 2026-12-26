@@ -13,8 +13,9 @@ extends Control
 ##   mirror   the other half is a reflection, and late  eyes     real eyes in the dots find you, and yours close
 ##   cabin    the table flies: it tips up and down, everything loose rolls, and a blind comes down over it
 ##   fire     one die is too hot. The table is only paper
+##   drum     something knocks, a round door shuts, water comes, and the table is turned over and over
 ## Nothing flashes. With reduced motion the shaking is left out and the sounds are soft.
-const LONG:={"needles":4.0,"seats":4.7,"flights":4.6,"shadows":5.2,"holes":4.5,"sound":4.5,"squeeze":4.4,"mirror":4.8,"eyes":6.5,"flood":60.,"web":4.9,"dolls":4.9,"drop":4.7,"copy":4.8,"cabin":4.9,"fire":4.05}
+const LONG:={"needles":4.0,"seats":4.7,"flights":4.6,"shadows":5.2,"holes":4.5,"sound":4.5,"squeeze":4.4,"mirror":4.8,"eyes":6.5,"flood":60.,"web":4.9,"dolls":4.9,"drop":4.7,"copy":4.8,"cabin":4.9,"fire":4.05,"drum":4.6}
 const OUT:=.8
 const PACE:=1.42                              # everything above in fewer seconds (the user, 25 December: faster)
 static func secs(what:String)->float:return LONG[what]/(PACE if what!="flood" else 1.)
@@ -1009,6 +1010,35 @@ func _fire():
 	burns.material.set_shader_parameter("hot",ramp(.25,1.2)*(1.+.2*sin(s*17.)*(0. if h.mild else 1.)))
 	burns.material.set_shader_parameter("go",-30.+44.*ramp(1.05,1.7)+640.*pow(clampf((s-1.45)/3.0,0.,1.),1.7))
 	burns.modulate=Color.WHITE.lerp(Color.BLACK,ramp(3.6,4.0))
+
+## The laundry: way_drum.gdshader does all of it.
+var turns_:ColorRect
+func _drum():
+	if turns_==null:
+		turns_=ColorRect.new()
+		turns_.size=size
+		turns_.mouse_filter=Control.MOUSE_FILTER_IGNORE
+		var m:=ShaderMaterial.new()
+		m.shader=preload("res://scripts/rooms/way_drum.gdshader")
+		m.set_shader_parameter("table",pic)
+		turns_.material=m
+		add_child(turns_)
+	for q in [[.30,-6.],[.86,-3.],[4.22,1.]]:if once("tock%s"%q[0],q[0]):snd("wash/tock%d"%(int(q[0]*3.)%4),q[1])
+	if once("shut",1.42):snd("wash/door0",-4.)
+	if once("water",1.6):snd("wash/gurgle",-10.,1.25)
+	if once("turns",1.9):snd("wash/howl",-15.,2.4)
+	var calm_:=.35 if h.mild else 1.
+	# two knocks from behind, and each of them moves it a little
+	var a:=0.
+	for q in [.30,.86]:if s>q:a+=.045*exp(-(s-q)*5.)*sin((s-q)*26.)*calm_
+	var go:=clampf((s-1.75)/2.4,0.,1.)
+	a+=TAU*(2.75*go*go+.5*go)*calm_
+	turns_.material.set_shader_parameter("now",s)
+	turns_.material.set_shader_parameter("shut",smoothstep(1.,1.45,s))
+	turns_.material.set_shader_parameter("angle",a)
+	turns_.material.set_shader_parameter("smear",go*go*1.6*calm_)
+	turns_.material.set_shader_parameter("water",ramp(1.6,2.7)*(1.-.5*ramp(3.4,4.1)))
+	turns_.modulate=Color.WHITE.lerp(Color.BLACK,ramp(4.10,4.18))
 
 func _window_edge(half:Vector2):
 	var ring:=PackedVector2Array()

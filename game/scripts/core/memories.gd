@@ -11,6 +11,7 @@ const ORDER := [
 	["F065", "admission", "Shh. Somebody's talking on the other side."],
 	["M008", "admission", "I found a boat ticket! It's for there and back. Only \"there\" is used."],
 	["F032", "admission", "There's a smaller house upstairs. Somebody's home."],
+	["F007", "credits", "Something's rolling. It isn't one of mine."],
 	["F095", "credits", "You look different when you roll."],
 	["TRYPANO", "credits", "You're doing so well. Hold still for me."],
 	["F042", "credits", "Something keeps pulling on my string. ...I didn't know I had a string."],

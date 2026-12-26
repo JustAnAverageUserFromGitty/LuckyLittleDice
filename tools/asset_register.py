@@ -65,7 +65,7 @@ RULES = [
     (r'audio/place/nextdoor', 'CC0', "hospital waiting room, rthijs, Freesound 614805, with the user's own vent, tools/clean_sounds.py, "+FS),
     (r'audio/place/chair', 'CC0', 'Chair scrape, Freesound 325278, tools/found_sounds.py'),
     (r'audio/place/(house_air|pipe)', 'OWN', "the user's own recordings, tools/real_takes.py"),
-    (r'audio/(honey|cabin|fire)/', 'CC0', 'Freesound recordings cut by tools/honey_sound.py, cabin_sound.py and fire_sound.py, tools/sources/cc0_freesound/SOURCES.md, '+FS),
+    (r'audio/(honey|cabin|fire|wash)/', 'CC0', 'Freesound recordings cut by tools/honey_sound.py, cabin_sound.py, fire_sound.py and wash_sound.py, tools/sources/cc0_freesound/SOURCES.md, '+FS),
     (r'audio/steps/grass/', 'CC0', 'Freesound recordings cut by tools/grass_steps.py, tools/sources/cc0_freesound/SOURCES.md, '+FS),
     (r'assets/fire/', 'CC0', 'Unity Labs free VFX flipbooks, CC0, unity.com/blog/engine-platform/free-vfx-image-sequences-flipbooks'),
     (r'assets/cabin/', 'OWN', 'tools/build_cabin.py, from nothing'),

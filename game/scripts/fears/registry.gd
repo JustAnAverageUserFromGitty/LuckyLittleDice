@@ -13,8 +13,8 @@ const PHOBIAS := [["F001","Nyctophobia","Fear of the dark"],["M008","Megalophobi
 	["F051","Apeirophobia","Fear of what never ends"],["F095","Spectrophobia","Fear of mirrors and reflections"],["MARCO","Coulrophobia","Fear of clowns"],
 	["F002","Sciophobia","Fear of shadows"],["F065","Phonophobia","Fear of sounds"],
 	["F071","Claustrophobia","Fear of tight spaces"],["F094","Phobophobia","Fear of being afraid"],
-	["SCOPO","Scopophobia","Fear of being stared at or watched"],["F042","Arachnophobia","Fear of spiders"],["F032","Pediophobia","Fear of dolls"],["F013","Acrophobia","Fear of heights"],["F041","Trypophobia","Fear of small holes"],["F083","Aerophobia","Fear of flying"],["F081","Pyrophobia","Fear of fire"],["F031","Automatonophobia","Fear of figures that look alive"],["TRYPANO","Trypanophobia","Fear of needles and injections"]]
-const GENTLE := ["F001","F095","F014","F051","F002","F065","F071","F094","SCOPO","TRYPANO","F042","F032","F013","F031","F041","F083","F081","ROUTE9"]
+	["SCOPO","Scopophobia","Fear of being stared at or watched"],["F042","Arachnophobia","Fear of spiders"],["F032","Pediophobia","Fear of dolls"],["F013","Acrophobia","Fear of heights"],["F041","Trypophobia","Fear of small holes"],["F083","Aerophobia","Fear of flying"],["F081","Pyrophobia","Fear of fire"],["F007","Quiet Hours","Fear of what you hear and can't see"],["F031","Automatonophobia","Fear of figures that look alive"],["TRYPANO","Trypanophobia","Fear of needles and injections"]]
+const GENTLE := ["F001","F095","F014","F051","F002","F065","F071","F094","SCOPO","TRYPANO","F042","F032","F013","F031","F041","F083","F081","F007","ROUTE9"]
 const ROOMS := {"F001": "res://scripts/hall.gd", "MARCO": "res://scripts/rooms/marco.gd","SCOPO":"res://scripts/rooms/scopo.gd","TRYPANO":"res://scripts/rooms/trypano.gd"}
 # Room discovery is independent of permission to enter in a real run.
 # M008 retains its bespoke shop launcher and is not a catalogue number.

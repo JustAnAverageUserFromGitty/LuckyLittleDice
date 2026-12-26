@@ -8,6 +8,7 @@ const SPOTS:={"SCOPO":[["house",Vector3(-16,1.66,6),Vector3(-13.5,1.4,3.1),"hous
 	"F051":[["top",Vector3(0,1.6,-.4),Vector3(0,-9,-3.),""],["low",Vector3(-1.,.6,-2.2),Vector3(.3,-1.2,-5.),""]],
 	"F031":[["passage",Vector3(-7.5,1.6,2.),Vector3(-3.,1.4,2.),""],["bench",Vector3(2.8,1.6,1.),Vector3(3.6,1.,-1.),""],["showroom",Vector3(1.,1.62,-.6),Vector3(3.7,1.1,-4.6),""],["cubicles",Vector3(5.,1.62,-5.9),Vector3(2.6,1.2,-.5),""]],
 	"F041":[["orchard",Vector3(0,1.62,6.),Vector3(-3.4,1.2,0),""],["hives",Vector3(0,1.62,-2.6),Vector3(.3,1.0,-10.),"all"],["back",Vector3(0,1.62,-18.),Vector3(0,1.4,10.),"all"],["shed",Vector3(0,1.62,-18.6),Vector3(-.4,1.2,-24.),"all"]],
+	"F007":[["room",Vector3(2.,1.62,-.6),Vector3(-2.4,1.,-7.),""],["cages",Vector3(-1.,1.62,-13.9),Vector3(-1.,1.3,-26.),"dark"],["lines",Vector3(4.,1.62,-29.),Vector3(10.,1.4,-29.4),"dark"]],
 	"F081":[["hall",Vector3(.15,1.62,.9),Vector3(0,1.4,-9.),""],["fire",Vector3(.2,1.1,-26.2),Vector3(0,1.4,-14.),"all"],["near",Vector3(.2,1.1,-23.6),Vector3(0,1.4,-14.),"all"]],
 	"F083":[["front",Vector3(0,1.62,-2.2),Vector3(0,1.2,-14.),""],["back",Vector3(0,1.62,-14.),Vector3(0,1.3,1.),""]],
 	"F042":[["garden",Vector3(.1,1.62,7.3),Vector3(0,1.4,0),""],["house",Vector3(0,1.62,-.6),Vector3(0,1.4,-6.),""],["big",Vector3(0,1.62,-8.8),Vector3(0,1.8,-12.4),""],["back",Vector3(0,1.62,-20.),Vector3(0,1.8,-9.),""]],

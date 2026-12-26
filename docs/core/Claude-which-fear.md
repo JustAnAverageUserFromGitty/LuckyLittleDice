@@ -20,6 +20,7 @@ One question for every room: what is he afraid of, what does he rely on in there
 | F041, orchard and honey shed | Trypophobia, fear of small holes | Skin is closed | The comb grows where it should not: on the walls, in the son's neck, and where the bee stung his own hand | None. The open hive and its grubs come first, then people |
 | F083, aeroplane | Aerophobia, fear of flying | They do this every day | The noises are explained to him one by one, and then there is one that nobody explains | A drop with everything loose in the air, a trolley that rolls at him, the others bend forward before he understands |
 | F081, hotel corridor | Pyrophobia, fear of fire | It was a false alarm twice tonight | The door is hot, and the smoke goes back in under it: it breathes | The door comes out of its frame. The smoke comes down, and one has to go under it |
+| F007, laundry cellar | Fear of what one hears and cannot see | At ten the power is off, so nothing down here can make a noise | It knocks in a machine that is empty and not plugged in, and goes on to his | Lamps, doors and sheets move where nobody is, first behind him, then in front |
 | F071, archive | Claustrophobia, fear of tight spaces | There is a way out at the end of the aisle | Somebody turns the wheel. Then the shelves lie on it, and the only way is under them | The ceiling settles, the shelves lean in, a lock turns |
 | F051, stairs | Apeirophobia, fear of what never ends | Stairs have a last step | He counts down from 9. Every floor has a gate and a small job for his hands, and what comes down behind him is nearer on every floor. The end is still the line of men in his coat | His own steps a flight above him, before the chase. Things on the landings that nobody mentions |
 | F014, shaft | Bathophobia, fear of depths | The rope has an end, and the counter tells the truth | It does tell the truth | None, on purpose: the user keeps this one as it is |
@@ -39,6 +40,7 @@ One question for every room: what is he afraid of, what does he rely on in there
 | F041 | A jar of honey for June | Mr. Bell the beekeeper and his swarm. He only wants to help | He lifts his veil. "There. You've got one in already." | Reaches it, by our own eyes only |
 | F083 | Flying home | The ground | Trees outside the window, everybody bent forward, and a trunk through the cabin | Reaches it, by our own eyes only |
 | F081 | Fetching ice at twenty past three | The fire, along the ceiling, and the smoke above his head | He is out, it is dark and quiet in there, and the smoke is drawn back in past him. Then all of it comes through the door | Reaches it, by our own eyes only |
+| F007 | Washing June's jersey | The knock, and it wrings whatever hangs | He is out, and it knocks in his own hand. The washing pulls him back through the cellar into the machine. The next evening he is the knock | Reaches it, by our own eyes only |
 | F051 | Out, down nine floors | A man, always one flight behind | A hand on his shoulder, and they all turn round | Reaches it |
 | F032 | Clearing up June's dolls | All of them, up his legs and onto his chest | The ladder full of dolls, arms up | Reaches it |
 | F031 | The last shift in a shop | The mannequin that learned to move | A face that presses through the dust sheet. Caught: held by the shoulders, face to face | Reaches it |
@@ -63,6 +65,7 @@ One question for every room: what is he afraid of, what does he rely on in there
 | F041 | Honey for June's breakfast | Mr. Bell and his son | Done |
 | F083 | Flying home | Everybody on board | Done |
 | F081 | Fetching ice | The guests who run out bent over, and the two who take the lift | Done |
+| F007 | Washing June's jersey | The man who untwists a towel, the neighbour who does not come in, the two who come the next evening | Done |
 | F042 | Watering for a neighbour who is away | Walt, the neighbour. He isn't away | Done |
 | TRYPANO | A blood test | The people who wait beside him | Done |
 | SCOPO | Walking home | The whole street, but they are the fear. Nobody else is stared at | One other person who is stared at first, and goes in and shuts the blinds |
@@ -101,6 +104,8 @@ New with F041 (honey), F083 and F081, and not to be used again elsewhere: comb a
 
 New on 26 December, and not to be used again elsewhere: everything and everybody weightless in the drop, with the height on every seat screen and nobody who mentions it (F083); a sandbag that falls in front of him when he stands on the cross (F094); his reflection throws itself against the bedroom glass and cracks it (F095); the clerk is bent across the bench when the lamp comes back, and stands in the doorway when he has heard the ratchet (F031); a doll that clings to his face (F032); arms through the bars of a gate he has just shut (F051); spiders on the hand that holds the can (F042).
 
+New with F007, and not to be used again elsewhere: a knock in a steel drum, cloth that is wrung by nobody, a machine that comes across the floor, washing knotted into a line that pulls him back, and the end from inside behind a round window.
+
 New since 25 December, night, and not to be used again elsewhere: a pour of many small ones, a monster that searches where one hides, one that hangs above, young out of the dead (all F042); skin that opens, a long one going in and out (F041); needles that grow out of those who wait (TRYPANO); the ledge and the fall (F013).
 
 Asked for by the user on 24 December 2026: "review [make] sure there is no overlap and add more [details]". Every scare of every room was put in one list, with its trick and its sound. What was there twice is gone from one of the two rooms.
@@ -129,6 +134,7 @@ Asked for by the user on 24 December 2026: "review [make] sure there is no overl
 | F041 | `holes` | ten wet sounds at once, a weight under them, and a hundred small mouths drawing in breath (`tools/holes_sound.py`) |
 | F083 | `cabin` | metal that gives way, a rush of air, and everything loose |
 | F081 | `draft` | an instant in which the air is drawn in, and then the fire (`tools/fire_sound.py`) |
+| F007 | `drum` | steel that is rammed, and what was in it (`tools/wash_sound.py`) |
 | F051 | `iron` | the handrail, struck, all the way down |
 | F065 | `wall`, twice: where his ear lies on it, and at the end | his own knock, too big |
 | F071 | `press` | steel that is being pushed, and what pushes it |

@@ -5,6 +5,7 @@ extends Node
 const AFTER := {
 	"F001": ["res://audio/place/pipe1.wav", "is the light still on"],
 	"F002": ["res://audio/shock/soft.wav", "count the shadows"],
+	"F007": ["res://audio/wash/tock1.wav", "it isn't plugged in"],
 	"F051": ["res://audio/place/door2.wav", "one more floor"],
 	"F065": ["res://audio/shock/knuckle1.wav", "somebody knocked"],
 	"F071": ["res://audio/foley/creak4.wav", "a little closer"],

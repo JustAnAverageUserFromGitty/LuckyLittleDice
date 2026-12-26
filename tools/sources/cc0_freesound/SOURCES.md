@@ -79,3 +79,16 @@ They took the place of two recordings that were free to use but not CC0: "People
 | `658711.ogg` | Pouring a cup of coffee.wav by tlabrant1 | https://freesound.org/people/tlabrant1/sounds/658711/ | game/audio/cabin/, shock/cabin* |
 | `846433.ogg` | Insects - Bee; Honeybee, Buzz, Close Perspective by TheKingOfGeeks360 | https://freesound.org/people/TheKingOfGeeks360/sounds/846433/ | game/audio/honey/ |
 | `878048.ogg` | Long Metal creaking by AyaDrevis | https://freesound.org/people/AyaDrevis/sounds/878048/ | game/audio/cabin/, shock/cabin* |
+| `28014.ogg` | WashingMachine_Spin.wav by Konamiuss | https://freesound.org/people/Konamiuss/sounds/28014/ | game/audio/wash/, shock/drum* (`tools/wash_sound.py`) |
+| `131357.ogg` | Washing Machine 2.wav by nahmandub | https://freesound.org/people/nahmandub/sounds/131357/ | game/audio/wash/, shock/drum* (`tools/wash_sound.py`) |
+| `131364.ogg` | Washing Machine 1.wav by nahmandub | https://freesound.org/people/nahmandub/sounds/131364/ | game/audio/wash/, shock/drum* (`tools/wash_sound.py`) |
+| `151666.ogg` | Multiple clothing dryers in a laundromat by Mxsmanic | https://freesound.org/people/Mxsmanic/sounds/151666/ | game/audio/wash/, shock/drum* (`tools/wash_sound.py`) |
+| `184304.ogg` | Emptying the Bath Gurgle by swiftoid | https://freesound.org/people/swiftoid/sounds/184304/ | game/audio/wash/, shock/drum* (`tools/wash_sound.py`) |
+| `423267.ogg` | Washing Machine [spinning cycle] by ANARKYA | https://freesound.org/people/ANARKYA/sounds/423267/ | game/audio/wash/, shock/drum* (`tools/wash_sound.py`) |
+| `517063.ogg` | washing machine door.wav by yaplasut1843 | https://freesound.org/people/yaplasut1843/sounds/517063/ | game/audio/wash/, shock/drum* (`tools/wash_sound.py`) |
+| `518474.ogg` | wringing wet cloth onto paving.WAV by phonoflora | https://freesound.org/people/phonoflora/sounds/518474/ | game/audio/wash/, shock/drum* (`tools/wash_sound.py`) |
+| `529300.ogg` | drain finishing/glug by brittmosel | https://freesound.org/people/brittmosel/sounds/529300/ | game/audio/wash/, shock/drum* (`tools/wash_sound.py`) |
+| `608715.ogg` | Washing machine 1 fill by somatik7 | https://freesound.org/people/somatik7/sounds/608715/ | game/audio/wash/, shock/drum* (`tools/wash_sound.py`) |
+| `616287.ogg` | Opening_and_Closing_Washing_Machine_01.flac by wwstudioswastaken | https://freesound.org/people/wwstudioswastaken/sounds/616287/ | game/audio/wash/, shock/drum* (`tools/wash_sound.py`) |
+| `679391.ogg` | wet thwack by adviseme333 | https://freesound.org/people/adviseme333/sounds/679391/ | game/audio/wash/, shock/drum* (`tools/wash_sound.py`) |
+| `702856.ogg` | Broken washer  .m4a by ptlam | https://freesound.org/people/ptlam/sounds/702856/ | game/audio/wash/, shock/drum* (`tools/wash_sound.py`) |

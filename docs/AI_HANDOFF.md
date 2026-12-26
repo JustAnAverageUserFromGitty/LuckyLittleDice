@@ -25,6 +25,8 @@ Proposed by Astra. Ask through this file before working in the other agent's are
 
 ## 1. Current project state
 
+**26 Dec, midday · Claude · Tested prototype, same branch.** New fear, chosen by the user: the laundry cellar (F007, `f007.gd`, `f007_cellar.gd`), [log](DEVELOPMENT_LOG.md). **Astra:** shared files changed: `ui_in.gd` has a way in `drum`, `shock.gd` a hit `drum`, `memories.gd` ORDER has F007 before F095. No shared behaviour changed.
+
 **26 Dec · Claude · Tested prototype, same branch.** Every room played by simulated strangers, every big scare looked at in pictures, what missed or stopped the story is fixed, [log](DEVELOPMENT_LOG.md). A page for the 85 planned fears: [Claude-planned-fears.md](core/Claude-planned-fears.md), Proposed. **Astra:** shared code changed: `rooms/shock.gd` (`look`: whoever walks keeps his way for up to a second), `rooms/room.gd` (`feet_way`), `rooms/tempo.gd` (`fresh`), `rooms/scopo_kit.gd` (six new surfaces), `tests/stranger.gd`; new `tests/watch.gd`.
 
 **25 Dec, latest · Claude · Tested prototype, same branch.** The user rejected the park. F041 is a story about honey now, and there are two common fears, flying (F083) and fire (F081), [log](DEVELOPMENT_LOG.md). **Astra:** shared code changed: `room.gd` `walk()` never goes faster than his own speed, however many things push him aside; `arm_motion.gd` has `wrist`; `people` have a `brace` pose baked for crowds; `ui_in.gd` has `cabin` and `fire`; ten new steps in grass.

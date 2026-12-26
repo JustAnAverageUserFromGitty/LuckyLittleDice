@@ -13,7 +13,7 @@ game/art/real/pip_gestures.png,2582336,AI,made for the user by Astra's picture t
 game/art/real/pip_hands.png,2563837,AI,made for the user by Astra's picture tool on 16 Dec 2026 (identical in Astra's own output folder)
 game/art/real/pip_mouth.png,1243889,OWN,"made by the user, who said so on 23 Dec 2026"
 game/art/real/pip_palms.png,1178525,AI,"tools/pip_palms.py, painted from pip_gestures.png"
-game/assets/attic/doll.glb,1902232,OWN,tools/build_doll.py
+game/assets/attic/doll.glb,1936840,OWN,tools/build_doll.py
 game/assets/attic/sheet_off.glb,246736,OWN,tools/build_doll.py
 game/assets/attic/sheet_on.glb,246736,OWN,tools/build_doll.py
 game/assets/attic/sheet_stand.glb,246736,OWN,tools/build_doll.py
@@ -251,6 +251,9 @@ game/assets/ph/compost_bags/textures/compost_bags_arm_1k.jpg,679780,CC0,"Poly Ha
 game/assets/ph/compost_bags/textures/compost_bags_diff_1k.jpg,523267,CC0,"Poly Haven, assets/ph/CREDITS.md, files identical to the published ones (23 Dec 2026)"
 game/assets/ph/compost_bags/textures/compost_bags_nor_gl_1k.jpg,537959,CC0,"Poly Haven, assets/ph/CREDITS.md, files identical to the published ones (23 Dec 2026)"
 game/assets/ph/compost_bags/textures/compost_bags_sss_1k.jpg,375670,CC0,"Poly Haven, assets/ph/CREDITS.md, files identical to the published ones (23 Dec 2026)"
+game/assets/ph/concrete_floor_painted/concrete_floor_painted_diff_1k.jpg,665654,CC0,"Poly Haven, assets/ph/CREDITS.md, files identical to the published ones (23 Dec 2026)"
+game/assets/ph/concrete_floor_painted/concrete_floor_painted_nor_gl_1k.jpg,855350,CC0,"Poly Haven, assets/ph/CREDITS.md, files identical to the published ones (23 Dec 2026)"
+game/assets/ph/concrete_floor_painted/concrete_floor_painted_rough_1k.jpg,478481,CC0,"Poly Haven, assets/ph/CREDITS.md, files identical to the published ones (23 Dec 2026)"
 game/assets/ph/container_side/container_side_ao_2k.jpg,2153824,CC0,"Poly Haven, assets/ph/CREDITS.md, files identical to the published ones (23 Dec 2026)"
 game/assets/ph/container_side/container_side_arm_2k.jpg,1856806,CC0,"Poly Haven, assets/ph/CREDITS.md, files identical to the published ones (23 Dec 2026)"
 game/assets/ph/container_side/container_side_diff_2k.jpg,1833036,CC0,"Poly Haven, assets/ph/CREDITS.md, files identical to the published ones (23 Dec 2026)"
@@ -261,6 +264,11 @@ game/assets/ph/covered_car/covered_car_2k.gltf,9687,CC0,"Poly Haven, assets/ph/C
 game/assets/ph/covered_car/textures/covered_car_arm_2k.jpg,2661301,CC0,"Poly Haven, assets/ph/CREDITS.md, files identical to the published ones (23 Dec 2026)"
 game/assets/ph/covered_car/textures/covered_car_diff_2k.jpg,2034745,CC0,"Poly Haven, assets/ph/CREDITS.md, files identical to the published ones (23 Dec 2026)"
 game/assets/ph/covered_car/textures/covered_car_nor_gl_2k.jpg,2956251,CC0,"Poly Haven, assets/ph/CREDITS.md, files identical to the published ones (23 Dec 2026)"
+game/assets/ph/drain_cleaner/drain_cleaner.bin,121708,CC0,"Poly Haven, assets/ph/CREDITS.md, files identical to the published ones (23 Dec 2026)"
+game/assets/ph/drain_cleaner/drain_cleaner_1k.gltf,2793,CC0,"Poly Haven, assets/ph/CREDITS.md, files identical to the published ones (23 Dec 2026)"
+game/assets/ph/drain_cleaner/textures/drain_cleaner_arm_1k.jpg,595640,CC0,"Poly Haven, assets/ph/CREDITS.md, files identical to the published ones (23 Dec 2026)"
+game/assets/ph/drain_cleaner/textures/drain_cleaner_diff_1k.jpg,559803,CC0,"Poly Haven, assets/ph/CREDITS.md, files identical to the published ones (23 Dec 2026)"
+game/assets/ph/drain_cleaner/textures/drain_cleaner_nor_gl_1k.jpg,367355,CC0,"Poly Haven, assets/ph/CREDITS.md, files identical to the published ones (23 Dec 2026)"
 game/assets/ph/dutch_ship_large_01/dutch_ship_large_01.bin,4541920,CC0,"Poly Haven, assets/ph/CREDITS.md, files identical to the published ones (23 Dec 2026)"
 game/assets/ph/dutch_ship_large_01/dutch_ship_large_01_2k.gltf,7540,CC0,"Poly Haven, assets/ph/CREDITS.md, files identical to the published ones (23 Dec 2026)"
 game/assets/ph/dutch_ship_large_01/textures/dutch_ship_large_01_hull_arm_2k.jpg,3901702,CC0,"Poly Haven, assets/ph/CREDITS.md, files identical to the published ones (23 Dec 2026)"
@@ -309,6 +317,9 @@ game/assets/ph/horse_statue_01/horse_statue_01_1k.gltf,5858,CC0,"Poly Haven, ass
 game/assets/ph/horse_statue_01/textures/horse_statue_01_arm_1k.jpg,169527,CC0,"Poly Haven, assets/ph/CREDITS.md, files identical to the published ones (23 Dec 2026)"
 game/assets/ph/horse_statue_01/textures/horse_statue_01_diff_1k.jpg,143564,CC0,"Poly Haven, assets/ph/CREDITS.md, files identical to the published ones (23 Dec 2026)"
 game/assets/ph/horse_statue_01/textures/horse_statue_01_nor_gl_1k.jpg,125167,CC0,"Poly Haven, assets/ph/CREDITS.md, files identical to the published ones (23 Dec 2026)"
+game/assets/ph/long_white_tiles/long_white_tiles_diff_1k.jpg,619644,CC0,"Poly Haven, assets/ph/CREDITS.md, files identical to the published ones (23 Dec 2026)"
+game/assets/ph/long_white_tiles/long_white_tiles_nor_gl_1k.jpg,651009,CC0,"Poly Haven, assets/ph/CREDITS.md, files identical to the published ones (23 Dec 2026)"
+game/assets/ph/long_white_tiles/long_white_tiles_rough_1k.jpg,491268,CC0,"Poly Haven, assets/ph/CREDITS.md, files identical to the published ones (23 Dec 2026)"
 game/assets/ph/mantel_clock_01/mantel_clock_01.bin,641880,CC0,"Poly Haven, assets/ph/CREDITS.md, files identical to the published ones (23 Dec 2026)"
 game/assets/ph/mantel_clock_01/mantel_clock_01_1k.gltf,5628,CC0,"Poly Haven, assets/ph/CREDITS.md, files identical to the published ones (23 Dec 2026)"
 game/assets/ph/mantel_clock_01/textures/mantel_clock_01_arm_1k.jpg,700545,CC0,"Poly Haven, assets/ph/CREDITS.md, files identical to the published ones (23 Dec 2026)"
@@ -383,11 +394,34 @@ game/assets/ph/overhead_crane/textures/overhead_crane_nor_gl_2k.jpg,3246311,CC0,
 game/assets/ph/overhead_crane/textures/overhead_crane_trim_arm_2k.jpg,2993980,CC0,"Poly Haven, assets/ph/CREDITS.md, files identical to the published ones (23 Dec 2026)"
 game/assets/ph/overhead_crane/textures/overhead_crane_trim_diff_2k.jpg,1884375,CC0,"Poly Haven, assets/ph/CREDITS.md, files identical to the published ones (23 Dec 2026)"
 game/assets/ph/overhead_crane/textures/overhead_crane_trim_nor_gl_2k.jpg,3264905,CC0,"Poly Haven, assets/ph/CREDITS.md, files identical to the published ones (23 Dec 2026)"
+game/assets/ph/painted_wooden_bench/painted_wooden_bench.bin,25444,CC0,"Poly Haven, assets/ph/CREDITS.md, files identical to the published ones (23 Dec 2026)"
+game/assets/ph/painted_wooden_bench/painted_wooden_bench_1k.gltf,2835,CC0,"Poly Haven, assets/ph/CREDITS.md, files identical to the published ones (23 Dec 2026)"
+game/assets/ph/painted_wooden_bench/textures/painted_wooden_bench_arm_1k.jpg,586040,CC0,"Poly Haven, assets/ph/CREDITS.md, files identical to the published ones (23 Dec 2026)"
+game/assets/ph/painted_wooden_bench/textures/painted_wooden_bench_diff_1k.jpg,545216,CC0,"Poly Haven, assets/ph/CREDITS.md, files identical to the published ones (23 Dec 2026)"
+game/assets/ph/painted_wooden_bench/textures/painted_wooden_bench_nor_gl_1k.jpg,830104,CC0,"Poly Haven, assets/ph/CREDITS.md, files identical to the published ones (23 Dec 2026)"
+game/assets/ph/peeling_painted_wall/peeling_painted_wall_diff_1k.jpg,440121,CC0,"Poly Haven, assets/ph/CREDITS.md, files identical to the published ones (23 Dec 2026)"
+game/assets/ph/peeling_painted_wall/peeling_painted_wall_nor_gl_1k.jpg,910482,CC0,"Poly Haven, assets/ph/CREDITS.md, files identical to the published ones (23 Dec 2026)"
+game/assets/ph/peeling_painted_wall/peeling_painted_wall_rough_1k.jpg,134529,CC0,"Poly Haven, assets/ph/CREDITS.md, files identical to the published ones (23 Dec 2026)"
 game/assets/ph/planter_pot_clay/planter_pot_clay.bin,78096,CC0,"Poly Haven, assets/ph/CREDITS.md, files identical to the published ones (23 Dec 2026)"
 game/assets/ph/planter_pot_clay/planter_pot_clay_1k.gltf,2813,CC0,"Poly Haven, assets/ph/CREDITS.md, files identical to the published ones (23 Dec 2026)"
 game/assets/ph/planter_pot_clay/textures/planter_pot_clay_arm_1k.jpg,613484,CC0,"Poly Haven, assets/ph/CREDITS.md, files identical to the published ones (23 Dec 2026)"
 game/assets/ph/planter_pot_clay/textures/planter_pot_clay_diff_1k.jpg,596319,CC0,"Poly Haven, assets/ph/CREDITS.md, files identical to the published ones (23 Dec 2026)"
 game/assets/ph/planter_pot_clay/textures/planter_pot_clay_nor_gl_1k.jpg,506446,CC0,"Poly Haven, assets/ph/CREDITS.md, files identical to the published ones (23 Dec 2026)"
+game/assets/ph/plastic_bottle_gallon/plastic_bottle_gallon.bin,313632,CC0,"Poly Haven, assets/ph/CREDITS.md, files identical to the published ones (23 Dec 2026)"
+game/assets/ph/plastic_bottle_gallon/plastic_bottle_gallon_1k.gltf,2868,CC0,"Poly Haven, assets/ph/CREDITS.md, files identical to the published ones (23 Dec 2026)"
+game/assets/ph/plastic_bottle_gallon/textures/plastic_bottle_gallon_arm_1k.jpg,343990,CC0,"Poly Haven, assets/ph/CREDITS.md, files identical to the published ones (23 Dec 2026)"
+game/assets/ph/plastic_bottle_gallon/textures/plastic_bottle_gallon_diff_1k.jpg,317396,CC0,"Poly Haven, assets/ph/CREDITS.md, files identical to the published ones (23 Dec 2026)"
+game/assets/ph/plastic_bottle_gallon/textures/plastic_bottle_gallon_nor_gl_1k.jpg,407414,CC0,"Poly Haven, assets/ph/CREDITS.md, files identical to the published ones (23 Dec 2026)"
+game/assets/ph/plastic_broom/plastic_broom.bin,590400,CC0,"Poly Haven, assets/ph/CREDITS.md, files identical to the published ones (23 Dec 2026)"
+game/assets/ph/plastic_broom/plastic_broom_1k.gltf,4696,CC0,"Poly Haven, assets/ph/CREDITS.md, files identical to the published ones (23 Dec 2026)"
+game/assets/ph/plastic_broom/textures/plastic_broom_arm_1k.jpg,507260,CC0,"Poly Haven, assets/ph/CREDITS.md, files identical to the published ones (23 Dec 2026)"
+game/assets/ph/plastic_broom/textures/plastic_broom_diff_1k.jpg,265496,CC0,"Poly Haven, assets/ph/CREDITS.md, files identical to the published ones (23 Dec 2026)"
+game/assets/ph/plastic_broom/textures/plastic_broom_nor_gl_1k.jpg,92643,CC0,"Poly Haven, assets/ph/CREDITS.md, files identical to the published ones (23 Dec 2026)"
+game/assets/ph/plastic_monobloc_chair_01/plastic_monobloc_chair_01.bin,124808,CC0,"Poly Haven, assets/ph/CREDITS.md, files identical to the published ones (23 Dec 2026)"
+game/assets/ph/plastic_monobloc_chair_01/plastic_monobloc_chair_01_1k.gltf,2892,CC0,"Poly Haven, assets/ph/CREDITS.md, files identical to the published ones (23 Dec 2026)"
+game/assets/ph/plastic_monobloc_chair_01/textures/plastic_monobloc_chair_01_arm_1k.jpg,634320,CC0,"Poly Haven, assets/ph/CREDITS.md, files identical to the published ones (23 Dec 2026)"
+game/assets/ph/plastic_monobloc_chair_01/textures/plastic_monobloc_chair_01_diff_1k.jpg,560823,CC0,"Poly Haven, assets/ph/CREDITS.md, files identical to the published ones (23 Dec 2026)"
+game/assets/ph/plastic_monobloc_chair_01/textures/plastic_monobloc_chair_01_nor_gl_1k.jpg,630024,CC0,"Poly Haven, assets/ph/CREDITS.md, files identical to the published ones (23 Dec 2026)"
 game/assets/ph/polar_fleece/polar_fleece_diff_2k.jpg,2616215,CC0,"Poly Haven, assets/ph/CREDITS.md, files identical to the published ones (23 Dec 2026)"
 game/assets/ph/poly_wool_herringbone/poly_wool_herringbone_diff_2k.jpg,3650614,CC0,"Poly Haven, assets/ph/CREDITS.md, files identical to the published ones (23 Dec 2026)"
 game/assets/ph/poly_wool_herringbone/poly_wool_herringbone_nor_gl_2k.jpg,4048573,CC0,"Poly Haven, assets/ph/CREDITS.md, files identical to the published ones (23 Dec 2026)"
@@ -461,6 +495,9 @@ game/assets/ph/street_lamp_01/street_lamp_01_1k.gltf,6419,CC0,"Poly Haven, asset
 game/assets/ph/street_lamp_01/textures/street_lamp_01_arm_1k.jpg,664324,CC0,"Poly Haven, assets/ph/CREDITS.md, files identical to the published ones (23 Dec 2026)"
 game/assets/ph/street_lamp_01/textures/street_lamp_01_diff_1k.jpg,307889,CC0,"Poly Haven, assets/ph/CREDITS.md, files identical to the published ones (23 Dec 2026)"
 game/assets/ph/street_lamp_01/textures/street_lamp_01_nor_gl_1k.jpg,438623,CC0,"Poly Haven, assets/ph/CREDITS.md, files identical to the published ones (23 Dec 2026)"
+game/assets/ph/terry_cloth/terry_cloth_diff_1k.jpg,933725,CC0,"Poly Haven, assets/ph/CREDITS.md, files identical to the published ones (23 Dec 2026)"
+game/assets/ph/terry_cloth/terry_cloth_nor_gl_1k.jpg,1094798,CC0,"Poly Haven, assets/ph/CREDITS.md, files identical to the published ones (23 Dec 2026)"
+game/assets/ph/terry_cloth/terry_cloth_rough_1k.jpg,907821,CC0,"Poly Haven, assets/ph/CREDITS.md, files identical to the published ones (23 Dec 2026)"
 game/assets/ph/trowel_01/textures/trowel_01_arm_1k.jpg,634828,CC0,"Poly Haven, assets/ph/CREDITS.md, files identical to the published ones (23 Dec 2026)"
 game/assets/ph/trowel_01/textures/trowel_01_diff_1k.jpg,495321,CC0,"Poly Haven, assets/ph/CREDITS.md, files identical to the published ones (23 Dec 2026)"
 game/assets/ph/trowel_01/textures/trowel_01_nor_gl_1k.jpg,712535,CC0,"Poly Haven, assets/ph/CREDITS.md, files identical to the published ones (23 Dec 2026)"
@@ -510,6 +547,11 @@ game/assets/ph/wicker_basket_01/textures/wicker_basket_01_diff_1k.jpg,679110,CC0
 game/assets/ph/wicker_basket_01/textures/wicker_basket_01_nor_gl_1k.jpg,549218,CC0,"Poly Haven, assets/ph/CREDITS.md, files identical to the published ones (23 Dec 2026)"
 game/assets/ph/wicker_basket_01/wicker_basket_01.bin,624920,CC0,"Poly Haven, assets/ph/CREDITS.md, files identical to the published ones (23 Dec 2026)"
 game/assets/ph/wicker_basket_01/wicker_basket_01_1k.gltf,2792,CC0,"Poly Haven, assets/ph/CREDITS.md, files identical to the published ones (23 Dec 2026)"
+game/assets/ph/wicker_basket_02/textures/wicker_basket_02_arm_1k.jpg,718943,CC0,"Poly Haven, assets/ph/CREDITS.md, files identical to the published ones (23 Dec 2026)"
+game/assets/ph/wicker_basket_02/textures/wicker_basket_02_diff_1k.jpg,867277,CC0,"Poly Haven, assets/ph/CREDITS.md, files identical to the published ones (23 Dec 2026)"
+game/assets/ph/wicker_basket_02/textures/wicker_basket_02_nor_gl_1k.jpg,1041220,CC0,"Poly Haven, assets/ph/CREDITS.md, files identical to the published ones (23 Dec 2026)"
+game/assets/ph/wicker_basket_02/wicker_basket_02.bin,432572,CC0,"Poly Haven, assets/ph/CREDITS.md, files identical to the published ones (23 Dec 2026)"
+game/assets/ph/wicker_basket_02/wicker_basket_02_1k.gltf,4497,CC0,"Poly Haven, assets/ph/CREDITS.md, files identical to the published ones (23 Dec 2026)"
 game/assets/ph/wine_barrel_01/textures/wine_barrel_01_arm_1k.jpg,172531,CC0,"Poly Haven, assets/ph/CREDITS.md, files identical to the published ones (23 Dec 2026)"
 game/assets/ph/wine_barrel_01/textures/wine_barrel_01_diff_1k.jpg,195980,CC0,"Poly Haven, assets/ph/CREDITS.md, files identical to the published ones (23 Dec 2026)"
 game/assets/ph/wine_barrel_01/textures/wine_barrel_01_nor_gl_1k.jpg,163587,CC0,"Poly Haven, assets/ph/CREDITS.md, files identical to the published ones (23 Dec 2026)"
@@ -528,6 +570,9 @@ game/assets/ph/wooden_table_02/textures/wooden_table_02_diff_1k.jpg,178379,CC0,"
 game/assets/ph/wooden_table_02/textures/wooden_table_02_nor_gl_1k.jpg,122129,CC0,"Poly Haven, assets/ph/CREDITS.md, files identical to the published ones (23 Dec 2026)"
 game/assets/ph/wooden_table_02/wooden_table_02.bin,7576,CC0,"Poly Haven, assets/ph/CREDITS.md, files identical to the published ones (23 Dec 2026)"
 game/assets/ph/wooden_table_02/wooden_table_02_1k.gltf,2687,CC0,"Poly Haven, assets/ph/CREDITS.md, files identical to the published ones (23 Dec 2026)"
+game/assets/ph/worn_tile_floor/worn_tile_floor_diff_1k.jpg,847890,CC0,"Poly Haven, assets/ph/CREDITS.md, files identical to the published ones (23 Dec 2026)"
+game/assets/ph/worn_tile_floor/worn_tile_floor_nor_gl_1k.jpg,555083,CC0,"Poly Haven, assets/ph/CREDITS.md, files identical to the published ones (23 Dec 2026)"
+game/assets/ph/worn_tile_floor/worn_tile_floor_rough_1k.jpg,735655,CC0,"Poly Haven, assets/ph/CREDITS.md, files identical to the published ones (23 Dec 2026)"
 game/assets/photo/pip_blank.png,105169,OWN,"tools/pip_photo.py and tools/pip_paint.py, rendered in Blender"
 game/assets/photo/pip_blink.png,102766,OWN,"tools/pip_photo.py and tools/pip_paint.py, rendered in Blender"
 game/assets/photo/pip_happy.png,104047,OWN,"tools/pip_photo.py and tools/pip_paint.py, rendered in Blender"
@@ -743,29 +788,29 @@ game/audio/bridge/tick0.wav,44844,CC0,"tools/bridge_glass.py and tools/bridge_so
 game/audio/bridge/tick1.wav,44844,CC0,"tools/bridge_glass.py and tools/bridge_sound.py: Freesound recordings and computed parts, tools/sources/cc0_freesound/SOURCES.md"
 game/audio/bridge/tick2.wav,44844,CC0,"tools/bridge_glass.py and tools/bridge_sound.py: Freesound recordings and computed parts, tools/sources/cc0_freesound/SOURCES.md"
 game/audio/bridge/tick3.wav,44844,CC0,"tools/bridge_glass.py and tools/bridge_sound.py: Freesound recordings and computed parts, tools/sources/cc0_freesound/SOURCES.md"
-game/audio/cabin/bang0.wav,176444,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py and fire_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
-game/audio/cabin/bang1.wav,176444,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py and fire_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
-game/audio/cabin/bang2.wav,176444,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py and fire_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
-game/audio/cabin/blind.wav,80892,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py and fire_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
-game/audio/cabin/clap.wav,599804,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py and fire_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
-game/audio/cabin/click0.wav,39734,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py and fire_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
-game/audio/cabin/click1.wav,45910,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py and fire_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
-game/audio/cabin/crash0.wav,167624,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py and fire_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
-game/audio/cabin/crash1.wav,167624,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py and fire_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
-game/audio/cabin/crash2.wav,167624,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py and fire_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
-game/audio/cabin/ding.wav,132344,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py and fire_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
-game/audio/cabin/groan.wav,583300,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py and fire_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
-game/audio/cabin/hum.wav,1278944,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py and fire_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
-game/audio/cabin/latch.wav,27604,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py and fire_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
-game/audio/cabin/masks.wav,149984,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py and fire_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
-game/audio/cabin/pour.wav,388126,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py and fire_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
-game/audio/cabin/rattle.wav,449864,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py and fire_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
-game/audio/cabin/rattle_hit.wav,141164,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py and fire_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
-game/audio/cabin/roll.wav,1411244,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py and fire_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
-game/audio/cabin/spool.wav,441044,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py and fire_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
-game/audio/cabin/spool_up.wav,352844,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py and fire_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
-game/audio/cabin/trees.wav,617444,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py and fire_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
-game/audio/cabin/wind.wav,1014344,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py and fire_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
+game/audio/cabin/bang0.wav,176444,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py, fire_sound.py and wash_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
+game/audio/cabin/bang1.wav,176444,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py, fire_sound.py and wash_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
+game/audio/cabin/bang2.wav,176444,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py, fire_sound.py and wash_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
+game/audio/cabin/blind.wav,80892,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py, fire_sound.py and wash_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
+game/audio/cabin/clap.wav,599804,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py, fire_sound.py and wash_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
+game/audio/cabin/click0.wav,39734,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py, fire_sound.py and wash_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
+game/audio/cabin/click1.wav,45910,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py, fire_sound.py and wash_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
+game/audio/cabin/crash0.wav,167624,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py, fire_sound.py and wash_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
+game/audio/cabin/crash1.wav,167624,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py, fire_sound.py and wash_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
+game/audio/cabin/crash2.wav,167624,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py, fire_sound.py and wash_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
+game/audio/cabin/ding.wav,132344,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py, fire_sound.py and wash_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
+game/audio/cabin/groan.wav,583300,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py, fire_sound.py and wash_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
+game/audio/cabin/hum.wav,1278944,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py, fire_sound.py and wash_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
+game/audio/cabin/latch.wav,27604,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py, fire_sound.py and wash_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
+game/audio/cabin/masks.wav,149984,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py, fire_sound.py and wash_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
+game/audio/cabin/pour.wav,388126,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py, fire_sound.py and wash_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
+game/audio/cabin/rattle.wav,449864,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py, fire_sound.py and wash_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
+game/audio/cabin/rattle_hit.wav,141164,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py, fire_sound.py and wash_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
+game/audio/cabin/roll.wav,1411244,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py, fire_sound.py and wash_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
+game/audio/cabin/spool.wav,441044,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py, fire_sound.py and wash_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
+game/audio/cabin/spool_up.wav,352844,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py, fire_sound.py and wash_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
+game/audio/cabin/trees.wav,617444,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py, fire_sound.py and wash_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
+game/audio/cabin/wind.wav,1014344,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py, fire_sound.py and wash_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
 game/audio/camera/hiss.wav,409644,TERMS,"TV Static by DRAGON-STUDIO, Pixabay 323620, Pixabay Content License, asked for by the user (23 Dec 2026), mixed with a hiss and a motor of our own, tools/camera_static.py"
 game/audio/camera/slip0.wav,10924,TERMS,"TV Static by DRAGON-STUDIO, Pixabay 323620, Pixabay Content License, asked for by the user (23 Dec 2026), mixed with a hiss and a motor of our own, tools/camera_static.py"
 game/audio/camera/slip1.wav,19244,TERMS,"TV Static by DRAGON-STUDIO, Pixabay 323620, Pixabay Content License, asked for by the user (23 Dec 2026), mixed with a hiss and a motor of our own, tools/camera_static.py"
@@ -861,17 +906,17 @@ game/audio/email/tear2.wav,44844,OWN,"calculated by the project's own sound tool
 game/audio/email/under.wav,576044,OWN,"calculated by the project's own sound tools or cut from the user's own recordings, docs/audio-sources.md, docs/core/Claude-real-recordings.md"
 game/audio/email/whimper.wav,96044,OWN,"calculated by the project's own sound tools or cut from the user's own recordings, docs/audio-sources.md, docs/core/Claude-real-recordings.md"
 game/audio/farewell/piano.mp3,6033701,OWN,"music written for the game, tools/farewell_piano.py, friend_music.py, cat_songs.py. The cat is calculated, docs/core/Cat-instrument.md"
-game/audio/fire/alarm.wav,1411244,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py and fire_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
-game/audio/fire/burst.wav,529244,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py and fire_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
-game/audio/fire/chirp.wav,21212,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py and fire_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
-game/audio/fire/crackle.wav,970244,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py and fire_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
-game/audio/fire/door.wav,105884,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py and fire_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
-game/audio/fire/draws.wav,299924,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py and fire_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
-game/audio/fire/ice.wav,458684,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py and fire_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
-game/audio/fire/ice_falls.wav,211724,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py and fire_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
-game/audio/fire/machine.wav,344022,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py and fire_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
-game/audio/fire/roar.wav,1058444,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py and fire_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
-game/audio/fire/sizzle.wav,61782,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py and fire_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
+game/audio/fire/alarm.wav,1411244,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py, fire_sound.py and wash_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
+game/audio/fire/burst.wav,529244,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py, fire_sound.py and wash_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
+game/audio/fire/chirp.wav,21212,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py, fire_sound.py and wash_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
+game/audio/fire/crackle.wav,970244,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py, fire_sound.py and wash_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
+game/audio/fire/door.wav,105884,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py, fire_sound.py and wash_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
+game/audio/fire/draws.wav,299924,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py, fire_sound.py and wash_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
+game/audio/fire/ice.wav,458684,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py, fire_sound.py and wash_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
+game/audio/fire/ice_falls.wav,211724,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py, fire_sound.py and wash_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
+game/audio/fire/machine.wav,344022,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py, fire_sound.py and wash_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
+game/audio/fire/roar.wav,1058444,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py, fire_sound.py and wash_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
+game/audio/fire/sizzle.wav,61782,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py, fire_sound.py and wash_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
 game/audio/foley/bed0.wav,114704,CC0,"Kenney Impact Sounds and CC0 Freesound recordings, tools/foley.py, tools/found_sounds.py, docs/audio-sources.md"
 game/audio/foley/bed1.wav,114704,CC0,"Kenney Impact Sounds and CC0 Freesound recordings, tools/foley.py, tools/found_sounds.py, docs/audio-sources.md"
 game/audio/foley/bed10.wav,180854,CC0,"Kenney Impact Sounds and CC0 Freesound recordings, tools/foley.py, tools/found_sounds.py, docs/audio-sources.md"
@@ -1037,22 +1082,22 @@ game/audio/holes/wet1.wav,14706,CC0,"RPG Sound Pack by artisticdude, CC0, openga
 game/audio/holes/wet2.wav,17378,CC0,"RPG Sound Pack by artisticdude, CC0, opengameart.org/content/rpg-sound-pack, cut by tools/holes_sound.py"
 game/audio/holes/wet3.wav,25976,CC0,"RPG Sound Pack by artisticdude, CC0, opengameart.org/content/rpg-sound-pack, cut by tools/holes_sound.py"
 game/audio/holes/wet4.wav,33016,CC0,"RPG Sound Pack by artisticdude, CC0, opengameart.org/content/rpg-sound-pack, cut by tools/holes_sound.py"
-game/audio/honey/by0.wav,180854,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py and fire_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
-game/audio/honey/by1.wav,194084,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py and fire_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
-game/audio/honey/by2.wav,127702,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py and fire_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
-game/audio/honey/coins.wav,79424,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py and fire_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
-game/audio/honey/frame.wav,97064,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py and fire_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
-game/audio/honey/hives.wav,1058444,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py and fire_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
-game/audio/honey/jar.wav,70604,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py and fire_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
-game/audio/honey/scrape0.wav,83834,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py and fire_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
-game/audio/honey/scrape1.wav,83834,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py and fire_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
-game/audio/honey/scrape2.wav,83834,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py and fire_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
-game/audio/honey/swarm.wav,1058444,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py and fire_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
-game/audio/honey/swarm_up.wav,282284,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py and fire_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
-game/audio/honey/tear0.wav,61782,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py and fire_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
-game/audio/honey/tear1.wav,61782,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py and fire_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
-game/audio/honey/tear2.wav,61782,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py and fire_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
-game/audio/honey/walls.wav,1381842,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py and fire_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
+game/audio/honey/by0.wav,180854,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py, fire_sound.py and wash_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
+game/audio/honey/by1.wav,194084,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py, fire_sound.py and wash_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
+game/audio/honey/by2.wav,127702,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py, fire_sound.py and wash_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
+game/audio/honey/coins.wav,79424,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py, fire_sound.py and wash_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
+game/audio/honey/frame.wav,97064,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py, fire_sound.py and wash_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
+game/audio/honey/hives.wav,1058444,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py, fire_sound.py and wash_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
+game/audio/honey/jar.wav,70604,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py, fire_sound.py and wash_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
+game/audio/honey/scrape0.wav,83834,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py, fire_sound.py and wash_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
+game/audio/honey/scrape1.wav,83834,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py, fire_sound.py and wash_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
+game/audio/honey/scrape2.wav,83834,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py, fire_sound.py and wash_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
+game/audio/honey/swarm.wav,1058444,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py, fire_sound.py and wash_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
+game/audio/honey/swarm_up.wav,282284,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py, fire_sound.py and wash_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
+game/audio/honey/tear0.wav,61782,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py, fire_sound.py and wash_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
+game/audio/honey/tear1.wav,61782,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py, fire_sound.py and wash_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
+game/audio/honey/tear2.wav,61782,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py, fire_sound.py and wash_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
+game/audio/honey/walls.wav,1381842,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py, fire_sound.py and wash_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
 game/audio/keys/0.wav,12214,OWN,"calculated by the project's own sound tools or cut from the user's own recordings, docs/audio-sources.md, docs/core/Claude-real-recordings.md"
 game/audio/keys/1.wav,12214,OWN,"calculated by the project's own sound tools or cut from the user's own recordings, docs/audio-sources.md, docs/core/Claude-real-recordings.md"
 game/audio/keys/2.wav,12214,OWN,"calculated by the project's own sound tools or cut from the user's own recordings, docs/audio-sources.md, docs/core/Claude-real-recordings.md"
@@ -1393,6 +1438,9 @@ game/audio/shock/draft.wav,407526,OWN,"tools/scare_sound.py, scare_sound_rooms.p
 game/audio/shock/draft_b.wav,451626,OWN,"tools/scare_sound.py, scare_sound_rooms.py, shock_sound.py, slam_sound.py, bite_sound.py, real_takes.py from the user's recordings and CC0 ones (tools/sources/cc0_scares/SOURCES.md)"
 game/audio/shock/draft_c.wav,371446,OWN,"tools/scare_sound.py, scare_sound_rooms.py, shock_sound.py, slam_sound.py, bite_sound.py, real_takes.py from the user's recordings and CC0 ones (tools/sources/cc0_scares/SOURCES.md)"
 game/audio/shock/drag.wav,288044,OWN,"tools/scare_sound.py, scare_sound_rooms.py, shock_sound.py, slam_sound.py, bite_sound.py, real_takes.py from the user's recordings and CC0 ones (tools/sources/cc0_scares/SOURCES.md)"
+game/audio/shock/drum.wav,211724,OWN,"tools/scare_sound.py, scare_sound_rooms.py, shock_sound.py, slam_sound.py, bite_sound.py, real_takes.py from the user's recordings and CC0 ones (tools/sources/cc0_scares/SOURCES.md)"
+game/audio/shock/drum_b.wav,211724,OWN,"tools/scare_sound.py, scare_sound_rooms.py, shock_sound.py, slam_sound.py, bite_sound.py, real_takes.py from the user's recordings and CC0 ones (tools/sources/cc0_scares/SOURCES.md)"
+game/audio/shock/drum_c.wav,211724,OWN,"tools/scare_sound.py, scare_sound_rooms.py, shock_sound.py, slam_sound.py, bite_sound.py, real_takes.py from the user's recordings and CC0 ones (tools/sources/cc0_scares/SOURCES.md)"
 game/audio/shock/ear_breath.wav,172844,OWN,"tools/scare_sound.py, scare_sound_rooms.py, shock_sound.py, slam_sound.py, bite_sound.py, real_takes.py from the user's recordings and CC0 ones (tools/sources/cc0_scares/SOURCES.md)"
 game/audio/shock/ear_clicks.wav,83244,OWN,"tools/scare_sound.py, scare_sound_rooms.py, shock_sound.py, slam_sound.py, bite_sound.py, real_takes.py from the user's recordings and CC0 ones (tools/sources/cc0_scares/SOURCES.md)"
 game/audio/shock/ear_clicks2.wav,115244,OWN,"tools/scare_sound.py, scare_sound_rooms.py, shock_sound.py, slam_sound.py, bite_sound.py, real_takes.py from the user's recordings and CC0 ones (tools/sources/cc0_scares/SOURCES.md)"
@@ -1626,6 +1674,32 @@ game/audio/trypano/tube.wav,22444,OWN,"calculated by the project's own sound too
 game/audio/trypano/turn.wav,147244,OWN,"calculated by the project's own sound tools or cut from the user's own recordings, docs/audio-sources.md, docs/core/Claude-real-recordings.md"
 game/audio/trypano/vent.wav,1056044,OWN,"calculated by the project's own sound tools or cut from the user's own recordings, docs/audio-sources.md, docs/core/Claude-real-recordings.md"
 game/audio/trypano/work.wav,640044,OWN,"calculated by the project's own sound tools or cut from the user's own recordings, docs/audio-sources.md, docs/core/Claude-real-recordings.md"
+game/audio/wash/bang0.wav,88244,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py, fire_sound.py and wash_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
+game/audio/wash/bang1.wav,88244,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py, fire_sound.py and wash_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
+game/audio/wash/bang2.wav,88244,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py, fire_sound.py and wash_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
+game/audio/wash/cage.wav,123522,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py, fire_sound.py and wash_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
+game/audio/wash/door0.wav,88244,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py, fire_sound.py and wash_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
+game/audio/wash/door1.wav,79424,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py, fire_sound.py and wash_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
+game/audio/wash/drags.wav,176444,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py, fire_sound.py and wash_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
+game/audio/wash/fills.wav,1499444,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py, fire_sound.py and wash_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
+game/audio/wash/glug.wav,61784,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py, fire_sound.py and wash_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
+game/audio/wash/gurgle.wav,767384,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py, fire_sound.py and wash_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
+game/audio/wash/howl.wav,672044,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py, fire_sound.py and wash_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
+game/audio/wash/main.wav,123522,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py, fire_sound.py and wash_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
+game/audio/wash/opens.wav,59138,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py, fire_sound.py and wash_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
+game/audio/wash/room.wav,2116844,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py, fire_sound.py and wash_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
+game/audio/wash/spin.wav,1146644,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py, fire_sound.py and wash_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
+game/audio/wash/stops.wav,1445944,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py, fire_sound.py and wash_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
+game/audio/wash/thwack.wav,58256,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py, fire_sound.py and wash_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
+game/audio/wash/tock0.wav,54728,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py, fire_sound.py and wash_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
+game/audio/wash/tock1.wav,54728,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py, fire_sound.py and wash_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
+game/audio/wash/tock2.wav,54728,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py, fire_sound.py and wash_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
+game/audio/wash/tock3.wav,54728,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py, fire_sound.py and wash_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
+game/audio/wash/walks.wav,284100,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py, fire_sound.py and wash_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
+game/audio/wash/wash.wav,617444,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py, fire_sound.py and wash_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
+game/audio/wash/wring0.wav,119116,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py, fire_sound.py and wash_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
+game/audio/wash/wring1.wav,127934,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py, fire_sound.py and wash_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
+game/audio/wash/wring2.wav,141164,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py, fire_sound.py and wash_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
 game/audio/web/crack.wav,141164,OWN,"calculated by the project's own sound tools or cut from the user's own recordings, docs/audio-sources.md, docs/core/Claude-real-recordings.md"
 game/audio/web/crowd.wav,1152044,CC0,"Violin and cello pizzicato by sgossner, Freesound 374531 and 372757, tools/spider_sound.py, tools/sources/cc0_freesound/SOURCES.md"
 game/audio/web/dip.wav,211724,OWN,"calculated by the project's own sound tools or cut from the user's own recordings, docs/audio-sources.md, docs/core/Claude-real-recordings.md"
@@ -1751,12 +1825,16 @@ tools/night_sources/textures/wooden_crate_01_diff_1k.jpg,711292,CC0,"Poly Haven,
 tools/night_sources/textures/wooden_crate_01_nor_gl_1k.jpg,594076,CC0,"Poly Haven, docs/night-assets.md"
 tools/night_sources/wooden_crate_01.bin,189408,CC0,"Poly Haven, docs/night-assets.md"
 tools/night_sources/wooden_crate_01.gltf,5612,CC0,"Poly Haven, docs/night-assets.md"
+tools/sources/cc0_freesound/131357.ogg,50629,CC0,SOURCES.md beside them
+tools/sources/cc0_freesound/131364.ogg,33433,CC0,SOURCES.md beside them
 tools/sources/cc0_freesound/141563.ogg,33613,CC0,SOURCES.md beside them
+tools/sources/cc0_freesound/151666.ogg,761187,CC0,SOURCES.md beside them
 tools/sources/cc0_freesound/160444.ogg,334363,CC0,SOURCES.md beside them
 tools/sources/cc0_freesound/160719.ogg,202287,CC0,SOURCES.md beside them
 tools/sources/cc0_freesound/169601.ogg,149706,CC0,SOURCES.md beside them
 tools/sources/cc0_freesound/171233.ogg,349287,CC0,SOURCES.md beside them
 tools/sources/cc0_freesound/172411.ogg,594841,CC0,SOURCES.md beside them
+tools/sources/cc0_freesound/184304.ogg,582119,CC0,SOURCES.md beside them
 tools/sources/cc0_freesound/188193.ogg,1206158,CC0,SOURCES.md beside them
 tools/sources/cc0_freesound/196403.ogg,434477,CC0,SOURCES.md beside them
 tools/sources/cc0_freesound/196619.ogg,528294,CC0,SOURCES.md beside them
@@ -1765,6 +1843,7 @@ tools/sources/cc0_freesound/216605.ogg,501092,CC0,SOURCES.md beside them
 tools/sources/cc0_freesound/233607.ogg,21951,CC0,SOURCES.md beside them
 tools/sources/cc0_freesound/249439.ogg,7237954,CC0,SOURCES.md beside them
 tools/sources/cc0_freesound/259671.ogg,408209,CC0,SOURCES.md beside them
+tools/sources/cc0_freesound/28014.ogg,57809,CC0,SOURCES.md beside them
 tools/sources/cc0_freesound/315916.ogg,27848,CC0,SOURCES.md beside them
 tools/sources/cc0_freesound/320722.ogg,127289,CC0,SOURCES.md beside them
 tools/sources/cc0_freesound/331167.ogg,390579,CC0,SOURCES.md beside them
@@ -1782,6 +1861,7 @@ tools/sources/cc0_freesound/383869.ogg,499238,CC0,SOURCES.md beside them
 tools/sources/cc0_freesound/384406.ogg,120420,CC0,SOURCES.md beside them
 tools/sources/cc0_freesound/399926.ogg,164567,CC0,SOURCES.md beside them
 tools/sources/cc0_freesound/412192.ogg,220608,CC0,SOURCES.md beside them
+tools/sources/cc0_freesound/423267.ogg,193796,CC0,SOURCES.md beside them
 tools/sources/cc0_freesound/438324.ogg,175947,CC0,SOURCES.md beside them
 tools/sources/cc0_freesound/446495.ogg,651776,CC0,SOURCES.md beside them
 tools/sources/cc0_freesound/451149.ogg,4247868,CC0,SOURCES.md beside them
@@ -1795,8 +1875,11 @@ tools/sources/cc0_freesound/483313.ogg,473086,CC0,SOURCES.md beside them
 tools/sources/cc0_freesound/484513.ogg,226870,CC0,SOURCES.md beside them
 tools/sources/cc0_freesound/487075.ogg,653496,CC0,SOURCES.md beside them
 tools/sources/cc0_freesound/514587.ogg,1527327,CC0,SOURCES.md beside them
+tools/sources/cc0_freesound/517063.ogg,26110,CC0,SOURCES.md beside them
+tools/sources/cc0_freesound/518474.ogg,375473,CC0,SOURCES.md beside them
 tools/sources/cc0_freesound/520514.ogg,688042,CC0,SOURCES.md beside them
 tools/sources/cc0_freesound/521587.ogg,34801,CC0,SOURCES.md beside them
+tools/sources/cc0_freesound/529300.ogg,51045,CC0,SOURCES.md beside them
 tools/sources/cc0_freesound/536777.ogg,14484,CC0,SOURCES.md beside them
 tools/sources/cc0_freesound/546934.ogg,1159073,CC0,SOURCES.md beside them
 tools/sources/cc0_freesound/553728.ogg,1138640,CC0,SOURCES.md beside them
@@ -1804,12 +1887,16 @@ tools/sources/cc0_freesound/570986.ogg,65924,CC0,SOURCES.md beside them
 tools/sources/cc0_freesound/57743.ogg,120881,CC0,SOURCES.md beside them
 tools/sources/cc0_freesound/577888.ogg,1398519,CC0,SOURCES.md beside them
 tools/sources/cc0_freesound/584508.ogg,1002520,CC0,SOURCES.md beside them
+tools/sources/cc0_freesound/608715.ogg,851820,CC0,SOURCES.md beside them
 tools/sources/cc0_freesound/614805.ogg,3340038,CC0,SOURCES.md beside them
+tools/sources/cc0_freesound/616287.ogg,115387,CC0,SOURCES.md beside them
 tools/sources/cc0_freesound/617980.ogg,453139,CC0,SOURCES.md beside them
 tools/sources/cc0_freesound/637160.ogg,178998,CC0,SOURCES.md beside them
 tools/sources/cc0_freesound/658711.ogg,329462,CC0,SOURCES.md beside them
 tools/sources/cc0_freesound/664254.ogg,6843647,CC0,SOURCES.md beside them
+tools/sources/cc0_freesound/679391.ogg,29286,CC0,SOURCES.md beside them
 tools/sources/cc0_freesound/701647.ogg,269876,CC0,SOURCES.md beside them
+tools/sources/cc0_freesound/702856.ogg,649431,CC0,SOURCES.md beside them
 tools/sources/cc0_freesound/767343.ogg,342974,CC0,SOURCES.md beside them
 tools/sources/cc0_freesound/82325.ogg,1194626,CC0,SOURCES.md beside them
 tools/sources/cc0_freesound/846433.ogg,102180,CC0,SOURCES.md beside them

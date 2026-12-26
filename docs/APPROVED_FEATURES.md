@@ -331,6 +331,8 @@ Working in the game or as a prototype. Claude has no record of the user's approv
 
 **Asked for by the user, 25 December 2026, for every fear, old and new:** larger places, better textures, faster ways in that show the fear itself, better jumpscares. Spiders have to come up his arm, crawl in the whole place, and the one in his face must stay when he turns his head. The user's voice and the toilet grumble must be easy to hear in the fear of depths. How it was built is a tested prototype, not approved.
 
+**Asked for by the user, 26 December 2026:** the laundry cellar (F007) as the next new fear. It is built and waits for the user to play it. Its story, words and ending are not approved.
+
 ## 7. Rejected
 
 | Idea | Why |

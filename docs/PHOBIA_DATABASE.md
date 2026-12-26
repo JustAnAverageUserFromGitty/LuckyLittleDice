@@ -29,6 +29,8 @@ A fear is complete only when it meets all eight points in [MASTER_PLAN.md](MASTE
 
 **Tested prototype, 26 December 2026:** every 3D room was played by strangers of eight kinds, every big scare was looked at in pictures, and what missed was fixed ([log](DEVELOPMENT_LOG.md)). No person has played it.
 
+**Tested prototype, 26 December 2026:** **F007 Quiet Hours**, the laundry cellar (`f007_play`, `stranger`). No person has played it. [Log](DEVELOPMENT_LOG.md).
+
 **Tested prototype, 25 December 2026, last:** F041 has a new place and story (honey instead of the park), and two common fears are new: **F083 flying** and **F081 fire** (`f041_play`, `f083_play`, `f081_play`, `stranger`). [Log](DEVELOPMENT_LOG.md). No person has played them.
 
 **Tested prototype, 25 December 2026, night:** F041 plays in a park, F042 has a second house, a chase and a modelled spider, F013 a camp and a real fall, TRYPANO other people who have it too (`f041_play`, `f042_play`, `f013_play`, `trypano_play`, `stranger`). [Log](DEVELOPMENT_LOG.md). Proposed until played.
@@ -100,7 +102,7 @@ GPT's proposed build order is F001, F015, F031, F051, F021. This is not the stor
 | F004 | Audience of One | Scopophobia | 2 | One-way testing booth | A visible observer predicts a hand class. Score a different class for a bonus. | M | Proposed | Proposed | — |
 | F005 | Afterimage | Ghostly presence* | 7 | Dusty photograph studio | Expose one empty seat to recover its last rolled numeral as an optional target. | M | Proposed | Proposed | — |
 | F006 | Unmarked Fuse | Fear of uncertain outcomes* | 1 | Fuse cupboard beneath the stairs | Inspect two sealed sticker tags and pick one, with free decline. | S | Proposed | Proposed | — |
-| F007 | Quiet Hours | Fear of an unseen source* | 1 | Basement laundry | A ripple crosses adjacent dice. Catch it on a held seat to renew a notebook move. | S | Proposed | Proposed | — |
+| F007 | Quiet Hours | Fear of an unseen source* | 1 | Basement laundry | A ripple crosses adjacent dice. Catch it on a held seat to renew a notebook move. | S | Tested prototype (3D room; dice rule Proposed) | "The laundry cellar", user 2026-12-26. The room: Proposed | — |
 | F008 | Between Tenants | Liminal unease* | 7 | Half-cleared motel reception | Check a die out of one hand to guarantee its seat in the next combo challenge. | M | Proposed | Proposed | — |
 | F009 | Half Remembered | Familiarity distortion* | 2 | June’s breakfast nook | Restore two swapped seat labels by matching their known powers for a bonus hint. | S | Proposed | Proposed | — |
 | F010 | Open Channel | Unwanted proximity* | 1 | Service elevator lobby | Place a decoy hold on a spare seat to draw a roaming penalty off a friend. | M | Proposed | Proposed | — |

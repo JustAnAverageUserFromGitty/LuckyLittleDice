@@ -96,5 +96,16 @@ All CC0 from Poly Haven, 1k models and 2k textures.
 | Poly Wool Herringbone (texture) | https://polyhaven.com/a/poly_wool_herringbone | colormass, Rico Cilliers | The weave of the blanket |
 | Side Table 01 | https://polyhaven.com/a/side_table_01 | James Ray Cock | As it is |
 | Sledgehammer 01 | https://polyhaven.com/a/sledgehammer_01 | Dylan Guzman | As it is |
+| Concrete Floor Painted (texture) | https://polyhaven.com/a/concrete_floor_painted | Rob Tuytel | Plinth, ceiling and yard of the laundry |
+| Drain Cleaner | https://polyhaven.com/a/drain_cleaner | James Ray Cock | As it is |
+| Long White Tiles (texture) | https://polyhaven.com/a/long_white_tiles | Jenelle van Heerden, Sergej Majboroda | Walls of the laundry, laid on by a shader |
+| Painted Wooden Bench | https://polyhaven.com/a/painted_wooden_bench | Kirill Sannikov | As it is |
+| Peeling Painted Wall (texture) | https://polyhaven.com/a/peeling_painted_wall | Dimitrios Savva | Walls of the laundry, recoloured by a shader |
+| Plastic Bottle Gallon | https://polyhaven.com/a/plastic_bottle_gallon | Rahul Chaudhary | As it is |
+| Plastic Broom | https://polyhaven.com/a/plastic_broom | L | As it is |
+| Plastic Monobloc Chair 01 | https://polyhaven.com/a/plastic_monobloc_chair_01 | Kuutti Siitonen | As it is |
+| Terry Cloth (texture) | https://polyhaven.com/a/terry_cloth | colormass, Rico Cilliers | Only the weave, on the wrung washing |
+| Wicker Basket 02 | https://polyhaven.com/a/wicker_basket_02 | Kuutti Siitonen | As it is |
+| Worn Tile Floor (texture) | https://polyhaven.com/a/worn_tile_floor | Dimitrios Savva | Floor of the laundry, laid on by a shader |
 
 The doll's head comes from the Human Base Meshes of Blender Studio (CC0, https://www.blender.org/download/demo-files/), changed into a doll with hair, dress and glass eyes of our own by `tools/build_doll.py`. The sheets, June's house, the attic, the eye and the hand are our own, and so are all sounds in `audio/attic` (`tools/attic_sound.py`).

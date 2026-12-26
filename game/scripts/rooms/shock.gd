@@ -35,7 +35,7 @@ var deaf:=0.
 const READ:=["after0","after1","after2","heart_after","soft","under","rumble"]
 static var held:=[]
 ## Every room has its own, made of what stands in it (tools/scare_sound_rooms.py). Until 24 December 2026 two of them were heard in eleven rooms.
-const OF:={"hall.gd":["slam"],"f083.gd":["cabin"],"f081.gd":["draft"],"f002.gd":["shade"],"scopo.gd":["stare","maw_bite"],"marco.gd":["clown"],"f031.gd":["figure","shelves"],"f065.gd":["wall"],
+const OF:={"hall.gd":["slam"],"f007.gd":["drum"],"f083.gd":["cabin"],"f081.gd":["draft"],"f002.gd":["shade"],"scopo.gd":["stare","maw_bite"],"marco.gd":["clown"],"f031.gd":["figure","shelves"],"f065.gd":["wall"],
 	"f032.gd":["china"],"f095.gd":["mirror","glass"],"trypano.gd":["needle"],"f042.gd":["swarm","pane"],"f071.gd":["press"],"f051.gd":["iron"],"f013.gd":["floor"],"f094.gd":["seats"],"f041.gd":["holes"]}
 static var held_for:=""
 static var his:=[]
