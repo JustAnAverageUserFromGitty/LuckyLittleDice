@@ -17,6 +17,8 @@ const ORDER := [
 	["F041", "credits", "I poked a hole in it, so it could breathe! ...Then I couldn't stop."],
 	["F071", "credits", "He kept all of it! There's still a little bit of room."],
 	["F051", "archive", "Just one more, and then we're at the top!"],
+	["F083", "credits", "Tray tables up! ...I always wanted to say that."],
+	["F081", "archive", "Is it warm in here? It's getting warm in here."],
 	["F014", "archive", "I dropped something once. It hasn't landed yet."],
 	["F013", "archive", "I can see your house from up here!"],
 	["F094", "archive", "Nothing happens in this one. I promise."],

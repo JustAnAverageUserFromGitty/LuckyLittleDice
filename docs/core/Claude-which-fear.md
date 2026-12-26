@@ -17,7 +17,9 @@ One question for every room: what is he afraid of, what does he rely on in there
 | F095, his house | Spectrophobia, fear of mirrors and reflections | A mirror does what he does | One of them doesn't | A tap from behind the glass, somebody at his shoulder only in there, a picture that cracks with him in it. **New:** his reflection turns round and shows him its back (before: it was late, which his shadow in F002 also is) |
 | TRYPANO, hospital | Trypanophobia, fear of needles and injections | It is only a blood test, and it is quick | Every point in the building turns to him, and those who waited beside him have them in their faces | A tray falls, a syringe rolls up to him, a point before his eye, drops that get faster, a trolley, a glove |
 | F042, garden and greenhouse | Arachnophobia, fear of spiders | If he touches no thread, nobody knows he is here | He pulls a whole web off a tree, and she was behind it | One on a thread before his face that stays when he turns, one across the floor, one across his face, and a dry leaf. On his arm they come three times, in the story |
-| F041, park | Trypophobia, fear of small holes | Skin is closed | It is not. Every time round the same people have more holes, and something lives in them | None. Seed pods by the pond come first, then people |
+| F041, orchard and honey shed | Trypophobia, fear of small holes | Skin is closed | The comb grows where it should not: on the walls, in the son's neck, and where the bee stung his own hand | None. The open hive and its grubs come first, then people |
+| F083, aeroplane | Aerophobia, fear of flying | They do this every day | The noises are explained to him one by one, and then there is one that nobody explains | A drop with everything loose in the air, a trolley that rolls at him, the others bend forward before he understands |
+| F081, hotel corridor | Pyrophobia, fear of fire | It was a false alarm twice tonight | The door is hot, and the smoke goes back in under it: it breathes | The door comes out of its frame. The smoke comes down, and one has to go under it |
 | F071, archive | Claustrophobia, fear of tight spaces | There is a way out at the end of the aisle | Somebody turns the wheel. Then the shelves lie on it, and the only way is under them | The ceiling settles, the shelves lean in, a lock turns |
 | F051, stairs | Apeirophobia, fear of what never ends | Stairs have a last step | He counts down from 9. Every floor has a gate and a small job for his hands, and what comes down behind him is nearer on every floor. The end is still the line of men in his coat | His own steps a flight above him, before the chase. Things on the landings that nobody mentions |
 | F014, shaft | Bathophobia, fear of depths | The rope has an end, and the counter tells the truth | It does tell the truth | None, on purpose: the user keeps this one as it is |
@@ -34,7 +36,9 @@ One question for every room: what is he afraid of, what does he rely on in there
 | Room | What he is doing there | What comes | The last thing he sees | Level |
 |---|---|---|---|---|
 | M008, SCOPO, F002 | The rope; the way home; counting shadows | The deep; the street; the sixth shadow | The user's three best. SCOPO: they break the windows and the door open, dark. F002: somebody else's torch | **The bar** |
-| F041 | Jogging, three rounds of the park | The same four people, worse each time, and then his own hand | The runner turns his face: holes, one eye in the largest, and what crawls out | Reaches it, by our own eyes only |
+| F041 | A jar of honey for June | Mr. Bell the beekeeper and his swarm. He only wants to help | He lifts his veil. "There. You've got one in already." | Reaches it, by our own eyes only |
+| F083 | Flying home | The ground | Trees outside the window, everybody bent forward, and a trunk through the cabin | Reaches it, by our own eyes only |
+| F081 | Fetching ice at twenty past three | The fire, along the ceiling, and the smoke above his head | He is out, it is dark and quiet in there, and the smoke is drawn back in past him. Then all of it comes through the door | Reaches it, by our own eyes only |
 | F051 | Out, down nine floors | A man, always one flight behind | A hand on his shoulder, and they all turn round | Reaches it |
 | F032 | Clearing up June's dolls | All of them, up his legs and onto his chest | The ladder full of dolls, arms up | Reaches it |
 | F031 | The last shift in a shop | The mannequin that learned to move | A face that presses through the dust sheet. Caught: held by the shoulders, face to face | Reaches it |
@@ -56,7 +60,9 @@ One question for every room: what is he afraid of, what does he rely on in there
 
 | Room | The errand | Others who have it | What would be added (**Proposed**, not built) |
 |---|---|---|---|
-| F041 | Jogging | The four he passes, and the runner who comes the other way | Done |
+| F041 | Honey for June's breakfast | Mr. Bell and his son | Done |
+| F083 | Flying home | Everybody on board | Done |
+| F081 | Fetching ice | The guests who run out bent over, and the two who take the lift | Done |
 | F042 | Watering for a neighbour who is away | Walt, the neighbour. He isn't away | Done |
 | TRYPANO | A blood test | The people who wait beside him | Done |
 | SCOPO | Walking home | The whole street, but they are the fear. Nobody else is stared at | One other person who is stared at first, and goes in and shuts the blinds |
@@ -91,6 +97,8 @@ Both new subtitles and the three moments in F013 are **Proposed**: the user has 
 
 ## Nothing twice
 
+New with F041 (honey), F083 and F081, and not to be used again elsewhere: comb and bees (F041); a trolley that rolls loose, people who brace, a tree through the cabin (F083); a door that is hot, smoke one has to go under, a fire that draws in its breath (F081).
+
 New since 25 December, night, and not to be used again elsewhere: a pour of many small ones, a monster that searches where one hides, one that hangs above, young out of the dead (all F042); skin that opens, a long one going in and out (F041); needles that grow out of those who wait (TRYPANO); the ledge and the fall (F013).
 
 Asked for by the user on 24 December 2026: "review [make] sure there is no overlap and add more [details]". Every scare of every room was put in one list, with its trick and its sound. What was there twice is gone from one of the two rooms.
@@ -117,6 +125,8 @@ Asked for by the user on 24 December 2026: "review [make] sure there is no overl
 | F032 | `china` | porcelain |
 | F042 | `swarm`, `pane` | hundreds of dry legs; a pane of the roof, and thunder |
 | F041 | `holes` | ten wet sounds at once, a weight under them, and a hundred small mouths drawing in breath (`tools/holes_sound.py`) |
+| F083 | `cabin` | metal that gives way, a rush of air, and everything loose |
+| F081 | `draft` | an instant in which the air is drawn in, and then the fire (`tools/fire_sound.py`) |
 | F051 | `iron` | the handrail, struck, all the way down |
 | F065 | `wall`, twice: where his ear lies on it, and at the end | his own knock, too big |
 | F071 | `press` | steel that is being pushed, and what pushes it |

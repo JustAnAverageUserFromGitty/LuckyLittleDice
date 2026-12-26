@@ -126,10 +126,34 @@ static func _many(mesh:Mesh,n_:int)->MultiMeshInstance3D:
 
 ## places: [Transform3D (z out of the hole, already as long and as thick as it should be), when 0..1]
 func grubs(parent:Node,places:Array)->MultiMeshInstance3D:
-	var n:=_many(grub(),places.size())
+	var n:=_many(grub(),0)
+	n.multimesh.use_colors=true
+	n.multimesh.instance_count=places.size()
 	for i in places.size():
-		n.multimesh.set_instance_transform(i,places[i][0])
-		n.multimesh.set_instance_custom_data(i,Color(places[i][1],fmod(i*.618,1.),fmod(i*.377,1.),fmod(i*.271,1.)))
+		# Each has a hole it comes out of and another one, a short way off, that it crawls to.
+		var a:Transform3D=places[i][0]
+		var out:=a.basis.z.normalized()
+		var r:=a.basis.x.length()
+		var from:=a.origin+out*.0012
+		var best:=-1
+		var good:=INF
+		for j in places.size():
+			var d:float=(places[j][0] as Transform3D).origin.distance_to(a.origin)
+			var how:=absf(d-r*(6.+5.*fmod(i*.618,1.)))
+			if j!=i and d>r*2.5 and how<good:
+				good=how
+				best=j
+		var frame:=Transform3D(a.basis.orthonormalized(),from)
+		var to:=Vector3(r*7.,0,0)
+		var bulge:=0.
+		if best>=0:
+			var b:Transform3D=places[best][0]
+			var there:=b.origin+b.basis.z.normalized()*.0012
+			to=frame.affine_inverse()*there
+			bulge=maxf(0.,(b.basis.z.normalized()-out).dot((there-from).normalized())*to.length()/8.)
+		n.multimesh.set_instance_transform(i,frame)
+		n.multimesh.set_instance_custom_data(i,Color(to.x,to.y,to.z,bulge))
+		n.multimesh.set_instance_color(i,Color(r,a.basis.z.length(),fmod(i*.618+.13,1.),places[i][1]))
 	n.material_override=stuff(WORM)
 	parent.add_child(n)
 	return n
@@ -270,6 +294,15 @@ class Brood extends RefCounted:
 		var fwd:=(flat*cos(tilt)+up*sin(tilt)).normalized()
 		var deep:float=-b.size*(1.15*(1.-out)+1.25*gone*gone)
 		var at:=Vector3(p.x,p.y,H.height(skin,p))+up*(deep+.0003)
+		if gone>=1.:
+			# It is not gone for long: out of that one again, and off to somewhere else.
+			b.a=b.b
+			b.b=holes[(i*7+int(u*31.)*3+5)%holes.size()]
+			if b.b==b.a:b.b=holes[(i*7+int(u*31.)*3+6)%holes.size()]
+			b.p=b.a[0]
+			b.dir=(b.b[0]-b.a[0]).normalized()
+			b.in=-1.
+			b.when+=u+.4+fmod(u*3.7,1.)
 		_put(many,i,at,fwd,(up*cos(tilt)-flat*sin(tilt)).normalized(),b.size if gone<1. else 1e-5,Color(b.walked/b.size,1.-gone,fmod(i*.377,1.),0.))
 
 	func _round(p:Vector2)->Array:

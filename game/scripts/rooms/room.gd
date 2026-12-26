@@ -378,6 +378,9 @@ func walk(dt: float) -> float:
 		# out of where nothing can stand: nothing is in the way of that
 		to = from.move_toward(way_out_of,dt*.9)
 		if to.distance_to(way_out_of)<.004: way_out_of = Vector2.INF
+	# Nothing in his way makes him faster than his legs. Whatever pushes him aside does it at a walk.
+	if not way_out_of.is_finite():
+		to = from.move_toward(to,maxf(delta.length()*1.03,dt*1.3))
 	var moved := to.distance_to(from)
 	wedged = wedged+dt if delta.length()>.004 and moved<delta.length()*.04 else maxf(0.0,wedged-dt*3.0)
 	if wedged>.4:

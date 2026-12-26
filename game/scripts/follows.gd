@@ -8,6 +8,8 @@ const AFTER := {
 	"F051": ["res://audio/place/door2.wav", "one more floor"],
 	"F065": ["res://audio/shock/knuckle1.wav", "somebody knocked"],
 	"F071": ["res://audio/foley/creak4.wav", "a little closer"],
+	"F081": ["res://audio/fire/chirp.wav", "is something burning"],
+	"F083": ["res://audio/cabin/ding.wav", "please stay seated"],
 	"F094": ["res://audio/place/door0.wav", "nothing happened"],
 	"F095": ["res://audio/shock/glass.wav", "he is late"],
 	"MARCO": ["res://audio/place/mutter1.wav", "polo"],

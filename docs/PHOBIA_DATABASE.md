@@ -27,6 +27,8 @@ A fear is complete only when it meets all eight points in [MASTER_PLAN.md](MASTE
 
 **Tested prototype, 24 December 2026, night:** TRYPANO has more, thinner and really pointed needles that take their time, asked for by the user ([log](DEVELOPMENT_LOG.md)). Proposed until played.
 
+**Tested prototype, 25 December 2026, last:** F041 has a new place and story (honey instead of the park), and two common fears are new: **F083 flying** and **F081 fire** (`f041_play`, `f083_play`, `f081_play`, `stranger`). [Log](DEVELOPMENT_LOG.md). No person has played them.
+
 **Tested prototype, 25 December 2026, night:** F041 plays in a park, F042 has a second house, a chase and a modelled spider, F013 a camp and a real fall, TRYPANO other people who have it too (`f041_play`, `f042_play`, `f013_play`, `trypano_play`, `stranger`). [Log](DEVELOPMENT_LOG.md). Proposed until played.
 
 **Tested prototype, 25 December 2026, night:** F002, F031, F032, F065 and F095 are larger, asked for by the user (`f031_play`, `f032_play`, `f095_play`, `hall_fears_play`, `stranger`). [Log](DEVELOPMENT_LOG.md).
@@ -150,7 +152,7 @@ GPT's proposed build order is F001, F015, F031, F051, F021. This is not the stor
 
 | ID | Title | Fear | Ch. | 3D place | Dice change | Size | 3D | Dice | User |
 |---|---|---|---:|---|---|---|---|---|---|
-| F041 | Three Times Round | Trypophobia | 4 | A park, three rounds of jogging | Group adjacent pips into a safe outline by choosing which one to cover. | M | Tested prototype (3D room; dice rule Proposed) | The fear: asked for by the user 2026-12-25. The room: Proposed | — |
+| F041 | Honey | Trypophobia | 4 | An orchard with beehives, and the shed behind it | Group adjacent pips into a safe outline by choosing which one to cover. | M | Tested prototype (3D room; dice rule Proposed) | The fear: asked for by the user 2026-12-25. The park story was rejected by the user. The new one: Proposed | — |
 | F042 | Tension Map | Spider fear* | 4 | Garden, greenhouse and the house behind it | Release linked holds starting from the least connected seat to earn a free move. | M | Tested prototype | Proposed | — |
 | F043 | Porch Light | Flying insect unease* | 1 | Screened porch | Move a lure between scoring groups to keep a marked face clear. | M | Proposed | Proposed | — |
 | F044 | Below the Soil | Burrowing unease* | 4 | Raised garden beds | Predict which seat a traveling bump will lift and reinforce it to double its pips. | M | Proposed | Proposed | — |
@@ -210,9 +212,9 @@ GPT's proposed build order is F001, F015, F031, F051, F021. This is not the stor
 
 | ID | Title | Fear | Ch. | 3D place | Dice change | Size | 3D | Dice | User |
 |---|---|---|---:|---|---|---|---|---|---|
-| F081 | Firebreak | Fire fear* | 4 | Simulated paper warehouse | Create an empty break in a chain of copying stickers before a bonus is consumed. | M | Proposed | Proposed | — |
+| F081 | Firebreak | Fire fear* | 4 | A hotel corridor at night | Create an empty break in a chain of copying stickers before a bonus is consumed. | M | Tested prototype (3D room; dice rule Proposed) | "do some common fears", user 2026-12-25. The room: Proposed | — |
 | F082 | Needle Field | Pointed object unease* | 4 | Sewing workshop | Pull metal-marked faces to one side without crossing a pinned anchor. | M | Proposed | Proposed | — |
-| F083 | Cabin Pressure | Flight fear* | 5 | Imagined cabin from a travel postcard | Cross-check a rolling prediction against two stable clues before choosing a hand. | H | Proposed | Proposed | — |
+| F083 | Cabin Pressure | Flight fear* | 5 | An aeroplane at night | Cross-check a rolling prediction against two stable clues before choosing a hand. | H | Tested prototype (3D room; dice rule Proposed) | "do some common fears", user 2026-12-25. The room: Proposed | — |
 | F084 | Passenger Seat | Vehicle fear* | 6 | Parked car replaying a journey | Set a voluntary stop on an automated sequence and take over from that seat. | H | Proposed | Proposed | — |
 | F085 | Freight | Rail dread* | 3 | Signal cabin above a freight yard | Set a brake point for a rolling total that advances once per kept high die. | M | Proposed | Proposed | — |
 | F086 | White Plain | Natural vastness* | 7 | Snowfield behind the house | Estimate which of two totals is closer to a revealed goal, then verify with one die. | M | Proposed | Proposed | — |

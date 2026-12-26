@@ -1,9 +1,9 @@
 extends SceneTree
 ## Makes the people in the theatre (rooms/f094_house.gd): the same people as everywhere, sitting, standing and bending over, without bones.
-##   -s tests/bake_audience.gd      writes res://assets/people/house/<who>_<pose>_<near|far>.res
+##   -s tests/bake_audience.gd -- [only these poses]      writes res://assets/people/house/<who>_<pose>_<near|far>.res
 ## COLOR: r = what it is (0 top, .25 coat, .5 trousers, .75 shoes, 1 skin), a = how much it goes with the head. Meta "neck": where the head turns.
 const WHO:=["man_shirt","man_coat","woman_blouse","woman_old","woman_dress"]
-const POSES:=["sits","stands","over"]
+const POSES:=["sits","stands","over","brace"]     # brace: in an aeroplane, F083
 const MOST:={"near":[15000,9000],"far":[5200,3200]}
 
 func _init():run()
@@ -13,16 +13,29 @@ func run():
 	await process_frame
 	for who in WHO:
 		for how in POSES:
+			if not OS.get_cmdline_user_args().is_empty() and not how in OS.get_cmdline_user_args():continue
 			var p=load("res://scripts/rooms/people.gd").new()
 			root.add_child(p)
 			p.make(who,{"seed":hash(who)%50})
 			p.calm=0.
 			p.turning=false
-			if how=="sits":p.sit("chair",Vector3(0,.50,0),0.,0.)
+			if how in ["sits","brace"]:p.sit("chair",Vector3(0,.50,0),0.,0.)
 			for i in 90:
 				if how=="over":
 					p.bow=.62
 					p.nod=Vector3(-.30,0,0)
+				if how=="brace":
+					# Bent over his knees, his head down, and both hands on the back of it.
+					p.lean=Vector3(1.05,0,0)
+					p.nod=Vector3(.55,0,0)
+					if i>8:
+						for s in [-1,1]:
+							var skull:Vector3=(p.bones.global_transform*p.bones.get_bone_global_pose(p.bones.find_bone("Head"))).origin
+							var top:Transform3D=p.bones.global_transform*p.bones.get_bone_global_pose(p.bones.find_bone("Head"))
+							var back:Vector3=skull+Vector3(0,.115,.045)
+							var f:=Vector3(-s*.86,.10,.12).normalized()
+							var b:=(Vector3.UP-f*f.dot(Vector3.UP)).normalized()
+							p.hands[s]={"at":Transform3D(Basis(b.cross(-f),b,-f),back+Vector3(s*.075,.012*(1+s),-.01*s)),"w":1.,"grip":.32,"pole":Vector3(1.2*s,-.35,.2)}
 				p.step(1./30.)
 				if i%30==0:await process_frame
 			var made:=_bake(p)

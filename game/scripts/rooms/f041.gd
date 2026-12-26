@@ -1,62 +1,49 @@
 extends "res://scripts/rooms/house.gd"
-## F041, Trypophobia. "One Lotus Pod": June needs one for school, today, from the pond in the park. (The user, 2026-12-25: something simple in
-## the park, and the people there have it too; and then: running round is no story, make a better one.)
-##   note    what June wants, in her own hand            pod     he breaks one off, with his hand in the water, and looks at it
-##   sign    it had fallen on its face: do not touch     wash    somebody is at the fountain already: "It doesn't wash off."  hand: then his own
-##   neck    a man asks him to look at his neck           pocket  the thing in his pocket opens, and looks past him, at the man
-##   flee    they want what he picked. All of them ask for it, with their hands open. The one who runs is faster than he is
-##   throw   he throws it to them, and they forget him   gate    the latch, and his own hand on it. It was never only the pod
-## The holes are not a punishment and nobody is a monster: everybody here touched the same water.
-##   holes.gd: where every hole is and what lives in it. holes_body.gdshader: holes in anybody. assets/holes/face.glb: the runner's head.
-##   The way is an ellipse. turn_ is how far along it he is, in turns; the gate is at 0, and it grows the way he runs.
+## F041, Trypophobia. "Honey": there is none left at home, and the man next door keeps bees. (The user, 2026-12-25: the park made no sense,
+## another plot, another place, something natural.)
+##   go      nobody answers at the gate. He'll be at his hives     frame   one of them stands open. He lifts a frame out and looks: cells, and
+##   who lives in them. One stings him     shed    the son sits there and scrapes frames: take one     jar     he takes one, and leaves the money
+##   neck    "Would you look at my neck?"     leave   the comb was in one corner. Now it is on every wall     hand    the sting has opened
+##   flee    Mr. Bell comes after him in his white suit, with all of them around him     gate    comb has grown over the latch
+##   end     Mr. Bell only wants to see that hand. He lifts his veil
+## Nobody is a monster here. The bees need holes to live in, and wood was not enough.
+##   The place: f041_yard.gd. Cells: comb.gdshader. holes.gd: holes in people and what lives in them. assets/holes/face.glb: what is under the veil.
+## All words are Proposed. Gentle: honey in every cell, a friendly neighbour, and home.
 const Holes:=preload("res://scripts/rooms/holes.gd")
 const Shock:=preload("res://scripts/rooms/shock.gd")
 const Kit:=preload("res://scripts/rooms/scopo_kit.gd")
-const Things:=preload("res://scripts/rooms/scopo_things.gd")
-const Folk:=preload("res://scripts/rooms/scopo_folk.gd")
+const Yard:=preload("res://scripts/rooms/f041_yard.gd")
 const Forms:=preload("res://scripts/rooms/forms.gd")
 const People:=preload("res://scripts/rooms/people.gd")
 const BODY:=preload("res://scripts/rooms/holes_body.gdshader")
 const RELIEF:=preload("res://assets/holes/relief.res")
-const A:=15.                                   # the middle of the path, x and z
-const B:=10.5
-const WIDE:=1.15
-const HIT:=8.6
+const HIT:=9.4                                 # at the end: when all of it comes
 const RUB:=6.7                                 # when he begins to rub it off his hand
-const READER:=.135                             # who sits and stands where, in turns
-const FOUNTAIN:=.50
-const FEEDER:=.215
-const NAPE:=.60
+const STILL:=["note","frame","jar","hand","look"]
 var holes_
 var kit
-var things
+var place
 var site:Node3D
 var shock
 var phase:="note"
 var since:=0.
 var done_:={}
 var log_lines:=[]
-var turn_:=0.                                  # how often he has been round, and how far now
-var last_a:=0.
-var sun:DirectionalLight3D
-var grey:=0.                                   # the mist, and the light going out of the morning
-var grey_to:=0.
-var reader
-var feeder
-var looker                                       # he stands with his back to the path
-var folk:=[]
+var smoke_at:=Vector3.ZERO
+var dusk:=0.
 var skins:={}                                  # person -> the holes in them (ShaderMaterial)
-var it                                         # the one who runs the other way
-var its_turn:=.40
-var its_pace:=2.5
-var met:=0
-var passing:=false
-var its_worms:MultiMeshInstance3D
+var looker:={}                                 # the son: {p}
+var knife:Node3D
+var it                                         # Mr. Bell
+var hat:Node3D
+var veil_:ShaderMaterial
+var lifted:=0.
 var face_:Node3D                               # his head (assets/holes/face.glb)
 var face_at:Vector3                            # where it sits, from head()
 var flesh:ShaderMaterial
 var its_brood
 var its_ooze:MeshInstance3D
+var its_worms:MultiMeshInstance3D
 var nape_on:Node3D
 var nape_brood
 var nape_worms:MultiMeshInstance3D
@@ -66,29 +53,21 @@ var hand_brood
 var hand_worm:MultiMeshInstance3D
 var in_hand:ShaderMaterial
 var hand_at:=-1.
-var again:=false                               # at the gate: it was not off
 var stands:=Vector3.ZERO
 var turned_:=0.
 var from_:=[]
 var glass_:ColorRect
-var gate:=[]                                   # its two leaves
 var last_tick:=0.
 var ended:=false
-var ducks:=[]
+var jar_way:=""
+var jar_t:=0.
+var jar_from:Transform3D
+var tore:=0
+var angry:=0.
+var gait_bee:=0.
 
 func _way_in()->String:return "holes"
 func _title()->Array:return ["Trypophobia","Fear of small holes"]
-
-# ---------------------------------------------------------------- the way round
-
-## off: metres outwards from the middle of the path.
-func way(u:float,off:=0.)->Vector3:
-	var a:=u*TAU-PI*.5
-	var n:=Vector3(cos(a)/A,0,sin(a)/B).normalized()
-	return Vector3(cos(a)*A,0,sin(a)*B)+n*off
-func along(u:float)->Vector3:return (way(u+.002)-way(u-.002)).normalized()
-func out_(u:float)->Vector3:return (way(u,1.)-way(u)).normalized()
-func turn_of(p:Vector3)->float:return fposmod((atan2(p.z/B,p.x/A)+PI*.5)/TAU,1.)
 
 func _build():
 	setup("b9c6cc",.004)
@@ -96,34 +75,26 @@ func _build():
 	shade.light_energy=0.
 	eye=1.62
 	lens.material.set_shader_parameter("clean",1.8)
-	lens.material.set_shader_parameter("edge",.36)      # morning light: nothing hides in the corners
-	speed=1.5
-	ground="gravel"
+	lens.material.set_shader_parameter("edge",.36)
+	speed=1.6
+	ground="grass"
 	own_body=true
-	bounds=Rect2(-19.,-14.2,38.,28.4)
+	bounds=Rect2(-10.,-24.8,20.,39.1)
 	holes_=Holes.new()
 	People.real(BODY)
 	await breathe()
-	kit=Kit.new(view,23)
+	kit=Kit.new(view,41)
 	kit.rest=breathe
-	things=Things.new(kit)
 	site=kit.node(view,Vector3.ZERO)
 	shock=Shock.new(self)
-	_morning()
-	await breathe()
-	await _ground()
-	await breathe()
-	await _round_about()
-	await breathe()
-	await _pond()
-	await breathe()
-	_fountain()
-	_gate()
+	place=Yard.new(self)
+	await place.build(cam)
+	for q in kit.solids:solid.append(q)
+	solid.append(Rect2(-.72,14.5,1.44,.4))
 	await breathe()
 	make_arms()
 	await breathe()
 	await _people()
-	_the_pod()
 	await breathe()
 	glass_=ColorRect.new()
 	glass_.size=lens.size
@@ -135,279 +106,35 @@ func _build():
 	hum("birds","res://audio/scopo/birds.wav",-17.)
 	hum("leaves","res://audio/scopo/leaves.wav",-23.)
 	hum("crawl","res://audio/holes/crawl.wav",-13.)
-	hum("pant","res://audio/scopo/pant0.wav",-9.,Vector3(0,1.6,0))
-	cam.position=way(.004)+Vector3(0,eye,0)
-	var d:=along(.004)
-	yaw=atan2(-d.x,-d.z)
-	pitch=-.04
-	last_a=turn_of(cam.position)
-	turn_=.004
+	hum("hives","res://audio/honey/hives.wav",-7.,Vector3(0,.8,-8.5))
+	hum("walls","res://audio/honey/walls.wav",-6.)
+	hum("swarm","res://audio/honey/swarm.wav",2.,Vector3(0,1.6,-40.))
+	cam.position=Vector3(0,eye,13.7)
+	yaw=0.
+	pitch=-.05
 	controls_at=1.
 	title_out=4.4
 
-func _morning():
-	sun=kit.daylight(cam)
-	sun.rotation=Vector3(-.36,2.35,0)              # it has only just come up
-	sun.light_color=Color("ffdcae")
-	sun.light_energy=1.5
-	sun.directional_shadow_max_distance=42.
-	var e:=cam.environment
-	e.ambient_light_energy=.8
-	e.fog_light_color=Color("c3cdd0")
-	e.fog_density=.012
-	e.fog_sky_affect=.55
-	e.fog_sun_scatter=.18
-	e.adjustment_saturation=.94
-	cam.near=.03
-
-func _ground():
-	kit.lawn(Rect2(-44,-40,88,80))
-	await breathe()
-	# the path: gravel, with a kerb of boards along both sides
-	var st:=SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for i in 97:
-		for s in [-1,1]:
-			var p:=way(i/96.,s*WIDE)
-			st.set_normal(Vector3.UP)
-			st.set_uv(Vector2(p.x,p.z))
-			st.add_vertex(p+Vector3(0,.022,0))
-	for i in 96:for v in [0,1,2,1,3,2]:st.add_index(i*2+v)
-	Forms.put(site,st.commit(),kit.mat("chips","a39a86","6f6858"))
-	Forms.put(site,_ring(1.),kit.mat("boards","5e4a36","3f3024"))
-	Forms.put(site,_ring(-1.),kit.mat("boards","5e4a36","3f3024"))
-	kit.box(site,way(0.)+Vector3(0,.012,-2.6),Vector3(1.7,.03,3.4),kit.mat("chips","a39a86","6f6858"))
-	await breathe()
-	for q in [Rect2(-18,-14,9,9),Rect2(9,-14,9,9),Rect2(-18,5,9,9),Rect2(9,5,9,9)]:
-		kit.blades(q,[],9.)
-		await breathe()
-
-func _ring(s:float)->ArrayMesh:
-	var st:=SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for i in 97:
-		for q in [[WIDE,-.02],[WIDE,.055],[WIDE+.05,.055],[WIDE+.05,-.02]]:st.add_vertex(way(i/96.,s*q[0])+Vector3(0,q[1],0))
-	for i in 96:
-		for k in 3:
-			var v:=i*4+k
-			for w in ([v,v+4,v+1,v+1,v+4,v+5] if s<0. else [v,v+1,v+4,v+1,v+5,v+4]):st.add_index(w)
-	st.generate_normals()
-	return st.commit()
-
-func _round_about():
-	# Hedge all the way round, and trees behind it: there is one way in.
-	for i in 22:
-		var a:=.030+.94*i/22.
-		var b:=.030+.94*(i+1)/22.
-		var p:=way(a,4.6)
-		var q:=way(b,4.6)
-		kit.hedge(p,q,1.75,.9)
-		kit.box(site,(p+q)*.5+Vector3(0,.88,0),Vector3(.80,1.74,p.distance_to(q)+.10),kit.plain("223210",1.),.10,Vector3(0,atan2((q-p).x,(q-p).z),0))
-		if i%4==3:await breathe()
-	for q in [[.07,7.6,0,1.5],[.16,8.4,1,1.7],[.24,7.4,2,1.4],[.33,8.6,3,1.6],[.42,7.6,0,1.7],[.52,8.8,2,1.6],[.60,7.6,1,1.5],[.69,8.6,3,1.7],[.77,7.4,0,1.4],[.86,8.2,2,1.6],[.94,7.8,1,1.5],[.205,3.0,1,1.1],[.40,3.1,0,1.0],[.76,3.1,2,1.05]]:
-		var p:=way(q[0],q[1])
-		kit.tree(p,q[2],q[3],.35 if q[2]==1 else 0.)
-		if q[1]<4.:solid.append(Rect2(p.x-.22,p.z-.22,.44,.44))
-		await breathe()
-	for u in [READER,FEEDER]:
-		var p:=way(u,WIDE+.75)
-		var d:=-out_(u)
-		kit.bench(p,atan2(d.x,d.z))
-		solid.append(Rect2(p.x-.62,p.z-.62,1.24,1.24))
-		await breathe()
-
-func _pond():
-	var st:=SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	st.set_normal(Vector3.UP)
-	st.add_vertex(Vector3(0,-.03,0))
-	for i in 65:st.add_vertex(way(i/64.,-3.1-.35*sin(i*.9)*sin(i*.37)*(0. if i in [0,64] else 1.))+Vector3(0,-.03,0))
-	for i in 64:for v in [0,i+1,i+2]:st.add_index(v)
-	var w:=StandardMaterial3D.new()
-	w.albedo_color=Color("1f2a22")
-	w.roughness=.06
-	w.metallic_specular=.6
-	var n:=NoiseTexture2D.new()
-	n.as_normal_map=true
-	n.seamless=true
-	n.bump_strength=2.
-	n.width=256
-	n.height=256
-	n.noise=FastNoiseLite.new()
-	n.noise.frequency=.02
-	w.normal_enabled=true
-	w.normal_texture=n
-	w.normal_scale=.16
-	w.uv1_triplanar=true
-	w.uv1_world_triplanar=true
-	w.uv1_scale=Vector3.ONE*.35
-	var water_:=Forms.put(site,st.commit(),w)
-	water_.position.y=.05
-	water_.set_meta("water",w)
-	await breathe()
-	# the bank
-	# It goes down to the water in one soft edge, wet at the foot, with rushes in it.
-	var edge_:=SurfaceTool.new()
-	edge_.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for i in 193:
-		var u:=i/192.
-		var off:=-3.02-.35*sin(u*57.6)*sin(u*23.7)*(0. if i in [0,192] else 1.)
-		var rough_:=.05*sin(i*2.3)+.04*sin(i*5.1)
-		for q in [[.62+rough_,.004,.0],[.34+rough_*.6,.075,.35],[.08,.050,.8],[-.22,-.06,1.]]:
-			edge_.set_color(Color(q[2],0,0))
-			edge_.add_vertex(way(u,off+q[0])+Vector3(0,q[1]+.012*sin(i*1.7),0))
-	for i in 192:
-		for k in 3:
-			var v:=i*4+k
-			for w_ in [v,v+1,v+4,v+1,v+5,v+4]:edge_.add_index(w_)
-	edge_.generate_normals()
-	Forms.put(site,edge_.commit(),kit.mat("chips","4d4a34","2c2a1c"))
-	await breathe()
-	var rush:Material=kit.plain("55632f",.85)
-	var old_:Material=kit.plain("7d7345",.9)
-	for i in 34:
-		var u:=fmod(i*.6180,1.)
-		if absf(u-NAPE)<.06:continue
-		var foot:=way(u,-3.05-.35*sin(u*57.6)*sin(u*23.7)-.12)
-		for k in 7:
-			var a:=k*2.4+i
-			var tall:=.32+.42*fmod(k*.37+i*.21,1.)
-			var at_:=foot+Vector3(cos(a),0,sin(a))*.05*(k%4)
-			kit.rod(site,[at_-Vector3(0,.05,0),at_+Vector3(cos(a)*.02,tall*.6,sin(a)*.02),at_+Vector3(cos(a)*.09,tall,sin(a)*.09)],.0032,rush if k%3 else old_,4)
-		if i%6==5:await breathe()
-	# where she stands: a rail
-	var iron:Material=kit.plain("23302c",.5,.5)
-	var top:=[]
-	var low:=[]
-	for i in 9:
-		var p:=way(NAPE-.045+.09*i/8.,-WIDE-.55)
-		top.append(p+Vector3(0,1.02,0))
-		low.append(p+Vector3(0,.55,0))
-		kit.rod(site,[p,p+Vector3(0,1.02,0)],.020,iron)
-	kit.rod(site,top,.024,iron)
-	kit.rod(site,low,.013,iron)
-	await breathe()
-	# Things that are allowed to have holes in them: what is left of the lotus.
-	for u in [.055,.062,.298,.314,.700,.712,.80,.888,.897]:
-		var p:=way(u,-WIDE-.55-1.1*fmod(u*37.,1.)*.4)
-		var pod:Node3D=kit.node(site,p,u*40.)
-		for q in [[.00,.0,.62,.062],[-.12,.35,.45,.050],[.13,-.4,.52,.054]]:
-			var head:Node3D=kit.node(pod,Vector3(q[0],.17+q[2],.02),q[1]*3.)
-			head.rotation=Vector3(.75,q[1],q[1])
-			kit.rod(pod,[Vector3(q[0]*.2,-.1,0),Vector3(q[0]*.6,.17+q[2]*.5,.0),head.position-head.basis.y*.045],.0045,kit.plain("5b4a30",.9))
-			kit.turned(head,[Vector2(.004,-.05),Vector2(q[3]*.55,-.035),Vector2(q[3]*.98,-.004),Vector2(q[3],.0),Vector2(q[3]*.96,.003)],kit.mat("bark","6a5334","43331f"))
-			_holed(head,Vector3(0,.003,0),Vector3(-PI*.5,0,0),q[3]*.97,"8a6d45",.0190)
-		await breathe()
-
-## A flat round thing with holes in it.
-func _holed(on:Node3D,at:Vector3,turn:Vector3,r:float,tone:String,cell:float):
-	var st:=SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for i in 28:
-		for a in [-1.,TAU*(i+1)/28.,TAU*i/28.]:
-			st.set_normal(Vector3(0,0,1))
-			st.add_vertex(Vector3.ZERO if a<0. else Vector3(cos(a),sin(a),0)*r)
-	var n:=MeshInstance3D.new()
-	n.mesh=st.commit()
-	n.material_override=holes_.stuff(Holes.WALL,{"printed":0.,"paper":Color(tone),"cell":cell,"from_a":Vector4(0,0,9.,.1),"flat_":1. if soft else 0.})
-	n.set_meta("stays",true)
-	on.add_child(n)
-	n.position=at
-	n.rotation=turn
-	holes_.all.erase(n.material_override)
-
-var spout:Vector3
-var jet:MeshInstance3D
-func _fountain():
-	var at:=way(FOUNTAIN,WIDE+.62)
-	var d:=-out_(FOUNTAIN)
-	var n:Node3D=kit.node(site,at,atan2(d.x,d.z))
-	var stone:Material=kit.mat("slabs","a39f94")
-	kit.turned(n,[Vector2(.23,0),Vector2(.23,.06),Vector2(.15,.10),Vector2(.13,.70),Vector2(.20,.78),Vector2(.27,.84),Vector2(.28,.90),Vector2(.25,.90),Vector2(.20,.845),Vector2(0,.83)],stone)
-	var iron:Material=kit.plain("b59a5a",.3,.9)
-	kit.rod(n,[Vector3(0,.88,-.23),Vector3(0,1.08,-.22),Vector3(0,1.13,-.14),Vector3(0,1.10,-.07)],.014,iron)
-	jet=kit.rod(n,[Vector3(0,1.095,-.065),Vector3(0,1.0,-.045),Vector3(0,.84,-.035)],.006,kit.plain("dfe8ea",.03))
-	jet.material_override=StandardMaterial3D.new()
-	jet.material_override.albedo_color=Color(.86,.93,.95,.45)
-	jet.material_override.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
-	jet.material_override.roughness=.03
-	jet.hide()
-	spout=n.to_global(Vector3(0,1.02,-.03))
-	solid.append(Rect2(at.x-.25,at.z-.25,.50,.50))
-
-func _gate():
-	var p:=way(0.,3.35)
-	for s in [-1,1]:
-		kit.box(site,p+Vector3(s*1.02,.85,0),Vector3(.26,1.7,.26),kit.mat("brick","8c5444","5a4038"))
-		kit.box(site,p+Vector3(s*1.02,1.73,0),Vector3(.34,.07,.34),kit.mat("slabs","a8a49a"))
-		solid.append(Rect2(p.x+s*1.02-.16,p.z-.16,.32,.32))
-		kit.hedge(p+Vector3(s*1.2,0,0),way(.030 if s>0 else .970,4.6),1.75,.9)
-		var leaf:Node3D=kit.node(site,p+Vector3(s*.89,0,0))
-		var iron:Material=kit.plain("23302c",.5,.5)
-		for k in 7:kit.rod(leaf,[Vector3(-s*(.03+.135*k),.08,0),Vector3(-s*(.03+.135*k),1.32+.10*sin(k*.5),0)],.010,iron)
-		for y in [.16,1.18]:kit.rod(leaf,[Vector3(0,y,0),Vector3(-s*.86,y,0)],.016,iron)
-		if s<0:kit.rod(leaf,[Vector3(.80,.98,.03),Vector3(.88,.98,.03)],.012,kit.plain("b59a5a",.3,.9))
-		gate.append(leaf)
-	solid.append(Rect2(p.x-.9,p.z-.06,1.8,.12))
-func latch()->Vector3:return way(0.,3.35)+Vector3(-.05,.98,.05)
-
-# ---------------------------------------------------------------- who is out as early as he is
-
-func _person(who:String,at:Vector3,yaw_:float,how:Dictionary):
-	var p=People.new()
-	view.add_child(p)
-	p.make(who,how)
-	p.position=at
-	p.rotation.y=yaw_
-	return p
-
-## Holes in somebody: where (up to two places on the body they were made after, with how far round; none: everywhere).
-func _pits(p,cell:float,spots:Array,tone:String,more:={}):
-	if soft:return
-	var m:ShaderMaterial=holes_.stuff(BODY,{"cell":cell,"tone":Color(tone),"eye_share":0.,"bead_share":.30})
-	for i in spots.size():m.set_shader_parameter(["spot_a","spot_b"][i],spots[i])
-	for k in more:m.set_shader_parameter(k,more[k])
-	for n in p.find_children("*","MeshInstance3D",true,false):
-		var kind:=str(n.mesh.surface_get_material(0).resource_name) if n.mesh.surface_get_material(0) else str(n.name)
-		if kind.begins_with("skin"):n.material_overlay=m
-	skins[p]=m
-
 func _people():
-	# With the newspaper.
-	var p:=way(READER,WIDE+.75)
-	var d:=-out_(READER)
-	var y_:=atan2(d.x,d.z)
-	reader=Folk.new(_person("man_shirt",p,y_,{"seed":3,"top":"#6d7a68","second":"#dfe0d4","weave":1,"bottom":"#5a5348","hair":"#77716a","grey":.7,"skin":"#d0a68b"}),"read",{"seat":p-d*.04+Vector3(0,.555,0),"yaw":y_,"slow":.3,"over":1.6},things)
-	_pits(reader.p,.0100,[Vector4(0,1.57,.10,.16),Vector4(0,1.42,.05,.12)],"#d0a68b",{"eye_share":.30})
-	await breathe()
-	# She feeds the ducks, and there are none.
-	p=way(FEEDER,WIDE+.75)
-	d=-out_(FEEDER)
-	y_=atan2(d.x,d.z)
-	feeder=Folk.new(_person("woman_old",p,y_,{"seed":11,"top":"#8a6f86","weave":3,"bottom":"#4e4a42","bottom_weave":1,"hair":"#8d8880","skin":"#d9b09a"}),"sit",{"seat":p-d*.04+Vector3(0,.555,0),"yaw":y_},things)
-	_pits(feeder.p,.0085,[],"#d9b09a")
-	await breathe()
-	# He looks at the water, with his back to the path. His hair is short: one sees his neck.
-	p=way(NAPE,-WIDE-.16)
-	d=-out_(NAPE)
-	looker=Folk.new(_person("man_jog",p,atan2(d.x,d.z),{"seed":5,"top":"#3f5f78","bottom":"#2a2d33","hair":"#2a1a12","skin":"#dcb196","restless":0.}),"stand",{"rooted":true},things)
-	looker.p.turning=false
+	# The son, with his back to the door. His hair is short: one sees his neck.
+	looker={"p":_person("man_jog",Yard.CHAIR,PI,{"seed":5,"top":"#7d7355","bottom":"#3a3f4a","hair":"#2a1a12","skin":"#dcb196","restless":0.})}
+	looker.p.sit("chair",Yard.CHAIR+Vector3(0,.565,.02),PI,.07)
 	_pits(looker.p,.0090,[Vector4(0,1.47,-.06,.17)],"#dcb196")
-	folk=[reader,feeder,looker]
-	# All three of them scratch. It is what one sees first, and thinks nothing of.
-	for f in folk:
-		f.fid=preload("res://scripts/rooms/fidgets.gd").new(f.p,7,{"kinds":["neck"],"restless":2.6})
-		f.fid.next=1.+folk.find(f)*2.
+	knife=kit.node(view,Vector3.ZERO)
+	knife.set_meta("moves",true)
+	kit.box(knife,Vector3(0,0,-.115),Vector3(.030,.0022,.17),kit.plain("b4b8ba",.25,.9),.001)
+	kit.box(knife,Vector3(0,0,.025),Vector3(.026,.020,.11),kit.plain("3c2a1c",.6),.006)
 	await breathe()
-	await _the_runner()
+	await _the_keeper()
 	if not soft:
 		await breathe()
 		await _the_neck()
 
-func _the_runner():
-	its_turn=.40
-	it=_person("man_tee",way(its_turn,.55),0.,{"seed":41,"top":"#c9c4b4","bottom":"#23262b","bottom_weave":0,"skin":"#a87a60"})
+## All in white, a hat with a wide brim, and black netting down to his shoulders.
+func _the_keeper():
+	it=_person("man_shirt",Vector3(4.6,0,-19.5),0.,{"seed":41,"top":"#dcd9cc","second":"#d5d1c2","weave":0,"bottom":"#d3cfc0","bottom_weave":0,"skin":"#a87a60","shoes":"#2e3328"})
 	it.pose="stand"
+	it.hide()
 	# He is the only one here with a face. With eyes.
 	face_=preload("res://assets/holes/face.glb").instantiate()
 	view.add_child(face_)
@@ -435,9 +162,669 @@ func _the_runner():
 		var kind:=str(m.mesh.surface_get_material(0).resource_name) if m.mesh.surface_get_material(0) else str(m.name)
 		if kind in ["hair","braid"]:m.hide()
 		elif kind.begins_with("skin"):m.material_override.set_shader_parameter("cut",1.)
+	face_.find_child("lashes*",true,false).hide()          # he is an old man
+	hat=Node3D.new()
+	view.add_child(hat)
+	hat.set_meta("moves",true)
+	var straw:Material=kit.plain("cfc4a0",.85)
+	kit.turned(hat,[Vector2(.0,.215),Vector2(.060,.212),Vector2(.092,.190),Vector2(.100,.110),Vector2(.118,.098),Vector2(.205,.082),Vector2(.208,.077),Vector2(.118,.091),Vector2(.098,.092),Vector2(.0,.092)],straw,Vector3.ZERO,Vector3.ZERO,36)
+	kit.turned(hat,[Vector2(.1005,.106),Vector2(.0985,.130)],kit.plain("3a3630",.8),Vector3.ZERO,Vector3.ZERO,36)
+	var st:=SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in 25:for j in 49:
+		var a:=TAU*j/48.
+		st.set_uv(Vector2(j/48.,i/24.))
+		st.set_normal(Vector3(sin(a),0,cos(a)))
+		st.add_vertex(Vector3(sin(a),i/24.,cos(a)))
+	for i in 24:for j in 48:
+		var q:=i*49+j
+		for v in [q,q+1,q+49,q+1,q+50,q+49]:st.add_index(v)
+	var net:=MeshInstance3D.new()
+	net.mesh=st.commit()
+	veil_=ShaderMaterial.new()
+	veil_.shader=preload("res://scripts/rooms/f041_veil.gdshader")
+	net.material_override=veil_
+	net.custom_aabb=AABB(Vector3(-.4,-.6,-.4),Vector3(.8,1.,.8))
+	net.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	net.set_meta("no_touch",true)
+	hat.add_child(net)
 	await breathe()
 	if not soft:await _what_lives_in_him()
 const FACE:=Vector3(0,1.592,.096)
+
+# ---------------------------------------------------------------- the errand
+
+func here()->String:return "bedroom"
+func inside(p:Vector3)->bool:return p.z<Yard.DOOR.z and absf(p.x)<Yard.HALF
+func ground_at(p:Vector3)->String:return "wood" if inside(p) else "gravel" if absf(p.x)<.68 and p.z<14.4 else "grass"
+func hushed()->bool:return false
+func open_air()->float:return 0. if inside(cam.position) else 1.
+
+func _frame(dt:float):
+	if exiting>=0:return
+	shock.before()
+	_expose(lerpf(.86,1.10,smoothstep(-17.,-19.5,cam.position.z)),dt)
+	_moves()
+	if phase=="end":_end(dt)
+	elif not job.is_empty():work(dt)
+	elif phase in STILL:
+		holds_still()
+		if paper_!=null:reads(dt)
+	else:
+		speed=lerpf(speed,1.6 if phase!="flee" else 1.8,1.-exp(-dt*3.))
+		walk(dt)
+	if closed:return
+	match phase:
+		"note":_note(dt)
+		"frame":_the_frame(t-since,dt)
+		"jar":_the_jar(t-since)
+		"hand":_his_hand(dt)
+		"look":_neck_look(dt)
+		"flee":_flee(dt)
+	if not phase in ["end","hand","look","frame","jar","note"]:_on_the_way()
+	_light(dt)
+	_son(dt)
+	if it.visible:
+		_he_comes(dt)
+		_its(dt)
+	_neck_lives(dt)
+	_jar_goes()
+	hand(dt)
+	if phase=="hand":
+		shade.position=Vector3(-.12,.12,.02)
+		shade.omni_range=1.3
+		shade.light_color=Color("ffe6c4")
+		shade.light_energy=.24*smoothstep(.2,1.4,t-hand_at)
+		_mark_hand()
+	holes_.each("now",t)
+	_offers()
+	var in_:=inside(cam.position)
+	level("birds",(1.-smoothstep(.1,.6,dusk))*(.25 if in_ else 1.),dt,1.)
+	level("leaves",.25 if in_ else 1.,dt)
+	level("hives",(1.-smoothstep(.0,.5,dusk))*.8 if phase!="flee" else 0.,dt,.8)
+	level("walls",0. if soft else (smoothstep(.2,1.,grown_)*(1. if in_ else .35)*(0. if done_.has("hush") else 1.)),dt,1.5)
+	level("crawl",0. if soft else smoothstep(.5,1.,grown_)*(.8 if in_ or phase=="end" else 0.)*(0. if done_.has("hush") else 1.),dt,2.)
+	loops.swarm.p.position=it.global_position+Vector3(0,1.6,0)
+	loops.swarm.at=it.global_position+Vector3(0,1.6,0)
+	level("swarm",0. if soft or not it.visible or done_.has("settle") else 1.,dt,2.)
+	shock.frame(dt)
+
+func holds_still():
+	going=0.
+	cam.position.y=lerpf(cam.position.y,eye,.1)
+	cam.rotation=Vector3(pitch,yaw,0)
+
+## What June wrote. It has been on the empty jar since breakfast.
+func _note(_dt:float):
+	if once("takes_it",4.8):
+		_at(load("res://audio/place/paper1.wav"),cam.position-Vector3(0,.4,0),-17.)
+		hold_up(note_picture())
+	if done_.has("takes_it") and paper_==null:
+		to("go")
+		say("One jar of honey. Then home.",2.6)
+
+const Draw:=preload("res://scripts/kid_draw.gd")
+static func note_picture()->Image:
+	var d=Draw.new(77)
+	var ink:=Color("3a5fa8")
+	d.write("DAD",Vector2(30,20),42.,Color("d2453c"))
+	d.write("NO MORE HONEY",Vector2(30,86),24.,ink)
+	d.write("IT WAS NOT ME",Vector2(30,124),24.,ink,"S")
+	d.write("MR BELL HAS MORE",Vector2(30,186),24.,Color("2f7a5a"))
+	d.write("ONE JAR PLEASE",Vector2(30,224),24.,Color("2f7a5a"),"N")
+	d.write("JUNE",Vector2(300,300),25.,ink)
+	# the jar, and who makes it
+	var c:=Vector2(440,170)
+	d.fill_circle(c,30.,38.,Color("e0a030"),4.)
+	d.stroke([c+Vector2(-30,-36),c+Vector2(30,-36)],Color("8a6a40"),7.,.9)
+	d.fill_circle(c+Vector2(-60,-90),12.,9.,Color("e0b030"),3.)
+	for x in [-66,-60,-54]:d.stroke([c+Vector2(x,-97),c+Vector2(x,-83)],Color("2b2018"),2.5,.9)
+	return d.im
+
+func _on_the_way():
+	var z:=cam.position.z
+	if phase=="go":
+		if z<8.5 and once("calls"):say("Mr. Bell? It's only me.",2.4)
+		if z<-3.6 and once("near"):say("That one's open.",2.)
+	elif phase=="shed":
+		if inside(cam.position) and once("hello"):
+			say("Hello? I only need a jar.",2.2)
+			_later(2.5,func():
+				say("\"Take one. He's out with them.\"",2.8)
+				_voice_of(looker,"talk_m2",-13.))
+	elif phase=="neck":
+		if once("before",1.):
+			say("\"Before you go.\"",1.6)
+			_voice_of(looker,"talk_m",-12.)
+			_later(1.9,func():
+				say("\"Would you look at my neck? I can't see it.\"",3.2)
+				_voice_of(looker,"talk_m3",-13.))
+	elif phase=="leave":
+		if soft:
+			if once("bye",.3):say("\"Say hello to June.\"",2.2)
+			return
+		if once("walls",.5):
+			shock.look(func():return Vector3(1.6,1.6,-21.),1.3)
+			wet("open",Vector3(2.,1.6,-22.),-5.,.7)
+		if once("wasnt",2.1):say("That wasn't there before.",2.2)
+		if z>-17.1:
+			to("hand")
+			hand_at=t+.35
+			from_=[cam.position,yaw,pitch,Vector3.ZERO]
+
+var grown_:=0.
+var grown_to:=0.
+func _light(dt:float):
+	grown_=move_toward(grown_,grown_to,dt*.8)
+	if not soft:place.grows(grown_)
+	var want:float=0. if soft else {"note":0.,"go":0.,"frame":.05,"shed":.15,"jar":.25,"neck":.3,"look":.45}.get(phase,.85)
+	dusk=move_toward(dusk,want,dt*.07)
+	var e:=cam.environment
+	e.fog_density=lerpf(.006,.030,dusk)
+	e.fog_light_color=Color("cfc6b0").lerp(Color("6f6a62"),dusk)
+	e.fog_sky_affect=lerpf(.4,1.,dusk)
+	e.ambient_light_energy=lerpf(.75,.36,dusk)
+	place.sun.light_energy=lerpf(1.9,.32,dusk)
+	place.sun.light_color=Color("ffd29a").lerp(Color("e08a50"),dusk)
+	var flick:=1.
+	if phase in ["look","leave","hand"] and not soft:flick=.62+.10*sin(t*2.1)+.06*sin(t*7.3)
+	place.lamp.light_energy=lerpf(place.lamp.light_energy,1.7*flick,1.-exp(-dt*4.))
+	place.bulb.emission_energy_multiplier=place.lamp.light_energy*1.8
+
+# ---- the frame
+
+const EAR:=.232
+## 0 in the hive, 1 before his eyes.
+func _frame_pose(k:float)->Transform3D:
+	var up:Transform3D=place.frame_rest
+	var clear:=Transform3D(up.basis,up.origin+Vector3(0,.34,0))
+	var eyes:=cam.global_transform*Transform3D(Basis(Vector3.RIGHT,-.10+.04*sin(t*.8)),Vector3(0,-.030+.004*sin(t*1.3),-.47))
+	if k<.45:return up.interpolate_with(clear,smoothstep(0.,1.,k/.45))
+	return clear.orthonormalized().interpolate_with(eyes.orthonormalized(),smoothstep(0.,1.,(k-.45)/.55))
+
+func _the_frame(u:float,dt:float):
+	var stand:Vector3=Yard.OPEN_HIVE+Vector3(-.80,eye,0)
+	var in_:=smoothstep(0.,.6,u)
+	cam.position=(from_[0] as Vector3).lerp(stand,in_)
+	var f:Node3D=place.frame_
+	var sting:=u-7.3
+	var k:=smoothstep(.75,2.4,u)*(1.-smoothstep(.05,.75,sting) if not soft else 1.-smoothstep(5.,6.2,u))
+	f.global_transform=_frame_pose(k)
+	var d:Vector3=f.global_position-cam.position
+	var hold:=1.-smoothstep(.75,1.1,sting) if not soft else 1.-smoothstep(6.2,6.6,u)
+	yaw=lerp_angle(yaw,-PI*.5,1.-exp(-dt*6.))
+	pitch=lerpf(pitch,lerpf(-.95,-.34,smoothstep(.1,.9,k)),1.-exp(-dt*4.))
+	cam.rotation=Vector3(pitch,yaw,0)
+	cam.fov=lerpf(63.,43.,smoothstep(1.9,3.6,u)*hold) if shock.fov==0. else cam.fov
+	for s in [-1,1]:
+		var x:float=signf(f.global_basis.x.dot(cam.global_basis.x))*s
+		var aim_:Vector3=f.global_transform*Vector3(EAR*x,.108,0)
+		if hold>0.:holds[s]={"aim":aim_,"raise":smoothstep(.1,.7,u)*hold,"grip":smoothstep(.55,.8,u)*hold,"hold":["pads",.012],"x":f.global_basis.x.normalized()*x}
+		else:holds.erase(s)
+	if d.length()>9.:return
+	if once("lift",.8):
+		_at(load("res://audio/honey/frame.wav"),f.global_position,-6.)
+		place.about.material_override.set_shader_parameter("many",.8)
+	if once("look_",2.6):say("Would you look at that." if not soft else "Full of honey.",2.4)
+	if soft:
+		if u>6.7:
+			cam.fov=63.
+			to("shed")
+		return
+	var torn_:=smoothstep(3.2,6.8,u)
+	place.frame_mat.set_shader_parameter("torn",torn_)
+	place.frame_mat.set_shader_parameter("wake",lerpf(.5,2.2,torn_))
+	place.frame_worms.material_override.set_shader_parameter("out_",smoothstep(3.,6.,u))
+	if u>3.2 and sting<0. and randf()<dt*lerpf(5.,20.,torn_):_ticks(f.global_position,-13.)
+	if once("that",5.0):say("They're all moving.",1.8)
+	if once("bee",6.5):_at(load("res://audio/honey/by0.wav"),cam.position+cam.global_basis.x*.3-cam.global_basis.z*.2,-2.)
+	if once("sting",7.3):
+		shock.kick=.7
+		shock.age=0.
+		if shock.fov==0.:shock.fov=cam.fov-tempo.wide
+		bearing.startle(.9)
+		_at(load("res://audio/shaft/wince0.wav"),cam.position,-5.)
+		_at(load("res://audio/honey/frame.wav"),f.global_position,0.,.8)
+		_at(load("res://audio/honey/swarm_up.wav"),Yard.OPEN_HIVE+Vector3(0,.8,0),-2.)
+	if once("ow",8.1):say("Ow. ...Got me in the hand.",2.4)
+	if sting>1.3:
+		cam.fov=63.
+		holds.clear()
+		to("shed")
+		_later(1.6,func():say("I'll try the shed.",2.))
+
+# ---- the jar
+
+func _takes():
+	var p:Vector3=place.jar.global_position+Vector3(0,.055,.0)
+	reach_for(1,p,p*Vector3(1,0,1)+Vector3(-.05,eye-.05,.62),{"hold":.35,"look":p,"rise":-.05,"shape":{"hold":["wrap",.041],"x":Vector3.UP},
+		"on":func():_at(load("res://audio/honey/jar.wav"),p,-6.),
+		"off":func():
+			to("jar")
+			jar_way="up"
+			jar_t=t
+			jar_from=place.jar.global_transform})
+
+func _the_jar(u:float):
+	if once("this",.8):say("That'll do. I'll leave the money here.",2.8)
+	if u>2.6 and once("coin"):_at(load("res://audio/honey/coins.wav"),Vector3(1.4,1.15,-24.6),-8.)
+	if u>3.4 and jar_way=="up":
+		jar_way="down"
+		jar_t=t
+		jar_from=place.jar.global_transform
+	if u>4.4:to("neck" if not soft else "leave")
+
+func _jar_goes():
+	if jar_way=="":return
+	var u:=t-jar_t
+	var k:=smoothstep(0.,.9,u)
+	var goal_:=cam.global_transform*(Transform3D(Basis(Vector3.UP,.5*sin(t*.7))*Basis(Vector3.RIGHT,.12),Vector3(.03,-.075,-.30)) if jar_way=="up" else Transform3D(Basis(Vector3.RIGHT,.5),Vector3(.22,-.52,-.16)))
+	place.jar.global_transform=jar_from.orthonormalized().interpolate_with(goal_.orthonormalized(),k)
+	var g:Transform3D=place.jar.global_transform
+	holds[1]={"aim":g*Vector3(0,.050,0),"raise":1.,"grip":1.,"hold":["wrap",.041],"x":g.basis.y.normalized()}
+	if jar_way=="down" and u>.95:
+		jar_way=""
+		place.jar.hide()
+		holds.erase(1)
+
+# ---- the son
+
+func _son(dt:float):
+	var p=looker.p
+	# He scrapes the wax off, towards himself, and starts again further up.
+	var beat:=fmod(t,1.9)
+	var pull:=smoothstep(.35,1.15,beat)*(1.-smoothstep(1.35,1.8,beat))
+	var busy:bool=phase!="look"
+	var on_:Vector3=Yard.TABLE+Vector3(.10-.16*fmod(floorf(t/1.9)*.37,1.),.855,-.02+.15*pull)
+	if not busy:on_=Yard.TABLE+Vector3(.30,.80,.22)
+	var b:=Basis(Vector3.UP,.55)*Basis(Vector3.RIGHT,-.18)
+	knife.global_transform=knife.global_transform.interpolate_with(Transform3D(b,on_),1.-exp(-dt*12.)).orthonormalized() if t>.5 else Transform3D(b,on_)
+	var g:=knife.global_transform
+	# he looks the other way than the player: his right hand is at +x here
+	p.hands[-1]={"at":Transform3D(g.basis*Basis(Vector3.UP,.45),g*Vector3(.012,.030,.085)),"grip":.86,"w":1.,"pole":Vector3(-1.,-.6,-.4)}
+	if true:p.hands[1]={"at":Transform3D(Basis(Vector3.UP,-.75),Yard.TABLE+Vector3(-.27,.862,.13)),"grip":.35,"w":1.,"pole":Vector3(1.,-.6,-.4)}
+	if busy:
+		p.lean.x=.24-.05*pull
+		p.nod.x=.34
+		if beat>.35 and beat-dt<=.35 and cam.position.z<-8.:_at(load("res://audio/honey/scrape%d.wav"%(randi()%3)),on_,-12.,randf_range(.95,1.05))
+	p.step(dt)
+
+func _look_at_it():
+	from_=[cam.position,yaw,pitch,Vector3.ZERO]
+	to("look")
+	holds.clear()
+
+func _nape()->Vector3:
+	var p=looker.p
+	return p.bones.global_transform*p.bones.get_bone_global_pose(p._id.neck_01).origin+p.global_basis.z*-.045+Vector3(0,.035,0)
+
+func _neck_look(_dt:float):
+	var u:=t-since
+	var there:=smoothstep(0.,1.3,u)*(1.-smoothstep(6.6,7.5,u))
+	var nape:=_nape()
+	var p=looker.p
+	# He puts the knife down, lays both hands on the table and bows his head.
+	p.lean.x=lerpf(.24,.12,smoothstep(.1,1.,u))
+	p.nod.x=lerpf(.34,.50,smoothstep(.2,1.2,u))
+	var to_:=nape+Vector3(.03,.13,lerpf(.52,.31,smoothstep(1.4,4.8,u)))
+	cam.position=(from_[0] as Vector3).lerp(to_,there)+Vector3(0,.002*sin(t*2.1),0)
+	var d:Vector3=nape-cam.position
+	yaw=lerp_angle(from_[1],atan2(-d.x,-d.z),smoothstep(0.,.9,u))
+	pitch=lerpf(from_[2],atan2(d.y,Vector2(d.x,d.z).length()),there)
+	cam.rotation=Vector3(pitch,yaw,0)
+	cam.fov=lerpf(63.,52.,there)
+	shade.position=Vector3(.12,.10,.02)
+	shade.omni_range=1.4
+	shade.light_color=Color("ffdcae")
+	shade.light_energy=.10*there
+	if once("opens",.9):
+		nape_at=t
+		wet("open",nape,-8.)
+	skins[p].set_shader_parameter("least",lerpf(.35,1.,smoothstep(.9,3.6,u)))
+	skins[p].set_shader_parameter("beads",smoothstep(1.4,3.,u))
+	if u>1.2 and u<6.4 and randf()<get_process_delta_time()*9.:_ticks(nape,-12.)
+	if once("itches",1.7):say("\"It's been itching since spring.\"",2.4)
+	if u>2.5:grown_to=1.
+	if once("bad",5.0):
+		say("\"Is it bad?\"",1.8)
+		_voice_of(looker,"talk_m4",-14.)
+	if once("no_",6.9):say("No. No, it's... I have to go.",2.6)
+	if u>7.7:
+		cam.fov=63.
+		shade.light_energy=0.
+		to("leave")
+		yaw=from_[1]
+
+# ---- away from there
+
+## He was behind the shed. He has seen that somebody was here.
+func _starts_after_him():
+	to("flee")
+	place.gate_comb.show()
+	shade.light_energy=0.
+	it.show()
+	it.global_position=Vector3(-6.6,0,-16.6)
+	it.rotation.y=1.9
+	it.velocity=0.
+	place.swarm.material_override.set_shader_parameter("many",1.)
+	place.about.material_override.set_shader_parameter("many",0.)
+
+func _flee(dt:float):
+	var u:=t-since
+	if once("wait_",.7):
+		say("\"Wait.\"",1.5)
+		_voice_of({"p":it},"talk_m4",-4.,.82)
+	if once("sees",1.1):
+		shock.look(func():return it.head(),1.15)
+		shock.build(5.)
+	if once("runs",2.6):say("No, thank you. No.",1.8)
+	if once("your_hand",7.5):
+		say("\"Show me that hand.\"",2.)
+		_voice_of({"p":it},"talk_m3",-4.,.82)
+	var far:float=((it.global_position-cam.position)*Vector3(1,0,1)).length()
+	# Some of them are always further on than he is.
+	angry=move_toward(angry,clampf(1.-(far-1.5)/7.,0.,1.),dt)
+	if angry>.3 and randf()<dt*1.6*angry:_at(load("res://audio/honey/by%d.wav"%(randi()%3)),cam.position+Vector3(randf_range(-.8,.8),randf_range(-.2,.3),randf_range(-.6,.6)),-7.,randf_range(.9,1.15))
+	if u>3. and far<1.05 and job.is_empty():_caught()
+
+func _he_comes(dt:float):
+	if phase=="flee":
+		var u:=t-since
+		var d:Vector3=(cam.position-it.global_position)*Vector3(1,0,1)
+		var far:=d.length()
+		it.watch=cam.position
+		if u<1.8:it.face(atan2(d.x,d.z))
+		else:
+			# A man of seventy in rubber boots. He doesn't run. He doesn't stop either.
+			var pace_:=clampf(1.75+(far-5.)*.13,1.55,2.45)
+			var to_:=cam.position*Vector3(1,0,1)
+			if inside(to_)!=inside(it.global_position):       # by the door, and not through the wall
+				if absf(it.global_position.x)>.30:to_=Yard.DOOR+Vector3(0,0,.75 if not inside(it.global_position) else -.7)
+				else:to_=Yard.DOOR+Vector3(0,0,-1. if not inside(it.global_position) else 1.2)
+			if far>.95:it.walk_to(to_,pace_)
+			else:it.walk_to(it.global_position,.5)
+		# one arm out for that hand
+		var w:=smoothstep(6.,2.6,far)
+		gait_bee=lerpf(gait_bee,w,1.-exp(-dt*3.))
+		it.hands[1]={"local":Transform3D(Basis(Vector3(1,0,0),Vector3(0,-1,0),Vector3(0,0,-1)),Vector3(.15,1.16+.02*sin(t*1.7),.46)),"grip":.16,"w":gait_bee,"pole":Vector3(.6,-1.,-.3)}
+		it.step(dt)
+		for q in solid:                              # round a hive, not through it
+			var b:Rect2=q.grow(.24)
+			var g:=Vector2(it.global_position.x,it.global_position.z)
+			if not b.has_point(g):continue
+			var ways:=[Vector2(b.position.x-g.x,0),Vector2(b.end.x-g.x,0),Vector2(0,b.position.y-g.y),Vector2(0,b.end.y-g.y)]
+			ways.sort_custom(func(m,n):return m.length()<n.length())
+			it.global_position+=Vector3(ways[0].x,0,ways[0].y)
+	elif phase!="end":it.step(dt)
+	var m:Vector3=it.global_position+Vector3(0,1.45,0)
+	place.swarm.material_override.set_shader_parameter("mid",m)
+
+func _caught():
+	job={}
+	holds.clear()
+	stands=it.global_position
+	from_=[cam.position,yaw,pitch,stands]
+	to("end")
+
+func _voice_of(f,what:String,db:=-17.,pace:=1.):_at(load("res://audio/place/%s.wav"%what),f.p.head(),db,pace)
+
+func _its(dt:float):
+	if phase=="end":
+		it.walk_to(stands,0.)                       # he has arrived: nothing turns him any more but this
+		it.there=true
+		it.velocity=0.
+		if it.clip!="Idle":it.play("Idle",.30)
+		if it.global_position.distance_to(stands)>.0004 or absf(angle_difference(it.rotation.y,turned_))>.01:it.planted.clear()
+		it.global_position=stands
+		it.rotation.y=turned_
+		it.step(dt,false)
+	face_.global_transform=_its_eyes()*Transform3D(Basis(),face_at)
+	hat.global_transform=_its_eyes()*Transform3D(Basis(Vector3.RIGHT,.03),Vector3(0,.0,-.005))
+	veil_.set_shader_parameter("lift",lifted)
+	var g_:=face_.global_transform.affine_inverse()
+	flesh.set_shader_parameter("frame",g_)
+	flesh.set_shader_parameter("him",g_*cam.global_position)
+	# He looks at him. Both eyes, and they stay on him whatever the head does.
+	for m in face_.find_children("eye*","MeshInstance3D",true,false):
+		var d:Vector3=(g_*cam.global_position-m.position).normalized()
+		d=Vector3(clampf(d.x/maxf(d.z,.25),-.55,.55),clampf(d.y/maxf(d.z,.25),-.35,.35),1.).normalized()
+		m.basis=Basis.looking_at(-d,Vector3.UP)
+
+# ---------------------------------------------------------------- face to face
+
+## He stands there quite still. He puts up his veil with both hands, as one does to see better. That is all he does.
+func _end(dt:float):
+	var u:=t-since
+	going=0.
+	holds.clear()
+	var a:Vector3=from_[0]
+	var b:Vector3=from_[3]
+	var way:=((b-a)*Vector3(1,0,1)).normalized()
+	var near:=lerpf(clampf(((b-a)*Vector3(1,0,1)).length(),.62,1.15),.60,smoothstep(.2,1.6,u))
+	near=lerpf(near,.40,smoothstep(4.8,8.2,u))
+	cam.position=Vector3(a.x,lerpf(a.y,eye,smoothstep(0.,1.2,u)),a.z)+Vector3(0,.0025*sin(t*1.9),0)
+	stands=Vector3(a.x,0,a.z)+way*lerpf(maxf(near,.60),near,smoothstep(4.8,8.2,u))
+	turned_=atan2(-way.x,-way.z)
+	it.watch=null
+	it.lean=it.lean.lerp(Vector3(.05*smoothstep(4.8,8.2,u),0,0),.1)
+	it.nod=Vector3(-.03,0,.07*smoothstep(4.6,6.5,u))
+	lifted=smoothstep(2.7,4.4,u)
+	var up_:=smoothstep(1.7,2.6,u)*(1.-smoothstep(4.7,5.6,u))
+	var h:=_its_eyes()
+	for s in [-1,1]:
+		# by its hem, left and right, up and back over the brim
+		var at_:Vector3=h*Vector3(s*.115,lerpf(-.235,.115,lifted),lerpf(.165,.215,sin(PI*lifted)))
+		var tips:=(h.basis*Vector3(-s*.35,.75,-.25)).normalized()
+		var back:=(h.basis*Vector3(s*.35,.1,1.)).slide(tips).normalized()
+		it.hands[s]={"at":Transform3D(Basis(back.cross(-tips),back,-tips).orthonormalized(),at_-tips*.075+back*.01),"grip":.55,"w":up_,"pole":Vector3(s*1.,-.8,.1)}
+	_its(0.)
+	var d:Vector3=face_.global_transform*Vector3(0,-.012,.03)-cam.position
+	var k:=smoothstep(0.,.45,u)
+	yaw=lerp_angle(from_[1],atan2(-d.x,-d.z),k)
+	pitch=lerpf(from_[2],atan2(d.y,Vector2(d.x,d.z).length()),k)
+	cam.rotation=Vector3(pitch,yaw,0)
+	cam.fov=lerpf(63.,50.,smoothstep(3.4,7.6,u))
+	shade.position=Vector3(-.14,.10,.02)
+	shade.omni_range=1.6
+	shade.light_color=Color("ffe6c4")
+	shade.light_energy=.34*smoothstep(1.8,3.4,u)
+	# Every one of them comes down on him and is still.
+	place.swarm.material_override.set_shader_parameter("many",lerpf(1.,.12,smoothstep(.4,2.,u)))
+	place.swarm.material_override.set_shader_parameter("wide",Vector3.ONE*lerpf(.85,.42,smoothstep(.3,2.,u)))
+	var w:=(u-3.1)*1.15
+	flesh.set_shader_parameter("least",lerpf(.62,1.,smoothstep(.75,3.4,w)))
+	flesh.set_shader_parameter("beads",smoothstep(.5,2.6,w))
+	flesh.set_shader_parameter("crawl",smoothstep(3.2,4.4,w)*.6)
+	flesh.set_shader_parameter("eyes",smoothstep(4.6,6.4,w))
+	flesh.set_shader_parameter("strain",smoothstep(6.0,7.2,w)*.8)
+	its_brood.fall=face_.global_basis.inverse()*Vector3.DOWN
+	its_brood.step(maxf(0.,w+.6),dt)
+	its_ooze.material_override.set_shader_parameter("run",maxf(0.,w))
+	its_worms.material_override.set_shader_parameter("out_",smoothstep(.8,4.4,w))
+	its_worms.material_override.set_shader_parameter("all_",smoothstep(HIT,HIT+.16,u))
+	if w>.2 and randf()<dt*lerpf(4.,24.,smoothstep(1.,6.,w)):_ticks(it.head(),lerpf(-17.,-8.,smoothstep(1.,6.,w)))
+	if once("settle",.9):pass
+	if once("hold_still",1.2):
+		say("\"Hold still. They don't like it when people run.\"",2.6)
+		_voice_of({"p":it},"talk_m2",-8.,.82)
+	if once("lifts",2.7):foley("cloth",it.head(),-8.)
+	for q in [[3.9,0,-12.],[5.0,3,-10.],[5.9,1,-9.],[7.0,2,-8.],[7.9,0,-7.]]:if once("slip%d"%int(q[0]*10),q[0]):wet("wet%d"%q[1],it.head(),q[2],.8)
+	if once("see",5.4):
+		say("\"There. You've got one in already.\"",2.6)
+		_voice_of({"p":it},"talk_m",-9.,.82)
+	if once("hush",HIT-.8):shock.hush()
+	if u>HIT:
+		var v:=u-HIT
+		if once("hit",HIT):
+			shock.strike("holes",0.,true)
+			_at(load("res://audio/honey/swarm_up.wav"),cam.position-cam.global_basis.z*.3,6.,.9)
+			glass_.show()
+		place.swarm.material_override.set_shader_parameter("many",1.)
+		place.swarm.material_override.set_shader_parameter("rush",smoothstep(0.,.35,v))
+		cam.position+=way*.085*smoothstep(0.,.10,v)
+		glass_.material.set_shader_parameter("wide_",glass_.size.x/maxf(1.,glass_.size.y))
+		glass_.material.set_shader_parameter("from_a",Vector4(.02,.0,1.75*smoothstep(.10,.62,v),.30))
+		glass_.material.set_shader_parameter("him",Vector3(.02,0,1.))
+		if v>.98:
+			veil.modulate.a=1.
+			if once("dark",HIT+.98):
+				move_child(veil,-1)
+				move_child(speech,-1)
+			glass_.hide()
+		if v>2.5 and once("dad",HIT+2.5):say("\"Dad? Did you get the honey?\"",2.6)
+		if v>5.6:_over()
+
+# ---------------------------------------------------------------- what he can do
+
+func latch()->Vector3:return Yard.GATE+Vector3(.50,1.02,-.04)
+func _offers():
+	if not job.is_empty() or scare>=0. or exiting>=0. or paper_!=null:return
+	match phase:
+		"go":if _near(Yard.OPEN_HIVE+Vector3(0,.9,0),1.75,.45):offer("Lift one out")
+		"shed":if done_.has("hello") and _near(place.jar.global_position,1.5,.5):offer("Take a jar")
+		"neck":if done_.has("before") and t-since>2.6 and _near(looker.p.head(),1.7,.45):offer("Look at his neck")
+		"leave":if soft and _near(latch(),1.5,.3):offer("Open the gate")
+		"flee":if _near(latch(),1.5,.3):offer("Open the gate" if tore==0 else "Tear it off")
+
+func _press(key:int):
+	if key!=KEY_E or offered=="" or not job.is_empty():return
+	match offered:
+		"Lift one out":
+			from_=[cam.position,yaw,pitch,Vector3.ZERO]
+			to("frame")
+		"Take a jar":_takes()
+		"Look at his neck":_look_at_it()
+		"Open the gate","Tear it off":_opens()
+
+func _opens():
+	var p:=latch()
+	var stand:=Vector3(p.x-.05,eye-.05,p.z-.58)
+	if soft:
+		reach_for(1,p,stand,{"hold":.7,"look":p,"on":func():foley("cloth",p,-9.),
+			"off":func():
+				to("gone")
+				shock.strike("soft",0.,true)
+				_move(1.6,func(k):
+					place.gate.rotation.y=-1.2*k
+					veil.modulate.a=k)
+				_later(2.0,_over)})
+		return
+	var n:=tore
+	tore+=1
+	var bit:Node3D=place.gate_comb.get_child(mini(n,2))
+	var at_:=bit.global_position+Vector3(0,0,-.03)
+	reach_for(1,at_,stand,{"go":.34,"hold":.55 if n<3 else 1.2,"look":at_,"rise":-.03,
+		"shape":{"hold":["pads",.024],"x":Vector3.UP},
+		"follow":func(u):return at_+(Vector3(.02*sin(u*24.),-.01,-.12*smoothstep(.25,.55,u)) if n<3 else Vector3.ZERO),
+		"on":func():
+			wet("open",at_,-3.,1.1)
+			if n<3:_later(.26,func():
+				_at(load("res://audio/honey/tear%d.wav"%n),at_,-1.)
+				_move(.7,func(k):
+					bit.position+=Vector3(0,-.035*k,-.010)
+					bit.rotation.x+=.10
+					if k>=1.:bit.hide())),
+		"off":func():
+			if n==0:say("Come on. Come on.",1.4)
+			if n>=2 or ((it.global_position-cam.position)*Vector3(1,0,1)).length()<1.6:_hand_on_him()})
+
+## The latch is free. And there is a glove on his shoulder.
+func _hand_on_him():
+	var back:=cam.global_basis.z*Vector3(1,0,1)
+	it.global_position=cam.position*Vector3(1,0,1)+back.normalized()*.95
+	foley("cloth",cam.position+Vector3(.15,-.15,.1),0.)
+	shock.kick=.6
+	shock.age=0.
+	if shock.fov==0.:shock.fov=cam.fov-tempo.wide
+	bearing.startle(.8)
+	_caught()
+
+func _collide(prev:Vector3,to:Vector2)->Vector2:
+	to=super._collide(prev,to)
+	return to
+
+func task()->Dictionary:
+	match phase:
+		"go":if t-since<8.:return {"words":"Get a jar of honey"}
+		"flee":
+			if _near(latch(),1.6,-1.):return {"words":"Get the gate open","key":"E","always":true}
+			return {"words":"Run to the gate","key":"SHIFT","always":true}
+	return {}
+
+func goal()->Dictionary:
+	var door_:=Yard.DOOR+Vector3(0,1.2,0)
+	match phase:
+		"go":return {"at":Yard.OPEN_HIVE+Vector3(0,.9,0),"say":"He'll be at his hives."}
+		"shed":
+			var g:={"at":place.jar.global_position,"say":"The shed. That's where he keeps the jars."}
+			if not inside(cam.position):g["via"]=door_
+			return g
+		"neck":return {"at":looker.p.head(),"say":"He wants something."}
+		"leave","flee":
+			var g:={"at":latch(),"say":"Out. Home."}
+			if phase=="flee":g.merge({"now":true,"name":"The gate"})
+			if inside(cam.position):g["via"]=door_
+			return g
+	return {}
+
+func _loose_things():
+	loose=preload("res://scripts/rooms/loose.gd").new().build(self)
+	loose.rects(solid,1.0)
+	loose.fence(bounds.grow(.25))
+
+func _life()->Array:
+	return [{"s":["res://audio/honey/by0.wav","res://audio/honey/by1.wav","res://audio/honey/by2.wav"],"at":[Vector3(1.4,1.4,-5.),Vector3(-1.5,1.2,-9.),Vector3(1.,1.5,-12.)],"every":[3.,8.],"db":-12.,"pace":.08,"if":func():return phase in ["go","shed"] and not inside(cam.position)}]
+
+func _frights()->Dictionary:return {}
+
+func speed_spot(q:Dictionary):if not q.is_empty():
+	t=maxf(t,30.)
+	phase="speed"
+	if q.get("stage","")=="all":
+		grown_to=1.
+		it.show()
+		it.global_position=Vector3(.6,0,-14.)
+
+# ---------------------------------------------------------------- holes in people
+
+func to(what:String):
+	phase=what
+	since=t
+
+## True once, and only when this phase is at_ seconds old.
+func once(id:String,at_:=0.)->bool:
+	if done_.has(id) or t-since<at_:return false
+	done_[id]=true
+	return true
+
+func cue(what:String,seconds:=2.2):
+	if game.sfx.sfx_vol<.1 or said()=="" and mild:say("[ "+what+" ]",seconds)
+
+func wet(n:String,p:Vector3,db:float,pace:=1.):_at(load("res://audio/holes/"+n+".wav"),p,db,pace*randf_range(.94,1.06))
+
+func _ticks(p:Vector3,db:float):
+	if t-last_tick<.035:return
+	last_tick=t
+	wet("tick%d"%(randi()%6),p+Vector3(randf_range(-.1,.1),randf_range(-.1,.1),randf_range(-.1,.1)),db+randf_range(-4.,0.),1.)
+
+func _person(who:String,at:Vector3,yaw_:float,how:Dictionary):
+	var p=People.new()
+	view.add_child(p)
+	p.make(who,how)
+	p.position=at
+	p.rotation.y=yaw_
+	return p
+
+## Holes in somebody: where (up to two places on the body they were made after, with how far round; none: everywhere).
+func _pits(p,cell:float,spots:Array,tone:String,more:={}):
+	if soft:return
+	var m:ShaderMaterial=holes_.stuff(BODY,{"cell":cell,"tone":Color(tone),"eye_share":0.,"bead_share":.30})
+	for i in spots.size():m.set_shader_parameter(["spot_a","spot_b"][i],spots[i])
+	for k in more:m.set_shader_parameter(k,more[k])
+	for n in p.find_children("*","MeshInstance3D",true,false):
+		var kind:=str(n.mesh.surface_get_material(0).resource_name) if n.mesh.surface_get_material(0) else str(n.name)
+		if kind.begins_with("skin"):n.material_overlay=m
+	skins[p]=m
 
 ## What sits in the back of that neck. The holes there are painted by where a point was on the first body; here is where it is on this one.
 func _the_neck():
@@ -540,567 +927,9 @@ func _what_lives_in_him():
 	for q in [[.046,-.020,.040,2.7,.0011],[-.030,.030,.022,3.3,.0008],[-.044,-.030,.050,3.7,.0013],[.022,.048,.030,4.1,.0010],[.010,-.098,.034,4.4,.0012],[-.014,.058,.035,4.9,.0009],[.036,-.058,.045,5.2,.0012],[-.024,-.100,.030,5.6,.0012],[.050,.020,.030,6.0,.0010]]:runs.append([near_.call(Vector2(q[0],q[1])),q[2],q[3],q[4]])
 	its_ooze=holes_.ooze(face_,skin_,spots,Vector2.ZERO,runs)
 
-# ---------------------------------------------------------------- how it goes
-
-func here()->String:return "bedroom"
-func ground_at(p:Vector3)->String:
-	var u:=turn_of(p)
-	return "gravel" if absf((p-way(u)).dot(out_(u)))<WIDE+.05 or p.z<-B-WIDE else "grass"
-func hushed()->bool:return false
-func open_air()->float:return 1.
-
-func to(what:String):
-	phase=what
-	since=t
-
-## True once, and only when this phase is at_ seconds old.
-func once(id:String,at_:=0.)->bool:
-	if done_.has(id) or t-since<at_:return false
-	done_[id]=true
-	return true
-
-func cue(what:String,seconds:=2.2):
-	if game.sfx.sfx_vol<.1 or said()=="" and mild:say("[ "+what+" ]",seconds)
-
-func wet(n:String,p:Vector3,db:float,pace:=1.):_at(load("res://audio/holes/"+n+".wav"),p,db,pace*randf_range(.94,1.06))
-
-func _ticks(p:Vector3,db:float):
-	if t-last_tick<.035:return
-	last_tick=t
-	wet("tick%d"%(randi()%6),p+Vector3(randf_range(-.1,.1),randf_range(-.1,.1),randf_range(-.1,.1)),db+randf_range(-4.,0.),1.)
-
-# ---------------------------------------------------------------- the errand
-
-func _frame(dt:float):
-	if exiting>=0:return
-	shock.before()
-	_expose(lerpf(.80,.92,grey),dt)
-	_moves()
-	if phase=="end":_end(dt)
-	elif not job.is_empty():work(dt)
-	elif phase in STILL:
-		holds_still()
-		if paper_!=null:reads(dt)
-	else:
-		speed=lerpf(speed,1.5 if phase!="flee" else 1.72,1.-exp(-dt*3.))
-		walk(dt)
-	if closed:return
-	_counts()
-	match phase:
-		"note":_note(dt)
-		"pod":_looks_at_pod(t-since)
-		"hand":_his_hand(dt)
-		"look":_neck_look(dt)
-		"pocket":_in_pocket(t-since)
-		"flee":_flee(dt)
-		"throw":_lets_fly(dt)
-		"free":_free(dt)
-	if phase in ["go","wash","neck","home"]:_on_the_way()
-	_weather(dt)
-	_others(dt)
-	if phase!="end":_he_comes(dt)
-	_its(dt)
-	_neck_lives(dt)
-	_pod(dt)
-	hand(dt)
-	if phase=="hand":_mark_hand()
-	holes_.each("now",t)
-	_offers()
-	level("birds",(1.-smoothstep(.15,.7,grey))*(0. if done_.has("silent") else 1.),dt,1.)
-	level("leaves",1.,dt)
-	level("crawl",0. if soft else smoothstep(.55,1.,grey)*(0. if done_.has("hush") else 1.),dt,2.)
-	loops.pant.p.position=it.head()
-	loops.pant.at=it.head()
-	level("pant",.9 if it.velocity>1. and not soft and phase=="flee" else (.25 if it.velocity>1. else 0.),dt,4.)
-	shock.frame(dt)
-
-## Where he stands and only looks.
-const STILL:=["note","pod","hand","look","pocket","throw"]
-
-func holds_still():
-	going=0.
-	cam.position.y=lerpf(cam.position.y,eye,.1)
-	cam.rotation=Vector3(pitch,yaw,0)
-
-## Where along the path he is: 0 at the gate, nearly 1 when he is back at it the other way round.
-func _counts():
-	var a:=turn_of(cam.position)
-	turn_=a if a<.985 else a-1.
-
-## 0 a morning in the park, 1 he has picked it, 2 it has been in his hand.
-func lap()->int:return grown
-var grown:=0
-
-func _weather(dt:float):
-	grey_to=0. if soft else [0.,.34,.62][lap()]
-	if again or phase in ["pocket","flee","throw","free","gate","end"]:grey_to=.92
-	grey=move_toward(grey,grey_to,dt*(.05 if phase!="flee" else .14))
-	var e:=cam.environment
-	e.fog_density=lerpf(.012,.050,grey)
-	e.fog_light_color=Color("c3cdd0").lerp(Color("8f9a98"),grey)
-	e.fog_sky_affect=lerpf(.55,1.,grey)
-	e.ambient_light_energy=lerpf(.80,.62,grey)
-	sun.light_energy=lerpf(1.5,.45,grey)
-
-## How much of it there is in each of them. It never grows while he can see it grow.
-func _others(dt:float):
-	for f in folk:
-		if after_him.has(f):_comes_at(f,dt)
-		f.frame(dt,cam.position,shock.seen(f.p.global_position+Vector3.UP,.5))
-	if soft:return
-	var n:=lap()
-	var far:=func(f)->bool:return cam.position.distance_to(f.p.global_position)>7.
-	for q in [[reader,[.0,.34,1.]],[feeder,[.0,.30,.85]],[looker,[.2,.45,1.]]]:
-		var m:ShaderMaterial=skins[q[0].p]
-		if far.call(q[0]):m.set_shader_parameter("least",q[1][n])
-	skins[looker.p].set_shader_parameter("beads",1. if n>1 else 0.)
-	skins[feeder.p].set_shader_parameter("beads",1. if n>1 else 0.)
-	skins[reader.p].set_shader_parameter("him_w",cam.global_position)
-	skins[reader.p].set_shader_parameter("eyes",1. if n>1 else 0.)
-
-func _near_to(f,far:float)->bool:return (f.p.global_position*Vector3(1,0,1)).distance_to(cam.position*Vector3(1,0,1))<far
-func _voice_of(f,what:String,db:=-17.,pace:=1.):_at(load("res://audio/place/%s.wav"%what),f.p.head(),db,pace)
-
-## What June wrote. It has been in his pocket since breakfast.
-func _note(_dt:float):
-	if once("takes_it",5.0):              # after the title has gone
-		_at(load("res://audio/place/paper1.wav"),cam.position-Vector3(0,.4,0),-17.)
-		hold_up(note_picture())
-	if done_.has("takes_it") and paper_==null:
-		to("go")
-		say("One lotus pod. Before school.",2.6)
-
-const Draw:=preload("res://scripts/kid_draw.gd")
-static func note_picture()->Image:
-	var d=Draw.new(77)
-	var ink:=Color("3a5fa8")
-	d.write("DAD",Vector2(30,20),42.,Color("d2453c"))
-	d.write("I NEED A LOTUS POD",Vector2(30,86),25.,ink)
-	d.write("FOR SCHOOL. TODAY",Vector2(30,124),25.,ink,"S")
-	d.write("ITS IN THE POND",Vector2(30,180),23.,Color("2f7a5a"))
-	d.write("LIKE A SHOWER HEAD",Vector2(30,216),23.,Color("2f7a5a"),"N")
-	d.write("NOT A BROKEN ONE",Vector2(30,268),23.,Color("d2453c"))
-	d.write("JUNE",Vector2(300,316),25.,ink)
-	# what it looks like, as she remembers it
-	var c:=Vector2(430,62)
-	d.stroke([c+Vector2(0,34),c+Vector2(4,58),c+Vector2(-2,84)],Color("5b6b3a"),4.,.9)
-	d.fill_circle(c,40.,28.,Color("8a6a40"),4.)
-	for q in [[0,0],[-18,-6],[18,-5],[-9,11],[10,11],[-26,5],[27,6],[-8,-14],[9,-14]]:d.dot(c+Vector2(q[0],q[1]),4.2,Color("2b2018"))
-	return d.im
-
-## The people he meets. They have what one has who got up early and sat down by a pond.
-func _on_the_way():
-	if phase=="go":
-		if _near_to(reader,4.6) and once("reader"):
-			say("\"Morning. Mind the mosquitoes.\"",3.)
-			_voice_of(reader,"talk_m2")
-			reader.p.watch=cam.position
-			_later(3.5,func():if not reader.noticed:reader.p.watch=null)
-		if _near_to(feeder,5.) and once("feeder"):
-			say("\"They don't come any more. The ducks.\"",3.)
-			_voice_of(feeder,"talk_f2")
-			feeder.p.watch=cam.position
-			_later(3.4,func():
-				say("\"Not since they planted those.\"",2.8)
-				_voice_of(feeder,"talk_f3",-18.))
-			_later(6.5,func():if not feeder.noticed:feeder.p.watch=null)
-	elif phase=="neck" and not soft:
-		if _near_to(looker,5.5) and once("excuse"):
-			say("\"Excuse me.\"",1.7)
-			_voice_of(looker,"talk_m")
-			_later(2.,func():
-				say("\"Would you look at my neck? I can't see it.\"",3.4)
-				_voice_of(looker,"talk_m3"))
-	elif phase=="home" and _near_to(looker,5.) and once("hello"):say("Morning.",1.4)
-
-# ---- the pod
-
-const PODS:=.305
-var plant:Node3D                               # the one that is not broken
-var pod_on:Node3D                              # and when he has it
-var pod_face:ShaderMaterial
-var pod_way:=""                                # "up" before his eyes, "down" into his pocket, "fly" away, "" not to be seen
-var pod_t:=0.
-var pod_from:Transform3D
-var pod_to:=Vector3.ZERO
-
-func _pod_head(on:Node3D,stalk:Array)->ShaderMaterial:
-	kit.rod(on,stalk,.0052,kit.plain("5b4a30",.9))
-	kit.turned(on,[Vector2(.005,-.062),Vector2(.034,-.044),Vector2(.060,-.006),Vector2(.0625,.0),Vector2(.0605,.003)],kit.mat("bark","6a5334","43331f"))
-	_holed(on,Vector3(0,.003,0),Vector3(-PI*.5,0,0),.0600,"8a6d45",.0168)
-	var m:ShaderMaterial=on.get_child(on.get_child_count()-1).material_override
-	m.set_shader_parameter("eye_share",.62)
-	m.set_shader_parameter("bead_share",.38)
-	return m
-
-func _the_pod():
-	plant=kit.node(site,pod_place(),.3)
-	plant.set_meta("moves",true)
-	var h:Node3D=kit.node(plant,Vector3.ZERO,0.)
-	h.rotation=Vector3(.62,.5,0)
-	_pod_head(h,[h.transform.affine_inverse()*Vector3(-.04,-.60,-.03),h.transform.affine_inverse()*Vector3(-.03,-.30,-.05),Vector3(0,-.055,0)])
-	pod_on=Node3D.new()
-	view.add_child(pod_on)
-	pod_on.set_meta("moves",true)
-	pod_face=_pod_head(pod_on,[Vector3(0,-.055,0),Vector3(.002,-.078,.022),Vector3(.004,-.086,.070),Vector3(.0,-.080,.215)])
-	pod_on.hide()
-	# The sign has fallen over, on its face.
-	board=kit.node(site,way(PODS+.020,-WIDE-.02)+Vector3(0,.045,0),.6)
-	board.set_meta("moves",true)
-	kit.box(board,Vector3(0,0,0),Vector3(.46,.022,.34),kit.mat("boards","8a8472","5c5747"))
-	kit.box(board,Vector3(0,.012,-.02),Vector3(.05,.03,.62),kit.mat("boards","5e4a36","3f3024"))
-	for x in [-.13,.13]:kit.rod(board,[Vector3(x,-.013,0),Vector3(x,.016,0)],.006,kit.plain("3a3733",.4,.8))
-var board:Node3D
-
-func pod_place()->Vector3:return way(PODS,-WIDE-.72)+Vector3(0,.66,0)
-func before_eyes(near:=.215)->Transform3D:
-	var sway_:=Vector3(sin(t*1.3)*.003,sin(t*1.9)*.0025,0)
-	return cam.global_transform*Transform3D(Basis(Vector3.RIGHT,PI*.5-.10)*Basis(Vector3.UP,.12*sin(t*.9)),Vector3(.012,-.004,-near)+sway_)
-func _pocket()->Transform3D:return cam.global_transform*Transform3D(Basis(Vector3.RIGHT,.5),Vector3(.20,-.44,-.16))
-
-func _pod_goes(where:String,from=null):
-	pod_from=from if from!=null else pod_on.global_transform
-	pod_way=where
-	pod_t=t
-	pod_on.show()
-
-func _pod(_dt:float):
-	if pod_way=="":return
-	var u:=t-pod_t
-	pod_face.set_shader_parameter("him",pod_on.global_transform.affine_inverse()*cam.global_position*Vector3(1,1,1) if not pod_looks_away else Vector3(-.9,.12,.18))
-	if pod_way=="fly":
-		var k:=clampf(u/.85,0.,1.)
-		var p:=pod_from.origin.lerp(pod_to,k)+Vector3(0,1.15*sin(PI*k)*.62,0)
-		pod_on.global_transform=Transform3D(Basis.from_euler(Vector3(u*7.*(1.-k*k*.4),u*3.,0)) if k<1. else pod_on.global_basis,p)
-		if k>=1. and once("lands"):foley("cloth",pod_to,-8.)
-		return
-	var k:=smoothstep(0.,1.05 if pod_way=="up" else .75,u)
-	var goal_:=before_eyes(lerpf(.250,.170,smoothstep(1.2,5.,u))) if pod_way=="up" else _pocket()
-	pod_on.global_transform=pod_from.orthonormalized().interpolate_with(goal_.orthonormalized(),k)
-	# His fist goes round the stalk, under the head.
-	var g:=pod_on.global_transform
-	holds[1]={"aim":g*Vector3(.003,-.083,.125),"raise":1.,"grip":1.,"hold":["wrap",.0085],"x":(g.basis*Vector3(0,0,-1)).normalized()}
-	if pod_way=="down" and u>.8:
-		pod_way=""
-		pod_on.hide()
-		holds.erase(1)
-var pod_looks_away:=false
-
-func _break_off():
-	var p:=pod_place()
-	var stem:=p-Vector3(.01,.20,.02)
-	var at_:=way(PODS,-WIDE-.20)
-	_at(load("res://audio/night/sloshing.wav"),p-Vector3(0,.5,0),-20.)
-	reach_for(1,stem,at_+Vector3(0,eye-.40,0),{"hold":1.35,"rise":-.35,"look":p-Vector3(0,.08,0),"shape":{"hold":["wrap",.0085],"x":Vector3.UP},
-		"follow":func(u):return stem+Vector3(.020*sin(u*11.)*smoothstep(0.,.3,u),0,.014*sin(u*9.)),
-		"on":func():_later(1.05,func():
-			wet("pop" if ResourceLoader.exists("res://audio/holes/pop.wav") else "wet1",p,-10.,.8)
-			_at(load("res://audio/night/sloshing.wav"),p-Vector3(0,.5,0),-15.)
-			var g:Transform3D=plant.get_child(0).global_transform
-			plant.hide()
-			_pod_goes("up",g)),
-		"off":func():to("pod")})
-
-## He looks at what he has picked. It is a dead plant, full of round dark places, and it is looking at him.
-func _looks_at_pod(u:float):
-	if once("one",.5):say("That's the one.",1.7)
-	if u>2.4 and once("looks"):say("Looks back at you, that thing.",2.4)
-	if not soft:
-		pod_face.set_shader_parameter("beads",.45*smoothstep(3.4,4.4,u))
-		if u>3.5 and u<4.6 and randf()<get_process_delta_time()*5.:_ticks(pod_on.global_position,-20.)
-	if once("puts_away",5.7):_pod_goes("down")
-	if u>6.6:to("sign")
-
-# ---- the sign
-
-func _turn_it_over():
-	var p:=board.position
-	var a:=way(PODS+.020,.10)
-	reach_for(1,p+Vector3(0,.02,0)+out_(PODS)*.12,a+Vector3(0,eye-.52,0),{"hold":.55,"rise":-.42,"look":p,"shape":{"tips":-out_(PODS)+Vector3(0,-.3,0),"top":Vector3.UP,"fingers":.35,"thumb":.2},
-		"on":func():
-			house_sound("drawer_open",p,-17.)
-			_move(.5,func(k):board.rotation.z=-2.75*k)
-			hold_up([["POND CLOSED",24,true],["",8,false],["Do not touch the water.",16,false],["Do not pick the plants.",16,false],["",10,false],["If you have touched it, wash your hands at once.",15,true],["",10,false],["Parks Office",12,false]]),
-		"off":func():
-			if soft:say("Oh. Better wash it off, then.",2.4)
-			else:say("I've had my whole hand in there.",2.6)
-			grown=1
-			to("wash")})
-
-# ---- the neck
-
-## Somebody asks him to look at something. So he looks.
-func _look_at_it():
-	from_=[cam.position,yaw,pitch,Vector3.ZERO]
-	to("look")
-	holds.clear()
-	looker.p.nod=Vector3.ZERO
-	if looker.fid!=null:looker.fid.drop()
-	looker.fid=null
-
-func _neck_look(_dt:float):
-	var u:=t-since
-	var there:=smoothstep(0.,1.3,u)*(1.-smoothstep(6.3,7.2,u))
-	var out:=out_(NAPE)
-	var nape:Vector3=looker.p.global_transform*Vector3(0,1.47,-.05)
-	# He puts his head down and holds his collar out of the way, as one does for that.
-	looker.p.nod.x=.50*smoothstep(.2,1.2,u)*(1.-smoothstep(6.0,7.,u))
-	looker.p.hands[1]={"local":Transform3D(Basis(Vector3(0,0,1),Vector3(1,0,0),Vector3(0,1,0)).orthonormalized(),Vector3(.135,1.40,-.045)),"grip":.7,"w":smoothstep(.1,.8,u)*(1.-smoothstep(5.9,6.7,u)),"pole":Vector3(1.,.1,-.1)}
-	var to_:=nape+out*lerpf(.62,.40,smoothstep(1.4,4.6,u))+Vector3(0,.06,0)
-	cam.position=(from_[0] as Vector3).lerp(to_,there)+Vector3(0,.003*sin(t*2.1),0)
-	var d:Vector3=nape-cam.position
-	yaw=lerp_angle(from_[1],atan2(-d.x,-d.z),smoothstep(0.,.9,u))
-	pitch=lerpf(from_[2],atan2(d.y,Vector2(d.x,d.z).length()),there)
-	cam.rotation=Vector3(pitch,yaw,.012*sin(t*1.4))
-	cam.fov=lerpf(63.,52.,there)
-	if once("opens",.9):
-		nape_at=t
-		wet("open",nape,-8.)
-	if u>1.2 and u<6. and randf()<get_process_delta_time()*9.:_ticks(nape,-12.)
-	if once("itches",1.5):say("\"It itches so.\"",1.7)
-	if once("rash",3.9):say("It's... It's just a rash.",2.)
-	if once("bad",6.0):
-		say("\"Is it bad?\"",1.8)
-		_voice_of(looker,"talk_m4",-16.)
-	if u>7.6:
-		cam.fov=63.
-		looker.p.hands.erase(1)
-		_pod_goes("up",_pocket())
-		pod_face.set_shader_parameter("eyes",0.)
-		pod_face.set_shader_parameter("beads",1.)
-		wet("tick1",cam.position-Vector3(-.2,.5,0),-6.)
-		to("pocket")
-
-## It moves in his pocket. He takes it out.
-func _in_pocket(u:float):
-	pitch=lerpf(pitch,-.10,.06)
-	pod_face.set_shader_parameter("eyes",smoothstep(1.2,2.1,u))
-	pod_face.set_shader_parameter("strain",.5*smoothstep(2.,3.,u))
-	if u<4. and randf()<get_process_delta_time()*lerpf(8.,26.,smoothstep(.3,2.5,u)):_ticks(pod_on.global_position,-12.)
-	if once("moves",.1):say("What...",1.)
-	if once("open_",1.2):wet("open",pod_on.global_position,-5.)
-	if once("seeds",2.3):say("Those were seeds.",1.8)
-	if u>3.6:pod_looks_away=true                   # all of them at once, past him
-	if once("silent",3.7):
-		wet("wet2",pod_on.global_position,-8.)
-		shock.hush()
-	if once("away_",4.5):
-		_pod_goes("down")
-		looker.p.turning=true
-		looker.notice()
-		shock.look(looker.p.head(),1.8)
-	if once("picked",5.3):
-		say("\"You picked one.\"",2.)
-		_voice_of(looker,"talk_m2",-13.,.84)
-	if u>6.7:_they_come()
-
-# ---- away from there
-
-var after_him:=[]                              # who walks towards him, or to what he had
-const LINE:=.265                               # where the two from the benches stand across the path
-func _they_come():
-	to("flee")
-	its_turn=turn_+.15
-	it.global_position=way(its_turn,.1)
-	its_pace=0.
-	for q in [[feeder,LINE,-.15],[reader,LINE-.012,1.25]]:
-		var d:=way(q[1]+.03)-way(q[1])
-		q[0].stand_at(way(q[1],q[2]),atan2(d.x,d.z))
-	after_him=[looker,feeder,reader]
-	for f in after_him:f.o.erase("rooted")
-
-func _comes_at(f,dt:float):
-	if phase=="end" or phase=="gate" and not has_pod:return
-	if has_pod:
-		var d:Vector3=(cam.position-f.p.global_position)*Vector3(1,0,1)
-		var far:=d.length()
-		if f==looker:
-			if far>1.1:f.p.walk_to(cam.position*Vector3(1,0,1),1.25)
-			else:f.p.walk_to(f.p.global_position,.5)
-		elif far<15. and far>.95:f.p.walk_to(cam.position*Vector3(1,0,1),.85)
-		else:f.p.walk_to(f.p.global_position,.5)
-		f.p.watch=cam.position
-		# Their hands come up, open. They are asking for it.
-		var w:=smoothstep(9.,3.5,far)
-		f.set_meta("w",lerpf(f.get_meta("w",0.),w,1.-exp(-dt*2.5)))
-		for s in [-1,1]:
-			var at_:=Vector3(s*(.13+.02*sin(t*1.7+s)),1.20+.03*sin(t*2.3+s*2.),.40)
-			f.p.hands[s]={"local":Transform3D(Basis(Vector3(-s*.25,.10,1.).normalized().cross(Vector3(0,-1,.1)).normalized(),Vector3(0,-1,.1).normalized(),-Vector3(-s*.25,.10,1.)).orthonormalized(),at_),"grip":.22,"w":f.get_meta("w"),"pole":Vector3(s*.7,-1.,-.3)}
-	else:
-		# It lies in the grass. They have forgotten him.
-		var i:=after_him.find(f)
-		var place_:=pod_to*Vector3(1,0,1)+Vector3(cos(i*2.1+.6),0,sin(i*2.1+.6))*.55
-		f.p.watch=pod_to
-		for s in [-1,1]:if f.p.hands.has(s):
-			f.p.hands[s].w=move_toward(f.p.hands[s].w,0.,dt*1.5)
-			if f.p.hands[s].w<=0.:f.p.hands.erase(s)
-		if f.p.global_position.distance_to(place_)>.12 and f.p.clip!="Fixing_Kneeling":f.p.walk_to(place_,1.5)
-		else:
-			f.p.walk_to(f.p.global_position,.5)
-			var d:Vector3=pod_to-f.p.global_position
-			if f.p.clip!="Fixing_Kneeling" and f.p.velocity<.1:
-				f.p.rotation.y=atan2(d.x,d.z)
-				f.p.play("Fixing_Kneeling",.7)
-
-var has_pod:=true
-func _flee(_dt:float):
-	var u:=t-since
-	if once("run_",.3):
-		say("They want this thing.",2.2)
-		shock.build(5.)
-	if u>2.6 and once("please"):
-		say("\"Please.\"",1.6)
-		_voice_of(feeder,"talk_f4",-14.)
-	if u>6. and once("ours"):say("\"Give it back.\"",1.8)
-	its_pace=0. if u<.8 else clampf(2.6+(cam.position.distance_to(it.global_position)-3.)*.5,2.35,4.4)
-	if u>1. and once("comes"):
-		cue("somebody runs behind you")
-		wet("wet3",it.head(),-6.)
-	var near:=9.
-	for f in after_him:near=minf(near,Vector2(cam.position.x-f.p.global_position.x,cam.position.z-f.p.global_position.z).length())
-	touched=touched+_dt if near<1.05 else maxf(0.,touched-_dt)
-	var his:=Vector2(cam.position.x-it.global_position.x,cam.position.z-it.global_position.z).length()
-	if u>4. and his<1.25 or touched>1.3 or u>40.:_caught()
-var touched:=0.
-
-func _throws():
-	has_pod=false
-	to("throw")
-	pod_to=way(turn_-.030,2.75)+Vector3(0,.07,0)
-	if (pod_to-cam.position).length()>4.2:pod_to=cam.position+(pod_to-cam.position).normalized()*4.2
-	pod_to.y=.07
-	_pod_goes("up",_pocket())
-
-func _lets_fly(_dt:float):
-	var u:=t-since
-	var d:=pod_to-cam.position
-	yaw=lerp_angle(yaw,atan2(-d.x,-d.z),.14)
-	pitch=lerpf(pitch,-.12,.1)
-	if once("flies",.55):
-		say("Take it! Take it!",1.6)
-		holds.erase(1)
-		_pod_goes("fly")
-		swing_=t
-		_at(load("res://audio/shaft/wince0.wav"),cam.position,-18.)
-	if swing_>0. and u<1.25:
-		# out of the shoulder, and the hand goes on after it has let go
-		var k:=smoothstep(.45,.80,u)
-		holds[1]={"cam":Transform3D(Basis(Vector3(1,0,0),Vector3(0,.7,.7).normalized(),Vector3(0,-.7,.7).normalized()),Vector3(.20,.06,-.26).lerp(Vector3(-.10,-.20,-.52),k)),"raise":1.-smoothstep(1.0,1.25,u),"fingers":.15,"thumb":.1,"spread":.2,"grip":0.}
-	if u>1.5:
-		holds.erase(1)
-		to("free")
-var swing_:=-1.
-
-func _free(_dt:float):
-	if once("not_me",1.4):say("It wasn't me. It was only that.",2.6)
-	if t-since>3. and randf()<get_process_delta_time()*6.:_ticks(pod_to,-10.)
-
-func _caught():
-	job={}
-	holds.clear()
-	pod_way=""
-	pod_on.hide()
-	stands=it.global_position
-	from_=[cam.position,yaw,pitch,stands]
-	to("end")
-
-## The runner. He comes the other way, washes his face where everybody drinks, and goes on. Later he runs after what was picked.
-var at_sink:=false
-func _he_comes(dt:float):
-	if phase in ["flee","throw","free","gate"]:
-		if not has_pod:
-			its_pace=2.6
-			var place_:=pod_to*Vector3(1,0,1)+Vector3(-.1,0,-.60)
-			it.watch=pod_to
-			if it.global_position.distance_to(place_)>.15 and it.clip!="Fixing_Kneeling":it.walk_to(place_,2.6 if it.global_position.distance_to(place_)>2. else 1.3)
-			else:
-				it.walk_to(it.global_position,.5)
-				if it.clip!="Fixing_Kneeling" and it.velocity<.1:it.play("Fixing_Kneeling",.7)
-		elif its_pace>0.:
-			var way_:=signf(turn_-its_turn)
-			var gap:=cam.position.distance_to(it.global_position)
-			its_turn+=way_*minf(its_pace*dt/78.,absf(turn_-its_turn))
-			it.walk_to(way(its_turn+way_*.02,.1) if gap>5. else cam.position*Vector3(1,0,1),its_pace)
-			it.watch=cam.position
-		else:it.walk_to(it.global_position,.5)
-	elif at_sink:
-		var d:=-out_(FOUNTAIN)
-		var place_:=spout*Vector3(1,0,1)+d*.60
-		var near:=cam.position.distance_to(place_)<5.4
-		if not done_.has("doesnt"):
-			it.global_position=place_
-			it.rotation.y=atan2(-d.x,-d.z)
-			it.velocity=0.
-			it.there=true
-			jet.show()
-			var up_:=0.
-			if near and once("up_"):washed_at=t
-			if washed_at>0.:up_=smoothstep(.0,.9,t-washed_at)
-			it.bow=.62*(1.-up_)
-			it.nod.x=.34*(1.-up_)
-			for s in [-1,1]:
-				var rub:=sin(t*7.+s)*.022
-				it.hands[s]={"local":Transform3D(Basis(Vector3(s*.3,-.95,-.1).normalized().cross(Vector3(0,.2,1)).normalized(),Vector3(0,.2,1).normalized(),Vector3(s*.3,.95,-.1)).orthonormalized(),Vector3(s*.062,1.30+rub,.44)),"grip":.3,"w":1.-up_,"pole":Vector3(s*.9,-.8,.2)}
-			if washed_at>0. and t-washed_at>1.0 and once("doesnt"):
-				say("\"It doesn't wash off.\"",2.4)
-				_at(load("res://audio/place/talk_m4.wav"),it.head(),-15.)
-				it.hands.clear()
-				it.bow=0.
-				it.nod=Vector3.ZERO
-				jet.hide()
-				flesh.set_shader_parameter("least",.0)
-				its_turn=FOUNTAIN+.004
-				its_pace=1.4
-				at_sink=false
-	elif not soft and phase=="wash" and not done_.has("doesnt"):
-		# He is there before him. Nobody saw him get there.
-		if cam.position.distance_to(way(FOUNTAIN))>9. or not shock.seen(way(FOUNTAIN)+Vector3.UP,.6):at_sink=true
-	else:
-		var rests:=done_.has("doesnt") and its_turn<.27
-		its_turn-=(its_pace if not rests else 0.)*dt/78.
-		if its_turn<0.:its_turn+=1.
-		var off_:=.80 if done_.has("doesnt") else .55
-		if rests:it.walk_to(it.global_position,.5)
-		else:it.walk_to(way(its_turn-.02,off_),its_pace)
-		var d:=cam.position.distance_to(it.global_position)
-		its_pace=lerpf(its_pace,2.6,dt)
-		if d<5. and not passing:
-			passing=true
-			met+=1
-			if met==1 and said()=="":say("Morning.",1.3)
-			it.watch=cam.position
-		if d>8. and passing:
-			passing=false
-			it.watch=null
-			if not soft:flesh.set_shader_parameter("least",[0.,.0,.42,.55][mini(met+1,3)])
-		if passing:it.watch=cam.position
-	it.step(dt,not at_sink)
-var washed_at:=-1.
-
 func _its_eyes()->Transform3D:
 	var b:Transform3D=it.bones.global_transform*it.bones.get_bone_global_pose(it._id.Head)
 	return Transform3D(b.basis.orthonormalized(),it.head())
-
-func _its(dt:float):
-	if phase=="end":
-		it.walk_to(stands,0.)                       # he has arrived: nothing turns him any more but this
-		it.there=true
-		it.velocity=0.
-		if it.clip!="Idle":it.play("Idle",.30)
-		if it.global_position.distance_to(stands)>.0004 or absf(angle_difference(it.rotation.y,turned_))>.01:it.planted.clear()
-		it.global_position=stands
-		it.rotation.y=turned_
-		it.step(dt,false)
-	face_.global_transform=_its_eyes()*Transform3D(Basis(),face_at)
-	var g_:=face_.global_transform.affine_inverse()
-	flesh.set_shader_parameter("frame",g_)
-	flesh.set_shader_parameter("him",g_*cam.global_position)
-	# He looks at him. Both eyes, and they stay on him whatever the head does.
-	for m in face_.find_children("eye*","MeshInstance3D",true,false):
-		var d:Vector3=(g_*cam.global_position-m.position).normalized()
-		d=Vector3(clampf(d.x/maxf(d.z,.25),-.55,.55),clampf(d.y/maxf(d.z,.25),-.35,.35),1.).normalized() if cam.position.distance_to(it.global_position)<9. else Vector3(0,0,1)
-		var jump:=Vector3(sin(floor(t*1.7)*12.9),sin(floor(t*1.7)*7.3),0.)*.010
-		m.basis=Basis.looking_at(-(d+jump).normalized(),Vector3.UP)
 
 ## The back of the neck, once he has to go past it.
 func _neck_lives(dt:float):
@@ -1108,17 +937,11 @@ func _neck_lives(dt:float):
 	var b:int=looker.p._id.neck_01
 	var s:Skeleton3D=looker.p.bones
 	nape_on.global_transform=s.global_transform*s.get_bone_global_pose(b)*s.get_bone_global_rest(b).affine_inverse()*(nape_on.get_meta("look") as Transform3D)
-	nape_on.visible=lap()>1
-	nape_worms.material_override.set_shader_parameter("out_",.55 if nape_at<0. else 1.)
+	nape_on.visible=nape_at>=0.
+	nape_worms.material_override.set_shader_parameter("out_",.0 if nape_at<0. else smoothstep(.2,2.6,t-nape_at))
 	if nape_at>=0.:
 		nape_brood.fall=nape_on.global_basis.inverse()*Vector3.DOWN
 		nape_brood.step(t-nape_at,dt)
-
-func _face_him():
-	var d:=cam.position-stands
-	turned_=atan2(d.x,d.z)
-
-# ---------------------------------------------------------------- his own
 
 ## The back of his hand, wet, and what is in it.
 func _his_hand(dt:float):
@@ -1127,22 +950,13 @@ func _his_hand(dt:float):
 	var k:=smoothstep(0.,.55,u)*(1.-smoothstep(RUB+1.5,RUB+2.1,u))
 	var tips:=Vector3(-.36,.91,-.20).normalized()
 	var back:=Vector3(.10,.16,1.).slide(tips).normalized()
-	var shake:=Vector3(sin(t*23.),sin(t*19.+1.),0)*.0012*smoothstep(1.6,3.4,u)
-	holds[1]={"cam":Transform3D(Basis(back.cross(-tips),back,-tips),Vector3(.045,-.055,lerpf(-.40,-.215,smoothstep(.4,3.4,u)))+shake),"raise":k,"fingers":lerpf(.10,.26,smoothstep(2.2,4.2,u)),"thumb":.2,"spread":.22,"grip":0.}
+	# He turns it a little, one way and the other, as anybody does who can't believe what he sees. It doesn't shake.
+	back=Basis(tips,.16*sin((u-.6)*1.15)*smoothstep(.6,1.6,u)*(1.-smoothstep(RUB-.4,RUB,u)))*back
+	holds[1]={"cam":Transform3D(Basis(back.cross(-tips),back,-tips),Vector3(.045,-.055,lerpf(-.34,-.225,smoothstep(.2,1.9,u)))),"raise":k,"fingers":lerpf(.10,.26,smoothstep(2.2,4.2,u)),"thumb":.2,"spread":.22,"grip":0.}
 	pitch=lerpf(pitch,-.16,1.-exp(-dt*2.))
 	if u>1.1 and once("skin"):wet("tick0",cam.position,-16.)
 	if u>1.4 and u<4.6 and randf()<dt*7.:_ticks(cam.position-cam.global_basis.z*.25,-15.)
-	if again:
-		if once("washed",1.1):say("No. I washed it. I washed it.",2.4)
-		if u>4.3:
-			holds.erase(1)
-			shock.hush()
-			# And he is there.
-			stands=cam.position*Vector3(1,0,1)+Vector3(.15,0,1.25)
-			from_=[cam.position,yaw,pitch,stands]
-			to("end")
-		return
-	if u>1.9 and once("no"):say("No...",1.4)
+	if u>1.9 and once("no"):say("Where it got me...",1.8)
 	if u>4.9 and once("off_"):say("Get off. Get off.",1.8)
 	if u>RUB:
 		# He rubs it off with the other one.
@@ -1159,8 +973,7 @@ func _his_hand(dt:float):
 		holds.erase(-1)
 		in_hand.set_shader_parameter("from_a",Vector4(0,0,0,.02))
 		say("It's off. It's off.",2.)
-		grown=2
-		to("neck")
+		_starts_after_him()
 
 func breathe_out():
 	if ResourceLoader.exists("res://audio/breath/out0.wav"):_at(load("res://audio/breath/out0.wav"),cam.position,-12.)
@@ -1172,14 +985,14 @@ func _mark_hand():
 	if in_hand==null:
 		in_hand=holes_.stuff(Holes.SKIN,{"cell":.0088,"only":Vector4(-.055,-.060,.055,.115),"inside":Color(.12,.045,.035),"bead_share":.30,"eye_share":0.})
 		for n in arm.find_children("*","MeshInstance3D",true,false):if str(n.name).begins_with("Hand"):n.material_overlay=in_hand
-	var h:Transform3D=cam.global_transform*(holds[1].cam as Transform3D) if holds.has(1) else arm.global_transform
+	var h:Transform3D=cam.global_transform*arms[1].wrist          # on the hand, and not where it is wanted: it would slide over his skin
 	var f:=Transform3D(Basis(h.basis.x,-h.basis.z,h.basis.y),h.origin).affine_inverse()
 	var u:=t-hand_at
 	in_hand.set_shader_parameter("frame",f)
 	in_hand.set_shader_parameter("him",f*cam.global_position)
 	var over:=1.-smoothstep(RUB+.5,RUB+1.0,u)
 	in_hand.set_shader_parameter("crawl",smoothstep(.7,1.6,u)*over)
-	in_hand.set_shader_parameter("from_a",Vector4(.012,-.02,.17*smoothstep(1.3,3.5,u)*over,.03))
+	in_hand.set_shader_parameter("from_a",Vector4(.012,-.02,(.012*smoothstep(1.1,1.6,u)+.16*pow(smoothstep(1.8,5.4,u),1.4))*over,.03))
 	in_hand.set_shader_parameter("beads",smoothstep(2.8,4.4,u))
 	if u<0. or hand_brood==null and u>RUB:return
 	if hand_brood==null:
@@ -1220,184 +1033,7 @@ func _hand_lives(arm):
 		places.append([Transform3D(Basis(side_*q[2]*.60,out.cross(side_)*q[2]*.60,out*.026),Vector3(p.x,p.y,Holes.height(skin_,p)-.001)),(1.-q[3])/.2])
 	hand_worm=holes_.grubs(hand_on,places)
 
-# ---------------------------------------------------------------- face to face
-
-func _end(dt:float):
-	var u:=t-since
-	going=0.
-	holds.clear()
-	var a:Vector3=from_[0]
-	var b:Vector3=from_[3]
-	var way:=((b-a)*Vector3(1,0,1)).normalized()
-	# It has come as near as it wants to before he has turned round.
-	var near:=lerpf(minf(((b-a)*Vector3(1,0,1)).length(),1.15),.66,smoothstep(.2,1.6,u))
-	near=lerpf(near,.40,smoothstep(1.9,4.2,u))
-	near=lerpf(near,.335,smoothstep(5.0,8.2,u))
-	cam.position=Vector3(a.x,lerpf(a.y,eye,smoothstep(0.,1.4,u)),a.z)+Vector3(0,.004*sin(t*2.6),0)
-	stands=Vector3(a.x,0,a.z)+way*near
-	_face_him()
-	it.watch=cam.position
-	it.lean=Vector3(.10*smoothstep(1.9,4.8,u),0,0)
-	it.nod=Vector3(-.05*smoothstep(1.9,4.3,u)+.012*sin(t*1.3),0,.13*smoothstep(1.2,3.4,u)+.02*sin(t*.9))
-	_its(0.)
-	var d:Vector3=face_.global_transform*Vector3(0,-.030,.03)-cam.position
-	var k:=smoothstep(0.,.45,u)
-	yaw=lerp_angle(from_[1],atan2(-d.x,-d.z),k)
-	pitch=lerpf(from_[2],atan2(d.y,Vector2(d.x,d.z).length()),k)
-	cam.rotation=Vector3(pitch,yaw,.01*sin(t*1.7))
-	cam.fov=lerpf(63.,47.,smoothstep(1.2,4.6,u))
-	shade.position=Vector3(-.14,.10,.02)
-	shade.omni_range=1.6
-	shade.light_color=Color("fff0dc")
-	shade.light_energy=.10*smoothstep(.2,1.2,u)
-	# They were there all the time. They open. One small thing comes out of one, and goes into another. Then it runs out of them. Then they all come.
-	flesh.set_shader_parameter("least",lerpf(.55,1.,smoothstep(.75,3.4,u)))
-	flesh.set_shader_parameter("beads",smoothstep(1.5,3.6,u))
-	flesh.set_shader_parameter("crawl",smoothstep(3.2,4.4,u)*.8)
-	flesh.set_shader_parameter("eyes",smoothstep(5.4,7.6,u))
-	flesh.set_shader_parameter("strain",smoothstep(6.4,8.2,u)*(.8+.2*sin(t*8.)))
-	its_brood.fall=face_.global_basis.inverse()*Vector3.DOWN
-	its_brood.step(u,dt)
-	its_ooze.material_override.set_shader_parameter("run",u)
-	if u>.75 and randf()<dt*lerpf(4.,24.,smoothstep(2.,7.,u)):_ticks(it.head(),lerpf(-17.,-8.,smoothstep(1.5,7.,u)))
-	if once("deep",.8):wet("open",it.head(),-6.)
-	if once("let_me",1.5):say("\"Let me see.\"",1.9)
-	for q in [[2.7,0,-12.],[3.7,3,-10.],[4.6,1,-9.],[6.0,2,-8.],[6.9,0,-7.]]:if once("slip%d"%int(q[0]*10),q[0]):wet("wet%d"%q[1],it.head(),q[2],.8)
-	its_worms.material_override.set_shader_parameter("out_",smoothstep(3.3,7.0,u))
-	its_worms.material_override.set_shader_parameter("all_",smoothstep(HIT,HIT+.16,u))
-	if once("hush",HIT-.8):shock.hush()
-	if u>HIT:
-		var v:=u-HIT
-		if once("hit",HIT):
-			shock.strike("holes",0.,true)
-			glass_.show()
-		stands-=way*0.
-		cam.position+=way*.085*smoothstep(0.,.10,v)+Vector3(sin(t*97.),sin(t*83.),0)*.005
-		# and then it is all there is
-		glass_.material.set_shader_parameter("wide_",glass_.size.x/maxf(1.,glass_.size.y))
-		glass_.material.set_shader_parameter("from_a",Vector4(.02,.0,1.75*smoothstep(.10,.62,v),.30))
-		glass_.material.set_shader_parameter("him",Vector3(.02,0,1.))
-		if v>.98:
-			veil.modulate.a=1.
-			if once("dark",HIT+.98):
-				move_child(veil,-1)
-				move_child(speech,-1)
-			glass_.hide()
-		if v>2.5 and once("dad",HIT+2.5):say("\"Dad? Did you get it?\"",2.6)
-		if v>5.6:_over()
-
 func _over():
 	if ended:return
 	ended=true
 	leave("completed")
-
-# ---------------------------------------------------------------- what he can do
-
-func _offers():
-	if not job.is_empty() or scare>=0. or exiting>=0. or paper_!=null:return
-	match phase:
-		"go":if _near(pod_place(),1.75,.5):offer("Break one off")
-		"sign":if _near(board.position,1.9,.35):offer("Turn it over")
-		"wash":if _near(spout,1.95,.45) and not at_sink and (soft or done_.has("doesnt") and cam.position.distance_to(it.global_position)>1.5):offer("Wash your hands")
-		"neck":if done_.has("excuse") and _near(looker.p.head(),1.75,.45):offer("Look at his neck")
-		"flee":if t-since>2.6:offer("Throw it away" if not _near(latch(),1.3,.6) else "Open the gate")
-		"home","free":if _near(latch(),1.45,.35):offer("Open the gate")
-
-func _press(key:int):
-	if key!=KEY_E or offered=="" or not job.is_empty():return
-	match offered:
-		"Break one off":_break_off()
-		"Turn it over":_turn_it_over()
-		"Wash your hands":_wash()
-		"Look at his neck":_look_at_it()
-		"Throw it away":_throws()
-		"Open the gate":_opens()
-
-func _wash():
-	jet.show()
-	_at(load("res://audio/night/sloshing.wav"),spout,-16.)
-	var d:=-out_(FOUNTAIN)
-	reach_for(1,spout,spout*Vector3(1,0,1)+d*.52+Vector3(0,eye-.14,0),{"hold":1.5,"rise":-.42,"look":spout-Vector3(0,.05,0),"shape":{"tips":-d,"top":Vector3.UP,"fingers":.22,"thumb":.2,"spread":.12},
-		"follow":func(u):return spout+Vector3(sin(u*7.)*.02,0,cos(u*5.)*.012),
-		"off":func():
-			_later(.6,func():jet.hide())
-			if soft:
-				say("Clean. Now home, before the bell.",2.4)
-				to("home")
-				return
-			to("hand")
-			hand_at=t+.3})
-
-func _opens():
-	var p:=latch()
-	if soft:
-		reach_for(1,p,p*Vector3(1,0,1)+Vector3(0,eye-.05,.62),{"hold":.7,"look":p,"on":func():foley("cloth",p,-9.),
-			"off":func():
-				to("gone")
-				shock.strike("soft",0.,true)
-				_move(1.6,func(k):
-					gate[0].rotation.y=-1.2*k
-					veil.modulate.a=k)
-				_later(2.0,_over)})
-		return
-	to("gate")
-	pod_way=""
-	pod_on.hide()
-	# He has hold of it. Then he sees what has hold of it.
-	reach_for(1,p,p*Vector3(1,0,1)+Vector3(-.02,eye-.22,.50),{"hold":1.2,"look":p+Vector3(0,.02,0),"rise":-.16,
-		"on":func():
-			foley("cloth",p,-12.)
-			_later(.7,func():wet("open",p,-6.)),
-		"off":func():
-			# It ticks. He takes his hand off the latch and looks at it.
-			again=true
-			to("hand")
-			hand_at=t-.2})
-
-func _collide(prev:Vector3,to:Vector2)->Vector2:
-	to=super._collide(prev,to)
-	for f in folk+[{"p":it}]:
-		var c:Vector3=f.p.global_position
-		var d:=to-Vector2(c.x,c.z)
-		if d.length()<.42 and phase!="end":to=Vector2(c.x,c.z)+d.normalized()*.42
-	# Not into the pond, and not into the hedge.
-	var u:=turn_of(Vector3(to.x,0,to.y))
-	var m:=way(u)
-	var n:=out_(u)
-	var off:=(Vector3(to.x,0,to.y)-m).dot(n)
-	var most:=3.9 if u>.022 and u<.978 else 2.95
-	if off<-WIDE-.35 or off>most:
-		var q:=m+n*clampf(off,-WIDE-.35,most)
-		to=Vector2(q.x,q.z)
-	return to
-
-func task()->Dictionary:
-	match phase:
-		"go":if t-since<9.:return {"words":"Find a lotus pod in the pond"}
-		"flee":
-			if t-since>2.6:return {"words":"Throw it away","key":"E","always":true}
-			return {"words":"Run","key":"SHIFT","always":true}
-	return {}
-
-func goal()->Dictionary:
-	match phase:
-		"go":return {"at":pod_place(),"say":"In the pond. Round to the right.","via":way(turn_+.05)+Vector3(0,1.2,0)} if turn_<PODS-.05 else {"at":pod_place(),"say":"There. By the edge."}
-		"sign":return {"at":board.position,"say":"Something's lying there.","light":.1}
-		"wash":return {"at":spout,"say":"The drinking fountain.","via":way(turn_+.05)+Vector3(0,1.2,0)} if turn_<FOUNTAIN-.05 else {"at":spout,"say":"The drinking fountain."}
-		"neck":return {"at":looker.p.head(),"say":"The man at the rail. He said something."} if done_.has("excuse") else {"at":way(turn_+.05)+Vector3(0,1.2,0),"say":"On round, to the gate."}
-		"flee":return {"at":way(turn_-.05)+Vector3(0,1.3,0) if turn_>.06 else latch(),"now":true,"name":"The gate"} if t-since>1. else {}
-		"free":return {"at":way(turn_-.05)+Vector3(0,1.3,0) if turn_>.06 else latch(),"say":"The gate. Go."}
-		"home":return {"at":way(turn_+.05)+Vector3(0,1.3,0) if turn_<.94 and turn_>.06 else latch(),"say":"The gate. Home."}
-	return {}
-
-func _loose_things():
-	loose=preload("res://scripts/rooms/loose.gd").new().build(self)
-	loose.rects(solid,1.0)
-	loose.fence(bounds.grow(.25))
-	loose.put("ball",way(.44,.7)+Vector3(0,.12,0))
-
-## A road, a good way off.
-func _life()->Array:
-	return [{"s":["res://audio/place/car_pass.wav"],"at":[Vector3(-24,0.6,-24),Vector3(22,0.6,-26)],"every":[22.0,50.0],"db":-26.0,"pace":0.06,"if":func():return phase in ["go","sign","wash"] and grey<.4}]
-
-func _frights()->Dictionary:return {}

@@ -9,6 +9,7 @@ uniform vec3 him=vec3(0.,1.6,0.);
 uniform vec3 him_late=vec3(0.,1.6,0.);
 uniform float heed=1.;           // 0: they look where they are facing. 1: at him
 uniform bool strands_=false;
+uniform float day=0.;            // 1: ordinary clothes and faces, washed this week (the aeroplane, F083)
 uniform sampler2D strands : filter_linear_mipmap,repeat_disable;
 varying vec3 rest;
 varying flat vec4 own;
@@ -63,6 +64,7 @@ void fragment(){
 		// Old hands, thin necks: blood where the skin is thin, blue where a vein is.
 		c=mix(c,c*vec3(1.10,.80,.76),.55*smoothstep(.45,.75,n3(rest*21.+own.x*5.)));
 		c=mix(c,c*vec3(.72,.80,.96),.40*smoothstep(.62,.72,n3(rest*vec3(70.,16.,70.)+own.y*7.)));
+		c*=mix(1.,1.75,day);
 		c*=1.-clamp(.62*socket+.22*mouth,0.,.8);
 		float back=smoothstep(.078,.022,rest.z),line=q.y-mix(.058-.20*max(0.,ax-.040),-.055,back);
 		c=mix(c,vec3(.05,.04,.035),smoothstep(-.004,.010,line)*step(1.45,rest.y)*(1.-smoothstep(.074,.084,ax)));
@@ -76,10 +78,14 @@ void fragment(){
 		vec3 top=mix(vec3(.026,.027,.034),vec3(.052,.034,.032),fract(own.x*7.));
 		top=mix(top,vec3(.085,.080,.072),step(.80,fract(own.x*13.))*step(kind,.1));
 		vec3 c=kind>.6?vec3(.03,.026,.024):kind>.4?vec3(.045,.045,.052):top;
+		if(day>.5&&kind<.6){
+			float o=fract(own.x*7.3+kind*3.1);
+			c=kind>.4?mix(vec3(.050,.058,.085),vec3(.10,.088,.070),step(.55,o)):(o<.2?vec3(.20,.075,.065):o<.4?vec3(.080,.12,.19):o<.6?vec3(.25,.24,.215):o<.8?vec3(.085,.13,.095):vec3(.17,.13,.08));
+		}
 		float size=kind>.2&&kind<.6?3.2:5.;
 		c*=mix(.80,1.18,n3(rest*vec3(12.,7.,12.)+own.x*4.))*(.4+1.2*texture(cloth_d,at*size).r);
 		// Dust of all the years they have been sitting here.
-		c=mix(c,vec3(.085,.080,.072),.30*smoothstep(.45,.80,n3(rest*vec3(26.,18.,26.)+own.y*5.))*smoothstep(-.2,.7,(INV_VIEW_MATRIX*vec4(NORMAL,0.)).y));
+		c=mix(c,vec3(.085,.080,.072),.30*(1.-day)*smoothstep(.45,.80,n3(rest*vec3(26.,18.,26.)+own.y*5.))*smoothstep(-.2,.7,(INV_VIEW_MATRIX*vec4(NORMAL,0.)).y));
 		ALBEDO=c;
 		ROUGHNESS=.94;
 		NORMAL=woven(NORMAL,VERTEX,at*size,texture(cloth_n,at*size).rgb,2.4);

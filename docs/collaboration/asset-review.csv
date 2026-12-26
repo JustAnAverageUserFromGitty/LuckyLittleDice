@@ -17,6 +17,7 @@ game/assets/attic/doll.glb,1902232,OWN,tools/build_doll.py
 game/assets/attic/sheet_off.glb,246736,OWN,tools/build_doll.py
 game/assets/attic/sheet_on.glb,246736,OWN,tools/build_doll.py
 game/assets/attic/sheet_stand.glb,246736,OWN,tools/build_doll.py
+game/assets/cabin/cabin.glb,1468868,OWN,"tools/build_cabin.py, from nothing"
 game/assets/cars/estate.glb,1545072,OWN,"tools/build_cars.py, from nothing"
 game/assets/cars/hatch.glb,1521660,OWN,"tools/build_cars.py, from nothing"
 game/assets/cars/saloon.glb,1551204,OWN,"tools/build_cars.py, from nothing"
@@ -87,6 +88,9 @@ game/assets/email/face_31.webp,62588,OWN,"tools/scare_face.gd, a face calculated
 game/assets/email/face_32.webp,63968,OWN,"tools/scare_face.gd, a face calculated from nothing"
 game/assets/email/face_33.webp,60484,OWN,"tools/scare_face.gd, a face calculated from nothing"
 game/assets/email/face_34.webp,44540,OWN,"tools/scare_face.gd, a face calculated from nothing"
+game/assets/fire/ball.png,729990,CC0,"Unity Labs free VFX flipbooks, CC0, unity.com/blog/engine-platform/free-vfx-image-sequences-flipbooks"
+game/assets/fire/flame.png,1587815,CC0,"Unity Labs free VFX flipbooks, CC0, unity.com/blog/engine-platform/free-vfx-image-sequences-flipbooks"
+game/assets/fire/smoke.png,1111095,CC0,"Unity Labs free VFX flipbooks, CC0, unity.com/blog/engine-platform/free-vfx-image-sequences-flipbooks"
 game/assets/gorge/bush_a.png,375267,CC0,"Poly Haven, tools/build_forest.py, assets/gorge/CREDITS.md"
 game/assets/gorge/bush_n.png,352880,CC0,"Poly Haven, tools/build_forest.py, assets/gorge/CREDITS.md"
 game/assets/gorge/crack_real.png,357365,OWN,"tools/build_gorge.py, tools/glass_cracks.py, assets/gorge/CREDITS.md"
@@ -109,6 +113,7 @@ game/assets/holes/face.glb,4325828,CC0,"MakeHuman and Blender Studio base meshes
 game/assets/holes/lashes.png,112670,CC0,"MakeHuman and Blender Studio base meshes, reworked by tools/build_pitted.py and tools/build_eye.py, assets/holes/CREDITS.md"
 game/assets/holes/skin.jpg,159105,CC0,"MakeHuman and Blender Studio base meshes, reworked by tools/build_pitted.py and tools/build_eye.py, assets/holes/CREDITS.md"
 game/assets/house/house.glb,5365908,OWN,tools/build_house.py
+game/assets/house/house_long.glb,7914372,OWN,tools/build_house.py
 game/assets/logo.png,2782,OWN,"tools/demo_hand.py, tools/logo.py"
 game/assets/m032/Door.glb,25624,OWN,"tools/m032_stage.py, tools/m032_rig.py, docs/m032/README.md"
 game/assets/m032/Goggles.glb,198616,OWN,"tools/m032_stage.py, tools/m032_rig.py, docs/m032/README.md"
@@ -738,6 +743,29 @@ game/audio/bridge/tick0.wav,44844,CC0,"tools/bridge_glass.py and tools/bridge_so
 game/audio/bridge/tick1.wav,44844,CC0,"tools/bridge_glass.py and tools/bridge_sound.py: Freesound recordings and computed parts, tools/sources/cc0_freesound/SOURCES.md"
 game/audio/bridge/tick2.wav,44844,CC0,"tools/bridge_glass.py and tools/bridge_sound.py: Freesound recordings and computed parts, tools/sources/cc0_freesound/SOURCES.md"
 game/audio/bridge/tick3.wav,44844,CC0,"tools/bridge_glass.py and tools/bridge_sound.py: Freesound recordings and computed parts, tools/sources/cc0_freesound/SOURCES.md"
+game/audio/cabin/bang0.wav,176444,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py and fire_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
+game/audio/cabin/bang1.wav,176444,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py and fire_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
+game/audio/cabin/bang2.wav,176444,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py and fire_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
+game/audio/cabin/blind.wav,80892,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py and fire_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
+game/audio/cabin/clap.wav,599804,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py and fire_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
+game/audio/cabin/click0.wav,39734,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py and fire_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
+game/audio/cabin/click1.wav,45910,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py and fire_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
+game/audio/cabin/crash0.wav,167624,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py and fire_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
+game/audio/cabin/crash1.wav,167624,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py and fire_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
+game/audio/cabin/crash2.wav,167624,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py and fire_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
+game/audio/cabin/ding.wav,132344,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py and fire_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
+game/audio/cabin/groan.wav,583300,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py and fire_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
+game/audio/cabin/hum.wav,1278944,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py and fire_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
+game/audio/cabin/latch.wav,27604,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py and fire_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
+game/audio/cabin/masks.wav,149984,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py and fire_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
+game/audio/cabin/pour.wav,388126,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py and fire_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
+game/audio/cabin/rattle.wav,449864,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py and fire_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
+game/audio/cabin/rattle_hit.wav,141164,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py and fire_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
+game/audio/cabin/roll.wav,1411244,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py and fire_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
+game/audio/cabin/spool.wav,441044,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py and fire_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
+game/audio/cabin/spool_up.wav,352844,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py and fire_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
+game/audio/cabin/trees.wav,617444,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py and fire_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
+game/audio/cabin/wind.wav,1014344,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py and fire_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
 game/audio/camera/hiss.wav,409644,TERMS,"TV Static by DRAGON-STUDIO, Pixabay 323620, Pixabay Content License, asked for by the user (23 Dec 2026), mixed with a hiss and a motor of our own, tools/camera_static.py"
 game/audio/camera/slip0.wav,10924,TERMS,"TV Static by DRAGON-STUDIO, Pixabay 323620, Pixabay Content License, asked for by the user (23 Dec 2026), mixed with a hiss and a motor of our own, tools/camera_static.py"
 game/audio/camera/slip1.wav,19244,TERMS,"TV Static by DRAGON-STUDIO, Pixabay 323620, Pixabay Content License, asked for by the user (23 Dec 2026), mixed with a hiss and a motor of our own, tools/camera_static.py"
@@ -833,6 +861,17 @@ game/audio/email/tear2.wav,44844,OWN,"calculated by the project's own sound tool
 game/audio/email/under.wav,576044,OWN,"calculated by the project's own sound tools or cut from the user's own recordings, docs/audio-sources.md, docs/core/Claude-real-recordings.md"
 game/audio/email/whimper.wav,96044,OWN,"calculated by the project's own sound tools or cut from the user's own recordings, docs/audio-sources.md, docs/core/Claude-real-recordings.md"
 game/audio/farewell/piano.mp3,6033701,OWN,"music written for the game, tools/farewell_piano.py, friend_music.py, cat_songs.py. The cat is calculated, docs/core/Cat-instrument.md"
+game/audio/fire/alarm.wav,1411244,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py and fire_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
+game/audio/fire/burst.wav,529244,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py and fire_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
+game/audio/fire/chirp.wav,21212,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py and fire_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
+game/audio/fire/crackle.wav,970244,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py and fire_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
+game/audio/fire/door.wav,105884,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py and fire_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
+game/audio/fire/draws.wav,299924,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py and fire_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
+game/audio/fire/ice.wav,458684,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py and fire_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
+game/audio/fire/ice_falls.wav,211724,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py and fire_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
+game/audio/fire/machine.wav,344022,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py and fire_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
+game/audio/fire/roar.wav,1058444,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py and fire_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
+game/audio/fire/sizzle.wav,61782,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py and fire_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
 game/audio/foley/bed0.wav,114704,CC0,"Kenney Impact Sounds and CC0 Freesound recordings, tools/foley.py, tools/found_sounds.py, docs/audio-sources.md"
 game/audio/foley/bed1.wav,114704,CC0,"Kenney Impact Sounds and CC0 Freesound recordings, tools/foley.py, tools/found_sounds.py, docs/audio-sources.md"
 game/audio/foley/bed10.wav,180854,CC0,"Kenney Impact Sounds and CC0 Freesound recordings, tools/foley.py, tools/found_sounds.py, docs/audio-sources.md"
@@ -998,6 +1037,22 @@ game/audio/holes/wet1.wav,14706,CC0,"RPG Sound Pack by artisticdude, CC0, openga
 game/audio/holes/wet2.wav,17378,CC0,"RPG Sound Pack by artisticdude, CC0, opengameart.org/content/rpg-sound-pack, cut by tools/holes_sound.py"
 game/audio/holes/wet3.wav,25976,CC0,"RPG Sound Pack by artisticdude, CC0, opengameart.org/content/rpg-sound-pack, cut by tools/holes_sound.py"
 game/audio/holes/wet4.wav,33016,CC0,"RPG Sound Pack by artisticdude, CC0, opengameart.org/content/rpg-sound-pack, cut by tools/holes_sound.py"
+game/audio/honey/by0.wav,180854,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py and fire_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
+game/audio/honey/by1.wav,194084,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py and fire_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
+game/audio/honey/by2.wav,127702,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py and fire_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
+game/audio/honey/coins.wav,79424,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py and fire_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
+game/audio/honey/frame.wav,97064,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py and fire_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
+game/audio/honey/hives.wav,1058444,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py and fire_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
+game/audio/honey/jar.wav,70604,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py and fire_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
+game/audio/honey/scrape0.wav,83834,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py and fire_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
+game/audio/honey/scrape1.wav,83834,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py and fire_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
+game/audio/honey/scrape2.wav,83834,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py and fire_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
+game/audio/honey/swarm.wav,1058444,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py and fire_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
+game/audio/honey/swarm_up.wav,282284,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py and fire_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
+game/audio/honey/tear0.wav,61782,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py and fire_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
+game/audio/honey/tear1.wav,61782,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py and fire_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
+game/audio/honey/tear2.wav,61782,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py and fire_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
+game/audio/honey/walls.wav,1381842,CC0,"Freesound recordings cut by tools/honey_sound.py, cabin_sound.py and fire_sound.py, tools/sources/cc0_freesound/SOURCES.md, tools/sources/cc0_freesound/SOURCES.md"
 game/audio/keys/0.wav,12214,OWN,"calculated by the project's own sound tools or cut from the user's own recordings, docs/audio-sources.md, docs/core/Claude-real-recordings.md"
 game/audio/keys/1.wav,12214,OWN,"calculated by the project's own sound tools or cut from the user's own recordings, docs/audio-sources.md, docs/core/Claude-real-recordings.md"
 game/audio/keys/2.wav,12214,OWN,"calculated by the project's own sound tools or cut from the user's own recordings, docs/audio-sources.md, docs/core/Claude-real-recordings.md"
@@ -1246,6 +1301,10 @@ game/audio/shaft/growl2_far.wav,460844,OWN,"calculated by the project's own soun
 game/audio/shaft/growl2_near.wav,332844,OWN,"calculated by the project's own sound tools or cut from the user's own recordings, docs/audio-sources.md, docs/core/Claude-real-recordings.md"
 game/audio/shaft/growl3_far.wav,512044,OWN,"calculated by the project's own sound tools or cut from the user's own recordings, docs/audio-sources.md, docs/core/Claude-real-recordings.md"
 game/audio/shaft/growl3_near.wav,384044,OWN,"calculated by the project's own sound tools or cut from the user's own recordings, docs/audio-sources.md, docs/core/Claude-real-recordings.md"
+game/audio/shaft/grumble0.wav,799248,OWN,"calculated by the project's own sound tools or cut from the user's own recordings, docs/audio-sources.md, docs/core/Claude-real-recordings.md"
+game/audio/shaft/grumble1.wav,816524,OWN,"calculated by the project's own sound tools or cut from the user's own recordings, docs/audio-sources.md, docs/core/Claude-real-recordings.md"
+game/audio/shaft/grumble2.wav,838476,OWN,"calculated by the project's own sound tools or cut from the user's own recordings, docs/audio-sources.md, docs/core/Claude-real-recordings.md"
+game/audio/shaft/grumble3.wav,920714,OWN,"calculated by the project's own sound tools or cut from the user's own recordings, docs/audio-sources.md, docs/core/Claude-real-recordings.md"
 game/audio/shaft/hail0.wav,294444,OWN,"calculated by the project's own sound tools or cut from the user's own recordings, docs/audio-sources.md, docs/core/Claude-real-recordings.md"
 game/audio/shaft/hail1.wav,294444,OWN,"calculated by the project's own sound tools or cut from the user's own recordings, docs/audio-sources.md, docs/core/Claude-real-recordings.md"
 game/audio/shaft/hail2.wav,294444,OWN,"calculated by the project's own sound tools or cut from the user's own recordings, docs/audio-sources.md, docs/core/Claude-real-recordings.md"
@@ -1280,9 +1339,9 @@ game/audio/shaft/metal3_near.wav,358444,OWN,"calculated by the project's own sou
 game/audio/shaft/motor.wav,256044,OWN,"calculated by the project's own sound tools or cut from the user's own recordings, docs/audio-sources.md, docs/core/Claude-real-recordings.md"
 game/audio/shaft/pencil.wav,39724,OWN,"calculated by the project's own sound tools or cut from the user's own recordings, docs/audio-sources.md, docs/core/Claude-real-recordings.md"
 game/audio/shaft/pickup.wav,33324,OWN,"calculated by the project's own sound tools or cut from the user's own recordings, docs/audio-sources.md, docs/core/Claude-real-recordings.md"
-game/audio/shaft/pull_line0.wav,527480,OWN,"calculated by the project's own sound tools or cut from the user's own recordings, docs/audio-sources.md, docs/core/Claude-real-recordings.md"
-game/audio/shaft/pull_line1.wav,447218,OWN,"calculated by the project's own sound tools or cut from the user's own recordings, docs/audio-sources.md, docs/core/Claude-real-recordings.md"
-game/audio/shaft/pull_scream.wav,612152,OWN,"calculated by the project's own sound tools or cut from the user's own recordings, docs/audio-sources.md, docs/core/Claude-real-recordings.md"
+game/audio/shaft/pull_line0.wav,509840,OWN,"calculated by the project's own sound tools or cut from the user's own recordings, docs/audio-sources.md, docs/core/Claude-real-recordings.md"
+game/audio/shaft/pull_line1.wav,429578,OWN,"calculated by the project's own sound tools or cut from the user's own recordings, docs/audio-sources.md, docs/core/Claude-real-recordings.md"
+game/audio/shaft/pull_scream.wav,594512,OWN,"calculated by the project's own sound tools or cut from the user's own recordings, docs/audio-sources.md, docs/core/Claude-real-recordings.md"
 game/audio/shaft/radio0.wav,168172,OWN,"calculated by the project's own sound tools or cut from the user's own recordings, docs/audio-sources.md, docs/core/Claude-real-recordings.md"
 game/audio/shaft/radio1.wav,139820,OWN,"calculated by the project's own sound tools or cut from the user's own recordings, docs/audio-sources.md, docs/core/Claude-real-recordings.md"
 game/audio/shaft/radio2.wav,137708,OWN,"calculated by the project's own sound tools or cut from the user's own recordings, docs/audio-sources.md, docs/core/Claude-real-recordings.md"
@@ -1323,9 +1382,16 @@ game/audio/shock/answer1.wav,57644,OWN,"tools/scare_sound.py, scare_sound_rooms.
 game/audio/shock/answer2.wav,57644,OWN,"tools/scare_sound.py, scare_sound_rooms.py, shock_sound.py, slam_sound.py, bite_sound.py, real_takes.py from the user's recordings and CC0 ones (tools/sources/cc0_scares/SOURCES.md)"
 game/audio/shock/answer3.wav,57644,OWN,"tools/scare_sound.py, scare_sound_rooms.py, shock_sound.py, slam_sound.py, bite_sound.py, real_takes.py from the user's recordings and CC0 ones (tools/sources/cc0_scares/SOURCES.md)"
 game/audio/shock/at_ear.wav,435244,OWN,"tools/scare_sound.py, scare_sound_rooms.py, shock_sound.py, slam_sound.py, bite_sound.py, real_takes.py from the user's recordings and CC0 ones (tools/sources/cc0_scares/SOURCES.md)"
+game/audio/shock/cabin.wav,264644,OWN,"tools/scare_sound.py, scare_sound_rooms.py, shock_sound.py, slam_sound.py, bite_sound.py, real_takes.py from the user's recordings and CC0 ones (tools/sources/cc0_scares/SOURCES.md)"
+game/audio/shock/cabin_b.wav,264644,OWN,"tools/scare_sound.py, scare_sound_rooms.py, shock_sound.py, slam_sound.py, bite_sound.py, real_takes.py from the user's recordings and CC0 ones (tools/sources/cc0_scares/SOURCES.md)"
+game/audio/shock/cabin_c.wav,264644,OWN,"tools/scare_sound.py, scare_sound_rooms.py, shock_sound.py, slam_sound.py, bite_sound.py, real_takes.py from the user's recordings and CC0 ones (tools/sources/cc0_scares/SOURCES.md)"
+game/audio/shock/cabin_ding.wav,150384,OWN,"tools/scare_sound.py, scare_sound_rooms.py, shock_sound.py, slam_sound.py, bite_sound.py, real_takes.py from the user's recordings and CC0 ones (tools/sources/cc0_scares/SOURCES.md)"
 game/audio/shock/china.wav,247004,OWN,"tools/scare_sound.py, scare_sound_rooms.py, shock_sound.py, slam_sound.py, bite_sound.py, real_takes.py from the user's recordings and CC0 ones (tools/sources/cc0_scares/SOURCES.md)"
 game/audio/shock/clown.wav,217644,OWN,"tools/scare_sound.py, scare_sound_rooms.py, shock_sound.py, slam_sound.py, bite_sound.py, real_takes.py from the user's recordings and CC0 ones (tools/sources/cc0_scares/SOURCES.md)"
 game/audio/shock/clown_b.wav,217644,OWN,"tools/scare_sound.py, scare_sound_rooms.py, shock_sound.py, slam_sound.py, bite_sound.py, real_takes.py from the user's recordings and CC0 ones (tools/sources/cc0_scares/SOURCES.md)"
+game/audio/shock/draft.wav,407526,OWN,"tools/scare_sound.py, scare_sound_rooms.py, shock_sound.py, slam_sound.py, bite_sound.py, real_takes.py from the user's recordings and CC0 ones (tools/sources/cc0_scares/SOURCES.md)"
+game/audio/shock/draft_b.wav,451626,OWN,"tools/scare_sound.py, scare_sound_rooms.py, shock_sound.py, slam_sound.py, bite_sound.py, real_takes.py from the user's recordings and CC0 ones (tools/sources/cc0_scares/SOURCES.md)"
+game/audio/shock/draft_c.wav,371446,OWN,"tools/scare_sound.py, scare_sound_rooms.py, shock_sound.py, slam_sound.py, bite_sound.py, real_takes.py from the user's recordings and CC0 ones (tools/sources/cc0_scares/SOURCES.md)"
 game/audio/shock/drag.wav,288044,OWN,"tools/scare_sound.py, scare_sound_rooms.py, shock_sound.py, slam_sound.py, bite_sound.py, real_takes.py from the user's recordings and CC0 ones (tools/sources/cc0_scares/SOURCES.md)"
 game/audio/shock/ear_breath.wav,172844,OWN,"tools/scare_sound.py, scare_sound_rooms.py, shock_sound.py, slam_sound.py, bite_sound.py, real_takes.py from the user's recordings and CC0 ones (tools/sources/cc0_scares/SOURCES.md)"
 game/audio/shock/ear_clicks.wav,83244,OWN,"tools/scare_sound.py, scare_sound_rooms.py, shock_sound.py, slam_sound.py, bite_sound.py, real_takes.py from the user's recordings and CC0 ones (tools/sources/cc0_scares/SOURCES.md)"
@@ -1474,11 +1540,16 @@ game/audio/steps/glass/2.wav,26924,CC0,"tools/bridge_glass.py and tools/bridge_s
 game/audio/steps/glass/3.wav,26924,CC0,"tools/bridge_glass.py and tools/bridge_sound.py: Freesound recordings and computed parts, tools/sources/cc0_freesound/SOURCES.md"
 game/audio/steps/glass/4.wav,26924,CC0,"tools/bridge_glass.py and tools/bridge_sound.py: Freesound recordings and computed parts, tools/sources/cc0_freesound/SOURCES.md"
 game/audio/steps/glass/5.wav,26924,CC0,"tools/bridge_glass.py and tools/bridge_sound.py: Freesound recordings and computed parts, tools/sources/cc0_freesound/SOURCES.md"
-game/audio/steps/grass/0.wav,68370,CC0,"Kenney Impact Sounds and CC0 Freesound recordings, tools/foley.py, tools/found_sounds.py, docs/audio-sources.md"
-game/audio/steps/grass/1.wav,59200,CC0,"Kenney Impact Sounds and CC0 Freesound recordings, tools/foley.py, tools/found_sounds.py, docs/audio-sources.md"
-game/audio/steps/grass/2.wav,60862,CC0,"Kenney Impact Sounds and CC0 Freesound recordings, tools/foley.py, tools/found_sounds.py, docs/audio-sources.md"
-game/audio/steps/grass/3.wav,58822,CC0,"Kenney Impact Sounds and CC0 Freesound recordings, tools/foley.py, tools/found_sounds.py, docs/audio-sources.md"
-game/audio/steps/grass/4.wav,51846,CC0,"Kenney Impact Sounds and CC0 Freesound recordings, tools/foley.py, tools/found_sounds.py, docs/audio-sources.md"
+game/audio/steps/grass/0.wav,46790,CC0,"Kenney Impact Sounds and CC0 Freesound recordings, tools/foley.py, tools/found_sounds.py, docs/audio-sources.md"
+game/audio/steps/grass/1.wav,46790,CC0,"Kenney Impact Sounds and CC0 Freesound recordings, tools/foley.py, tools/found_sounds.py, docs/audio-sources.md"
+game/audio/steps/grass/2.wav,46790,CC0,"Kenney Impact Sounds and CC0 Freesound recordings, tools/foley.py, tools/found_sounds.py, docs/audio-sources.md"
+game/audio/steps/grass/3.wav,46790,CC0,"Kenney Impact Sounds and CC0 Freesound recordings, tools/foley.py, tools/found_sounds.py, docs/audio-sources.md"
+game/audio/steps/grass/4.wav,46790,CC0,"Kenney Impact Sounds and CC0 Freesound recordings, tools/foley.py, tools/found_sounds.py, docs/audio-sources.md"
+game/audio/steps/grass/5.wav,46790,CC0,"Kenney Impact Sounds and CC0 Freesound recordings, tools/foley.py, tools/found_sounds.py, docs/audio-sources.md"
+game/audio/steps/grass/6.wav,46790,CC0,"Kenney Impact Sounds and CC0 Freesound recordings, tools/foley.py, tools/found_sounds.py, docs/audio-sources.md"
+game/audio/steps/grass/7.wav,46790,CC0,"Kenney Impact Sounds and CC0 Freesound recordings, tools/foley.py, tools/found_sounds.py, docs/audio-sources.md"
+game/audio/steps/grass/8.wav,46790,CC0,"Kenney Impact Sounds and CC0 Freesound recordings, tools/foley.py, tools/found_sounds.py, docs/audio-sources.md"
+game/audio/steps/grass/9.wav,46790,CC0,"Kenney Impact Sounds and CC0 Freesound recordings, tools/foley.py, tools/found_sounds.py, docs/audio-sources.md"
 game/audio/steps/gravel/0.wav,66194,CC0,"Kenney Impact Sounds and CC0 Freesound recordings, tools/foley.py, tools/found_sounds.py, docs/audio-sources.md"
 game/audio/steps/gravel/1.wav,66194,CC0,"Kenney Impact Sounds and CC0 Freesound recordings, tools/foley.py, tools/found_sounds.py, docs/audio-sources.md"
 game/audio/steps/gravel/2.wav,66194,CC0,"Kenney Impact Sounds and CC0 Freesound recordings, tools/foley.py, tools/found_sounds.py, docs/audio-sources.md"
@@ -1681,22 +1752,36 @@ tools/night_sources/textures/wooden_crate_01_nor_gl_1k.jpg,594076,CC0,"Poly Have
 tools/night_sources/wooden_crate_01.bin,189408,CC0,"Poly Haven, docs/night-assets.md"
 tools/night_sources/wooden_crate_01.gltf,5612,CC0,"Poly Haven, docs/night-assets.md"
 tools/sources/cc0_freesound/141563.ogg,33613,CC0,SOURCES.md beside them
+tools/sources/cc0_freesound/160444.ogg,334363,CC0,SOURCES.md beside them
 tools/sources/cc0_freesound/160719.ogg,202287,CC0,SOURCES.md beside them
 tools/sources/cc0_freesound/169601.ogg,149706,CC0,SOURCES.md beside them
 tools/sources/cc0_freesound/171233.ogg,349287,CC0,SOURCES.md beside them
 tools/sources/cc0_freesound/172411.ogg,594841,CC0,SOURCES.md beside them
 tools/sources/cc0_freesound/188193.ogg,1206158,CC0,SOURCES.md beside them
 tools/sources/cc0_freesound/196403.ogg,434477,CC0,SOURCES.md beside them
+tools/sources/cc0_freesound/196619.ogg,528294,CC0,SOURCES.md beside them
 tools/sources/cc0_freesound/204185.ogg,116737,CC0,SOURCES.md beside them
+tools/sources/cc0_freesound/216605.ogg,501092,CC0,SOURCES.md beside them
 tools/sources/cc0_freesound/233607.ogg,21951,CC0,SOURCES.md beside them
+tools/sources/cc0_freesound/249439.ogg,7237954,CC0,SOURCES.md beside them
+tools/sources/cc0_freesound/259671.ogg,408209,CC0,SOURCES.md beside them
+tools/sources/cc0_freesound/315916.ogg,27848,CC0,SOURCES.md beside them
+tools/sources/cc0_freesound/320722.ogg,127289,CC0,SOURCES.md beside them
+tools/sources/cc0_freesound/331167.ogg,390579,CC0,SOURCES.md beside them
+tools/sources/cc0_freesound/331680.ogg,15343,CC0,SOURCES.md beside them
+tools/sources/cc0_freesound/341591.ogg,6913129,CC0,SOURCES.md beside them
 tools/sources/cc0_freesound/344433.ogg,539080,CC0,SOURCES.md beside them
 tools/sources/cc0_freesound/350747.ogg,1693154,CC0,SOURCES.md beside them
+tools/sources/cc0_freesound/353199.ogg,767157,CC0,SOURCES.md beside them
 tools/sources/cc0_freesound/364740.ogg,21797,CC0,SOURCES.md beside them
+tools/sources/cc0_freesound/369848.ogg,278744,CC0,SOURCES.md beside them
 tools/sources/cc0_freesound/372757.ogg,44589,CC0,SOURCES.md beside them
 tools/sources/cc0_freesound/374531.ogg,49846,CC0,SOURCES.md beside them
 tools/sources/cc0_freesound/376195.ogg,312996,CC0,SOURCES.md beside them
 tools/sources/cc0_freesound/383869.ogg,499238,CC0,SOURCES.md beside them
+tools/sources/cc0_freesound/384406.ogg,120420,CC0,SOURCES.md beside them
 tools/sources/cc0_freesound/399926.ogg,164567,CC0,SOURCES.md beside them
+tools/sources/cc0_freesound/412192.ogg,220608,CC0,SOURCES.md beside them
 tools/sources/cc0_freesound/438324.ogg,175947,CC0,SOURCES.md beside them
 tools/sources/cc0_freesound/446495.ogg,651776,CC0,SOURCES.md beside them
 tools/sources/cc0_freesound/451149.ogg,4247868,CC0,SOURCES.md beside them
@@ -1704,19 +1789,31 @@ tools/sources/cc0_freesound/451697.ogg,168727,CC0,SOURCES.md beside them
 tools/sources/cc0_freesound/457460.ogg,159926,CC0,SOURCES.md beside them
 tools/sources/cc0_freesound/457461.ogg,22735,CC0,SOURCES.md beside them
 tools/sources/cc0_freesound/459447.ogg,44214,CC0,SOURCES.md beside them
+tools/sources/cc0_freesound/462362.ogg,90433,CC0,SOURCES.md beside them
+tools/sources/cc0_freesound/482766.ogg,77187,CC0,SOURCES.md beside them
+tools/sources/cc0_freesound/483313.ogg,473086,CC0,SOURCES.md beside them
+tools/sources/cc0_freesound/484513.ogg,226870,CC0,SOURCES.md beside them
 tools/sources/cc0_freesound/487075.ogg,653496,CC0,SOURCES.md beside them
 tools/sources/cc0_freesound/514587.ogg,1527327,CC0,SOURCES.md beside them
 tools/sources/cc0_freesound/520514.ogg,688042,CC0,SOURCES.md beside them
+tools/sources/cc0_freesound/521587.ogg,34801,CC0,SOURCES.md beside them
+tools/sources/cc0_freesound/536777.ogg,14484,CC0,SOURCES.md beside them
+tools/sources/cc0_freesound/546934.ogg,1159073,CC0,SOURCES.md beside them
+tools/sources/cc0_freesound/553728.ogg,1138640,CC0,SOURCES.md beside them
+tools/sources/cc0_freesound/570986.ogg,65924,CC0,SOURCES.md beside them
 tools/sources/cc0_freesound/57743.ogg,120881,CC0,SOURCES.md beside them
 tools/sources/cc0_freesound/577888.ogg,1398519,CC0,SOURCES.md beside them
 tools/sources/cc0_freesound/584508.ogg,1002520,CC0,SOURCES.md beside them
 tools/sources/cc0_freesound/614805.ogg,3340038,CC0,SOURCES.md beside them
 tools/sources/cc0_freesound/617980.ogg,453139,CC0,SOURCES.md beside them
 tools/sources/cc0_freesound/637160.ogg,178998,CC0,SOURCES.md beside them
+tools/sources/cc0_freesound/658711.ogg,329462,CC0,SOURCES.md beside them
 tools/sources/cc0_freesound/664254.ogg,6843647,CC0,SOURCES.md beside them
 tools/sources/cc0_freesound/701647.ogg,269876,CC0,SOURCES.md beside them
 tools/sources/cc0_freesound/767343.ogg,342974,CC0,SOURCES.md beside them
 tools/sources/cc0_freesound/82325.ogg,1194626,CC0,SOURCES.md beside them
+tools/sources/cc0_freesound/846433.ogg,102180,CC0,SOURCES.md beside them
+tools/sources/cc0_freesound/878048.ogg,206551,CC0,SOURCES.md beside them
 tools/sources/cc0_metal/metal_falling_01.ogg,64014,CC0,SOURCES.md beside them
 tools/sources/cc0_metal/metal_falling_02.ogg,40266,CC0,SOURCES.md beside them
 tools/sources/cc0_metal/metal_hit_01.ogg,12422,CC0,SOURCES.md beside them

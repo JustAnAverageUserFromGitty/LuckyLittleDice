@@ -14,7 +14,7 @@ const MODELS := {
 }
 ## Sounds a room asks for by name when they are heard. Read beforehand and held by the room (room.sounds_held): or a slow disk holds the
 ## picture at that very moment, and that moment is mostly the fright.
-const SOUNDS:={"f013.gd":"bridge place","f014.gd":"shaft","f031.gd":"shop","f032.gd":"attic","f041.gd":"holes","f042.gd":"web","f051.gd":"gantry","f071.gd":"archive","f094.gd":"theatre","scopo.gd":"place","trypano.gd":"place foley"}
+const SOUNDS:={"f013.gd":"bridge place","f014.gd":"shaft","f031.gd":"shop","f032.gd":"attic","f041.gd":"holes honey","f042.gd":"web","f051.gd":"gantry","f071.gd":"archive","f081.gd":"fire","f083.gd":"cabin","f094.gd":"theatre","scopo.gd":"place","trypano.gd":"place foley"}
 const SOUNDS_ALL:=["hands","night","breath"]
 static var files:={}
 var made_for:Node                             # the room all of this is for

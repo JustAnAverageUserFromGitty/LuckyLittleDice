@@ -117,6 +117,7 @@ func rest():
 	_shape_w = 0.
 
 ## Exactly these curls, index to little finger, by w. Ask before step().
+var wrist := Transform3D.IDENTITY            # where the hand really is now, seen from the camera: it comes after what it was told
 func shape(curls: Vector4, thumb: float, spread: float, w: float):
 	_shape = curls
 	_shape_thumb = thumb
@@ -213,7 +214,8 @@ func step(t: float, dt: float):
 		place = free_.origin
 	# The elbow is never quite still, even when the hand is.
 	pole = pole.rotated((from-place-how.z*.059).normalized(), pole_turn+.030*sin(t*1.55+side)+.018*sin(t*.71+side*2.))
-	arm.reach(Transform3D(how, place), from, pole)
+	wrist = Transform3D(how, place)
+	arm.reach(wrist, from, pole)
 
 ## The middle joint leads, the knuckle and the tip come after it, and the little finger is behind the first one.
 func _follow(i: int, part: int, to: float, dt: float, at_once: bool):

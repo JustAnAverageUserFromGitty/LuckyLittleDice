@@ -1,166 +1,158 @@
 extends "res://tests/f042_play.gd"
-## One lotus pod (F041), with the real keys.   -s tests/f041_play.gd -- play1 | play2 | play3 [shots] [gentle] [stay]
-## play1: June's note, the walk, the pod, the sign, the fountain, his hand. play2: the neck, his pocket, away from there, he throws it, the gate.
-## play3: he never throws it. With stay he only stands there. gentle (play1): the whole of it without anything in the holes.
+## Honey (F041), with the real keys.   -s tests/f041_play.gd -- play1 | play2 | play3 [shots] [gentle] | look
+## play1: June's note, the orchard, the frame, the shed, the jar, the neck, his hand. play2: from there to the end, the gate torn open.
+## play3: he only stands there when Mr. Bell comes. gentle (play1): the whole of it, with nobody in the holes.
 func _init():
 	ROOM_="F041"
 	super()
+
+func busy_()->bool:return alive() and not r.job.is_empty()
 
 func face(p:Vector3,k:=.2):
 	var d:Vector3=p-r.cam.position
 	r.yaw=lerp_angle(r.yaw,atan2(-d.x,-d.z),k)
 	r.pitch=lerpf(r.pitch,atan2(d.y,Vector2(d.x,d.z).length()),k)
-	r.last_view=Vector2(r.pitch,r.yaw)
 
-func at_turn(u:float,off:=0.):
-	r.cam.position=r.way(u,off)+Vector3(0,r.eye,0)
-	r.turn_=u
-
-## Along the path to there, whichever way it is. He walks as a player does: he looks where he goes.
-func go_to(u:float,run:bool,stop:Callable,limit:=60.,off:=-.1):
+## Walks there as a player does, looking where he goes. The fastest he was is kept.
+var top:=0.
+func walk_to(x:float,z:float,run:=false,limit:=40.,near:=.25):
 	hold(KEY_W,true)
 	if run:hold(KEY_SHIFT,true)
 	var from:float=r.t
-	var way_:=signf(u-r.turn_)
-	while alive() and (u-r.turn_)*way_>0. and not stop.call() and r.t-from<limit:
-		face(r.way(r.turn_+way_*.035,off)+Vector3(0,1.5,0),.15)
+	var last:Vector3=r.cam.position
+	while alive() and r.phase!="end" and Vector2(r.cam.position.x-x,r.cam.position.z-z).length()>near and r.t-from<limit and not r.phase in ["hand","look","frame"]:
+		face(Vector3(x,1.45,z),.2)
 		await process_frame
+		var v:float=((r.cam.position-last)*Vector3(1,0,1)).length()/maxf(.001,root.get_process_delta_time())
+		top=maxf(top,v)
+		last=r.cam.position
 	hold(KEY_W,false)
 	if run:hold(KEY_SHIFT,false)
-	check(r.t-from<limit,"it takes him %.1f s to %.2f"%[r.t-from,u])
+	check(r.t-from<limit,"it takes him %.1f s to %.1f %.1f"%[r.t-from,x,z])
 
-func use_(words:String,p:Vector3,from:Vector3):
-	put(from,p)
-	await wait(.15)
-	await press(words)
+func pictures():
+	args.append("shots")
+	await until(func():return r.t>4.6,20,"the title")
+	r.phase="speed"
+	await see("start",Vector3(0,1.62,13.6),Vector3(0,1.3,0))
+	await see("orchard",Vector3(0,1.62,6.),Vector3(-3.4,1.2,0))
+	await see("hives",Vector3(0,1.62,-2.6),Vector3(.3,1.0,-10.))
+	await see("open",Vector3(.4,1.62,-8.6),Vector3(1.75,.8,-9.5))
+	await see("shed",Vector3(0,1.62,-12.6),Vector3(0,1.5,-18.))
+	await see("inside",Vector3(0,1.62,-18.6),Vector3(-.4,1.2,-24.))
+	await see("son",Vector3(-.4,1.62,-20.),Vector3(-1.8,1.1,-22.))
+	await see("shelf",Vector3(1.4,1.62,-23.3),Vector3(1.4,1.1,-24.7))
+	r.grown_to=1.
+	await wait(1.6)
+	await see("wild",Vector3(-.6,1.62,-24.),Vector3(1.6,1.6,-18.5))
+	await see("wild2",Vector3(1.2,1.62,-20.4),Vector3(3.6,1.35,-22.6))
+	r.it.show()
+	r.it.global_position=Vector3(.3,0,-10.)
+	r.it.rotation.y=0.
+	r.place.swarm.material_override.set_shader_parameter("many",1.)
+	await see("keeper",Vector3(0,1.62,-6.8),Vector3(.3,1.4,-10.))
+	await see("keeper_far",Vector3(0,1.62,2.),Vector3(.3,1.2,-10.))
+	r.place.gate_comb.show()
+	await see("gate",Vector3(.3,1.62,13.7),Vector3(.45,1.,14.6))
+	print("PASS pictures ",n_shot)
+	quit(0)
 
 func play():
-	while r.t<1.:await process_frame
-	var began:float=r.t
-	if args.has("play1") or gentle_():
+	await until(func():return r.t>r.controls_at+.2,20,"the start")
+	if not args.has("play2") and not args.has("play3"):
 		await until(func():return r.offered=="Put it down",12.,"June's note")
-		await wait(.8)
+		await wait(.6)
 		await shot("note")
 		await press("Put it down")
 		await until(func():return r.phase=="go",4.,"off he goes")
-		await go_to(.105,false,func():return false)
-		face(r.reader.p.head(),1.)
-		await process_frame
-		await shot("reader")
-		await go_to(.190,false,func():return false)
-		face(r.feeder.p.head(),1.)
-		await process_frame
-		await shot("feeder")
-		await go_to(r.PODS,false,func():return false)
-		await wait(.4)
-		put(r.way(r.PODS,-.25)+Vector3(0,r.eye,0),r.pod_place())
-		await wait(.4)
-		await shot("plant")
-		await press("Break one off")
-		await wait(1.6)
-		await shot("breaks")
-		await until(func():return r.phase=="pod",9.,"he has it")
-		for q in [.7,2.2,4.6]:
-			await until(func():return r.phase!="pod" or r.t-r.since>q,8.,"pod")
-			await shot("pod%02d"%int(q*10))
-		await until(func():return r.phase=="sign",9.,"the sign")
-		put(r.way(r.PODS+.02,.35)+Vector3(0,r.eye,0),r.board.position)
-		await wait(.4)
-		await shot("sign")
-		await press("Turn it over")
-		await until(func():return r.offered=="Put it down",9.,"the sign is up")
-		await wait(.8)
-		await shot("sign_read")
-		await press("Put it down")
-		await until(func():return r.phase=="wash",9.,"to the fountain")
-		await go_to(r.FOUNTAIN-.075,false,func():return false)
-		if not gentle_():
-			face(r.it.head(),1.)
-			await process_frame
-			await shot("sink")
-			await go_to(r.FOUNTAIN-.040,false,func():return false)
-			face(r.it.head(),1.)
-			await wait(1.4)
-			await shot("doesnt")
-			await wait(2.5)
-		await go_to(r.FOUNTAIN-.010,false,func():return false,30.,.35)
-		put(r.way(r.FOUNTAIN-.008,.35)+Vector3(0,r.eye,0),r.spout)
-		await press("Wash your hands")
-		if gentle_():
-			await until(func():return r.phase=="home",9.,"clean")
-			await go_to(.978,true,func():return r._near(r.latch(),1.2,.2))
-			await use_("Open the gate",r.latch(),r.latch()*Vector3(1,0,1)+Vector3(0,r.eye,.75))
-		else:
-			await until(func():return r.phase=="hand",9.,"his hand")
-			for q in [2.2,4.2,6.2]:
-				await until(func():return r.phase!="hand" or r.t-r.hand_at>q,6.,"hand")
-				await shot("hand%02d"%int(q*10))
-			await until(func():return r.phase=="neck",8.,"on")
-			print("STORY to the neck ",snappedf(r.t-began,.1)," s")
-			print("PASS f041 part 1 ",n_shot)
+		await walk_to(.1,-3.)
+		await at("hives")
+		await walk_to(.8,-8.6)
+		put(Vector3(.75,r.eye,-9.),r.Yard.OPEN_HIVE+Vector3(0,.9,0))
+		await wait(.2)
+		await press("Lift one out")
+		for q in [1.2,2.6,4.6,6.6,7.5]:
+			await until(func():return r.phase!="frame" or r.t-r.since>q,6.,"the frame")
+			await shot("frame%02d"%int(q*10))
+		await until(func():return r.phase=="shed",9.,"to the shed")
+		await walk_to(0.,-16.6)
+		await walk_to(0.,-19.2)
+		await wait(.5)
+		await shot("shed")
+		await walk_to(1.4,-23.6)
+		await until(func():return r.done_.has("hello"),3.,"hello")
+		put(Vector3(1.4,r.eye,-23.5),r.place.jar.global_position)
+		await wait(.2)
+		await press("Take a jar")
+		await until(func():return r.phase=="jar" and r.t-r.since>1.5,8.,"the jar")
+		await shot("jar")
+		if r.soft:
+			await until(func():return r.phase=="leave",8.,"home")
+			await walk_to(0.,-19.)
+			await walk_to(.1,13.4)
+			put(Vector3(.3,r.eye,13.6),r.latch())
+			await wait(.2)
+			await press("Open the gate")
+			await until(func():return result!=null or not alive(),12.,"he is home")
+			print("PASS gentle, fastest %.2f"%top)
 			quit(0)
 			return
-	else:
-		r.paper_=null
-		r.done_.merge({"takes_it":true,"reader":true,"feeder":true,"doesnt":true})
-		r.plant.hide()
-		r.hand_at=r.t-99.
-		r._mark_hand()
-		r.grown=2
-		r.to("neck")
-		r.grey=.5
-		at_turn(r.NAPE-.115)
-		await wait(.5)
-		await go_to(r.NAPE-.045,false,func():return false)
-		face(r.looker.p.head(),1.)
-		await wait(.3)
-		await shot("excuse")
-		await go_to(r.NAPE-.012,false,func():return false,30.,-.3)
-		face(r.looker.p.head(),1.)
-		await wait(2.)
+		await until(func():return r.phase=="neck" and r.t-r.since>2.8,8.,"the son")
+		await walk_to(-1.2,-20.4)
+		put(Vector3(-1.5,r.eye,-20.1),r.looker.p.head())
+		await wait(.2)
+		await shot("son")
 		await press("Look at his neck")
-		for q in [1.6,3.2,4.8,5.8]:
-			await until(func():return r.phase!="look" or r.t-r.since>q,9.,"neck")
+		for q in [2.4,4.2,6.2]:
+			await until(func():return r.phase!="look" or r.t-r.since>q,6.,"the neck")
 			await shot("neck%02d"%int(q*10))
-		await until(func():return r.phase=="pocket",9.,"it moves")
-		for q in [.8,1.9,2.9,4.0,5.6]:
-			await until(func():return r.phase!="pocket" or r.t-r.since>q,9.,"pocket")
-			await shot("pocket%02d"%int(q*10))
-		await until(func():return r.phase=="flee",9.,"they come")
-		var fled:float=r.t
-		if not args.has("stay"):
-			await go_to(.40,true,func():return r.phase!="flee")
-			await shot("line")
-			if args.has("play2"):
-				await go_to(.345,true,func():return r.phase!="flee")
-				await shot("line2")
-				face(r.it.head(),1.)
-				await process_frame
-				await shot("behind")
-				await press("Throw it away")
-				for q in [.6,1.0,1.4]:
-					await until(func():return r.phase!="throw" or r.t-r.since>q,9.,"throw")
-					await shot("throw%02d"%int(q*10))
-				await until(func():return r.phase=="free",9.,"free")
-				for q in [1.,2.5,4.]:
-					await until(func():return r.t-r.since>q,9.,"free")
-					face(r.pod_to+Vector3(0,.5,0),1.)
-					await process_frame
-					await shot("free%02d"%int(q*10))
-				await go_to(.012,true,func():return r._near(r.latch(),1.2,.2))
-				await use_("Open the gate",r.latch(),r.latch()*Vector3(1,0,1)+Vector3(0,r.eye,.75))
-				await until(func():return r.phase=="hand",9.,"his hand again")
-				for q in [1.2,2.4,3.4,4.1]:
-					await until(func():return r.phase!="hand" or r.t-r.hand_at>q,9.,"gate")
-					await shot("gate%02d"%int(q*10))
-			else:await go_to(.03,true,func():return r.phase!="flee" or r._near(r.latch(),1.2,.2))
-		if r.phase=="flee" and r._near(r.latch(),1.4,.0):await use_("Open the gate",r.latch(),r.latch()*Vector3(1,0,1)+Vector3(0,r.eye,.75))
-		await until(func():return r.phase=="end",70.,"the end")
-		print("STORY fled for ",snappedf(r.t-fled,.1)," s")
-		for q in [.5,1.6,3.0,4.6,6.2,7.7,8.7,9.15,11.6]:
-			await until(func():return r.t-r.since>q,8.,"end")
-			await shot("end%03d"%int(q*100))
-	await until(func():return result!=null,16.,"it is over")
-	check(str(result)=="completed","completed")
-	print("PASS f041 ",n_shot)
+		await until(func():return r.phase=="leave",6.,"out")
+		await wait(1.6)
+		await shot("walls")
+		await walk_to(0.,-16.6)
+		check(r.phase=="hand","his hand")
+		for q in [1.6,3.0,4.6,6.2,7.2]:
+			await until(func():return r.phase!="hand" or r.t-r.hand_at>q,6.,"hand")
+			await shot("hand%02d"%int(q*10))
+		await until(func():return r.phase=="flee",8.,"on")
+		print("FASTEST %.2f"%top)
+		check(top<3.6,"he was never quicker than a man")
+		print("PASS f041 part 1 ",n_shot)
+		quit(0)
+		return
+	r.paper_=null
+	for id in ["takes_it","calls","near","hello","before"]:r.done_[id]=0.
+	r.grown_to=1.
+	r.hand_at=r.t-99.
+	r.place.jar.hide()
+	r.cam.position=Vector3(0,r.eye,-16.9)
+	r.yaw=PI
+	r._starts_after_him()
+	await wait(1.7)
+	await shot("sees")
+	if args.has("play3"):
+		await until(func():return r.phase=="end",25.,"he is there")
+	else:
+		await walk_to(.3,-2.,true)
+		put(r.cam.position,r.it.head())
+		await wait(.25)
+		await shot("behind")
+		await walk_to(.3,13.5,true)
+		for i in 3:
+			if r.phase=="end":break
+			put(Vector3(.4,r.eye,13.7),r.latch())
+			await wait(.12)
+			if r.phase=="end":break
+			await press("Open the gate" if i==0 else "Tear it off",3.)
+			await wait(.5)
+			await shot("tear%d"%i)
+			await rest()
+		await until(func():return r.phase=="end",8.,"the glove")
+	for q in [1.0,2.4,3.4,4.6,6.0,7.6,9.0,9.5,9.8]:
+		await until(func():return not alive() or r.t-r.since>q,6.,"face to face")
+		await shot("end%02d"%int(q*10))
+	await until(func():return result!=null or not alive(),14.,"black")
+	print("FASTEST %.2f"%top)
+	report()
+	print("PASS f041 ",args)
 	quit(0)

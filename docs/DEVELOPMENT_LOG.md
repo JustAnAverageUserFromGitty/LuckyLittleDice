@@ -2,6 +2,18 @@
 
 Newest first. Add an entry after every session.
 
+## 2026-12-25, latest · Claude · Honey instead of the park, flying, fire (branch feature/phobias-round-2)
+
+The user on the park: "change the plot and setting to something that is more natural". And: "do some common fears". All of it is a **tested prototype**: tests and pictures only, no person has played it. All lines, names and numbers are Proposed.
+- **F041, honey.** June wants honey, Mr. Bell next door has bees. An orchard, an open hive, one sting. In the shed his son scrapes frames and asks him to look at his neck. The comb is on all the walls when he turns round, and in his own hand where the bee stung. Mr. Bell comes after him with the swarm and only wants to help. The park is gone.
+- **F083, flying.** Night, a window seat. A passenger explains every noise, until one that nobody explains. A drop, a trolley loose in the aisle, everybody bends forward, trees in the window, and a trunk through the cabin.
+- **F081, fire.** A hotel at twenty past three. He fetches ice. The alarm has gone off twice for nothing, and somebody has put a shower cap over the detector. Smoke comes out under room 314 and goes back in. He feels the door with the back of his hand. It bursts, and the fire runs after him along the ceiling. Under the smoke he can breathe, in it he coughs and has about five seconds. Two guests take the lift. He shuts the fire doors, moves the cleaners' cart, gets out, and it is quiet and dark in there. Then the backdraft. Gentle: burnt toast, no burst.
+- **Found by the user in the park, fixed for every room:** running far too fast where several things push him aside (`room.gd walk()`), a hand that shook (`arm_motion.gd`), steps in grass that sounded wrong (ten new ones), grubs that only went up and down.
+- **Ways in:** the table tips like an aeroplane and a blind comes down over it; one die is too hot and the table burns, because it is only paper.
+Files: rooms/{f041,f041_yard,f081,f081_hotel,f083,f083_cabin,f083_folk,holes,room,shock,ui_in}.gd, rooms/{comb,bees,f041_veil,f081_flame,f081_roll,f081_smoke,burn_table,f083_clouds,f083_trees,holes_worm,audience}.gdshader, frights/cabin.gd, cinema/arm_motion.gd, core/{memories,room_prep}.gd, core/room_files.json, fears/registry.gd, follows.gd, tests/{f041_play,f081_play,f083_play,bake_audience,room_speed}.gd, tools/{honey,cabin,fire}_sound.py, tools/{grass_steps,build_cabin,asset_register}.py, export_presets.cfg (the demo leaves the new rooms out)
+Tests, all pass: `f081_play` look, play1 to play3, play1 gentle; `stranger` F081 click, slow, roam, tap (80 to 139 s); `f041_play` play1 to play3, gentle, `stranger` click, slow, tap; `f083_play` play1, play2, gentle, play3, `stranger` click, slow, roam, tap; because of the change to walking also `stranger` click in F042, F051, F013, F094; `way_in_look` F041, F081, F083; `room_speed` F041, F081, F083: 215 frames a second or more at 1920 by 1080; `all_scripts`.
+Builds: both made at 23:34 on 25 December, after the last change to the game. Demo ZIP 351,803,879 bytes. Demo tests, `all_scripts`, `fear_test` and `first_start` for both: pass. The first start of all waits about 8 s before the button.
+
 ## 2026-12-25, night · Claude · Five larger places (branch feature/phobias-round-2)
 
 The user's words: "Enlarge the other rooms". All of it is a **tested prototype**: tests and pictures only, no person has played it. New lines are Proposed.

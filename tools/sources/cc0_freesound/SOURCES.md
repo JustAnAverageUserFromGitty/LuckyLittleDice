@@ -53,3 +53,29 @@ They took the place of two recordings that were free to use but not CC0: "People
 | `584508.ogg` | Bee recorded individually, Anne by felix.blume | https://freesound.org/people/felix.blume/sounds/584508/ | `game/audio/bridge/`: mosquito0-2, faster |
 | `374531.ogg` | Violin Section - pizzicato - F#3 (VlnEns_Pizz_G2_v2_rr2.wav) by sgossner | https://freesound.org/people/sgossner/sounds/374531/ | `game/audio/web/`: pizz0-7, run0-3, crowd |
 | `372757.ogg` | Cello Section - tight pizzicato - E4 (pizzT_E3_v2_RR2.wav) by sgossner | https://freesound.org/people/sgossner/sounds/372757/ | `game/audio/web/`: low0-1 |
+| `160444.ogg` | SmallJarLidScrewUnscrew.wav by SpliceSound | https://freesound.org/people/SpliceSound/sounds/160444/ | game/audio/honey/ |
+| `196619.ogg` | Roaring House Fire Wall Fall In.wav by 7778 | https://freesound.org/people/7778/sounds/196619/ | game/audio/cabin/, shock/cabin*, game/audio/fire/, shock/draft* |
+| `216605.ogg` | heavy metal trolley rolling rumbling by martian | https://freesound.org/people/martian/sounds/216605/ | game/audio/cabin/, shock/cabin* |
+| `249439.ogg` | 140802_SXF_PlaneLandingInt.wav by blaukreuz | https://freesound.org/people/blaukreuz/sounds/249439/ | game/audio/cabin/, shock/cabin* |
+| `259671.ogg` | Glass Bottles rattle and chink by LampEight | https://freesound.org/people/LampEight/sounds/259671/ | game/audio/honey/, game/audio/cabin/, shock/cabin* |
+| `315916.ogg` | bang crash.aiff by bevibeldesign | https://freesound.org/people/bevibeldesign/sounds/315916/ | game/audio/cabin/, shock/cabin* |
+| `320722.ogg` | Freezer Ice Bucket by AlfredHitch | https://freesound.org/people/AlfredHitch/sounds/320722/ | game/audio/fire/, shock/draft* |
+| `331167.ogg` | Grass_Footsteps.wav by Adielees9 | https://freesound.org/people/Adielees9/sounds/331167/ | game/audio/steps/grass/ |
+| `331680.ogg` | Airplane Seat belt Chime by Sirkoto51 | https://freesound.org/people/Sirkoto51/sounds/331680/ | game/audio/cabin/, shock/cabin* |
+| `341591.ogg` | Plane Interior by Vurca | https://freesound.org/people/Vurca/sounds/341591/ | game/audio/cabin/, shock/cabin* |
+| `353199.ogg` | inside a beehive by pillonoise | https://freesound.org/people/pillonoise/sounds/353199/ | game/audio/honey/ |
+| `369848.ogg` | Smoke detector alarm, close perspective.wav by SpliceSound | https://freesound.org/people/SpliceSound/sounds/369848/ | game/audio/fire/, shock/draft* |
+| `384406.ogg` | Seat belt unbuckle & buckling by Caitlin_100 | https://freesound.org/people/Caitlin_100/sounds/384406/ | game/audio/cabin/, shock/cabin*, game/audio/fire/, shock/draft* |
+| `412192.ogg` | ice machine.wav by jimmyfisher | https://freesound.org/people/jimmyfisher/sounds/412192/ | game/audio/fire/, shock/draft* |
+| `462362.ogg` | Small applause by Breviceps | https://freesound.org/people/Breviceps/sounds/462362/ | game/audio/cabin/, shock/cabin* |
+| `482766.ogg` | R18-39-Wood Chair or Cart Rattles.wav by craigsmith | https://freesound.org/people/craigsmith/sounds/482766/ | game/audio/honey/, game/audio/cabin/, shock/cabin*, game/audio/fire/, shock/draft* |
+| `483313.ogg` | R09-70-Building on Fire.wav by craigsmith | https://freesound.org/people/craigsmith/sounds/483313/ | game/audio/fire/, shock/draft* |
+| `484513.ogg` | small group applauding (48/24) by neilraouf | https://freesound.org/people/neilraouf/sounds/484513/ | game/audio/cabin/, shock/cabin* |
+| `521587.ogg` | Hiking Boot Footsteps on Grass by Fission9 | https://freesound.org/people/Fission9/sounds/521587/ | game/audio/steps/grass/ |
+| `536777.ogg` | Smash.ogg by egomassive | https://freesound.org/people/egomassive/sounds/536777/ | game/audio/honey/, game/audio/cabin/, shock/cabin* |
+| `546934.ogg` | beehive by trezz77 | https://freesound.org/people/trezz77/sounds/546934/ | game/audio/honey/ |
+| `553728.ogg` | Swarm of bees by Globofonia | https://freesound.org/people/Globofonia/sounds/553728/ | game/audio/honey/ |
+| `570986.ogg` | 180526 Bee buzzing away, isolated event, TORONTO.flac by TRP | https://freesound.org/people/TRP/sounds/570986/ | game/audio/honey/ |
+| `658711.ogg` | Pouring a cup of coffee.wav by tlabrant1 | https://freesound.org/people/tlabrant1/sounds/658711/ | game/audio/cabin/, shock/cabin* |
+| `846433.ogg` | Insects - Bee; Honeybee, Buzz, Close Perspective by TheKingOfGeeks360 | https://freesound.org/people/TheKingOfGeeks360/sounds/846433/ | game/audio/honey/ |
+| `878048.ogg` | Long Metal creaking by AyaDrevis | https://freesound.org/people/AyaDrevis/sounds/878048/ | game/audio/cabin/, shock/cabin* |

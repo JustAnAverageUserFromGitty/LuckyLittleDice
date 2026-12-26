@@ -11,8 +11,10 @@ extends Control
 ##   web      threads come down and lift it apart    dolls    the lamp dips, and every time more of his friends are dolls
 ##   drop     the table comes off its hooks         copy     the dice learn from each other, and lose their faces
 ##   mirror   the other half is a reflection, and late  eyes     real eyes in the dots find you, and yours close
+##   cabin    the table flies: it tips up and down, everything loose rolls, and a blind comes down over it
+##   fire     one die is too hot. The table is only paper
 ## Nothing flashes. With reduced motion the shaking is left out and the sounds are soft.
-const LONG:={"needles":4.0,"seats":4.7,"flights":4.6,"shadows":5.2,"holes":4.5,"sound":4.5,"squeeze":4.4,"mirror":4.8,"eyes":6.5,"flood":60.,"web":4.9,"dolls":4.9,"drop":4.7,"copy":4.8}
+const LONG:={"needles":4.0,"seats":4.7,"flights":4.6,"shadows":5.2,"holes":4.5,"sound":4.5,"squeeze":4.4,"mirror":4.8,"eyes":6.5,"flood":60.,"web":4.9,"dolls":4.9,"drop":4.7,"copy":4.8,"cabin":4.9,"fire":4.05}
 const OUT:=.8
 const PACE:=1.42                              # everything above in fewer seconds (the user, 25 December: faster)
 static func secs(what:String)->float:return LONG[what]/(PACE if what!="flood" else 1.)
@@ -936,6 +938,89 @@ func _drop():
 		if once("land%d"%i,1.55+.17*(dice.size()-1-i)+1.62):snd("gantry/clink%d"%(i%3),-25.-i,1.1+.07*i)
 	draw_set_transform(Vector2.ZERO)
 	dim(ramp(4.0,4.6) if not h.mild else ramp(2.6,4.4))
+
+## The aeroplane: his table is a folding one. A bell, the nose goes up, the dice roll to the back. Then the floor is gone, they hang in the air,
+## and come down hard. What is left of the light is a window, and its blind falls.
+func _cabin():
+	draw_rect(FULL,Color("0a0d14"))
+	var soft:=.3 if h.mild else 1.
+	if once("ding",.25):snd("cabin/ding",-8.)
+	if once("roll",.75):snd("cabin/rattle_hit",-13.,1.25)
+	if once("fall",2.25):snd("cabin/bang1",-6.,1.1)
+	if once("down",2.98):snd("cabin/crash0",-5.,1.2)
+	if once("blind",3.72):snd("cabin/blind",-3.,.9)
+	var fall:=clampf((s-2.25)/.70,0.,1.)                 # nothing weighs anything, for so long
+	var air:=sin(PI*fall)*soft
+	var a:=(-.085*ramp(.70,1.6)+.15*ramp(2.0,2.45)-.10*ramp(2.95,3.3))*soft+.004*sin(s*23.)*soft
+	var hit:=shake(s-2.98,13.)+shake(s-.72,3.)
+	var base:=Transform2D(a,Vector2.ONE*1.06,0.,Vector2(320,180+26.*air)+hit)
+	var tone:=Color.WHITE.lerp(Color(.42,.48,.62),ramp(.9,3.2))
+	draw_set_transform_matrix(base)
+	piece(FULL,Rect2(Vector2(-320,-180),FULL.size),tone)
+	for i in dice.size():
+		var r:Rect2=dice[i]
+		draw_rect(Rect2(r.grow(1.).position-Vector2(320,180),r.grow(1.).size),_board_tone(r)*tone)
+	for i in dice.size():
+		var r:Rect2=dice[i]
+		# To the left edge of the board and against each other, one after the other.
+		var u:=maxf(0.,s-.80-.07*i)
+		var end:=board.position.x+r.size.x*(.62+1.04*i)
+		var go:=minf(1.,u*u*(.9 if h.mild else 1.5))
+		var x:=lerpf(r.get_center().x,end,go)
+		var turn:=-(r.get_center().x-end)/r.size.x*go*PI*.5
+		if go>=1. and once("clack%d"%i,0.):snd("gantry/clink%d"%(i%3),-17.,.8+.05*i)
+		turn=lerpf(turn,roundf(turn/(PI*.5))*PI*.5,smoothstep(.8,1.,go))
+		var lift:=air*(66.+27.*sin(i*2.4))
+		draw_set_transform_matrix(base*Transform2D(turn+air*(1.3-.6*i),Vector2(x-320+air*24.*(i-1),r.get_center().y-180-lift)))
+		piece(r,Rect2(-r.size*.5,r.size),tone)
+	draw_set_transform(Vector2.ZERO)
+	# The window he sees it through: it comes in from all four sides, with round corners.
+	var k:=ramp(2.95,3.75)
+	if k>0.:
+		var hole:=Vector2(330.,190.).lerp(Vector2(92.,128.),k)
+		_round_light_window(hole,k)
+		var shut:=ramp(3.74,4.02)+.05*exp(-maxf(0.,s-4.02)*14.)*sin((s-4.02)*50.)*float(s>4.02)
+		if shut>0.:
+			var top:=180.-hole.y
+			draw_rect(Rect2(320.-hole.x,top,hole.x*2.,hole.y*2.*shut),Color("8b8c88"))
+			for j in 7:draw_line(Vector2(320.-hole.x,top+hole.y*2.*shut-j*hole.y*.28),Vector2(320.+hole.x,top+hole.y*2.*shut-j*hole.y*.28),Color(0,0,0,.16 if top+hole.y*2.*shut-j*hole.y*.28>top else 0.),1.5)
+			draw_rect(Rect2(292.,top+hole.y*2.*shut-13.,56.,5.),Color("6d6e6b"))
+			_window_edge(hole)
+	dim(ramp(4.25,4.8))
+
+## Fire: burn_table.gdshader does all of it.
+var burns:ColorRect
+func _fire():
+	if burns==null:
+		burns=ColorRect.new()
+		burns.size=size
+		burns.mouse_filter=Control.MOUSE_FILTER_IGNORE
+		var m:=ShaderMaterial.new()
+		m.shader=preload("res://scripts/rooms/burn_table.gdshader")
+		m.set_shader_parameter("table",pic)
+		m.set_shader_parameter("flame",load("res://assets/fire/flame.png"))
+		m.set_shader_parameter("from",dice[mini(2,dice.size()-1)].get_center())
+		burns.material=m
+		add_child(burns)
+	if once("hot",.30):snd("fire/sizzle",-9.)
+	if once("lit",1.15):snd("fire/burst",-19.,1.7)
+	if once("goes",2.3):snd("fire/burst",-10.,1.15)
+	burns.material.set_shader_parameter("now",s*(.5 if h.mild else 1.))
+	burns.material.set_shader_parameter("hot",ramp(.25,1.2)*(1.+.2*sin(s*17.)*(0. if h.mild else 1.)))
+	burns.material.set_shader_parameter("go",-30.+44.*ramp(1.05,1.7)+640.*pow(clampf((s-1.45)/3.0,0.,1.),1.7))
+	burns.modulate=Color.WHITE.lerp(Color.BLACK,ramp(3.6,4.0))
+
+func _window_edge(half:Vector2):
+	var ring:=PackedVector2Array()
+	for i in 65:
+		var w:=TAU*i/64.
+		ring.append(Vector2(320,180)+half*Vector2(signf(cos(w))*pow(absf(cos(w)),.55),signf(sin(w))*pow(absf(sin(w)),.55)))
+	var far:=PackedVector2Array()
+	for p in ring:far.append(Vector2(320,180)+(p-Vector2(320,180)).normalized()*900.)
+	for i in 64:draw_colored_polygon(PackedVector2Array([ring[i],ring[i+1],far[i+1],far[i]]),Color("1a1e27"))
+	draw_polyline(ring,Color("3c4352"),5.)
+	draw_polyline(ring,Color("0a0c11"),1.5)
+func _round_light_window(half:Vector2,_k:float):_window_edge(half)
 
 ## Mannequins: one die moves, and the others do what it did. Better every time. Then nothing on the table has a face.
 func _copy():
