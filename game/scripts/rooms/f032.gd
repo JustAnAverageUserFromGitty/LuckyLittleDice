@@ -12,6 +12,7 @@ const Forms:=preload("res://scripts/rooms/forms.gd")
 const STAND:=Vector3(.67,1.27,-3.30)            # his head when he leans over June's house
 const BACK:=Vector3(.30,1.62,-3.34)             # and when he has straightened up
 const HEAD:=Vector2(1.24,-5.80)                 # hers, on the pillow
+const HERE:=Rect2(-1.16,-6.05,2.30,5.20)      # where he can walk in this half of the loft
 const DOOR_:=Vector2(-.62,-.78)
 const TRUE_:=[Vector2(.47,-5.42),PI*.5]         # where the screen ends up, near enough to where he put it
 const LIE:=Vector3(1.00,.94,-5.60)
@@ -84,7 +85,7 @@ func _build():
 	speed=1.30
 	ground="wood"
 	own_body=true
-	bounds=Rect2(-1.16,-6.05,2.30,5.20)
+	bounds=HERE
 	var env:=cam.environment
 	env.background_mode=Environment.BG_COLOR
 	env.background_color=Color("060709")
@@ -103,6 +104,8 @@ func _build():
 	await place.build()
 	crowd=Crowd.new(self)
 	await crowd.build()
+	far=preload("res://scripts/rooms/f032_far.gd").new(self)
+	await far.build()
 	shock=Shock.new(self)
 	await breathe()
 	for part in [_people,_card_on_box,_grips]:
@@ -269,7 +272,7 @@ static func gets_through(free:PackedByteArray,inside:Rect2,from:Vector2,to_:Vect
 func aside(at:Vector2,turn:float)->Vector2:
 	var runs:=phase=="run"
 	var end_:=Vector2(DOOR_.x,-1.52) if runs else Vector2(.2,-5.3)
-	var inside:=Rect2(bounds.position.x,-4.2,bounds.size.x,bounds.end.y+4.2) if runs else bounds
+	var inside:=Rect2(HERE.position.x,-4.2,HERE.size.x,HERE.end.y+4.2) if runs else HERE
 	_solids(false)
 	var bare:=floor_(solid,inside)
 	_solids()
@@ -682,8 +685,11 @@ func _lean():
 ## Under the slope he has to duck.
 func _stoop(dt:float):
 	var x:=absf(cam.position.x-sin(yaw)*.14)
-	eye=lerpf(eye,minf(1.62,place.slope(maxf(x,absf(cam.position.x)))-.30),1.-exp(-dt*7.))
+	var up:=minf(1.62,place.slope(maxf(x,absf(cam.position.x)))-.30)
+	if absf(cam.position.z+.12)<.62 and far.open_():up=far.EYE       # on hands and knees, under the shelf
+	eye=lerpf(eye,up,1.-exp(-dt*7.))
 
+var far                                      # f032_far.gd
 func _straighten():
 	bent.out=t
 	bent.yaw=yaw
@@ -851,7 +857,9 @@ func _judge(quiet:=false):
 	if not done_.has("unfold"):j.shy=false
 	if j.shy and j.door and j.out:return _solved()
 	# Nobody stays in front of this for ever: after eight tries it is enough that she is hidden, after fourteen that the way down is free.
-	if done_.has("unfold") and j.out and not quiet and (tries>=8 and j.shy or tries>=14):return _solved()
+	# Slow hands get there by the clock: a hundred seconds, a hundred and sixty.
+	var long_:=t-since if phase=="puzzle" else 0.
+	if done_.has("unfold") and j.out and not quiet and ((tries>=8 or long_>100.) and j.shy or tries>=14 or long_>160.):return _solved()
 	_pose("sits" if not j.shy else "door")
 	if quiet:return
 	var words:="I can still see her." if not j.shy else "That's the way down." if not j.out else "She can't see the door."
@@ -1130,11 +1138,11 @@ func _creep():
 	if near.is_empty():
 		coming.clear()
 		if t>again_at:
-			again_at=t+6.
+			again_at=t+(6. if t-since<90. else 22.)
 			_gather_round()
 		return
 	# With his hand full he cannot help himself: then they take their time.
-	var pace:=lerpf(2.2,1.5,clampf(tries/5.,0.,1.))*(1.+.4*tugs)*(1. if grip.is_empty() else 1.7)
+	var pace:=lerpf(2.2,1.5,clampf(tries/5.,0.,1.))*(1.+.4*tugs)*(1. if grip.is_empty() else 1.7)*(1.+clampf((t-since-70.)/40.,0.,2.))      # and after a while they slow down
 	for k in mini(3,near.size()):
 		var i:int=near[k]
 		if not coming.has(i):
@@ -1987,6 +1995,7 @@ func _frame(dt:float):
 	shock.before()
 	_expose(1.12,dt)
 	_stoop(dt)
+	far.step()
 	_moves()
 	if frozen:cam.rotation=Vector3(pitch,yaw,0)
 	elif phase=="bed":_in_bed(dt)

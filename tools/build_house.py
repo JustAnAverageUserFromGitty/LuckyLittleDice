@@ -1,10 +1,12 @@
 """The father's house in Spectrophobia (F095): bedroom, hall, bathroom, living room, and what stands in them.
 Run: blender -b --factory-startup --python tools/build_house.py -- <project>
 Makes game/assets/house/house.glb. Godot's space, metres, up +Y. The helpers come from tools/build_dressing.py.
-Inside: hall x +-.6, z -2.6..3.9; bedroom x -4.4..-.7, z .3..3.9; bathroom x -3.1..-.7, z -2.6..0.2; living room x .7..5, z -2.6..3.9; ceiling 2.5."""
+Inside: hall x +-.6, z -2.6..3.9; bedroom x -4.4..-.7, z .3..3.9; bathroom x -3.1..-.7, z -2.6..0.2; living room x .7..5, z -2.6..3.9; ceiling 2.5.
+With `-- <project> long` it makes house_long.glb: the front is 3.5 m further away, and bedroom and living room each have a wing (x to -6.6 and to 7.2, z 3.4..7.4)."""
 import sys, os, math, random
 P_ = sys.argv[sys.argv.index('--')+1]; src = open(P_+'/tools/build_dressing.py', encoding='utf8').read(); exec(src[:src.index('# ---', src.index('R = random.uniform'))]); random.seed(7)
 from mathutils import noise
+LONG = 'long' in sys.argv; D = 3.5 if LONG else 0.; Z = 3.9+D; WX = -6.6; LX = 7.2; ZW = 3.4; WT = 2.2 if LONG else 2.05
 sin, cos, pi = math.sin, math.cos, math.pi
 def sheet(mat, rows, closed=False, edge=0.):
     """A surface through rows of points."""
@@ -48,8 +50,11 @@ def boards(x0, x1, z0, z1):
             if b-a > .05: box('floor', (x+w/2, -.011+R(-.0012, .0006), (a+b)/2), (max(.004, w-.003), .022, b-a-.0025), .0022, (0, 0, R(-.003, .003)), 2)
             z += L
         x += w
-boards(-.6, .6, -2.6, 3.9); boards(.7, 5., -2.6, 3.9); box('carpet', (-2.55, -.011, 2.1), (3.7, .022, 3.6), 0); box('tilefloor', (-1.9, -.011, -1.2), (2.4, .022, 2.8), 0)
-box('dark', (.3, -.04, .65), (9.8, .02, 6.9), 0); box('ceiling', (.3, H+.05, .65), (9.8, .1, 6.9), 0)
+boards(-.6, .6, -2.6, Z); boards(.7, 5., -2.6, Z); box('carpet', (-2.55, -.011, 2.1+D/2), (3.7, .022, 3.6+D), 0); box('tilefloor', (-1.9, -.011, -1.2), (2.4, .022, 2.8), 0)
+box('dark', (.3, -.04, .65+D/2), (9.8, .02, 6.9+D), 0); box('ceiling', (.3, H+.05, .65+D/2), (9.8, .1, 6.9+D), 0)
+if LONG:
+    boards(5., LX, ZW, Z); box('carpet', ((WX-4.4)/2, -.011, (ZW+Z)/2), (-4.4-WX, .022, Z-ZW), 0)
+    for a, b in ((WX-.1, -4.6), (5.2, LX+.1)): box('dark', ((a+b)/2, -.04, (ZW+Z)/2), (b-a, .02, Z-ZW+.2), 0); box('ceiling', ((a+b)/2, H+.05, (ZW+Z)/2), (b-a, .1, Z-ZW+.2), 0)
 for x, zc, w in ((-.65, .92, .84), (-.65, -.55, .78), (.65, .60, 1.1)): box('varnish', (x, .004, zc), (.10, .010, w), .002, grain=2)
 def wall(ax, at, a, b, holes=(), left='paper1', right='paper1', t=.1):
     """ax 0 runs along x, 2 along z. holes: (centre, width, bottom, top). left: the finish on the lower side."""
@@ -60,16 +65,17 @@ def wall(ax, at, a, b, holes=(), left='paper1', right='paper1', t=.1):
     u = a
     for c, w, y0, y1 in sorted(holes): slab(u, c-w/2, 0, H); slab(c-w/2, c+w/2, 0, y0); slab(c-w/2, c+w/2, y1, H); u = c+w/2
     slab(u, b, 0, H)
-wall(2, -.65, .2, 3.9, [(.92, .84, 0, 2.02)], 'paper2', 'paper1'); wall(2, -.65, -2.6, .2, [(-.55, .78, 0, 2.02)], 'tile', 'paper1'); wall(2, .65, -2.6, 3.9, [(.60, 1.10, 0, 2.10)], 'paper1', 'paper3')
+wall(2, -.65, .2, Z, [(.92, .84, 0, 2.02)], 'paper2', 'paper1'); wall(2, -.65, -2.6, .2, [(-.55, .78, 0, 2.02)], 'tile', 'paper1'); wall(2, .65, -2.6, Z, [(.60, 1.10, 0, 2.10)], 'paper1', 'paper3')
 wall(0, .25, -4.4, -.7, (), 'tile', 'paper2'); wall(0, -2.65, -3.2, -.6, (), 'paper1', 'tile'); wall(0, -2.65, -.6, .65); wall(0, -2.65, .65, 5.1, (), 'paper3', 'paper3')
-wall(2, -3.15, -2.6, .2, (), 'paper1', 'tile'); wall(2, -4.45, .2, 4., (), 'paper1', 'paper2'); wall(0, 3.95, -4.5, -.65, [(-3.1, 1.1, .95, 2.05)], 'paper2', 'paper1'); wall(0, 3.95, -.65, .65); wall(0, 3.95, .65, 5.1, (), 'paper3', 'paper1')
-wall(2, 5.05, -2.6, 4., [(.60, 1.70, .90, 2.10)], 'paper3', 'paper1')
+wall(2, -3.15, -2.6, .2, (), 'paper1', 'tile'); wall(2, -4.45, .2, ZW if LONG else 4., (), 'paper1', 'paper2'); wall(0, Z+.05, WX-.1 if LONG else -4.5, -.65, [(-3.1, 1.1, .95, WT)]+([(-5.5, 1.1, .95, WT)] if LONG else []), 'paper2', 'paper1'); wall(0, Z+.05, -.65, .65); wall(0, Z+.05, .65, LX+.1 if LONG else 5.1, [(3.9, 1.7, .90, 2.10)] if LONG else (), 'paper3', 'paper1')
+wall(2, 5.05, -2.6, ZW if LONG else 4., [(.60, 1.70, .90, 2.10)], 'paper3', 'paper1')
+if LONG: wall(0, ZW-.05, WX-.1, -4.4, (), 'paper1', 'paper2'); wall(2, WX-.05, ZW-.1, Z+.1, (), 'paper1', 'paper2'); wall(0, ZW-.05, 5., LX+.1, (), 'paper1', 'paper3'); wall(2, LX+.05, ZW-.1, Z+.1, (), 'paper3', 'paper1')
 def trim(ax, fix, a, b, inward, m='white'):
     for y, h, d in ((.055, .11, .016), (.114, .010, .011), (H-.02, .04, .035), (H-.048, .016, .018)):
         c = (a+b)/2; box(m, (c, y, fix+inward*d/2) if ax == 0 else (fix+inward*d/2, y, c), (b-a, h, d) if ax == 0 else (d, h, b-a), .004)
-for fix, inward, spans in ((-.6, 1, ((-2.6, -.99), (-.11, .45), (1.39, 3.9))), (.6, -1, ((-2.6, -.0), (1.2, 3.9))), (-.7, -1, ((.3, .45), (1.39, 3.9))), (.7, 1, ((-2.6, 0.), (1.2, 3.9))), (-4.4, 1, ((.3, 3.9),)), (5., -1, ((-2.6, 3.9),))):
+for fix, inward, spans in ((-.6, 1, ((-2.6, -.99), (-.11, .45), (1.39, Z))), (.6, -1, ((-2.6, -.0), (1.2, Z))), (-.7, -1, ((.3, .45), (1.39, Z))), (.7, 1, ((-2.6, 0.), (1.2, Z))), (-4.4, 1, ((.3, ZW if LONG else 3.9),)), (5., -1, ((-2.6, ZW if LONG else 3.9),)))+(((WX, 1, ((ZW, Z),)), (LX, -1, ((ZW, Z),))) if LONG else ()):
     for a, b in spans: trim(2, fix, a, b, inward)
-for fix, inward, a, b in ((-2.6, 1, -.6, .6), (3.9, -1, -.6, .6), (.3, 1, -4.4, -.7), (3.9, -1, -4.4, -.7), (-2.6, 1, .7, 5.), (3.9, -1, .7, 5.)): trim(0, fix, a, b, inward)
+for fix, inward, a, b in ((-2.6, 1, -.6, .6), (Z, -1, -.6, .6), (.3, 1, -4.4, -.7), (Z, -1, WX if LONG else -4.4, -.7), (-2.6, 1, .7, 5.), (Z, -1, .7, LX if LONG else 5.))+(((ZW, 1, WX, -4.4), (ZW, 1, 5., LX)) if LONG else ()): trim(0, fix, a, b, inward)
 def casing(x, zc, w, top):     # an opening through a wall that runs along z
     for s in (-1, 1): box('white', (x, top/2, zc+s*(w/2-.008)), (.116, top, .016), .002, grain=1)
     box('white', (x, top-.008, zc), (.116, .016, w), .002)
@@ -83,7 +89,8 @@ def window(ax, at, c, w, y0, y1, s):            # s: which way the room lies
     box('white', p(c, y0-.012, .03), z(w+.16, .026, .17), .006)
     for q in (-1, 1): box('white', p(c+q*(w/2-.022), (y0+y1)/2, -.02), z(.045, y1-y0, .05), .005, grain=1); box('white', p(c, (y0 if q < 0 else y1)-q*.022, -.02), z(w, .045, .05), .005)
     box('white', p(c, (y0+y1)/2, -.02), z(.040, y1-y0, .045), .005, grain=1); box('brass', p(c, y1+.11, .075), z(w+.5, .018, .018), .006)
-window(0, 3.95, -3.1, 1.1, .95, 2.05, -1); window(2, 5.05, .60, 1.70, .90, 2.10, -1)
+window(0, Z+.05, -3.1, 1.1, .95, WT, -1); window(2, 5.05, .60, 1.70, .90, 2.10, -1)
+if LONG: window(0, Z+.05, -5.5, 1.1, .95, WT, -1); window(0, Z+.05, 3.9, 1.7, .90, 2.10, -1)
 # ---------------------------------------------------------------- doors, hung on their own hinges. They open into the rooms
 def door(name, at, w):
     part(name, at); box('white', (-.002, 1.0, w/2), (.038, 1.99, w-.012), .003, grain=1)
@@ -114,12 +121,12 @@ lathe('ceramic', [(0, 0), (.062, 0), (.066, .010), (.030, .030), (.052, .085), (
 box('dark', (-4.10, .592, 1.33), (.06, .062, .110), .010); lathe('glassy', [(0, 0), (.030, 0), (.033, .006), (.035, .100), (.033, .100), (.030, .010), (0, .009)], (-4.02, .56, 1.20), 24)
 for i, (w, m) in enumerate(((.15, 'red'), (.14, 'cloth1'), (.155, 'cloth2'))): box(m, (-3.22, .835+.026*i, .50), (w, .024, .215), .003, (0, .1-.16*i, 0)); box('paper', (-3.219, .835+.026*i, .502), (w-.008, .018, .211), 0, (0, .1-.16*i, 0))
 lathe('ceramic', [(0, 0), (.055, 0), (.075, .022), (.078, .024), (.056, .006), (0, .005)], (-2.62, .82, .50), 28); tube('brass', [(-2.63, .828, .49), (-2.60, .829, .515), (-2.615, .828, .53)], .0022, 6)
-drape('curtain', (-3.80, 3.775), (-2.42, 3.775), .10, 2.17, 17, .030); soft('towel', (-1.0, .42, 3.45), (.42, .10, .40), (0, .3, 0), 4, .02)      # a jumper on a chair
+drape('curtain', (-3.80, 3.775+D), (-2.42, 3.775+D), .10, 2.17+(.15 if LONG else 0), 17, .030); soft('towel', (-1.0, .42, 3.45+D), (.42, .10, .40), (0, .3, 0), 4, .02)      # a jumper on a chair
 for s in (-1, 1):
-    for v in (-1, 1): box('varnish', (-1.0+s*.18, .185, 3.45+v*.17), (.032, .37, .032), .005, grain=1)
-    box('varnish', (-1.0+s*.18, .62, 3.625), (.030, .56, .028), .005, (.08, 0, 0), 1)
-box('varnish', (-1.0, .365, 3.45), (.42, .022, .40), .008, grain=0)
-for y in (.62, .82): box('varnish', (-1.0, y, 3.63+(y-.6)*.07), (.34, .07, .016), .005, (.08, 0, 0), 0)
+    for v in (-1, 1): box('varnish', (-1.0+s*.18, .185, 3.45+D+v*.17), (.032, .37, .032), .005, grain=1)
+    box('varnish', (-1.0+s*.18, .62, 3.625+D), (.030, .56, .028), .005, (.08, 0, 0), 1)
+box('varnish', (-1.0, .365, 3.45+D), (.42, .022, .40), .008, grain=0)
+for y in (.62, .82): box('varnish', (-1.0, y, 3.63+D+(y-.6)*.07), (.34, .07, .016), .005, (.08, 0, 0), 0)
 for x, z in ((-2.35, 1.22), (-2.22, 1.28)): loft('slipper', [(.002, x, z, .044, .130, 3), (.014, x, z, .047, .134, 3), (.018, x, z, .044, .130, 3), (.019, x, z, .02, .08, 3)], 26); soft('slipper', (x, .036, z+.050), (.092, .056, .135), (0, 0, 0), 2.6, .006)
 box('rug', (-1.75, .006, 2.2), (.95, .014, 1.5), .005); lathe('ceramic', [(0, 0), (.12, 0), (.13, -.02), (.10, -.07), (0, -.08)], (-2.55, H, 2.1), 30)
 # ---------------------------------------------------------------- hall
@@ -202,6 +209,58 @@ for i in range(13):
         u = k/10; r = .03+L*.45*u**1.3; y = .20+L*(1.25*u-.75*u*u)*1.1; w = .045*sin(pi*min(1, .08+u*.95))**.8; c = Vector((4.45+cos(a)*r, y, 2.6+sin(a)*r)); q = Vector((-sin(a), 0, cos(a))); rows.append([tuple(c-q*w+Vector((0, .010, 0))), tuple(c), tuple(c+q*w+Vector((0, .010, 0)))])
     sheet('leaf', rows)
 lathe('ceramic', [(0, 0), (.16, 0), (.17, -.02), (.14, -.09), (0, -.105)], (2.8, H, .6), 30)
+if LONG:     # what stands in the part that is further away
+    def seat(x, z, turn, m='cloth2'):
+        c, s_ = cos(turn), sin(turn); q = lambda u, y, v: (x+u*c+v*s_, y, z-u*s_+v*c)
+        for u in (-.18, .18):
+            for v in (-.17, .17): box('varnish', q(u, .22, v), (.034, .44, .034), .006, (0, turn, 0), 1)
+            box('varnish', q(u, .70, -.185), (.030, .54, .030), .006, (0, turn, 0), 1)
+        box('varnish', q(0, .435, 0), (.42, .026, .40), .008, (0, turn, 0), 0); soft(m, q(0, .462, .005), (.38, .045, .36), (0, turn, 0), 6, .006)
+        for y in (.60, .76, .91): box('varnish', q(0, y, -.190), (.34, .060, .016), .005, (0, turn, 0), 0)
+    def table(x, z, w, d, h=.75):
+        box('varnish', (x, h-.016, z), (w, .032, d), .010, grain=0 if w > d else 2); y = h-.075
+        for s in (-1, 1): box('varnish', (x, y, z+s*(d/2-.09)), (w-.16, .085, .022), .004, grain=0); box('varnish', (x+s*(w/2-.09), y, z), (.022, .085, d-.16), .004, grain=2)
+        for s in (-1, 1):
+            for v in (-1, 1): lathe('varnish', [(0, 0), (.020, 0), (.028, .10), (.022, .14), (.034, .30), (.026, .52), (.036, .56), (.036, h-.032), (0, h-.032)], (x+s*(w/2-.09), 0, z+v*(d/2-.09)), 18)
+    part('Bedroom')
+    # a wardrobe against the end wall of the wing
+    X, ZC = -6.29, 4.75; box('varnish', (X, 1.02, ZC), (.58, 1.94, 1.70), .006, grain=1); box('varnish', (X+.01, 2.02, ZC), (.66, .07, 1.80), .014, grain=2); box('varnish', (X+.01, .05, ZC), (.62, .10, 1.74), .008, grain=2)
+    for i in range(3):
+        z = ZC-.56+i*.56; box('varnish', (X+.297, 1.06, z), (.022, 1.80, .545), .004, grain=1); box('varnish', (X+.311, 1.42, z), (.012, .92, .39), .012, grain=1); box('varnish', (X+.311, .50, z), (.012, .56, .39), .012, grain=1)
+        lathe('brass', [(0, 0), (.009, 0), (.007, .014), (.016, .026), (.013, .035), (0, .037)], (X+.309, 1.02, z+(.225 if i != 1 else -.225)), 16, (0, 0, -pi/2))
+    box('leather', (X-.02, 2.14, ZC-.35), (.44, .17, .66), .03); box('brass', (X+.205, 2.14, ZC-.35), (.008, .012, .13), .003)
+    # a desk under the second window, and somebody's work on it
+    table(-5.5, 7.02, 1.30, .60); seat(-5.45, 6.45, .12, 'red')
+    drape('curtain', (-6.22, Z-.125), (-5.86, Z-.125), .10, 2.32, 6, .030, 40); drape('curtain', (-5.14, Z-.125), (-4.78, Z-.125), .10, 2.32, 6, .030, 40)
+    for i in range(6): box('paper', (-5.62+R(-.05, .05), .752+i*.0014, 6.96+R(-.03, .03)), (.21, .0012, .297), 0, (0, R(-.3, .3), 0))
+    for i, m in enumerate(('cloth1', 'red', 'cloth2', 'leather')): box(m, (-5.02, .768+.030*i, 7.06), (.17-.01*i, .028, .235), .003, (0, R(-.2, .2), 0))
+    lathe('ceramic', [(0, 0), (.036, 0), (.039, .006), (.041, .092), (.0375, .092), (.035, .010), (0, .009)], (-5.98, .751, 6.98), 26)
+    for i in range(3): tube(('red', 'cloth1', 'varnish')[i], [(-5.98, .765, 6.98), (-5.98+.03*cos(i*2.1), .93, 6.98+.03*sin(i*2.1))], .0036, 6)
+    # an armchair beside the window, a rug
+    AX, AZ = -4.25, 6.72; box('sofa', (AX, .20, AZ), (.72, .22, .70), .02); soft('sofa', (AX, .40, AZ-.03), (.56, .18, .62), (0, 0, 0), 5, .012); soft('sofa', (AX, .66, AZ+.31), (.74, .66, .20), (.14, 0, 0), 5, .012)
+    for s in (-1, 1):
+        soft('sofa', (AX+s*.36, .42, AZ), (.17, .44, .74), (0, 0, 0), 5, .010)
+        for v in (-1, 1): box('dark', (AX+s*.30, .045, AZ+v*.28), (.05, .09, .05), .006)
+    box('rug', (-3.4, .006, 5.1), (2.3, .014, 1.6), .005); lathe('ceramic', [(0, 0), (.12, 0), (.13, -.02), (.10, -.07), (0, -.08)], (-3.4, H, 5.4), 30)
+    part('Hall'); box('rug', (0, .006, 5.05), (.72, .012, 3.3), .004); lathe('brass', [(0, 0), (.055, 0), (.05, -.012), (.008, -.02), (.007, -.16), (0, -.16)], (0, H, 5.2), 20)
+    box('varnish', (.46, .44, 4.55), (.26, .030, 1.10), .008, grain=2)     # a bench by the wall
+    for v in (-1, 1): box('varnish', (.46, .215, 4.55+v*.46), (.22, .43, .032), .006, grain=1)
+    box('varnish', (.46, .15, 4.55), (.20, .020, .90), .004, grain=2); soft('red', (.46, .485, 4.80), (.23, .07, .42), (0, .05, 0), 5, .01)
+    part('Living'); box('rug', (3.7, .007, 5.6), (3.0, .014, 2.1), .005); table(3.7, 5.6, 1.90, .95)
+    for u in (-.55, .55): seat(3.7+u, 5.6-.62, 0. if u < 0 else .1); seat(3.7+u, 5.6+.62, pi-.06)
+    seat(3.7-1.22, 5.6, pi/2); seat(5.15, 5.78, -pi/2-.5)
+    lathe('ceramic', [(0, 0), (.09, 0), (.16, .05), (.175, .085), (.168, .086), (.15, .055), (.085, .012), (0, .010)], (3.62, .752, 5.55), 34)
+    for i in range(4): soft('red' if i % 2 else 'leaf', (3.62+.065*cos(i*1.7), .80, 5.55+.065*sin(i*1.7)), (.075, .070, .075), (0, 0, 0), 2, .02, 16, 10)
+    drawers(6.35, 3.66, 1.40, .46, .90, 3, True); drape('curtain', (2.72, Z-.125), (3.10, Z-.125), .08, 2.22, 7, .032, 50); drape('curtain', (4.70, Z-.125), (5.08, Z-.125), .08, 2.22, 7, .032, 50)
+    lathe('ceramic', [(0, 0), (.05, 0), (.085, .10), (.09, .18), (.05, .26), (.045, .31), (.055, .325), (.048, .325), (.040, .30), (0, .30)], (6.02, .905, 3.66), 30)
+    for i in range(5): box(('paper', 'leather', 'cloth1', 'red', 'cloth2')[i], (6.62+.034*i, 1.018, 3.62), (.030, .22, .16), .003)
+    # an old cabinet with a glass front at the end wall
+    box('varnish', (6.98, .46, 5.6), (.40, .92, 1.50), .006, grain=1); box('varnish', (7.05, 1.50, 5.6), (.28, 1.16, 1.50), .006, grain=1); box('varnish', (6.98, .93, 5.6), (.44, .03, 1.56), .008, grain=2); box('varnish', (7.02, 2.11, 5.6), (.38, .06, 1.60), .014, grain=2)
+    for i in range(3):
+        z = 5.1+i*.5; box('varnish', (6.773, .46, z), (.018, .78, .475), .005, grain=1); box('varnish', (6.762, .46, z), (.010, .58, .33), .010, grain=1); lathe('brass', [(0, 0), (.008, 0), (.013, .022), (0, .028)], (6.766, .56, z+.19), 14, (0, 0, pi/2))
+        box('dark', (6.905, 1.50, z), (.012, 1.02, .40), 0)
+        for k in range(2): box('white', (6.897, 1.27+k*.46, z), (.010, .012, .40), .002)
+        for k in range(4): lathe('porcelain', [(0, 0), (.055, .004), (.060, .010), (0, .012)], (6.893, 1.335+(k//2)*.46, z-.09+.18*(k % 2)), 22, (0, 0, pi/2))
 # ---------------------------------------------------------------- frames of the mirrors: the glass itself belongs to the game. Origin: centre of the glass, facing +Z
 def frame(name, w, h, m, t=.05, d=.03, oval=False):
     part(name)
@@ -229,4 +288,4 @@ sheet('ivory', [[(.066*k*cos(a), .078*k*sin(a), -.007-.004*(1-k*k)) for a in (i*
 part('LampShade'); lathe('shade', [(.105, 0), (.075, .155), (.0745, .155), (.1035, .002)], (0, 0, 0), 40)
 part('FloorShade'); lathe('shade', [(.21, 0), (.14, .26), (.139, .26), (.208, .002)], (0, 0, 0), 48)
 part('Handle'); box('chrome', (0, .033, 0), (.052, .012, .014), .005); box('chrome', (0, .033, 0), (.014, .012, .052), .005)
-os.makedirs(P+'/game/assets/house', exist_ok=True); exec(src[src.index('# ---', src.index("part('Shade'")):].replace('dressing/dressing.glb', 'house/house.glb').replace("'DRESSING'", "'HOUSE'"))
+os.makedirs(P+'/game/assets/house', exist_ok=True); exec(src[src.index('# ---', src.index("part('Shade'")):].replace('dressing/dressing.glb', 'house/house%s.glb' % ('_long' if LONG else '')).replace("'DRESSING'", "'HOUSE'"))

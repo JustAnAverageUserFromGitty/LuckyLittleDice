@@ -8,7 +8,7 @@ func run():
 func play():
 	for at in [1.6,6.,9.]:
 		while r.t<at:await process_frame
-		if at>8. and r.has_method("_lean"):r._lean()           # in the middle of a movement of his own
+		if at>8. and r.has_method("_lean") and r.get_method_argument_count("_lean")==0:r._lean()           # in the middle of a movement of his own
 		for i in 8:await process_frame
 		key(KEY_ESCAPE)
 		for i in 6:await process_frame

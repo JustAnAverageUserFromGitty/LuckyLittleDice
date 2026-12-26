@@ -64,6 +64,7 @@ func _build():
 	lens.material.set_shader_parameter("edge",.46)
 	cam.near=.025
 	await breathe()
+	long_house=true
 	await build_house()
 	await breathe()
 	make_arms()
@@ -598,6 +599,10 @@ func _story(dt:float):
 			var need:={"tv":2.2,"window":3.4,"crack":2.4,"hand":3.0,"cheval":99.}
 			for n in OTHERS:
 				if not glasses[n].told and glasses[n].seen>need[n]:_tell(n)
+			# Whoever has been in the bedroom for half a minute and still has not stood before it: it goes on without him.
+			if here()=="bedroom" and not glasses.cheval.told and not glasses.cheval.has("run") and OTHERS.all(func(n):return n=="cheval" or glasses[n].told):
+				glasses.cheval.waited=glasses.cheval.get("waited",0.)+dt
+				if glasses.cheval.waited>30.:_tell("cheval")
 			if OTHERS.all(func(n):return glasses[n].told) and held_glass.to<=0. and held_glass.u<=0. and act=="":
 				to_stage(CROWD)
 				foley("creak",Vector3(-2.2,.2,2.6),-9.,.86)
@@ -919,7 +924,12 @@ func goal()->Dictionary:
 			return {"at":_rest_at().origin,"say":"There's another one. By the towels."}
 		HOUSE:
 			for n in ["crack","tv","window","hand","cheval"]:
-				if glasses.has(n) and not glasses[n].told:return {"at":glasses[n].glass.global_position,"wait":1.3}
+				if glasses.has(n) and not glasses[n].told:
+					# The one in the bedroom stands free since the room is longer. Whoever is behind it is led round to its face.
+					var g:Node3D=glasses[n].glass
+					var l:Vector3=g.global_transform.affine_inverse()*cam.global_position
+					if n=="cheval" and (l.z<.62 or l.z>2.4 or absf(l.x)>.30*l.z):return {"at":g.global_position+g.global_basis.z*1.35,"now":true}
+					return {"at":g.global_position,"wait":1.3}
 		CROWD:
 			if here()!="bedroom":return {"at":Vector3(-1.4,1.,.8),"say":"Something moved in the bedroom."}
 			# Whoever has looked for long enough is led to it. By now it is no secret any more which one it is.
@@ -938,6 +948,9 @@ func _loose_things():
 	loose.put("book",Vector3(1.5,.05,2.9),.7)
 	loose.put("carton",Vector3(4.2,.15,.6),.3)
 	loose.put("paper",Vector3(.1,.05,2.6))
+	loose.put("carton",Vector3(-4.9,.15,3.75),.2)
+	loose.put("book",Vector3(-2.6,.05,5.6),1.2,"3a4a3e")
+	loose.put("ball",Vector3(5.7,.12,6.8))
 
 ## A house at night, with other houses round it.
 func _life()->Array:

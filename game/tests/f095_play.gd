@@ -122,7 +122,9 @@ func play():
 		await until(func():return r.act=="",4,"he is let go")
 	await walk_to(Vector3(1.2,0,.6),.2)
 	await walk_to(Vector3(.1,0,.75),.2)
-	await walk_to(Vector3(0,0,2.9),.25)
+	await walk_to(Vector3(-.12,0,3.6),.25)
+	await shot("hall_long")
+	await walk_to(Vector3(-.05,0,6.4),.25)
 	await turn(r.hunt.PANE)
 	await until(func():return r.hunt.state=="door",6,"at the door")
 	for i in 3:

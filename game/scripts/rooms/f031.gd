@@ -19,6 +19,7 @@ var place
 var clerk
 var shock
 var dolls:=[]                                 # in the window
+var back                                      # f031_back.gd, the showroom
 var stock:=[]                                 # in the corridor: {p, at, turned}
 var coats:=[]
 var sets:={}                                  # 1 his things, -1 the clerk's
@@ -110,6 +111,8 @@ func _build():
 	preload("res://scripts/rooms/on_the_walls.gd").shop(self)
 	await breathe()
 	await _dolls()
+	back=preload("res://scripts/rooms/f031_back.gd").new(self)
+	await back.build()
 	for side in [1,-1]:
 		sets[side]=_things(side)
 		await breathe()
@@ -1287,7 +1290,8 @@ func _heads(dt:float):
 				var q:Vector3=d.p.global_basis.orthonormalized().inverse()*(cam.position-p)
 				d.to=Vector3(0,clampf(atan2(q.x,q.z),-2.4,2.4),0)
 				d.live=maxf(d.live,t+.1)
-	for d in dolls+stock:
+	back.step()
+	for d in dolls+stock+back.all:
 		if t>d.live:continue
 		var a:Vector3=d.to-d.nod
 		d.nod+=a.limit_length(dt*9.)

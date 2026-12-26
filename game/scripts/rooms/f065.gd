@@ -9,9 +9,9 @@ const SPOT:=Vector3(-1.62,1.36,.315)        # where he knocks
 const BED:=Vector3(-3.25,.62,2.2)
 const HEAD:=Vector3(-4.35,.9,2.2)
 const STANDS:=Vector3(-3.42,.50,2.02)       # on the mattress
-const SOCKET:=Vector3(-.752,.30,2.74)       # by the door. Somebody has pulled the plug out
-const PLUG:=Vector3(-.90,.024,2.80)
-const CABLE:=Vector3(-1.30,.008,3.02)
+const SOCKET:=Vector3(-.752,.30,6.24)       # at the other end of the room, by the window. Somebody has pulled the plug out
+const PLUG:=Vector3(-.90,.024,6.30)
+const CABLE:=Vector3(-1.30,.008,6.52)
 const OUT_AT:=2.45
 const HIT:=3.85                             # the last knock, in the dark, later than it should be
 const BLACK:=1.7
@@ -74,6 +74,7 @@ func _build():
 	lens.material.set_shader_parameter("edge",.46)
 	cam.near=.025
 	await breathe()
+	long_house=true
 	await build_house()
 	await breathe()
 	make_arms()
@@ -86,7 +87,7 @@ func _build():
 	for n in ["Living","Hall","Bathroom"]:piece(n).hide()
 	for n in ["hall","living","sconce","bath","moon"]:switch(n,false)
 	solid=solid.filter(func(r):return r!=Rect2(-1.5,.46,.8,.07))
-	bounds=Rect2(-4.2,.52,3.3,3.10)
+	bounds=Rect2(-6.4,.52,5.5,6.70)
 	switch("lamp",true)
 	lights.lamp.on=1.
 	_throw(1.)
@@ -97,7 +98,7 @@ func _build():
 	cover=_figure()
 	it=preload("res://scripts/rooms/f065_it.gd").new(self)
 	for q in [[-2.06,1.70,.26,.34,-.02],[-1.17,1.66,.22,.28,.03],[-1.63,1.93,.17,.21,-.01]]:_hang(q)
-	cam.position=Vector3(-1.75,eye,2.55)
+	cam.position=Vector3(-1.95,eye,4.55)
 	yaw=.35
 	pitch=-.10
 	controls_at=1.
@@ -469,7 +470,7 @@ func _listens(dt:float):
 	if knocks_n==1:_later(.1,shock.release)
 	# Every third time it leaves out the last one, and listens sooner than he thinks.
 	var but:=1 if knocks_n%3==0 and beat.size()>2 else 0
-	var p:Vector3=[HEAD+Vector3(.3,-.1,0),Vector3(-2.0,1.0,.32),Vector3(-2.4,2.55,2.9),Vector3(-.76,1.1,1.0),Vector3(-3.0,.12,3.5)][knocks_n%5]
+	var p:Vector3=[HEAD+Vector3(.3,-.1,0),Vector3(-2.0,1.0,.32),Vector3(-2.4,2.55,2.9),Vector3(-.76,1.1,1.0),Vector3(-3.0,.12,3.5),Vector3(-6.05,1.10,4.75),Vector3(-3.1,1.5,7.30)][knocks_n%7]
 	if it.up:p=it.at+Vector3(0,1.15,0)
 	var long:=play_back(p,-2.,1.,but)
 	if long<1.3:
@@ -593,7 +594,7 @@ func _socket():
 	plug.position=PLUG
 	lead=_line()
 	_lay(lead,CABLE,PLUG-Vector3(.022,0,0))
-	for q in [[CABLE,Vector3(-1.75,.008,3.10)],[Vector3(-1.75,.008,3.10),Vector3(-2.30,.008,3.02)],[Vector3(-2.30,.008,3.02),Vector3(-2.75,.008,2.70)]]:_lay(_line(),q[0],q[1])
+	for q in [[CABLE,Vector3(-1.72,.008,6.44)],[Vector3(-1.72,.008,6.44),Vector3(-2.02,.008,5.70)],[Vector3(-2.02,.008,5.70),Vector3(-2.08,.008,4.40)],[Vector3(-2.08,.008,4.40),Vector3(-2.30,.008,3.30)],[Vector3(-2.30,.008,3.30),Vector3(-2.75,.008,2.70)]]:_lay(_line(),q[0],q[1])
 
 func _line()->MeshInstance3D:
 	var c:=MeshInstance3D.new()
@@ -611,13 +612,13 @@ func _lay(c:MeshInstance3D,a:Vector3,b:Vector3):
 	var x:=y.cross(Vector3.UP if absf(y.y)<.9 else Vector3.RIGHT).normalized()
 	c.transform=Transform3D(Basis(x,y*a.distance_to(b),x.cross(y)),(a+b)*.5)
 
-## On his knees by the door, with his back to all of it.
+## On his knees by the window, with his back to all of it.
 func _plug_in():
 	var home:=SOCKET+Vector3(-.042,0,0)
 	var way:=func(u:float)->Vector3:
 		var k:=smoothstep(.10,1.15,u)
 		return PLUG.lerp(home-Vector3(.05,0,0),k)+Vector3(0,.05*sin(PI*k),0) if u<1.25 else (home-Vector3(.05,0,0)).lerp(home+Vector3(.012,0,0),smoothstep(1.25,1.50,u))
-	reach_for(1,PLUG,Vector3(-1.34,eye-.88,2.62),{"hold":1.8,"with":plug,"look":PLUG,"face":-PI*.5-.18,"rise":-.42,"shape":{"hold":["pads",.017],"x":Vector3(1,0,0),"y":Vector3(-.25,.95,.1),"ease":.5},
+	reach_for(1,PLUG,Vector3(-1.34,eye-.88,6.12),{"hold":1.8,"with":plug,"look":PLUG,"face":-PI*.5-.18,"rise":-.42,"shape":{"hold":["pads",.017],"x":Vector3(1,0,0),"y":Vector3(-.25,.95,.1),"ease":.5},
 		"follow":func(u):
 			plug.position=way.call(u)
 			_lay(lead,CABLE,plug.position-Vector3(.022,0,0))
@@ -752,8 +753,8 @@ func goal()->Dictionary:
 		"wall":return {"at":SPOT,"say":"The bathroom wall. I could knock back."}
 		"lean_in":return {"at":SPOT,"say":"If I put my ear to it..."}
 		"shape":return {"at":Vector3(-2.75,.7,1.75),"say":"The bed. Under the cover."} if done_.has("saw") or t-since>9. else {"at":Vector3(-2.95,.7,1.9)}
-		"dark" when tried and not plugged:return {"at":SOCKET,"say":"The socket's by the door.","light":.35,"wait":.45}
-		"dark":return {"at":LAMP,"say":"The lamp. By the bed.","light":.75,"wait":.35,"off":Vector3(0,.02,.05)} if t-since>7. else {}
+		"dark" when tried and not plugged:return {"at":SOCKET,"say":"The socket's by the window.","light":.35,"wait":.45}
+		"dark":return {"at":LAMP,"say":"The lamp. By the bed.","light":.22,"wait":.35,"off":Vector3(0,.02,.05)} if t-since>7. else {}
 	return {}
 
 func _loose_things():
@@ -761,12 +762,18 @@ func _loose_things():
 	loose.rects(solid.filter(func(r):return r.size.x<1.2 or r.size.y<1.2),2.4)
 	loose.wall(Vector3(-3.41,.28,2.21),Vector3(1.97,.56,1.5))
 	loose.fence(bounds.grow(.25))
+	loose.wall(Vector3(-5.6,1.2,1.8),Vector3(2.4,2.4,3.2))
+	loose.wall(Vector3(-6.29,1.,4.75),Vector3(.62,2.,1.74))
+	loose.wall(Vector3(-5.5,.375,7.06),Vector3(1.32,.75,.68))
 	loose.put("ball",Vector3(-1.45,.12,1.95))
 	loose.put("book",Vector3(-1.9,.05,3.25),.6)
 	loose.put("book",Vector3(-1.93,.09,3.22),1.1,"4a2f2b")
 	loose.put("block",Vector3(-1.05,.05,1.35),.4,"8f4f3c")
 	loose.put("block",Vector3(-1.2,.05,1.5),1.2,"5d6f73")
 	loose.put("carton",Vector3(-3.7,.15,3.5),.2)
+	loose.put("carton",Vector3(-5.9,.15,3.72),1.4)
+	loose.put("book",Vector3(-3.1,.05,5.3),.9,"3a4a3e")
+	loose.put("ball",Vector3(-2.9,.12,6.3))
 	loose.put("paper",Vector3(-2.1,.06,.95))
 
 ## The night outside. Never a knock: that one is his.

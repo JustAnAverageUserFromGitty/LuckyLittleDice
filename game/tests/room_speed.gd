@@ -3,15 +3,16 @@ extends SceneTree
 const SPOTS:={"SCOPO":[["house",Vector3(-16,1.66,6),Vector3(-13.5,1.4,3.1),"house"],["street",Vector3(-9,1.66,5.5),Vector3(0,1.6,-40),"street"],
 	["picnic",Vector3(6.4,1.66,-20),Vector3(9.6,.6,-26),"street"],["gate",Vector3(0,1.66,-70),Vector3(-3,1,-95),"park"],["back",Vector3(2,1.66,-100),Vector3(0,1.4,-40),"alone"],["window",Vector3.ZERO,Vector3.ZERO,"window"]],
 	"TRYPANO":[],
-	"F032":[["shelf",Vector3(-.2,1.6,-1.6),Vector3(.3,.6,-5.),"puzzle"],["window",Vector3(-.4,1.6,-3.4),Vector3(.3,1.4,-6.2),"puzzle"],["back",Vector3(.2,1.6,-5.2),Vector3(-.4,.6,-1.),"puzzle"],["crowd",Vector3(.2,1.6,-5.2),Vector3(-.2,.4,-3.),"stand"]],
+	"F032":[["shelf",Vector3(-.2,1.6,-1.6),Vector3(.3,.6,-5.),"puzzle"],["window",Vector3(-.4,1.6,-3.4),Vector3(.3,1.4,-6.2),"puzzle"],["back",Vector3(.2,1.6,-5.2),Vector3(-.4,.6,-1.),"puzzle"],["crowd",Vector3(.2,1.6,-5.2),Vector3(-.2,.4,-3.),"stand"],["far",Vector3(0,1.6,1.1),Vector3(0,.7,6.),"puzzle"],["far_back",Vector3(0,1.6,5.8),Vector3(0,.8,0.),"puzzle"]],
 	"MARCO":[["door",Vector3(0,1.6,-1.2),Vector3(0,1.4,-12),""],["aisle",Vector3(-4,1.6,-3),Vector3(-4,1.4,-15),""],["back",Vector3(0,1.6,-18),Vector3(0,1.4,-2),""]],
 	"F051":[["top",Vector3(0,1.6,-.4),Vector3(0,-9,-3.),""],["low",Vector3(-1.,.6,-2.2),Vector3(.3,-1.2,-5.),""]],
-	"F031":[["passage",Vector3(-7.5,1.6,2.),Vector3(-3.,1.4,2.),""],["bench",Vector3(2.8,1.6,1.),Vector3(3.6,1.,-1.),""]],
+	"F031":[["passage",Vector3(-7.5,1.6,2.),Vector3(-3.,1.4,2.),""],["bench",Vector3(2.8,1.6,1.),Vector3(3.6,1.,-1.),""],["showroom",Vector3(1.,1.62,-.6),Vector3(3.7,1.1,-4.6),""],["cubicles",Vector3(5.,1.62,-5.9),Vector3(2.6,1.2,-.5),""]],
 	"F041":[["in",Vector3(.62,1.62,1.22),Vector3(-.4,1.3,-2.1),""],["wall",Vector3(-.6,1.6,-1.3),Vector3(-.2,1.4,-2.1),""],["back",Vector3(-1.,1.62,-1.3),Vector3(.9,1.3,2.1),""]],
 	"F042":[["garden",Vector3(.1,1.62,7.3),Vector3(0,1.4,0),""],["house",Vector3(0,1.62,-.6),Vector3(0,1.4,-6.),""],["big",Vector3(0,1.62,-8.8),Vector3(0,1.8,-12.4),""],["back",Vector3(0,1.62,-20.),Vector3(0,1.8,-9.),""]],
-	"F065":[["bed",Vector3(-2.,1.6,2.6),Vector3(-4.2,1.2,3.6),""],["wall",Vector3(-2.2,1.6,3.),Vector3(-4.4,1.4,1.),""]],
+	"F065":[["bed",Vector3(-2.,1.6,2.6),Vector3(-4.2,1.2,3.6),""],["wall",Vector3(-2.2,1.6,3.),Vector3(-4.4,1.4,1.),""],["wing",Vector3(-1.95,1.6,4.5),Vector3(-6.,.9,5.6),""]],
+	"F002":[["bench",Vector3(-1.,1.6,2.),Vector3(1.,1.,-1.),""],["corner",Vector3(-4.,1.6,-4.),Vector3(3.,1.2,4.),""]],
 	"F013":[["first",Vector3(0,1.62,-1.2),Vector3(0,.2,-60.),""],["down",Vector3(0,1.62,-39.5),Vector3(0,-20.,-44.),""],["back",Vector3(0,1.62,-120.),Vector3(0,1.,0),""]],
-	"F095":[["living",Vector3(-1.5,1.56,1.),Vector3(2.7,1.,-.3),""],["mirrors",Vector3(-.9,1.56,.9),Vector3(-4,1.3,2.4),""],["door",Vector3(0,1.56,1.6),Vector3(0,1.4,4.),""]],
+	"F095":[["living",Vector3(-1.5,1.56,1.),Vector3(2.7,1.,-.3),""],["mirrors",Vector3(-.9,1.56,.9),Vector3(-4,1.3,2.4),""],["door",Vector3(0,1.56,1.6),Vector3(0,1.4,4.),""],["dining",Vector3(1.6,1.56,3.6),Vector3(6.5,.9,6.4),""],["bedroom",Vector3(-1.9,1.56,3.),Vector3(-6.,.9,6.),""],["glass",Vector3(-4.4,1.56,5.6),Vector3(-2.,1.,3.4),""],["passage",Vector3(0,1.56,-1.),Vector3(0,1.3,7.),""]],
 	"F094":[["seats",Vector3(0,1.62,1.),Vector3(0,1,-8),""],["stage",Vector3(0,1.62,-2.6),Vector3(0,1.2,2),""]]}
 var m
 var r
@@ -64,6 +65,10 @@ func run():
 				r.place.bulb.to=1.
 				if s[3]=="stand":r._they_stand(3)
 		await create_timer(.9).timeout
+		if OS.get_cmdline_user_args().has("pictures"):
+			await RenderingServer.frame_post_draw
+			root.get_texture().get_image().save_png("user://spot_%s.png"%s[0])
+			continue
 		var all:=[]
 		var gpu:=0.
 		var cpu:=0.

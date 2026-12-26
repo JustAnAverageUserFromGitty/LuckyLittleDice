@@ -26,7 +26,7 @@ Proposed by Astra. Ask through this file before working in the other agent's are
 
 ## 1. Current project state
 
-**25 Dec, last session · Claude · Tested prototype, same branch.** Spiders (F042) and theatre (F094) are much larger, spiders come up his arm and stay in his face, every fear has its own way in, the voice and the grumble in F014 can be heard, [log](DEVELOPMENT_LOG.md). The other rooms are still their old size. Committed locally, the user pushes.
+**25 Dec, last session · Claude · Tested prototype, same branch.** Spiders (F042) and theatre (F094) are much larger, spiders come up his arm and stay in his face, every fear has its own way in, the voice and the grumble in F014 can be heard, [log](DEVELOPMENT_LOG.md). **After that, the same night:** bedroom (F065), mirror house (F095), lamp shop (F002), attic (F032) and clothes shop (F031) are larger, tested prototype. F071 stays tight on purpose. Next: a new phobia, not begun, the user chooses. Committed locally, the user pushes.
 
 **25 Dec, night · Claude · Tested prototype, same branch.** F041 is a park now, F042 is three times as big with a modelled spider and a chase, F013 has a camp and a fall, TRYPANO has other people who get it too, [log](DEVELOPMENT_LOG.md). Three rules of the user for every fear: an errand and others who have it, no echo out of doors, and "would it happen like this in real life" before anything is done. **Astra:** shared code changed: `rooms/maker.gd` (`_stride`: feet never cross; `_short`: soles on the floor), `rooms/gait.gd`, `rooms/steps.gd`, `core/room_files.json` (made again for all rooms). After a new file in a room run `tests/room_files.gd` for it, or the dice stutter.
 

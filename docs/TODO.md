@@ -4,8 +4,9 @@ Current tasks and problems. The suggested owner is a proposal until the user agr
 
 ## Waiting for the user
 
-**Next, asked for by the user on 25 December (Claude):** 1. **Larger places in the other fears.** Done: spiders (F042), theatre (F094). Open, in this order: bedroom (F065, 3.3 by 3.1 m), attic (F032), lamp shop (F002), his house (F095), shop (F031). The archive (F071) stays tight, that is its fear. 2. The next phobia: not begun, five proposals in docs/phobia-design-bible.md.
+**Next, asked for by the user on 25 December (Claude):** 1. **Larger places in the other fears.** Done: spiders (F042), theatre (F094), bedroom (F065), attic (F032), lamp shop (F002), his house (F095), shop (F031). The archive (F071) stays tight, that is its fear. 2. The next phobia: not begun, five proposals in docs/phobia-design-bible.md.
 
+- **Tested prototype · Five larger places, 25 December, night** Restart the game, then F9 with headphones: F032 (put the three boxes away, then crawl under the shelf, turn round in there), F031 (walk round behind the bench, look under the curtain), F002, F065, F095. Decide: are they large enough, is there enough in them, may the lines stay ("June's house stops at that wall.", "The socket's by the window.").
 - **Tested prototype · Spiders, theatre, voice in the shaft, 25 December, last session** Restart the game, then F9 with headphones: F042 to the end, F094 to the end, F014 (pull the line, look down for a while), F041. Decide: does the spider in your face land now even when you turn away; is her coming down on the thread the best scare or too much; can you hear your voice and the grumble.
 
 

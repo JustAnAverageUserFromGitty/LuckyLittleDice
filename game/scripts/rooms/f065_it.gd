@@ -3,7 +3,8 @@ extends RefCounted
 ##   It walks to where it heard something: his step, or a block he has thrown into the other corner.
 ##   Whoever stands quite still has it before his face for a moment, and hears it draw in breath. Then it goes on.
 const BEND:=Vector3(-1.60,0,1.00)                 # past the foot of the bed
-const ROUND:=[Vector3(-1.45,0,1.15),Vector3(-1.75,0,2.35),Vector3(-1.30,0,3.10),Vector3(-1.95,0,3.05)]
+const CORNER:=Vector3(-1.75,0,3.55)               # past the foot of the bed at the other end
+const ROUND:=[Vector3(-1.45,0,1.15),Vector3(-1.75,0,2.35),Vector3(-1.45,0,3.70),Vector3(-1.85,0,5.70),Vector3(-3.30,0,4.90),Vector3(-5.00,0,4.60),Vector3(-3.10,0,6.10),Vector3(-1.40,0,4.70)]
 var r
 var node:MeshInstance3D
 var mat:=ShaderMaterial.new()
@@ -56,7 +57,7 @@ func _init(room):
 	lit=SpotLight3D.new()
 	r.view.add_child(lit)
 	lit.light_color=Color("ffe6bd")
-	lit.spot_range=7.
+	lit.spot_range=11.
 	lit.spot_angle=30.
 	lit.spot_angle_attenuation=.6
 	lit.shadow_enabled=true
@@ -107,7 +108,7 @@ func _sweep(secs:float):
 	lit.show()
 	r._move(secs,func(k):
 		# In at the window, along the wall by the bathroom, over whoever is standing there, and out.
-		lit.position=Vector3(lerpf(-3.5,-2.7,k),1.55,3.52)
+		lit.position=Vector3(lerpf(-3.5,-2.7,k),1.55,7.02)
 		lit.look_at(Vector3(lerpf(-3.9,.9,smoothstep(0.,1.,k)),1.10,lerpf(.4,2.0,k)))
 		lit.light_energy=(5. if not r.soft else 2.5)*pow(sin(PI*k),.6)
 		if k>=1.:lit.hide())
@@ -121,14 +122,23 @@ func hears(p:Vector3,loud:float):
 	cool=0.
 
 func _on_floor(p:Vector3)->Vector3:
+	if p.z>3.25:return Vector3(clampf(p.x,-5.40,-1.15),0,clampf(p.z,3.95 if p.x<-3.9 else 3.45,5.85 if p.x<-3.6 else 6.45))
 	if p.x<-2.35:return Vector3(clampf(p.x,-3.30,-2.35),0,1.00)
-	return Vector3(clampf(p.x,-2.05,-1.15),0,clampf(p.z,.90,3.20))
+	return Vector3(clampf(p.x,-2.05,-1.15),0,clampf(p.z,.90,3.25))
+
+## 0 between the bed and the wall, 1 at the foot of the bed, 2 the rest of the room
+func _part(p:Vector3)->int:return 2 if p.z>3.30 else 0 if p.x<-2.30 else 1
 
 func _way(to_:Vector3)->Vector3:
-	var a:=at.x<-2.30
-	var b:=to_.x<-2.30
-	if a!=b and at.distance_to(BEND)>.22 and (a or at.z>1.25):return BEND
-	return to_
+	var a:=_part(at)
+	var b:=_part(to_)
+	if a==b:return to_
+	if a==0:return BEND
+	if a==2:
+		if at.x<-2.10:return CORNER
+		return BEND if b==0 else to_
+	if b==0:return BEND if at.distance_to(BEND)>.22 and at.z>1.25 else to_
+	return CORNER if to_.x<-2.10 else to_
 
 func step(dt:float):
 	if not up:return
@@ -144,7 +154,7 @@ func step(dt:float):
 		bent=move_toward(bent,0.,dt*1.2)
 		cool-=dt
 		if cool<=0. and not knocks:
-			want=.62 if r.heard>.62 else .46 if goal!=null else .30
+			want=(.62 if r.heard>.62 else .46 if goal!=null else .30)*(1.+clampf((near-1.8)*.22,0.,.7))      # the room is long
 			# It does not come round the bed to him unless it is sure.
 			if near<.78 and r.t-sniffs>11. and r.job.is_empty():
 				sniffs=r.t
@@ -239,9 +249,9 @@ func _rushes(dt:float):
 ## He comes to himself by the lamp, and it is at the other end of the room again.
 func again():
 	rush=-1.
-	at=Vector3(-1.30,0,3.10)
+	at=Vector3(-4.60,0,4.70)
 	goal=null
-	next=3
+	next=4
 	cool=2.
 	pace=0.
 	bent=0.

@@ -82,6 +82,8 @@ func build():
 	little.scale=Vector3.ONE*K
 	await room.breathe()
 	house_lid=_again(shell[0],little,shell[1],-4.40)
+	# In June's house that is where it ends. In the big one the loft goes on: f032_far.gd
+	_gable(little,0.,false,wood("old_planks_02","9c8870",Vector3(0,1,0),.42,true))
 	await room.breathe()
 	_storey()
 	await room.breathe()
@@ -137,11 +139,10 @@ func _shell()->Array:
 	for z in [-1.35,-4.42]:kit.box(ties,Vector3(0.,2.23,z),Vector3(1.26,.10,.045),across,.004)
 	kit.bake(ties)
 	_gable(n,-DEEP,true,stand)
-	_gable(n,0.,false,stand)
 	for x in [-1.25,-.62,.62,1.25]:kit.box(n,Vector3(x,slope(x)*.5,-DEEP+.045),Vector3(.055,slope(x)-.04,.07),post_)
 	kit.box(n,Vector3(0,.60,-DEEP+.045),Vector3(.055,1.20,.07),post_)
 	for y in [ROUND.y-.47,ROUND.y+.47]:kit.box(n,Vector3(0,y,-DEEP+.045),Vector3(1.24,.06,.07),across)
-	for x in [-1.45,-.75,0.,.75,1.45]:kit.box(n,Vector3(x,slope(x)*.5,-.03),Vector3(.055,slope(x)-.04,.06),post_)
+	for x in [-1.45,-.75,0.,1.24,1.60]:kit.box(n,Vector3(x,slope(x)*.5,-.03),Vector3(.055,slope(x)-.04,.06),post_)
 	# the frame of the round window
 	var ring:=TorusMesh.new()
 	ring.inner_radius=ROUND_R-.02

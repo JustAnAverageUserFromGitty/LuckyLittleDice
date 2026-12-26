@@ -2,6 +2,20 @@
 
 Newest first. Add an entry after every session.
 
+## 2026-12-25, night · Claude · Five larger places (branch feature/phobias-round-2)
+
+The user's words: "Enlarge the other rooms". All of it is a **tested prototype**: tests and pictures only, no person has played it. New lines are Proposed.
+- **Bedroom (F065) and mirror house (F095).** A longer house of its own, `house_long.glb` (`tools/build_house.py -- <project> long`, `house.gd long_house`): the front 3.5 m further away, the bedroom and the living room each with a wing, wardrobe, desk, dining table, cabinet. The bedroom he can walk in is about 5.5 by 6.7 m instead of 3.3 by 3.1. The blind one has a longer round and is faster when far away. Line: "The socket's by the window."
+- **Lamp shop (F002).** 9.2 by 8.8 m instead of 5.4 by 6. One can walk round the bench, lamps on three sides, two high windows, ten shadows as guests instead of eight.
+- **Attic (F032).** Behind the shelf the loft goes on for 7.2 m (`f032_far.gd`): 61 more dolls along both sides. The way in is low and stands behind June's three boxes. When he looks away and back, they all look at him. June's little house ends at that wall, and he says so: "June's house stops at that wall." With gentle settings there are no dolls in there.
+- **Clothes shop (F031).** A showroom behind the bench (`f031_back.gd`), the shop is 9.4 m deep instead of 6: rails, a stand with three figures, three cubicles. Under the closed curtain one sees two feet; it is only a dummy. In the dark they turn their heads to him.
+- **Not larger on purpose:** the archive (F071), tightness is its fear. F001, F051 and MARCO were not touched.
+**Found by the strangers, fixed:** F095, the mirror in the bedroom stands free now and the arrow led to its back: the story stopped. Now it leads to its face, and after half a minute in the bedroom it goes on by itself. F032, the little house could take a slow player up to 28 minutes (it did so before today as well): the help now counts time too, 100 and 160 s, and the dolls slow down. Three slow strangers needed about 170 to 190 s.
+Files: rooms/{house,f002,f031,f031_back,f031_shop,f032,f032_attic,f032_far,f065,f065_it,f095,f095_hunt}.gd, core/{room_prep.gd,room_files.json}, tools/build_house.py, assets/house/house_long.glb, tests/{f031_play,f032_play,f095_play,hall_fears_play,room_pause,room_speed}.gd
+Tests, all pass: `f031_play` play1 to play3, play2 gentle after the last change (play3 gentle and caught before the feet and their lamp); `f032_play` play1 to play3, play1 and play2 gentle after it (play3 gentle before the change to the little house), `f032_ways`; `f095_play` play, door, gentle (slow before the arrow was changed); `hall_fears_play` F065 and F002, F065 stand (both gentle before the last checks); `route9_play`, `room_pause` and `sounds_ready` for all five, `story_rooms`, `way_in_look`, `all_scripts`. Strangers: F095 click, roam, slow; F031 and F002 (F002 click before the windows); F032 slow with three seeds, click and roam before the help counted time. `room_speed` at 1080p: 100 to 344 pictures a second.
+Builds: both made at 20:31 on 25 December, after the last change to the game. Demo ZIP 351,204,176 bytes. Demo tests, `all_scripts`, `fear_test` and `first_start` for both: pass. The first start of all waits 7 to 10 s before the button.
+Known: the first time a computer ever makes one of these rooms there is one pause of 0.4 to 1.4 s during the dice game, because the graphics card builds its programs. After that 0.2 s or none in F032 and F031.
+
 ## 2026-12-25, last session · Claude · Spiders larger and on him, a real theatre, own ways in, voice and grumble (branch feature/phobias-round-2)
 
 From the user after playing. All of it is a **tested prototype**: tests and pictures only, no person has played or heard it.

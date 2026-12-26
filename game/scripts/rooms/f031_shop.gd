@@ -12,7 +12,7 @@ const PLACES:=[-2.25,-1.32,-.40,.52]          # where they stand in the window, 
 const PLACE_X:=5.98
 const DOOR_Z:=1.95
 const SWITCH:=Vector3(7.08,1.24,2.72)
-const AREAS:=[Rect2(0.,-3.,7.2,6.),Rect2(-.5,1.42,1.,.96),Rect2(-10.,1.1,9.8,1.6),Rect2(-10.,-8.,1.6,10.7)]     # where a floor is, x and z
+const AREAS:=[Rect2(0.,-6.4,7.2,9.4),Rect2(-.5,1.42,1.,.96),Rect2(-10.,1.1,9.8,1.6),Rect2(-10.,-8.,1.6,10.7)]     # where a floor is, x and z
 const SHUTTER_Z:=-8.
 const RAIL_Z:=-3.5                            # where the clothes rail stands across the way
 var view:Node
@@ -66,19 +66,19 @@ func build(cam:Camera3D):
 	var trim:Material=kit.mat("paint","3a463c","808080",{"dirt":.35})
 	await _rest()
 	# floors and ceilings
-	for a in [[3.6,0.,7.4,6.2],[-5.,1.9,10.2,1.8],[-9.2,-3.5,1.8,9.2]]:
+	for a in [[3.6,-1.7,7.4,9.6],[-5.,1.9,10.2,1.8],[-9.2,-3.5,1.8,9.2]]:
 		kit.box(n,Vector3(a[0],-.05,a[1]),Vector3(a[2],.1,a[3]),floor_)
-	kit.box(n,Vector3(3.6,HIGH+.05,0),Vector3(7.5,.1,6.3),ceil_)
+	kit.box(n,Vector3(3.6,HIGH+.05,-1.7),Vector3(7.5,.1,9.7),ceil_)
 	kit.box(n,Vector3(-5.,2.55,1.9),Vector3(10.3,.1,1.9),ceil_)
 	kit.box(n,Vector3(-9.2,2.55,-3.5),Vector3(1.9,.1,9.3),ceil_)
 	await _rest()
 	# the shop's four walls, the way to the back, the front with its window and its door
-	kit.wall(n,"z",0.,-3.,3.,0.,HIGH,[[1.9,1.0,0.,2.12]],plaster,plaster,.16,-1.)
-	kit.wall(n,"x",-3.,0.,FRONT,0.,HIGH,[],plaster,plaster,.16,-1.)
+	kit.wall(n,"z",0.,-6.4,3.,0.,HIGH,[[1.9,1.0,0.,2.12]],plaster,plaster,.16,-1.)
+	kit.wall(n,"x",-6.4,0.,FRONT,0.,HIGH,[],plaster,plaster,.16,-1.)
 	kit.wall(n,"x",3.,0.,FRONT,0.,HIGH,[],plaster,plaster,.16,1.)
-	kit.wall(n,"z",FRONT,-3.,3.,0.,HIGH,[[-.85,3.8,.30,2.45],[DOOR_Z,.94,0.,2.20]],plaster,plaster,.18,1.)
-	for w in [[Vector3(3.6,.50,-2.905),Vector3(7.1,1.0,.02)],[Vector3(3.6,.50,2.905),Vector3(7.1,1.0,.02)],[Vector3(.095,.50,-.80),Vector3(.02,1.0,4.3)],[Vector3(.095,.50,2.72),Vector3(.02,1.0,.5)]]:kit.box(n,w[0],w[1],low)
-	for w in [[Vector3(3.6,1.02,-2.89),Vector3(7.1,.05,.05)],[Vector3(3.6,1.02,2.89),Vector3(7.1,.05,.05)],[Vector3(.11,1.02,-.80),Vector3(.05,.05,4.3)]]:kit.box(n,w[0],w[1],trim,.01)
+	kit.wall(n,"z",FRONT,-6.4,3.,0.,HIGH,[[-.85,3.8,.30,2.45],[DOOR_Z,.94,0.,2.20]],plaster,plaster,.18,1.)
+	for w in [[Vector3(3.6,.50,-6.305),Vector3(7.1,1.0,.02)],[Vector3(7.095,.50,-4.7),Vector3(.02,1.0,3.3)],[Vector3(3.6,.50,2.905),Vector3(7.1,1.0,.02)],[Vector3(.095,.50,-2.50),Vector3(.02,1.0,7.7)],[Vector3(.095,.50,2.72),Vector3(.02,1.0,.5)]]:kit.box(n,w[0],w[1],low)
+	for w in [[Vector3(3.6,1.02,-6.29),Vector3(7.1,.05,.05)],[Vector3(7.08,1.02,-4.7),Vector3(.05,.05,3.3)],[Vector3(3.6,1.02,2.89),Vector3(7.1,.05,.05)],[Vector3(.11,1.02,-2.50),Vector3(.05,.05,7.7)]]:kit.box(n,w[0],w[1],trim,.01)
 	await _rest()
 	# the corridor and the store behind it
 	kit.wall(n,"x",1.1,-8.4,-.08,0.,2.5,[],plaster,plaster,.14,-1.)

@@ -8,10 +8,10 @@ extends RefCounted
 ##   inside  what one sees from in there
 const Forms:=preload("res://scripts/rooms/forms.gd")
 const HandModel:=preload("res://scripts/rooms/hands.gd")
-const PANE:=Vector3(0,1.52,3.848)
+const PANE:=Vector3(0,1.52,7.348)
 const WIDE:=Vector2(.40,.56)
-const FRONT:=3.856                                # the face of that door
-const STANDS:=Vector3(0,0,3.24)
+const FRONT:=7.356                                # the face of that door
+const STANDS:=Vector3(0,0,6.74)
 const GAPS:={"bedroom":[Vector2(-1.0,.92),Vector2(-.30,.92)],"living":[Vector2(1.0,.60),Vector2(.30,.60)],"bathroom":[Vector2(-1.0,-.55),Vector2(-.30,-.55)]}
 const NAMES:=["Draw the bolt","Draw the lower one","Turn the key"]
 var r
@@ -87,7 +87,7 @@ func build():
 	var ring_:=[]
 	for i in 13:ring_.append(Vector3(.0135*cos(TAU*i/12.),.0135*sin(TAU*i/12.),-.043))
 	Forms.put(key,Forms.pipe(ring_,.0030,8),brass)
-	r.solid.append(Rect2(-.6,3.80,1.2,.1))
+	r.solid.append(Rect2(-.6,7.30,1.2,.1))
 	_feet()
 	r.mirror("door",PANE,PI,WIDE,760,[],{"look":{"strength":.62,"behind":Color("070b12"),"age":.1}})
 	r.glasses.door.near=1.6
@@ -415,7 +415,7 @@ func work():
 
 ## He had to look at the bolt. When he comes up again it has not waited.
 func _right_behind():
-	it=Vector3(.02,0,minf(it.z,STANDS.z-.82)) if it.z<STANDS.z-.82 and _room(it)=="hall" and it.z>1.6 else Vector3(.02,0,STANDS.z-.82)
+	it=Vector3(.02,0,minf(it.z,STANDS.z-.82)) if it.z<STANDS.z-.82 and _room(it)=="hall" and it.z>5.1 else Vector3(.02,0,STANDS.z-.82)
 	way=PI
 	r.bearing.startle(.3)
 
@@ -613,7 +613,7 @@ func inside(u:float,dt:float):
 	# He looks at him, as one looks into a mirror. He turns his hand over, and then he puts it on the glass.
 	var z:=pane_z-.52
 	var go:=maxf(0.,u-LEAVES-.7)
-	z-=.80*maxf(0.,go-.25)
+	z-=.86*maxf(0.,go-.25)
 	z=maxf(z,.55)
 	var turn_:=smoothstep(LEAVES,LEAVES+.95,u)
 	var will:={"look":r.cam.position,"turn":1.-smoothstep(LEAVES-.2,LEAVES+.3,u),"hang":true,"brow":1.2,"tilt":.16*smoothstep(1.6,2.6,u)*(1.-turn_)}

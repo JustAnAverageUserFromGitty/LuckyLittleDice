@@ -1,5 +1,7 @@
 {
 "f002.gd": [
+"assets/house/house.glb",
+"assets/m032/anim/UAL1_Standard.glb",
 "assets/night/maker_blank.glb",
 "assets/night/metal_office_desk_metal_office_desk_arm_1k.jpg",
 "assets/night/metal_office_desk_metal_office_desk_diff_1k.jpg",
@@ -552,6 +554,9 @@
 "assets/ph/snow_02/snow_02_diff_2k.jpg",
 "assets/ph/snow_02/snow_02_nor_gl_2k.jpg",
 "assets/ph/snow_02/snow_02_rough_2k.jpg",
+"assets/ph/velour_velvet/velour_velvet_diff_2k.jpg",
+"assets/ph/velour_velvet/velour_velvet_nor_gl_2k.jpg",
+"assets/ph/velour_velvet/velour_velvet_rough_2k.jpg",
 "assets/ph/wood_peeling_paint_weathered/wood_peeling_paint_weathered_diff_2k.jpg",
 "assets/ph/wood_peeling_paint_weathered/wood_peeling_paint_weathered_nor_gl_2k.jpg",
 "assets/ph/wood_peeling_paint_weathered/wood_peeling_paint_weathered_rough_2k.jpg",
@@ -756,6 +761,9 @@
 "assets/ph/vintage_wooden_drawer_01/textures/vintage_wooden_drawer_01_arm_1k.jpg",
 "assets/ph/vintage_wooden_drawer_01/textures/vintage_wooden_drawer_01_diff_1k.jpg",
 "assets/ph/vintage_wooden_drawer_01/textures/vintage_wooden_drawer_01_nor_gl_1k.jpg",
+"assets/ph/wicker_basket_01/textures/wicker_basket_01_arm_1k.jpg",
+"assets/ph/wicker_basket_01/textures/wicker_basket_01_diff_1k.jpg",
+"assets/ph/wicker_basket_01/textures/wicker_basket_01_nor_gl_1k.jpg",
 "assets/ph/wooden_stool_01/textures/wooden_stool_01_diff_1k.jpg",
 "assets/ph/wooden_stool_01/textures/wooden_stool_01_nor_gl_1k.jpg",
 "assets/ph/wooden_stool_01/textures/wooden_stool_01_rough_1k.jpg",
@@ -1364,8 +1372,6 @@
 "audio/theatre/slam2.wav"
 ],
 "f065.gd": [
-"assets/house/house.glb",
-"assets/m032/anim/UAL1_Standard.glb",
 "assets/night/maker_blank.glb",
 "assets/people/shroud/shroud.res",
 "assets/ph/poly_wool_herringbone/poly_wool_herringbone_diff_2k.jpg",
@@ -1714,6 +1720,7 @@
 "audio/theatre/up2.wav"
 ],
 "f095.gd": [
+"assets/m032/anim/UAL1_Standard.glb",
 "assets/night/maker_blank.glb",
 "assets/people/hair/short04.png",
 "audio/breath/in0.wav",

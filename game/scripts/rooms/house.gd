@@ -29,7 +29,9 @@ var lid:ColorRect
 var kin:OmniLight3D                  # what the wall he faces gives back. It falls on his doubles only
 var lids:=0.                          # 0 shut, 1 open
 var poses:=[]                         # [t, eye, yaw, pitch, hands]
-const ROOMS:={"bedroom":Rect2(-4.4,.3,3.7,3.6),"bathroom":Rect2(-3.1,-2.6,2.4,2.8),"hall":Rect2(-.7,-2.6,1.4,6.5),"living":Rect2(.7,-2.6,4.3,6.5)}
+const DEEPER:=3.5                    # how much further away the front of the long house is
+var long_house:=false                 # house_long.glb, with a wing on both sides: tools/build_house.py
+var ROOMS:={"bedroom":Rect2(-4.4,.3,3.7,3.6),"bathroom":Rect2(-3.1,-2.6,2.4,2.8),"hall":Rect2(-.7,-2.6,1.4,6.5),"living":Rect2(.7,-2.6,4.3,6.5)}
 
 func piece(n:String)->Node3D:return props.get_node(n)
 
@@ -41,7 +43,7 @@ func here()->String:
 
 func ground_at(p:Vector3)->String:
 	var q:=Vector2(p.x,p.z)
-	if ROOMS.bedroom.has_point(q) or Rect2(-.36,-.9,.72,3.6).has_point(q) or Rect2(1.55,-1.2,2.3,1.7).has_point(q):return "carpet"
+	if ROOMS.bedroom.has_point(q) or Rect2(-.36,-.9,.72,3.6+(4. if long_house else 0.)).has_point(q) or long_house and Rect2(2.2,4.55,3.,2.1).has_point(q) or Rect2(1.55,-1.2,2.3,1.7).has_point(q):return "carpet"
 	return "tile" if ROOMS.bathroom.has_point(q) else "wood"
 
 const TIMBER:={"varnish":["4a2716","7a5234",1.,.50,.45],"floor":["6b4529","8a6a48",1.,.40,.75],"white":["c9c2b2","8d7a5f",.06,.42,.35],"gilt":["8f6a2c","4a2f16",.12,.62,.55],
@@ -88,20 +90,22 @@ func build_house():
 	kin.light_specular=.15
 	kin.light_cull_mask=OUT
 	for bit in Glass.LAYERS:kin.light_cull_mask|=bit
-	props=load("res://assets/house/house.glb").instantiate()
+	props=load("res://assets/house/house_long.glb" if long_house else "res://assets/house/house.glb").instantiate()
+	var d:=DEEPER if long_house else 0.
 	view.add_child(props)
 	await breathe()
 	_dress(props)
 	await breathe()
 	for n in ["curtain","shower","shade","coat1","coat2"]:mats[n].shader=_double_sided(WALL)
 	await breathe()
-	for r in [Rect2(-.7,-2.6,.1,1.66),Rect2(-.7,-.16,.1,.66),Rect2(-.7,1.34,.1,2.56),Rect2(.6,-2.6,.1,2.65),Rect2(.6,1.15,.1,2.75),Rect2(-4.4,.2,3.7,.1),Rect2(-4.5,-2.7,1.4,2.9)]:
+	for r in [Rect2(-.7,-2.6,.1,1.66),Rect2(-.7,-.16,.1,.66),Rect2(-.7,1.34,.1,2.56+d),Rect2(.6,-2.6,.1,2.65),Rect2(.6,1.15,.1,2.75+d),Rect2(-4.4,.2,3.7,.1),Rect2(-4.5,-2.7,1.4,2.9)]:
 		walls.append(r)
 		solid.append(r)
-	for r in [Rect2(-4.4,1.46,1.97,1.5),Rect2(-4.36,.98,.44,.44),Rect2(-3.4,.3,1.0,.46),Rect2(-1.2,3.25,.4,.45),Rect2(-.6,2.2,.3,.8),Rect2(.36,2.06,.24,1.),Rect2(-2.2,-2.6,.6,.47),Rect2(-1.25,-2.6,.46,.55),
+	for r in [Rect2(-4.4,1.46,1.97,1.5),Rect2(-4.36,.98,.44,.44),Rect2(-3.4,.3,1.0,.46),Rect2(-1.2,3.25+d,.4,.45),Rect2(-.6,2.2,.3,.8),Rect2(.36,2.06,.24,1.),Rect2(-2.2,-2.6,.6,.47),Rect2(-1.25,-2.6,.46,.55),
 		Rect2(-3.03,-2.6,.5,.47),Rect2(-3.1,-1.6,.76,1.8),Rect2(1.8,-2.6,1.6,.5),Rect2(2.07,-.58,1.06,.56),Rect2(1.6,.80,2.,.95),Rect2(.7,1.7,.36,1.32),Rect2(4.3,-2.05,.3,.3),Rect2(4.25,2.4,.4,.4),
 		Rect2(-1.5,.46,.8,.07),Rect2(-1.45,-.97,.75,.07)]:solid.append(r)
 	bounds=Rect2(-4.2,-2.4,9.,6.02)
+	if long_house:_wings()
 	piece("DoorBed").rotation.y=-1.52
 	piece("DoorBath").rotation.y=-1.50
 	for n in ["FrameOval","FrameTall","FrameWide","FrameSmall","FrameOld"]:piece(n).hide()
@@ -117,6 +121,16 @@ func build_house():
 	_duvet()
 	await breathe()
 	_lid()
+
+## Where the walls of the long house stand, and what is in the part further away.
+func _wings():
+	bounds=Rect2(-6.4,-2.4,13.4,9.62)
+	ROOMS={"bedroom":Rect2(-6.6,.3,5.9,7.1),"bathroom":ROOMS.bathroom,"hall":Rect2(-.7,-2.6,1.4,10.),"living":Rect2(.7,-2.6,6.5,10.)}
+	for r in [Rect2(-6.8,.2,2.4,3.2),Rect2(5.,-2.7,2.4,6.1)]:
+		walls.append(r)
+		solid.append(r)
+	for r in [Rect2(-6.6,3.88,.62,1.74),Rect2(-6.16,6.72,1.32,.68),Rect2(-5.67,6.22,.44,.46),Rect2(-4.70,6.36,.90,.80),Rect2(.33,4.0,.27,1.1),
+		Rect2(2.93,4.75,1.54,1.70),Rect2(2.26,5.38,.44,.44),Rect2(4.93,5.56,.46,.46),Rect2(5.62,3.4,1.48,.50),Rect2(6.75,4.82,.45,1.56),Rect2(2.75,5.12,1.90,.96)]:solid.append(r)
 
 func _double_sided(s:Shader)->Shader:
 	var d:=Shader.new()
@@ -167,7 +181,19 @@ func _lights():
 	_lit("hall",Vector3(0,2.24,.9),"ffcf97",5.6,.80,["hall"],globe)
 	var sconce:=block(Vector3(0,2.06,-2.50),Vector3(.30,.030,.050),"ffd9a0")
 	_lit("sconce",Vector3(0,2.02,-2.36),"ffcf97",3.2,.62,["hall"],sconce,false)
-	_lit("blue",Vector3(-3.1,1.7,3.45),"86a0bd",5.2,.34,["bedroom"],null,false)      # what gets round the curtains
+	if long_house:
+		# a second globe in the hall and a lamp over the table. They go on and off with the first ones
+		var far_globe:=globe.duplicate()
+		view.add_child(far_globe)
+		far_globe.position.z=5.2
+		_lit("hall2",Vector3(0,2.24,5.2),"ffcf97",5.6,.80,["hall"],far_globe)
+		var hang:=stand_.duplicate()
+		props.add_child(hang)
+		hang.position=Vector3(3.7,1.62,5.6)
+		var flex:=block(Vector3(3.7,2.19,5.6),Vector3(.006,.62,.006),"1a1614")
+		flex.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_lit("living2",Vector3(3.7,1.72,5.6),"ffbd78",6.,1.1,["living"],hang)
+	_lit("blue",Vector3(-3.1,1.7,3.45 if not long_house else 5.6),"86a0bd",5.2 if not long_house else 7.5,.34 if not long_house else .52,["bedroom"],null,false)      # what gets round the curtains
 	var moon:=SpotLight3D.new()
 	view.add_child(moon)
 	moon.position=Vector3(7.2,3.2,.2)
@@ -180,11 +206,11 @@ func _lights():
 	lights.moon={"light":moon,"power":2.2,"on":1.,"to":1.,"rooms":["living"],"glow":[],"dip":1.}
 	var night:=SpotLight3D.new()
 	view.add_child(night)
-	night.position=Vector3(-3.55,3.05,6.1)
-	night.look_at(Vector3(-2.95,.35,1.4))
+	night.position=Vector3(-3.55,3.05,6.1) if not long_house else Vector3(-3.6,2.9,10.6)
+	night.look_at(Vector3(-2.95,.35,1.4) if not long_house else Vector3(-3.0,.5,2.2))
 	night.light_color=Color("93abc6")
 	night.light_energy=5.5
-	night.spot_range=9.
+	night.spot_range=9. if not long_house else 16.
 	night.spot_angle=30.
 	night.shadow_enabled=true
 	night.shadow_blur=2.
@@ -200,6 +226,9 @@ func _shine(dt:float):
 	var at:=here()
 	for n in lights:
 		var l:Dictionary=lights[n]
+		if n.ends_with("2"):
+			l.to=lights[n.trim_suffix("2")].to
+			l.dip=lights[n.trim_suffix("2")].dip
 		l.on=move_toward(l.on,l.to,dt*9.)
 		l.light.light_energy=l.power*l.on*l.dip
 		# A lamp two rooms away can't be seen from here, and neither can its shadows.

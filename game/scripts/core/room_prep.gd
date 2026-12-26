@@ -6,10 +6,10 @@ const MODELS := {
 	"hall.gd":"night metal_office_desk workstation long_structure wooden_crate_01 workshop water chair shroud blackout_cloth",
 	"out_of_reach_intro.gd":"dive mooring intake whalebones anchor helmet amphorae mine,m032 Set Door Vest Pull Lantern Goggles,people june dad",
 	"out_of_reach.gd":"dive cabin ocean mooring intake anchor mitten leviathan",
-	"f095.gd":"house house",
+	"f095.gd":"house house_long",
 	"f014.gd":"shaft shaft",
 	"f002.gd":"house house",
-	"f065.gd":"house house",
+	"f065.gd":"house house_long",
 	"route9.gd":"house house",
 }
 ## Sounds a room asks for by name when they are heard. Read beforehand and held by the room (room.sounds_held): or a slow disk holds the

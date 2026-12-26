@@ -8,6 +8,8 @@ const Shock:=preload("res://scripts/rooms/shock.gd")
 const People:=preload("res://scripts/rooms/people.gd")
 const WALL_Z:=-3.
 const LAMP_Z:=2.10
+const SIDE:=4.6                      # how far the side walls are from the middle
+const BACK:=5.8                      # and the wall behind the lamp from it
 const LAMP_Y:=1.50
 const NOTCH:=[-1.45,-.55,.35]
 const MARK:=Vector3(-.28,0,.28)
@@ -85,7 +87,8 @@ func _build():
 	lens.material.set_shader_parameter("clean",1.5)
 	lens.material.set_shader_parameter("edge",.46)
 	cam.near=.025
-	bounds=Rect2(-2.35,-2.2,4.7,3.72)
+	bounds=Rect2(-SIDE+.52,-2.2,SIDE*2.-1.04,BACK+1.62)
+	solid=[Rect2(-1.85,1.72,2.75,1.25)]          # the bench with the lamp on it. He can go round it
 	await breathe()
 	make_arms()
 	await breathe()
@@ -166,42 +169,57 @@ func _shop():
 	for n in props.get_children():n.hide()
 	var pale:=_plaster("9c917b")
 	var side:=_plaster("77705f")
-	_slab(Vector3(0,1.4,WALL_Z-.05),Vector3(5.6,2.8,.1),pale)
-	for s in [-1,1]:_slab(Vector3(s*2.75,1.4,0),Vector3(.1,2.8,6.2),side)
-	_slab(Vector3(0,1.4,3.05),Vector3(5.6,2.8,.1),side)
-	_slab(Vector3(0,2.83,0),Vector3(5.6,.06,6.2),_plaster("9a927f"))
-	for i in 38:
-		var b:=block(Vector3(-2.7+i*.146,-.02,0),Vector3(.143,.04,6.1),"808080")
+	var mid:=(WALL_Z+BACK)*.5
+	var long_:=BACK-WALL_Z
+	_slab(Vector3(0,1.4,WALL_Z-.05),Vector3(SIDE*2.+.2,2.8,.1),pale)
+	for s in [-1,1]:_slab(Vector3(s*(SIDE+.05),1.4,mid),Vector3(.1,2.8,long_+.2),side)
+	_slab(Vector3(0,1.4,BACK+.05),Vector3(SIDE*2.+.2,2.8,.1),side)
+	_slab(Vector3(0,2.83,mid),Vector3(SIDE*2.+.2,.06,long_+.2),_plaster("9a927f"))
+	for i in 126:
+		# every board is two, and they don't meet in a line
+		var cut:=mid+1.7*sin(int(i/2)*2.3)
+		var a_:=WALL_Z if i%2==0 else cut+.002
+		var b_:=cut if i%2==0 else BACK
+		var b:=block(Vector3(-SIDE+.073+int(i/2)*.146,-.02,(a_+b_)*.5),Vector3(.143,.04,b_-a_),"808080")
 		var m:ShaderMaterial=_stuff("floor").duplicate()
 		m.set_shader_parameter("tone",Color("4a3423").lerp(Color("5d4530"),ear.randf()))
 		b.material_override=m
 		await breathe()
-	_slab(Vector3(0,.07,WALL_Z+.012),Vector3(5.5,.14,.024),_stuff("varnish"))
-	for s in [-1,1]:_slab(Vector3(s*2.69,.07,0),Vector3(.024,.14,6.),_stuff("varnish"))
+	_slab(Vector3(0,.07,WALL_Z+.012),Vector3(SIDE*2.,.14,.024),_stuff("varnish"))
+	for s in [-1,1]:_slab(Vector3(s*(SIDE-.012),.07,mid),Vector3(.024,.14,long_),_stuff("varnish"))
 	# The door, and the light of a landing under it. It is the only light he doesn't own.
 	var door:=piece("DoorBed")
 	door.show()
-	door.position=Vector3(2.68,0,.95)
+	door.position=Vector3(SIDE-.02,0,-2.35)
 	door.rotation.y=0.
-	crack=_lamp(Vector3(2.55,.05,1.35),"ffcf97",1.5,.10)
-	block(Vector3(2.688,.006,1.36),Vector3(.02,.010,.74),"ffcf97","",.8)
+	crack=_lamp(Vector3(SIDE-.15,.05,-1.95),"ffcf97",1.5,.10)
+	block(Vector3(SIDE-.012,.006,-1.94),Vector3(.02,.010,.74),"ffcf97","",.8)
 	await breathe()
-	# Shades, waiting for somebody to come back for them.
-	for q in [[-2.52,1.62],[-2.52,1.18],[2.52,1.70]]:
-		var far:=0. if q[0]<0. else -1.55
-		_slab(Vector3(q[0],q[1],.55+far*.0),Vector3(.30,.026,2.3 if q[0]<0. else .0001),_stuff("varnish"))
-		if q[0]>0.:continue
-		for k in 5:
-			var src:="LampShade" if (k+int(q[1]*10.))%3 else "FloorShade"
-			var one:=piece(src).duplicate()
-			view.add_child(one)
-			one.show()
-			var size:=ear.randf_range(.72,1.) if src=="LampShade" else ear.randf_range(.55,.68)
-			one.scale=Vector3.ONE*size
-			one.position=Vector3(q[0]+ear.randf_range(-.02,.02),q[1]+.014,-.42+k*.47+ear.randf_range(-.05,.05))
-			one.rotation.y=ear.randf()*TAU
-			_paint(one,["8d7f63","6e5f4c","7b7468","8a6f52","5f6558"][k])
-			await breathe()
+	# Shades, waiting for somebody to come back for them. Along both walls and across the back.
+	for q in [[-1.,1.62],[-1.,1.18],[-1.,2.06],[1.,1.62],[1.,1.18],[1.,2.06]]:
+		_slab(Vector3(q[0]*(SIDE-.19),q[1],2.05),Vector3(.32,.026,6.3),_stuff("varnish"))
+		for k in 9:
+			if ear.randf()<.22:continue
+			await _spare(Vector3(q[0]*(SIDE-.19)+ear.randf_range(-.02,.02),q[1]+.014,-.75+k*.70+ear.randf_range(-.08,.08)))
+	for x in [-1.,1.]:for z in [-1.05,1.,3.1,5.15]:_slab(Vector3(x*(SIDE-.19),1.07,z),Vector3(.30,2.14,.026),_stuff("varnish"))
+	for y in [.46,1.10,1.74]:
+		_slab(Vector3(0,y,BACK-.20),Vector3(5.2,.026,.34),_stuff("varnish"))
+		for k in 8:
+			if ear.randf()<.15:continue
+			await _spare(Vector3(-2.28+k*.65+ear.randf_range(-.06,.06),y+.014,BACK-.20))
+	for x in [-2.6,-.87,.87,2.6]:_slab(Vector3(x,1.1,BACK-.20),Vector3(.026,2.2,.32),_stuff("varnish"))
+	# Two low windows under the ceiling, and what a street lamp sends through dirty glass. It doesn't reach the wall he looks at.
+	for x in [-1.75,1.75]:
+		block(Vector3(x,2.50,BACK-.004),Vector3(1.5,.30,.012),"2c3a4a","",.55)
+		for q in [[Vector3(x,2.67,BACK-.02),Vector3(1.62,.05,.05)],[Vector3(x,2.33,BACK-.02),Vector3(1.62,.05,.05)],[Vector3(x-.78,2.50,BACK-.02),Vector3(.05,.36,.05)],[Vector3(x+.78,2.50,BACK-.02),Vector3(.05,.36,.05)],[Vector3(x,2.50,BACK-.02),Vector3(.035,.32,.04)]]:_slab(q[0],q[1],_stuff("varnish"))
+		var street:=_lamp(Vector3(x,2.35,BACK-.75),"7d92b0",4.6,.30)
+		street.shadow_enabled=x<0.
+	# And over the back half of the shop the ones that hang. None of them is lit.
+	for k in 15:
+		var at_:=Vector3(-3.1+(k%5)*1.55+ear.randf_range(-.25,.25),ear.randf_range(1.98,2.34),3.35+.75*(k/5)+ear.randf_range(-.15,.15))
+		_pipe(view,Vector3(at_.x,(at_.y+2.95)*.5,at_.z),.0035,2.65-at_.y,"dark")
+		var one:=await _spare(at_)
+		one.scale*=1.15
 	_model("metal_office_desk",view,Vector3(0,0,2.52))
 	_slab(Vector3(-.5,.712,2.24),Vector3(2.5,.022,.05),_stuff("brass"))
 	for x in [-1.70,.70]:_slab(Vector3(x,.70,2.24),Vector3(.03,.05,.08),_stuff("dark"))
@@ -212,6 +230,18 @@ func _shop():
 		var tape_:=_slab(Vector3(MARK.x,.002,MARK.z),Vector3(.34,.004,.045),_chalk_stuff(.75))
 		tape_.rotation.y=a
 		tape_.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+func _spare(at_:Vector3)->Node3D:
+	var src:="LampShade" if ear.randf()<.66 else "FloorShade"
+	var one:=piece(src).duplicate()
+	view.add_child(one)
+	one.show()
+	one.scale=Vector3.ONE*(ear.randf_range(.72,1.) if src=="LampShade" else ear.randf_range(.55,.68))
+	one.position=at_
+	one.rotation.y=ear.randf()*TAU
+	_paint(one,["8d7f63","6e5f4c","7b7468","8a6f52","5f6558"][ear.randi()%5])
+	await breathe()
+	return one
 
 func _paint(n:Node,tone:String):
 	for m in n.find_children("*","MeshInstance3D",true,false)+([n] if n is MeshInstance3D else []):
@@ -614,9 +644,9 @@ func _with(u:float,dt:float):
 
 # ---------------------------------------------------------------- it wants his
 
-const LIT:=2.45                              # as far as the lamp reaches on the wall, to both sides of the middle
+const LIT:=4.0                              # as far as the lamp reaches on the wall, to both sides of the middle
 const FAR_IN:=-1.72                          # where it stands between lamp and wall
-func on_wall(p:Vector3)->float:return stand.position.x+(p.x-stand.position.x)*(WALL_Z-LAMP_Z)/(p.z-LAMP_Z)
+func on_wall(p:Vector3)->float:return stand.position.x+(p.x-stand.position.x)*(WALL_Z-LAMP_Z)/(minf(p.z,LAMP_Z-.4)-LAMP_Z)
 ## Whoever stands beside the light throws no shadow on this wall.
 func shadowless()->bool:return cam.position.z>LAMP_Z-.4 or absf(on_wall(cam.position))>LIT+.25*(WALL_Z-LAMP_Z)/(cam.position.z-LAMP_Z)
 
@@ -648,10 +678,10 @@ func _hunts(dt:float):
 		sx=move_toward(sx,on_wall(cam.position)-signf(on_wall(cam.position)-sx)*.45,dt*1.2)
 		_stands(dt)
 		return
-	var f:=(WALL_Z-LAMP_Z)/(cam.position.z-LAMP_Z)
+	var f:=(WALL_Z-LAMP_Z)/(minf(cam.position.z,LAMP_Z-.4)-LAMP_Z)
 	var mine_at:=on_wall(cam.position)
 	var lit:=not shadowless() and glow>.5
-	var home:=side_*1.95
+	var home:=side_*2.7
 	var coming:bool=lit and (tugs==0 or gone_at<0. or slides and t-gone_at>4.4)
 	if coming:
 		seen_at=clampf(mine_at,-LIT,LIT)
@@ -678,7 +708,7 @@ func _stands(dt:float):
 	it_low=lerpf(it_low,PLACES[tugs][1],1.-exp(-dt*.8))
 	it_box.scale=it_box.scale.lerp(PLACES[tugs][2],1.-exp(-dt*.8))
 	# From the side, the way one goes along a wall.
-	var to_:=signf(on_wall(cam.position)-sx) if taken>=0. or lost<1.5 else signf(side_*1.95-sx) if absf(side_*1.95-sx)>.08 else -side_
+	var to_:=signf(on_wall(cam.position)-sx) if taken>=0. or lost<1.5 else signf(side_*2.7-sx) if absf(side_*2.7-sx)>.08 else -side_
 	it_yaw=lerp_angle(it_yaw,-to_*(PI*.5-.12),1.-exp(-dt*3.2))
 	it_gone+=absf(it_at.x-it_was)
 	it_was=it_at.x
@@ -832,7 +862,7 @@ func _again(u:float,_dt:float):
 func _alone(_u:float,_dt:float):pass
 
 const COME:=2.7
-const GUESTS:=[["woman_dress",-1,-1.75,-1.1],["man_shirt",1,1.85,-1.5],["girl",-1,-1.05,-1.9],["man_coat",1,1.25,-.7],["woman_old",-1,-2.35,-1.7],["boy",1,.72,-2.1],["man_gown",-1,-1.45,.0],["woman_blouse",1,2.3,-1.0]]
+const GUESTS:=[["woman_dress",-1,-1.75,-1.1],["man_shirt",1,1.85,-1.5],["girl",-1,-1.05,-1.9],["man_coat",1,1.25,-.7],["woman_old",-1,-2.35,-1.7],["boy",1,.72,-2.1],["man_gown",-1,-1.45,.0],["woman_blouse",1,2.3,-1.0],["man_still",-1,-2.95,-2.0],["woman_old",1,3.05,-1.9]]
 
 ## Made with the room, because eight people at once are a standstill, and it came in the middle of the end.
 func _guest(i:int):
@@ -970,6 +1000,9 @@ func _loose_things():
 	loose.put("can",Vector3(2.05,.07,1.35),.3,"6b5a36")
 	loose.put("can",Vector3(2.2,.07,1.15),1.3,"47543e")
 	loose.put("tile",Vector3(-2.15,.03,.75),1.2)
+	loose.put("carton",Vector3(-3.6,.15,3.1),.5)
+	loose.put("bucket",Vector3(3.3,.14,4.4))
+	loose.put("can",Vector3(-2.9,.07,4.7),.7,"5a4a3a")
 	loose.put("carton",Vector3(2.1,.15,.55),.35)
 	loose.put("paper",Vector3(1.75,.05,1.4))
 
